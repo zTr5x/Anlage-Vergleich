@@ -1,0 +1,911 @@
+/* Anlage-Vergleich: Anleihen (#anleihen).
+   Bundeswertpapiere, Anleihen der Förderbanken KfW und Rentenbank (für sie haftet der Bund) und Euro-Anleihen deutscher Unternehmen.
+   Daten aus maerkte/anleihen (Anleihen-Finder von comdirect.de, jeden Abend neu geladen): Kurs in Prozent des Nennwerts,
+   Rendite bis zur Fälligkeit, Kupon, Zinstermine, Stückzinsen und Stammdaten. Ratings der Emittenten stehen hier nur mit Quelle;
+   für alle Anleihen zeigt die Seite den Risikoaufschlag zu Bundeswertpapieren mit gleicher Restlaufzeit. */
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const ok = v => typeof v === 'number' && isFinite(v);
+const NB = '\u00a0';
+const NF = new Map();
+const nf = (d, min = d) => { const k = d + '/' + min; let f = NF.get(k); if (!f) NF.set(k, f = new Intl.NumberFormat('de-DE', {minimumFractionDigits: min, maximumFractionDigits: d})); return f; };
+const minus = s => String(s).replace('-', '−');
+const pz = (v, d = 2) => ok(v) ? minus(nf(d).format(v)) + NB + '%' : '–';
+const kp = v => ok(v) ? nf(3, 0).format(v) + NB + '%' : '–';
+const kurs = v => ok(v) ? nf(2).format(v) + NB + '%' : '–';
+const pkt = v => ok(v) ? (v < -0.005 ? '−' : '+') + nf(2).format(Math.abs(v)) + NB + '%-Pkt.' : '–';
+const eur0 = v => ok(v) ? minus(nf(0).format(Math.round(v))) + NB + '€' : '–';
+const eur2 = v => ok(v) ? minus(nf(2).format(v)) + NB + '€' : '–';
+const geldText = v => ok(v) ? (Math.abs(v - Math.round(v)) < 0.005 ? eur0(v) : eur2(v)) : '–';
+const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9&]+/g, ' ').trim();
+const D = () => window.anlage || (window.anlage = {});
+const ST = () => window.anlageSteuer;
+const bewegt = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.bewegung !== 'aus';
+const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const MK = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
+const SKEY = 'anleihenRechner';
+const TOP = 15;
+const TAG = 864e5, JAHR = 365.25 * TAG;
+const YMAX = 8;  // höhere Renditen (sehr riskante Anleihen) stehen nicht in der Zinskurve
+const CHEV = '<svg class="bsch" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15.5C6 15 8 13 9.5 10S13.5 5 17 4.5"/><circle cx="9.5" cy="10" r="1.6"/><circle cx="15" cy="5.2" r="1.6"/><path d="M3 17.5h14"/></svg>';
+
+const GRUPPEN = [['bund', 'Bund', 'Bundeswertpapiere'], ['foerder', 'Förderbanken', 'Förderbanken'], ['firma', 'Unternehmen', 'Unternehmensanleihen']];
+const GNAME = {bund: 'Bundeswertpapier', foerder: 'Anleihe einer Förderbank', firma: 'Unternehmensanleihe'};
+const FOERDER = new Set(['kfw', 'rentenbank']);
+const LZ = [['', 'Alle', 'Alle'], ['1', 'bis 1 Jahr', '≤ 1 J.'], ['3', '1 bis 3 Jahre', '1–3 J.'], ['5', '3 bis 5 Jahre', '3–5 J.'], ['10', '5 bis 10 Jahre', '5–10 J.'], ['99', 'über 10 Jahre', '> 10 J.']];
+const LZB = {'': [0, Infinity], 1: [0, 1], 3: [1, 3], 5: [3, 5], 10: [5, 10], 99: [10, Infinity]};
+const ARTEN = [['', 'Alle'], ['anl', 'Bundesanleihen'], ['obl', 'Bundesobligationen'], ['schatz', 'Schatzanweisungen'], ['bubill', 'Bubills'], ['gruen', 'Grüne']];
+const ART_NAME = {anl: 'Bundesanleihe', obl: 'Bundesobligation', schatz: 'Bundesschatzanweisung', bubill: 'Unverzinsliche Schatzanweisung (Bubill)'};
+const RTF = [['mit', 'Mit Rating'], ['aa', 'AA'], ['a', 'A'], ['bbb', 'BBB'], ['ohne', 'Ohne Rating'], ['', 'Alle']];
+const FBF = [['', 'Beide'], ['kfw', 'KfW'], ['rentenbank', 'Rentenbank']];
+const SORT = [['rendite', 'Höchste Rendite zuerst'], ['faellig', 'Früheste Fälligkeit zuerst'], ['kupon', 'Höchster Kupon zuerst'], ['kurs', 'Niedrigster Kurs zuerst'], ['aufschlag', 'Geringster Risikoaufschlag zuerst']];
+const INTERVALL = {Jahr: 12, '6 Monate': 6, Halbjahr: 6, Quartal: 3, '3 Monate': 3, Monat: 1};
+const ZINS_TEXT = {12: 'jährlich', 6: 'halbjährlich', 3: 'vierteljährlich', 1: 'monatlich'};
+
+/* ---------- Ratings der Emittenten ----------
+   Bonitätsnoten gelten für den Emittenten (bei der Deutschen Bahn für den Konzern), nicht für jede einzelne Anleihe.
+   Nur mit Quelle; „stand“ ist die letzte Bestätigung laut Quelle, wo sie genannt ist. */
+const Q = (t, u) => ({t, u});
+const N = (ag, note, aus, stand) => ({ag, note, aus: aus || null, stand: stand || null});
+const RATING = {
+  bund: {name: 'Bundesrepublik Deutschland', noten: [N('S&P', 'AAA', 'stabil'), N('Moody’s', 'Aaa', 'stabil'), N('Fitch', 'AAA', 'stabil', '13.11.2026')],
+    haftung: 'Schuldner ist der Bund selbst.',
+    quellen: [Q('Deutsche Finanzagentur: Ratings des Bundes', 'https://www.deutsche-finanzagentur.de/finanzierung-des-bundes/der-bund-als-emittent/ratings'),
+      Q('Fitch-Bericht vom 13.11.2026 (PDF)', 'https://www.deutsche-finanzagentur.de/fileadmin/user_upload/Finanzagentur/pdf/ratingberichte/20261113_Fitch_Ratings.pdf')]},
+  kfw: {name: 'KfW', noten: [N('Moody’s', 'Aaa', null, '20.05.2026'), N('S&P', 'AAA', 'stabil', 'März 2026')],
+    haftung: 'Für die Anleihen der KfW haftet der Bund (§ 1a KfW-Gesetz).',
+    quellen: [Q('Moody’s bestätigt das Rating der KfW, 20.05.2026 (PDF)', 'https://www.kfw-ipex-bank.de/PDF/%C3%9Cber-die-KfW-IPEX-Bank/Organisation/Rating/Rating_Action-Moodys-Ratings-affirms-KfW-20May2026-PR.pdf'),
+      Q('S&P-Bericht vom März 2026 mit dem Rating der KfW (PDF)', 'https://www.kfw-ipex-bank.de/PDF/%C3%9Cber-die-KfW-IPEX-Bank/Organisation/Rating/RatingsDirect_KfWIPEX-BankGmbH_3528583_Mar-10-2026.pdf'),
+      Q('KfW: Haftung des Bundes', 'https://www.kfw.de/About-KfW/Newsroom/Latest-News/News-Details_191361.html')]},
+  rentenbank: {name: 'Landwirtschaftliche Rentenbank', noten: [N('Scope', 'AAA', 'stabil', 'Jan. 2025')],
+    haftung: 'Für die Anleihen der Rentenbank haftet der Bund (§ 1a Gesetz über die Landwirtschaftliche Rentenbank).',
+    quellen: [Q('Scope Ratings: Landwirtschaftliche Rentenbank', 'https://scoperatings.com/ratings-and-research/issuer/568259/rating-news'),
+      Q('Gesetz über die Landwirtschaftliche Rentenbank', 'https://www.gesetze-im-internet.de/lwrentbkg/')]},
+  db: {name: 'Deutsche Bahn AG', noten: [N('S&P', 'AA+', 'stabil', '02.04.2026'), N('Moody’s', 'Aa1', 'stabil', '16.07.2026')],
+    quellen: [Q('Deutsche Bahn: Credit Ratings', 'https://ir.deutschebahn.com/en/bonds-and-rating/credit-ratings/overview-of-credit-ratings')]},
+  dhl: {name: 'DHL Group', noten: [N('Moody’s', 'A2', 'stabil', '18.11.2026'), N('Fitch', 'A-', 'stabil', '07.10.2026')],
+    quellen: [Q('DHL Group: Creditor Relations', 'https://group.dhl.com/en/investors/creditor-relations.html')]},
+  telekom: {name: 'Deutsche Telekom AG', noten: [N('S&P', 'A-', 'stabil', '11.05.2026'), N('Moody’s', 'A3', 'stabil'), N('Fitch', 'A-', 'stabil', '22.06.2026')],
+    quellen: [Q('Deutsche Telekom: Debt Capital', 'https://www.telekom.com/en/investor-relations/debt-capital/debt-capital-strategy')]},
+  vwfs: {name: 'Volkswagen Financial Services AG', noten: [N('S&P', 'BBB+', null, 'Okt. 2025'), N('Moody’s', 'Baa1', 'stabil', 'Nov. 2025'), N('Fitch', 'A-', 'negativ', 'Apr. 2026')],
+    quellen: [Q('Volkswagen Financial Services: Rating', 'https://www.vwfs.com/en/investor-relations/rating.html')]},
+  rwe: {name: 'RWE AG', noten: [N('Moody’s', 'Baa2', 'stabil'), N('Fitch', 'BBB+', 'stabil')],
+    quellen: [Q('RWE: Credit Ratings', 'https://www.rwe.com/en/investor-relations/debt-and-credit-ratings/credit-ratings/')]},
+  conti: {name: 'Continental AG', noten: [N('Moody’s', 'Baa2', 'stabil', '27.04.2026'), N('Fitch', 'BBB', 'stabil', '17.07.2026')],
+    quellen: [Q('Continental: Credit Rating', 'https://www.continental.com/en/investors/debt-and-rating/continentals-credit-rating')]},
+  fresenius: {name: 'Fresenius SE & Co. KGaA', noten: [N('S&P', 'BBB', 'positiv', '08.04.2026'), N('Moody’s', 'Baa3', 'positiv', 'Nov. 2026'), N('Fitch', 'BBB-', 'positiv', '10.08.2026')],
+    quellen: [Q('Fresenius: Rating', 'https://www.fresenius.com/rating')]},
+};
+const AGENTUREN = ['S&P', 'Moody’s', 'Fitch', 'Scope'];
+const SKALA = ['AAA', 'AA+', 'AA', 'AA-', 'A+', 'A', 'A-', 'BBB+', 'BBB', 'BBB-', 'BB+', 'BB', 'BB-', 'B+', 'B', 'B-', 'CCC+', 'CCC', 'CCC-', 'CC', 'C', 'D'];
+const MOODYS = {Aaa: 'AAA', Aa1: 'AA+', Aa2: 'AA', Aa3: 'AA-', A1: 'A+', A2: 'A', A3: 'A-', Baa1: 'BBB+', Baa2: 'BBB', Baa3: 'BBB-', Ba1: 'BB+', Ba2: 'BB', Ba3: 'BB-',
+  B1: 'B+', B2: 'B', B3: 'B-', Caa1: 'CCC+', Caa2: 'CCC', Caa3: 'CCC-', Ca: 'CC', C: 'C'};
+const stufe = n => SKALA.indexOf(MOODYS[n] || n);
+const klasseVon = st => st <= 0 ? 'aaa' : st <= 3 ? 'aa' : st <= 6 ? 'a' : st <= 9 ? 'bbb' : 'hy';
+// je Emittent die schwächste der hinterlegten Noten (vorsichtig gerechnet)
+const RT = {};
+for (const [k, r] of Object.entries(RATING)) {
+  const st = Math.max(...r.noten.map(n => stufe(n.note)));
+  RT[k] = {...r, key: k, st, kl: klasseVon(st), kurz: SKALA[st]};
+}
+const ratingVon = a => RT[a.gruppe === 'bund' ? 'bund' : a.ek] || null;
+const LEITER = [
+  ['aaa', 'AAA', 'Aaa', 'Höchste Bonität', 'Ein Zahlungsausfall gilt als äußerst unwahrscheinlich.'],
+  ['aa', 'AA', 'Aa', 'Sehr gute Bonität', 'Nur wenig schwächer als die Bestnote.'],
+  ['a', 'A', 'A', 'Gute Bonität', 'Etwas anfälliger, wenn sich die Wirtschaft verschlechtert.'],
+  ['bbb', 'BBB', 'Baa', 'Befriedigende Bonität', 'Die unterste Stufe von „Investment Grade“. In schlechten Zeiten deutlich anfälliger.'],
+  ['bb', 'BB', 'Ba', 'Spekulativ', 'Ab hier spricht man von „High Yield“: höhere Zinsen, weil die Rückzahlung unsicherer ist.'],
+  ['b', 'B', 'B', 'Hoch spekulativ', 'Ob das Geld zurückkommt, hängt stark davon ab, dass es dem Emittenten gut geht.'],
+  ['ccc', 'CCC bis C', 'Caa bis C', 'Sehr hohes Risiko', 'Ein Zahlungsausfall ist eine echte Möglichkeit oder steht bevor.'],
+  ['d', 'D', '–', 'Zahlungsausfall', 'Zinsen oder Rückzahlung sind schon ausgefallen.'],
+];
+// Risikoaufschlag zur Bundesanleihe mit gleicher Restlaufzeit, in Prozentpunkten
+const RISIKO = [[0.4, 'sehr gering'], [1, 'gering'], [2, 'mittel'], [3.5, 'hoch'], [Infinity, 'sehr hoch']];
+const risiko = v => { if (!ok(v)) return null; const i = RISIKO.findIndex(([g]) => v < g); return {i, t: RISIKO[i][1]}; };
+const meter = r => r ? `<span class="anmeter" data-i="${r.i}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>` : '';
+
+/* ---------- Kurzzeichen statt Logos ---------- */
+const KZ = {bund: 'Bund', kfw: 'KfW', rentenbank: 'LR', db: 'DB', eon: 'E.ON', dhl: 'DHL', telekom: 'DT', rwe: 'RWE', fresenius: 'FRE', fmc: 'FMC', vwfs: 'VW FS',
+  vwl: 'VW L', conti: 'Conti', porsche: 'PSE', fraport: 'FRA', basf: 'BASF', lufthansa: 'LH', heidelberg: 'HM', symrise: 'SY', metro: 'Metro', bayer: 'Bayer',
+  knorr: 'KB', hella: 'Hella', lanxess: 'LXS', hoermann: 'HÖ', katjes: 'Katjes', bayernlb: 'BLB', karlsberg: 'KBG', deag: 'DEAG', kion: 'KION', covestro: 'COV',
+  nordlb: 'NLB', mtu: 'MTU', homann: 'HH'};
+const kuerzel = a => KZ[a.ek] || String(a.e).split(/[\s-]+/).filter(Boolean).slice(0, 3).map(w => w[0]).join('').toUpperCase();
+const farbe = k => { let h = 7; for (const c of String(k)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const logo = (a, cls) => `<span class="logo mono ${cls}" style="--h:${a.gruppe === 'bund' ? 212 : farbe(a.ek)}" aria-hidden="true">${esc(kuerzel(a))}</span>`;
+
+/* ---------- Zustand ---------- */
+const S = {doc: null, gr: 'bund', lz: '3', art: '', rt: 'mit', fb: '', em: '', sort: 'rendite', betrag: 10000, offen: new Set(), alle: false,
+  gebaut: false, fehler: '', da: false, ziel: null, held: null};
+try {
+  const x = JSON.parse(localStorage.getItem(SKEY) || 'null');
+  if (x && typeof x === 'object') {
+    if (GRUPPEN.some(g => g[0] === x.gr)) S.gr = x.gr;
+    if (LZ.some(l => l[0] === x.lz)) S.lz = x.lz;
+    if (ARTEN.some(z => z[0] === x.art)) S.art = x.art;
+    if (RTF.some(z => z[0] === x.rt)) S.rt = x.rt;
+    if (FBF.some(z => z[0] === x.fb)) S.fb = x.fb;
+    if (typeof x.em === 'string' && /^[a-z0-9]{0,20}$/.test(x.em)) S.em = x.em;
+    if (SORT.some(z => z[0] === x.sort)) S.sort = x.sort;
+    if (ok(x.betrag) && x.betrag > 0 && x.betrag <= 1e9) S.betrag = x.betrag;
+  }
+} catch {}
+const speichern = () => { try { localStorage.setItem(SKEY, JSON.stringify({gr: S.gr, lz: S.lz, art: S.art, rt: S.rt, fb: S.fb, em: S.em, sort: S.sort, betrag: S.betrag})); } catch {} };
+(window.anlageGeld ||= {}).anbetrag = {max: 1e6, chips: [1e3, 5e3, 1e4, 25e3, 5e4]};
+const geld = el => { const s = String(el?.value || '').replace(/[^\d,]/g, '').replace(',', '.'); return s === '' ? null : Math.max(0, Number(s) || 0); };
+const fmt = v => v == null ? '' : nf(0).format(Math.round(v));
+
+/* ---------- Texte ---------- */
+const utc = iso => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(iso || '')); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) : NaN; };
+const datum = iso => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(iso || '')); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
+const datumT = t => { const d = new Date(t); return `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${d.getUTCFullYear()}`; };
+const monat = iso => { const m = /^(\d{4})-(\d\d)/.exec(String(iso || '')); return m ? `${MK[+m[2] - 1]} ${m[1]}` : ''; };
+const jahrVon = iso => String(iso || '').slice(0, 4);
+function rest(j) {
+  if (!ok(j)) return '–';
+  if (j < 1) { const m = Math.max(1, Math.round(j * 12)); return m === 12 ? '1' + NB + 'Jahr' : m + NB + (m === 1 ? 'Monat' : 'Monate'); }
+  const s = nf(1, 0).format(j);
+  return s + NB + (s === '1' ? 'Jahr' : 'Jahre');
+}
+function menge(v) {
+  if (!ok(v)) return null;
+  if (v >= 1e9) return nf(1, 0).format(v / 1e9) + NB + 'Mrd.' + NB + '€';
+  if (v >= 1e6) return nf(1, 0).format(v / 1e6) + NB + 'Mio.' + NB + '€';
+  return eur0(v);
+}
+function titel(a) {
+  const aj = jahrVon(a.ausgabe), fj = jahrVon(a.faellig), zeit = aj && aj !== fj ? `${aj}/${fj}` : fj;
+  if (a.gruppe === 'bund') {
+    const g = a.gruen ? 'Grüne ' : '';
+    if (a.art === 'bubill') return `Bubill ${MONATE[+a.faellig.slice(5, 7) - 1]} ${fj}`;
+    if (a.art === 'schatz') return `${g}Bundesschatzanweisung ${zeit}`;
+    if (a.art === 'obl') return `${g}Bundesobligation ${a.serie && !a.gruen ? 'Serie ' + a.serie : zeit}`;
+    return `${g}Bundesanleihe ${zeit}`;
+  }
+  return `${a.e} ${kp(a.kupon)} bis ${fj}`;
+}
+const emittent = a => a.gruppe === 'bund' ? 'Bundesrepublik Deutschland' : a.ek === 'rentenbank' ? 'Landwirtschaftliche Rentenbank' : a.e;
+
+/* ---------- Bundkurve und Risikoaufschlag ---------- */
+let KURVE = [];
+// Konventionelle Bundeswertpapiere mit frischem Kurs; nah beieinander liegende Laufzeiten werden gemittelt
+function kurveBauen(L) {
+  const P = L.filter(a => a.gruppe === 'bund' && !a.gruen && !a.alt && a.jahre > 0.04).map(a => [a.jahre, a.rendite]).sort((x, y) => x[0] - y[0]);
+  const K = [];
+  let b = null;
+  for (const [x, y] of P) {
+    const w = x < 2 ? 0.25 : x < 10 ? 0.5 : 1;
+    if (b && x - b.x0 < w) { b.sx += x; b.sy += y; b.n++; continue; }
+    if (b) K.push([b.sx / b.n, b.sy / b.n]);
+    b = {x0: x, sx: x, sy: y, n: 1};
+  }
+  if (b) K.push([b.sx / b.n, b.sy / b.n]);
+  return K;
+}
+function bundBei(j) {
+  const K = KURVE;
+  if (!K.length || !ok(j)) return null;
+  if (j <= K[0][0]) return K[0][1];
+  for (let i = 1; i < K.length; i++) if (j <= K[i][0]) { const [x0, y0] = K[i - 1], [x1, y1] = K[i]; return y0 + (y1 - y0) * (j - x0) / (x1 - x0); }
+  return K[K.length - 1][1];
+}
+
+/* ---------- Rechnen ---------- */
+function plusMonate(t, m) {
+  const d = new Date(t), tag = d.getUTCDate();
+  const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + m, 1));
+  const letzter = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate();
+  x.setUTCDate(Math.min(tag, letzter));
+  return x.getTime();
+}
+// Zahlungen je 100 € Nennwert nach dem Zeitpunkt ab: Zinsen im Abstand der Zinszahlung, rückwärts von der Fälligkeit
+function plan(a, ab) {
+  const f = utc(a.faellig), m = INTERVALL[a.zins] || 12, c = a.kupon > 0 ? a.kupon * m / 12 : 0;
+  const T = [];
+  if (c > 0) for (let k = 0; k < 400; k++) { const t = plusMonate(f, -m * k); if (t <= ab) break; T.unshift({t, cf: c}); }
+  if (!T.length || T[T.length - 1].t !== f) T.push({t: f, cf: 0});
+  T[T.length - 1].cf += 100;
+  return {T, m, c};
+}
+// Kurs ohne Stückzinsen je 100 € Nennwert zum Zeitpunkt t bei der Rendite y (jährliche Verzinsung, Tage / 365,25)
+function sauber(P, t, y) {
+  let voll = 0;
+  for (const z of P.T) if (z.t > t) voll += z.cf / Math.pow(1 + y, (z.t - t) / JAHR);
+  if (!(P.c > 0)) return voll;
+  const n = P.T.find(z => z.t > t);
+  if (!n) return voll;
+  const v = plusMonate(n.t, -P.m);
+  return voll - P.c * Math.max(0, Math.min(1, (t - v) / (n.t - v)));
+}
+function renditeAus(a, P, t) {
+  let lo = -0.5, hi = 2;
+  for (let i = 0; i < 70; i++) { const mid = (lo + hi) / 2; if (sauber(P, t, mid) > a.kurs) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+const stueck = a => (ok(a.stk) && a.stk > 0 ? a.stk : a.gruppe === 'bund' ? 0.01 : 1000);
+const mindest = a => Math.max(ok(a.min) ? a.min : 0, stueck(a));
+const minKosten = a => mindest(a) * (a.kurs + (ok(a.stz) ? a.stz : 0)) / 100;
+// Für den Betrag so viel Nennwert, wie in ganzen Stückelungen hineinpasst
+function rechne(a, A) {
+  const P = plan(a, Date.now());
+  const preis = a.kurs / 100, stz = ok(a.stz) && a.stz > 0 ? a.stz / 100 : 0, stk = stueck(a);
+  let N = Math.floor((A > 0 ? A : 0) / (preis + stz) / stk + 1e-9) * stk;
+  const r = {a, A, P, weg: false};
+  if (N < mindest(a)) { r.weg = true; N = mindest(a); }
+  N = Math.round(N * 100) / 100;
+  r.N = N;
+  r.kosten = N * preis;
+  r.stzB = N * stz;
+  r.gesamt = r.kosten + r.stzB;
+  r.n = P.c > 0 ? P.T.length : 0;
+  r.zinsen = N / 100 * P.c * r.n;
+  r.diff = N - r.kosten;
+  r.ertrag = r.zinsen + r.diff - r.stzB;
+  return r;
+}
+// Erträge je Kalenderjahr: gezahlte Stückzinsen im Kaufjahr (negativ), Zinsen im Jahr der Zahlung, Kursgewinn oder -verlust bei der Rückzahlung
+function steuerOpt(r) {
+  const m = new Map(), add = (t, v) => { const j = new Date(t).getUTCFullYear(); m.set(j, (m.get(j) || 0) + v); };
+  add(Date.now(), -r.stzB);
+  if (r.P.c > 0) for (const z of r.P.T) add(z.t, r.N / 100 * r.P.c);
+  add(utc(r.a.faellig), r.diff);
+  const jahre = [...m].sort((x, y) => x[0] - y[0]).map(([, v]) => Math.round(v * 100) / 100);
+  return {ertrag: Math.round(r.ertrag * 100) / 100, was: 'Ertrag', wann: 'bis ' + datum(r.a.faellig), jahre,
+    hinweis: 'Gerechnet Jahr für Jahr: Zinsen zählen in dem Jahr, in dem sie gezahlt werden, ein Kursgewinn im Jahr der Rückzahlung, und der Freibetrag gilt in jedem Jahr einmal. Beim Kauf gezahlte Stückzinsen verrechnet die Bank als negative Erträge mit den nächsten Zinsen. Ein Kursverlust bei der Rückzahlung mindert die Steuer nur zusammen mit anderen Kapitalerträgen; das ist hier nicht eingerechnet, Ordergebühren auch nicht.'};
+}
+
+/* ---------- Filter ---------- */
+function passt(a, ohne) {
+  if (a.gruppe !== S.gr) return false;
+  if (ohne !== 'lz') { const [lo, hi] = LZB[S.lz] || LZB['']; if (!(a.jahre > lo && a.jahre <= hi)) return false; }
+  if (ohne !== 'x') {
+    if (S.gr === 'bund' && S.art && (S.art === 'gruen' ? !a.gruen : a.art !== S.art)) return false;
+    if (S.gr === 'foerder' && S.fb && a.ek !== S.fb) return false;
+    if (S.gr === 'firma' && S.rt) {
+      const k = a.rt?.kl;
+      if (S.rt === 'mit' ? !a.rt : S.rt === 'ohne' ? !!a.rt : S.rt === 'aa' ? !(k === 'aa' || k === 'aaa') : k !== S.rt) return false;
+    }
+  }
+  if (ohne !== 'em' && S.gr === 'firma' && S.em && a.ek !== S.em) return false;
+  return true;
+}
+const SORTF = {
+  rendite: (x, y) => y.rendite - x.rendite || x.jahre - y.jahre,
+  faellig: (x, y) => x.jahre - y.jahre || y.rendite - x.rendite,
+  kupon: (x, y) => (y.kupon ?? -1) - (x.kupon ?? -1) || y.rendite - x.rendite,
+  kurs: (x, y) => x.kurs - y.kurs || y.rendite - x.rendite,
+  aufschlag: (x, y) => (x.auf ?? 99) - (y.auf ?? 99) || y.rendite - x.rendite,
+};
+
+/* ---------- Aufbau ---------- */
+function bauen() {
+  const el = $('an-inhalt');
+  if (!el || S.gebaut) return;
+  S.gebaut = true;
+  el.innerHTML = `
+  <section class="wrap" aria-label="Anleihen-Rechner">
+    <div class="card">
+      <form class="controls anform" id="anform" autocomplete="off" novalidate>
+        <div class="ctl"><label for="anbetrag">Betrag</label><div class="unit"><input type="text" id="anbetrag" inputmode="numeric" autocomplete="off" value="${fmt(S.betrag)}"><span>€</span></div></div>
+        <fieldset class="ctl"><legend>Herausgeber</legend>
+          <div class="seg angr">${GRUPPEN.map(([v, t]) => `<input type="radio" name="angr" id="angr-${v}" value="${v}"${v === S.gr ? ' checked' : ''}><label for="angr-${v}">${esc(t)}</label>`).join('')}</div>
+        </fieldset>
+        <fieldset class="ctl anlzctl"><legend>Restlaufzeit bis zur Rückzahlung</legend>
+          <div class="seg anlz">${LZ.map(([v, t, k]) => `<input type="radio" name="anlz" id="anlz-${v || 'alle'}" value="${v}"${v === S.lz ? ' checked' : ''}><label for="anlz-${v || 'alle'}"><span class="lzl">${esc(t)}</span><span class="lzk" aria-hidden="true">${esc(k)}</span></label>`).join('')}</div>
+        </fieldset>
+      </form>
+      <div class="result" id="anres" aria-live="polite">
+        <div class="rlogo" id="anlogo"></div>
+        <div class="kick"><span class="badge" id="anbadge" hidden></span></div>
+        <h2 id="anname" tabindex="-1">Anleihen werden geladen …</h2>
+        <p class="num" id="annum">–</p>
+        <p class="sub" id="ansub"></p>
+        <div class="stats" id="anstats"></div>
+      </div>
+      <div class="stx" id="stx-an" hidden></div>
+      <div class="info" id="aninfo"></div>
+    </div>
+  </section>
+  <section class="wrap sec" aria-labelledby="ankh">
+    <h2 id="ankh">Zinskurve</h2>
+    <p class="lead2">Wie viel Rendite es für welche Restlaufzeit gibt. Je höher ein Punkt über der Linie der Bundeswertpapiere liegt, desto mehr Risiko sieht der Markt.</p>
+    <div class="card ankcard">
+      <ul class="anleg" id="anleg"></ul>
+      <div class="chart ankurve" id="ankurve"></div>
+      <p class="cnote" id="anknote"></p>
+    </div>
+  </section>
+  <section class="wrap sec bssec" aria-labelledby="anlh">
+    <div class="lhead"><h2 id="anlh">Alle Anleihen</h2></div>
+    <div class="filter">
+      <fieldset class="ctl fart"><legend id="anfxl">Art</legend><div class="chips" id="anfx"></div></fieldset>
+      <div class="fgrid">
+        <div class="ctl" id="anemw"><label for="anem">Emittent</label><select id="anem"></select></div>
+        <div class="ctl"><label for="ansort">Sortieren nach</label><select id="ansort"></select></div>
+      </div>
+    </div>
+    <p class="fcount" id="ancount" aria-live="polite"></p>
+    <ol class="bsl anl" id="anl"><li class="leer">Anleihen werden geladen …</li></ol>
+    <div class="mehr"><button type="button" class="pill ghost" id="analle" hidden>Alle anzeigen</button></div>
+    <p class="cnote" id="annote"></p>
+  </section>
+  <section class="wrap sec" aria-labelledby="anrh">
+    <h2 id="anrh">Was das Rating bedeutet</h2>
+    <p class="lead2">Ratingagenturen schätzen, wie sicher ein Emittent seine Schulden zurückzahlt. Je schwächer die Note, desto höher das Risiko und meist auch die Rendite.</p>
+    <div class="card anrcard">
+      <ol class="anskala" id="anskala"></ol>
+      <p class="cnote">Die Noten von S&amp;P und Fitch, darunter die von Moody’s. Plus und Minus (bei Moody’s 1 bis 3) stufen innerhalb einer Note ab.</p>
+    </div>
+    <h3 class="anh3">Ratings in diesem Vergleich</h3>
+    <ul class="anrl" id="anrl"></ul>
+    <p class="cnote">Bonitätsnoten der Emittenten mit Quelle und Stand; sie gelten für das Unternehmen, nicht für jede einzelne Anleihe. Für die übrigen Emittenten ist hier kein Rating hinterlegt, das heißt nicht, dass sie keines haben. Für alle Anleihen zeigt die Liste den Risikoaufschlag: wie viel mehr Rendite der Markt im Vergleich zu Bundeswertpapieren mit gleicher Restlaufzeit verlangt.</p>
+  </section>
+  <section class="wrap sec" aria-labelledby="anwh">
+    <h2 id="anwh">Gut zu wissen</h2>
+    <ul class="bsweg anwis">
+      <li><b>Kurs in Prozent</b><p>Anleihen werden in Prozent des Nennwerts gehandelt. Bei einem Kurs von 97 % zahlst du für 1.000 € Nennwert 970 €. Am Ende zahlt der Emittent 100 % zurück.</p></li>
+      <li><b>Kupon und Rendite</b><p>Der Kupon ist der feste Zins auf den Nennwert. Die Rendite rechnet den Kaufkurs mit ein: Sie zeigt, was du im Jahr bekommst, wenn du bis zum Ende hältst.</p></li>
+      <li><b>Stückzinsen</b><p>Beim Kauf zahlst du dem Verkäufer die Zinsen seit dem letzten Zinstermin. Du bekommst sie mit der nächsten Zinszahlung zurück.</p></li>
+      <li><b>Zinsen am Markt</b><p>Steigen die Marktzinsen, fällt der Kurs, umso stärker, je länger die Restlaufzeit. Wer bis zum Ende hält, bekommt trotzdem 100 % zurück.</p></li>
+      <li><b>Kein Einlagenschutz</b><p>Anleihen sind keine Bankeinlagen. Zahlt der Emittent nicht, kann Geld verloren gehen. Bei Bund, KfW und Rentenbank steht der Bund dafür ein.</p></li>
+      <li><b>Gebühren</b><p>Beim Kauf über die Börse kostet jede Order Gebühren. Bei kleinen Beträgen und kurzen Laufzeiten fressen sie einen großen Teil der Rendite.</p></li>
+    </ul>
+  </section>`;
+  const form = $('anform');
+  form.addEventListener('submit', e => e.preventDefault());
+  form.addEventListener('input', e => {
+    if (e.target.id !== 'anbetrag') return;
+    const v = geld(e.target);
+    if (!(v > 0 && v <= 1e9)) return;
+    S.betrag = v; speichern(); planen();
+  });
+  form.addEventListener('change', e => {
+    if (e.target.name === 'angr') { S.gr = e.target.value; S.em = ''; S.alle = false; speichern(); filterUi(); alles(); }
+    else if (e.target.name === 'anlz') { S.lz = e.target.value; S.alle = false; speichern(); liste(); }
+  });
+  form.addEventListener('focusout', e => { if (e.target.id === 'anbetrag') e.target.value = fmt(S.betrag); });
+  $('anfx').addEventListener('change', e => {
+    const v = e.target.value;
+    if (e.target.name === 'anart') S.art = v; else if (e.target.name === 'anrt') S.rt = v; else if (e.target.name === 'anfb') S.fb = v; else return;
+    S.alle = false; speichern(); liste();
+  });
+  $('anem').addEventListener('change', e => { S.em = e.target.value; S.alle = false; speichern(); filterUi(); liste(); });
+  $('ansort').addEventListener('change', e => { S.sort = e.target.value; speichern(); liste(); });
+  $('analle').addEventListener('click', () => { S.alle = true; liste(); });
+  $('anl').addEventListener('click', e => {
+    const b = e.target.closest('button.bsk');
+    if (!b) return;
+    const isin = b.dataset.isin, auf = !S.offen.has(isin);
+    if (auf) S.offen.add(isin); else S.offen.delete(isin);
+    const li = b.closest('li');
+    li.classList.toggle('auf', auf);
+    b.setAttribute('aria-expanded', String(auf));
+    const d = li.querySelector('.bsd');
+    if (!d) return;
+    if (auf) { const a = S.doc?.L.find(x => x.isin === isin); d.innerHTML = a ? details(a) : ''; }
+    d.hidden = !auf;
+    if (auf) pfad(isin);
+  });
+  $('aninfo').addEventListener('click', e => { const b = e.target.closest('[data-zeige]'); if (b) zeige({isin: b.dataset.zeige}); });
+  $('anrl').addEventListener('click', e => { const b = e.target.closest('[data-em]'); if (b) zeige({em: b.dataset.em}); });
+  $('anskala').addEventListener('click', e => { const b = e.target.closest('[data-em]'); if (b) zeige({em: b.dataset.em}); });
+}
+let planT = 0;
+const planen = () => { clearTimeout(planT); planT = setTimeout(liste, 120); };
+
+// Filter, die zum gewählten Herausgeber passen
+function filterUi() {
+  if (!S.gebaut) return;
+  const fx = $('anfx'), leg = $('anfxl');
+  const chips = (name, L, wert) => L.map(([v, t]) => `<input type="radio" name="${name}" id="${name}-${v || 'alle'}" value="${v}"${v === wert ? ' checked' : ''}><label for="${name}-${v || 'alle'}">${esc(t)} <span class="cnt"></span></label>`).join('');
+  if (S.gr === 'bund') { leg.textContent = 'Art'; fx.innerHTML = chips('anart', ARTEN, S.art); }
+  else if (S.gr === 'foerder') { leg.textContent = 'Förderbank'; fx.innerHTML = chips('anfb', FBF, S.fb); }
+  else { leg.textContent = 'Rating des Emittenten'; fx.innerHTML = chips('anrt', RTF, S.rt); }
+  const emw = $('anemw'), sel = $('anem');
+  emw.hidden = S.gr !== 'firma';
+  if (S.gr === 'firma' && S.doc) {
+    const m = new Map();
+    for (const a of S.doc.L) if (a.gruppe === 'firma') m.set(a.ek, a.e);
+    if (S.em && !m.has(S.em)) S.em = '';
+    sel.innerHTML = '<option value="">Alle Emittenten</option>' + [...m].sort((x, y) => x[1].localeCompare(y[1], 'de')).map(([k, e]) => `<option value="${esc(k)}"${k === S.em ? ' selected' : ''}>${esc(e)}</option>`).join('');
+    sel.value = S.em;
+  }
+  const so = SORT.filter(s => S.gr !== 'bund' || s[0] !== 'aufschlag');
+  $('ansort').innerHTML = so.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('');
+  $('ansort').value = so.some(s => s[0] === S.sort) ? S.sort : 'rendite';
+}
+function zaehler() {
+  const name = S.gr === 'bund' ? 'anart' : S.gr === 'foerder' ? 'anfb' : 'anrt';
+  const alt = {art: S.art, fb: S.fb, rt: S.rt};
+  for (const inp of document.querySelectorAll(`#anfx input[name=${name}]`)) {
+    if (name === 'anart') S.art = inp.value; else if (name === 'anfb') S.fb = inp.value; else S.rt = inp.value;
+    const n = S.doc ? S.doc.L.filter(a => passt(a)).length : 0;
+    const c = inp.nextElementSibling?.querySelector('.cnt');
+    if (c) c.textContent = nf(0).format(n);
+    inp.disabled = !n && !inp.checked;
+  }
+  Object.assign(S, alt);
+}
+
+/* ---------- Ergebnis oben ---------- */
+function zaehle(n, v, f) {
+  if (!n) return;
+  const alt = Number(n.dataset.v);
+  n.dataset.v = v;
+  cancelAnimationFrame(n._r);
+  if (!bewegt() || !isFinite(alt) || alt === v) { n.textContent = f(v); return; }
+  const t0 = performance.now();
+  const schritt = t => { const k = Math.min(1, (t - t0) / 520), e = 1 - Math.pow(1 - k, 3); n.textContent = f(alt + (v - alt) * e); if (k < 1) n._r = requestAnimationFrame(schritt); };
+  n._r = requestAnimationFrame(schritt);
+}
+function held(a, n, ab) {
+  const st = ST();
+  S.held = a ? a.isin : null;
+  kurveMarke();
+  if (!a) {
+    $('anname').textContent = !(S.betrag > 0) ? 'Bitte gib einen Betrag ein.' : !S.doc ? (S.fehler || 'Anleihen werden geladen …')
+      : ab ? `Diese Anleihen gibt es erst ab rund ${eur0(ab)}.` : 'Keine Anleihe passt zu deiner Auswahl.';
+    $('anbadge').hidden = true; $('anlogo').innerHTML = ''; $('annum').textContent = '–'; $('ansub').textContent = ''; $('anstats').innerHTML = ''; $('aninfo').innerHTML = '';
+    st?.zeige('stx-an', null);
+    return;
+  }
+  const r = rechne(a, S.betrag), rt = a.rt;
+  $('anlogo').innerHTML = logo(a, 'lg-hero');
+  // bei Unternehmen ohne das Jahr im Namen, das Datum steht dahinter
+  const kurz = a.gruppe !== 'bund' && a.kupon !== null;
+  $('anname').innerHTML = `${esc(kurz ? `${a.e} ${kp(a.kupon)}` : a.name)} <span>${esc((kurz ? 'bis ' : 'fällig am ') + datum(a.faellig))}</span>`;
+  const b = $('anbadge');
+  b.textContent = n > 1 ? `Höchste Rendite von ${nf(0).format(n)} Anleihen` : 'Einzige passende Anleihe';
+  b.hidden = false;
+  const num = $('annum');
+  if (!num.querySelector('.anv')) num.innerHTML = '<span class="sr">Rendite im Jahr: </span><span class="anv"></span><small>%</small>';
+  zaehle(num.querySelector('.anv'), a.rendite, v => minus(nf(2).format(v)));
+  $('ansub').textContent = `Rendite im Jahr bis zur Rückzahlung, beim Kurs von ${kurs(a.kurs)}` + (a.kupon !== null ? ` und ${kp(a.kupon)} Kupon.` : ', ohne Kupon.');
+  const opt = steuerOpt(r), an = !!st?.zustand().an, netto = st ? st.netto(opt) : r.ertrag;
+  const stats = [[netto, `Ertrag ${an ? 'nach' : 'vor'} Steuern bis ${monat(a.faellig)}`], [r.gesamt, `Du zahlst für ${geldText(r.N)} Nennwert`]];
+  const box = $('anstats');
+  if (box.children.length !== 3) box.innerHTML = '<div class="stat"><b></b><span></span></div>'.repeat(3);
+  stats.forEach(([v, l], i) => { const s = box.children[i]; zaehle(s.querySelector('b'), Math.round(v * 100) / 100, eur2); s.querySelector('span').textContent = l; });
+  const last = box.children[2];
+  last.querySelector('b').textContent = rt ? rt.kurz : ok(a.auf) ? pkt(a.auf) : '–';
+  last.querySelector('span').textContent = rt ? (a.gruppe === 'bund' ? 'Rating des Bundes' : 'Rating ' + (RATING[a.ek]?.name || a.e)) : 'Aufschlag zum Bund';
+  st?.zeige('stx-an', opt);
+  const zinsen = r.P.c > 0 ? `Zinsen ${ZINS_TEXT[r.P.m] || ''}, nächste am ${datumT(r.P.T[0].t)}` : 'ohne laufende Zinsen';
+  const fakten = [GNAME[a.gruppe], zinsen, 'Restlaufzeit ' + rest(a.jahre), a.datum ? 'Kurs vom ' + datum(a.datum) : ''].filter(Boolean);
+  const warn = [];
+  if (r.weg) warn.push(`Mindestanlage ${geldText(mindest(a))} Nennwert: Das kostet gerade ${eur2(r.gesamt)}.`);
+  const ri = risiko(a.auf);
+  if (a.gruppe !== 'bund' && ri && ri.i >= 3) warn.push(`Hoher Risikoaufschlag von ${pkt(a.auf)}: Der Markt sieht ein deutlich höheres Ausfallrisiko als bei sicheren Emittenten.`);
+  $('aninfo').innerHTML = `<p>${esc(fakten.join(' · '))}</p>${warn.map(w => `<p class="warn">${esc(w)}</p>`).join('')}<div class="links">`
+    + `${merk(a, r)}<button type="button" class="linkbtn" data-zeige="${esc(a.isin)}">Alle Details zur Anleihe ›</button>`
+    + `<a href="https://www.comdirect.de/inf/anleihen/${esc(a.isin)}" target="_blank" rel="noopener">Kurs und Chart bei comdirect ›</a></div>`;
+}
+// „Zu meinen Anlagen“ (meine.js): gespeichert werden Nennwert, Kupon und Fälligkeit, der Wert von heute kommt aus dem Börsenkurs
+function merk(a, r) {
+  const M = window.anlageMeine;
+  if (!M) return '';
+  const name = a.gruppe !== 'bund' && a.kupon !== null ? `${a.e} ${kp(a.kupon)} ${a.faellig.slice(0, 4)}` : a.name;
+  return M.merkKnopf({art: 'anleihe', key: 'an:' + a.isin, name, anbieter: a.e || '', isin: a.isin, kupon: a.kupon, ende: a.faellig, nominal: r.N, kurs: a.kurs,
+    betrag: Math.round(r.gesamt * 100) / 100, route: '#anleihen-' + a.isin.toLowerCase()});
+}
+
+/* ---------- Liste ---------- */
+function fk(cls, b, s) { return `<span class="fk ${cls}"><b>${b}</b><span>${s}</span></span>`; }
+const did = isin => 'and-' + isin;
+function zeile(a) {
+  const auf = S.offen.has(a.isin), rt = a.rt;
+  const sub = [a.kupon !== null ? kp(a.kupon) + ' Kupon' : 'ohne Kupon', 'fällig ' + datum(a.faellig), a.gruppe !== 'bund' && ok(a.auf) ? 'Aufschlag ' + pkt(a.auf) : '',
+    a.gruen ? 'grün' : '', a.pfand ? 'Pfandbrief' : '', a.nachrang ? 'nachrangig' : '', a.alt && a.datum ? 'Kurs vom ' + datum(a.datum) : ''].filter(Boolean).join(' · ');
+  return `<li class="bsr${auf ? ' auf' : ''}" id="anr-${esc(a.isin)}"><button type="button" class="bsk" data-isin="${esc(a.isin)}" aria-expanded="${auf}" aria-controls="${did(a.isin)}">${logo(a, 'lg-row')}`
+    + `<span class="bsm"><b>${esc(a.name)}</b><small>${esc(sub)}</small></span><span class="bsz">`
+    + fk('k1', esc(pz(a.rendite)), 'Rendite im Jahr') + fk('k2', esc(kurs(a.kurs)), 'Kurs') + fk('k3', esc(rest(a.jahre)), 'Restlaufzeit')
+    + fk('k4', esc(rt ? rt.kurz : '–'), 'Rating')
+    + `</span>${CHEV}</button><div class="bsd" id="${did(a.isin)}"${auf ? '' : ' hidden'}>${auf ? details(a) : ''}</div></li>`;
+}
+const dl = rows => rows.filter(z => z && z[1] != null && z[1] !== '').map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+function details(a) {
+  const r = rechne(a, S.betrag), P = r.P, rt = a.rt;
+  const fuer = [['Nennwert', geldText(r.N)], [`Kaufpreis (Kurs ${kurs(a.kurs)})`, eur2(r.kosten)], r.stzB > 0 ? ['Stückzinsen', eur2(r.stzB)] : null,
+    ['Du zahlst', eur2(r.gesamt)], P.c > 0 ? [`Zinsen (${r.n} ${r.n === 1 ? 'Zahlung' : 'Zahlungen'})`, eur2(r.zinsen)] : null,
+    ['Rückzahlung am ' + datum(a.faellig), eur2(r.N)], [r.diff >= 0 ? 'Kursgewinn' : 'Kursverlust', eur2(r.diff)], ['Ertrag vor Steuern', eur2(r.ertrag)]];
+  const anl = [['Emittent', emittent(a)], ['Art', a.gruppe === 'bund' ? ART_NAME[a.art] + (a.gruen ? ', grün' : '') : a.pfand ? 'Hypothekenpfandbrief' : GNAME[a.gruppe]],
+    ['ISIN', a.isin], ['WKN', a.wkn], ['Kupon', a.kupon !== null ? kp(a.kupon) + ' im Jahr' : 'keiner, Ertrag über den Kurs'],
+    P.c > 0 ? ['Zinszahlung', `${ZINS_TEXT[P.m] || ''}, nächste am ${datumT(P.T[0].t)}`] : null, ['Fälligkeit', datum(a.faellig)],
+    ['Ausgegeben', a.ausgabe ? datum(a.ausgabe) : null], ['Volumen', menge(a.volumen)], ['Kleinste Stückelung', geldText(stueck(a))],
+    ['Gehandelt in 30 Tagen', ok(a.v30) && a.v30 > 0 ? menge(a.v30) : null], ['Kurs vom', a.datum ? datum(a.datum) : null]];
+  let risk = '';
+  if (rt) risk += `<dl>${dl(rt.noten.map(x => [x.ag, x.note + (x.aus ? ', Ausblick ' + x.aus : '') + (x.stand ? ` (${x.stand})` : '')]))}</dl>`;
+  else risk += '<p class="anrp">Für diesen Emittenten ist hier kein Rating hinterlegt.</p>';
+  if (rt?.haftung) risk += `<p class="anrp">${esc(rt.haftung)}</p>`;
+  const ri = risiko(a.auf);
+  if (a.gruppe !== 'bund' && ri) risk += `<p class="anrp anauf">${meter(ri)}<span>Risikoaufschlag <b>${esc(pkt(a.auf))}</b> (${esc(ri.t)}) gegenüber Bundeswertpapieren mit gleicher Restlaufzeit.</span></p>`;
+  if (ok(a.mdur) && a.mdur > 0.05) risk += `<p class="anrp">Steigen die Marktzinsen um einen Prozentpunkt, fällt der Kurs um etwa ${esc(nf(1).format(a.mdur))} %.</p>`;
+  if (rt) risk += `<p class="anrq">${rt.quellen.map(q => `<a href="${esc(q.u)}" target="_blank" rel="noopener">${esc(q.t)}</a>`).join('')}</p>`;
+  const pfadBox = `<div class="bsb anpb"><h4>Kurs bis zur Rückzahlung</h4><div class="chart anpfad" id="anp-${esc(a.isin)}"></div>`
+    + `<p class="cnote">Gerechnet, wenn die Rendite bis zum Ende bei rund ${esc(pz(a.rendite))} bleibt. Am ${esc(datum(a.faellig))} zahlt der Emittent 100 % zurück. Bis dahin kann der Kurs schwanken, je nachdem, wie sich die Zinsen am Markt entwickeln.</p></div>`;
+  const hin = [];
+  if (a.alt && a.datum) hin.push(`Der letzte Kurs ist vom ${datum(a.datum)}: Die Anleihe wird selten gehandelt, Kurs und Rendite können veraltet sein.`);
+  if (r.weg) hin.push(`Mindestanlage ${geldText(mindest(a))} Nennwert: Das kostet gerade ${eur2(r.gesamt)}, mehr als dein Betrag.`);
+  if (a.nachrang) hin.push('Nachrangig: Bei einer Pleite wird diese Anleihe erst nach den übrigen Gläubigern bedient.');
+  if (a.pfand) hin.push('Hypothekenpfandbrief: abgesichert durch Immobilienkredite der Bank, die dafür getrennt geführt werden.');
+  if (a.gruen) hin.push('Grünes Bundeswertpapier: Der Bund setzt das Geld für klimafreundliche Ausgaben ein. Zu jedem gibt es ein herkömmliches mit gleichem Kupon und gleicher Fälligkeit.');
+  if (a.gruppe !== 'bund' && ri && ri.i >= 3) hin.push('Hoher Risikoaufschlag: Der Markt sieht ein deutlich höheres Ausfallrisiko als bei sicheren Emittenten. Hohe Rendite heißt hier hohes Risiko.');
+  const stx = ST() ? ST().markup('stx-an-' + a.isin, steuerOpt(r)) : '';
+  return `<div class="bsg"><div class="bsb anfuer"><h4>Für ${esc(eur0(S.betrag))}</h4><dl>${dl(fuer)}</dl></div><div class="bsb"><h4>Anleihe</h4><dl>${dl(anl)}</dl></div>`
+    + `<div class="bsb anrisk"><h4>Risiko</h4>${risk}</div>${pfadBox}</div>${stx}`
+    + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : '')
+    + `<p class="fglinks">${merk(a, r)}<a href="https://www.comdirect.de/inf/anleihen/${esc(a.isin)}" target="_blank" rel="noopener">Kurs und Chart bei comdirect ›</a></p>`;
+}
+// Kursverlauf bis zur Fälligkeit bei gleichbleibender Rendite
+function pfad(isin) {
+  requestAnimationFrame(() => {
+    const box = document.getElementById('anp-' + isin), a = S.doc?.L.find(x => x.isin === isin);
+    if (!box || !a || !box.clientWidth || !D().chartLinie) return;
+    const jetzt = Date.now(), P = plan(a, jetzt), y = renditeAus(a, P, jetzt), f = utc(a.faellig);
+    const schritt = f - jetzt > 10 * JAHR ? 91 * TAG : f - jetzt > 2 * JAHR ? 30.44 * TAG : 7 * TAG;
+    const pts = [];
+    for (let t = jetzt; t < f - TAG; t += schritt) pts.push([t, sauber(P, t, y)]);
+    pts.push([f, 100]);
+    D().chartLinie(box, [{name: 'Kurs', cls: 's1', pts}], {fmt: v => kurs(v), tick: v => nf(1, 0).format(v) + NB + '%', ref: 100, h: 190, tl: t => datumT(t),
+      label: `Kursverlauf von ${kurs(a.kurs)} heute bis 100 % am ${datum(a.faellig)}, gerechnet mit gleichbleibender Rendite`});
+  });
+}
+function liste() {
+  bauen();
+  const ul = $('anl');
+  if (!ul) return;
+  stand();
+  if (!S.doc) {
+    ul.innerHTML = `<li class="leer">${esc(S.fehler || 'Anleihen werden geladen …')}</li>`;
+    held(null); $('ancount').textContent = ''; $('annote').textContent = ''; $('analle').hidden = true;
+    return;
+  }
+  zaehler();
+  const sk = S.gr === 'bund' && S.sort === 'aufschlag' ? 'rendite' : S.sort;
+  const L = S.doc.L.filter(a => passt(a)).sort(SORTF[sk] || SORTF.rendite);
+  const gut = L.filter(a => minKosten(a) <= S.betrag), weg = L.length - gut.length;
+  const best = gut.filter(a => !a.alt).reduce((b, a) => (!b || a.rendite > b.rendite ? a : b), null);
+  held(best, gut.length, !gut.length && L.length ? Math.min(...L.map(minKosten)) : 0);
+  const zeig = S.alle ? gut : gut.slice(0, TOP);
+  ul.innerHTML = zeig.length ? zeig.map(zeile).join('') : `<li class="leer">${S.betrag > 0 && L.length ? 'Für deinen Betrag passt keine dieser Anleihen: Die Mindestanlage ist höher.' : 'Keine Anleihe passt zu dieser Auswahl.'}</li>`;
+  for (const a of zeig) if (S.offen.has(a.isin)) pfad(a.isin);
+  $('analle').hidden = gut.length <= zeig.length;
+  $('analle').textContent = `Alle ${nf(0).format(gut.length)} Anleihen anzeigen`;
+  $('ancount').textContent = gut.length ? `${nf(0).format(gut.length)} ${gut.length === 1 ? 'Anleihe' : 'Anleihen'} · Rendite bis zur Rückzahlung, vor Steuern und Gebühren` : '';
+  const t = [];
+  if (weg) t.push(`${weg} ${weg === 1 ? 'weitere Anleihe gibt' : 'weitere Anleihen gibt'} es erst ab einem höheren Betrag als ${eur0(S.betrag)}.`);
+  const alt = gut.filter(a => a.alt).length;
+  if (alt) t.push(`Bei ${alt} ${alt === 1 ? 'Anleihe ist der letzte Kurs' : 'Anleihen ist der letzte Kurs'} älter als eine Woche.`);
+  t.push('Nicht dabei: Zins- und Kapital-Strips, inflationsindexierte Bundesanleihen und Anleihen, deren Kurs auf einen Zahlungsausfall hindeutet.');
+  $('annote').textContent = t.join(' ');
+}
+function stand() {
+  const el = $('anstand0');
+  if (!el) return;
+  if (!S.doc) { el.textContent = S.fehler || 'Kurse werden geladen …'; return; }
+  const n = g => S.doc.L.filter(a => a.gruppe === g).length;
+  const d = S.doc.L.map(a => a.datum).filter(Boolean).sort().pop();
+  el.textContent = `${n('bund')} Bundeswertpapiere, ${n('foerder')} von KfW und Rentenbank, ${n('firma')} von Unternehmen${d ? ' · Kurse vom ' + datum(d) : ''} · Quelle: comdirect`;
+}
+
+/* ---------- Zinskurve ---------- */
+// drei Farben und Grau: in allen vier Chartfarben auch bei Farbsehschwäche unterscheidbar
+const KAT = [['bund', 's1', 'Bundeswertpapiere'], ['foerder', 's2', 'KfW und Rentenbank'], ['rating', 's3', 'Unternehmen mit hinterlegtem Rating'], ['ohne', 'grau', 'Unternehmen ohne hinterlegtes Rating']];
+const KCLS = Object.fromEntries(KAT.map(k => [k[0], k[1]])), KNAME = Object.fromEntries(KAT.map(k => [k[0], k[2]]));
+const katVon = a => a.gruppe !== 'firma' ? a.gruppe : a.rt ? 'rating' : 'ohne';
+const katRt = k => k === 'bund' ? 's1' : FOERDER.has(k) ? 's2' : 's3';
+let KP = null;
+function yTicks(lo, hi) {
+  const span = hi - lo;
+  const step = [0.1, 0.2, 0.25, 0.5, 1, 2, 5].find(s => span / s <= 5) || 10;
+  const T = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) T.push(Math.round(v * 100) / 100);
+  return T;
+}
+function kurve() {
+  const box = $('ankurve'), leg = $('anleg'), note = $('anknote');
+  if (!box || !box.clientWidth) return;
+  if (!S.doc) { box.innerHTML = `<p class="leer">${esc(S.fehler || 'Wird geladen …')}</p>`; leg.innerHTML = ''; note.textContent = ''; KP = null; return; }
+  const alle = S.doc.L.filter(a => !a.alt && a.jahre > 0.08);
+  const L = alle.filter(a => a.rendite <= YMAX && a.rendite > -3);
+  if (L.length < 3) { box.innerHTML = '<p class="leer">Für die Zinskurve gibt es gerade zu wenige Kurse.</p>'; KP = null; return; }
+  const ueber = alle.length - L.length;
+  const W = Math.max(300, Math.round(box.clientWidth)), H = W < 560 ? 270 : 350;
+  const M = {t: 14, r: W < 560 ? 46 : 56, b: 30, l: 6};
+  const jmax = Math.max(...L.map(a => a.jahre));
+  const xmax = jmax > 20 ? 30 : jmax > 10 ? 20 : jmax > 5 ? 10 : 5;
+  let y0 = Math.min(...L.map(a => a.rendite)), y1 = Math.max(...L.map(a => a.rendite));
+  const pad = Math.max(0.1, (y1 - y0) * 0.08); y0 -= pad; y1 += pad;
+  const pw = W - M.l - M.r, ph = H - M.t - M.b;
+  // Restlaufzeit mit Wurzel gestaucht, damit die vielen kurzen Laufzeiten lesbar bleiben
+  const X = j => M.l + Math.sqrt(Math.max(0, Math.min(j, xmax)) / xmax) * pw;
+  const Y = v => M.t + (1 - (v - y0) / (y1 - y0)) * ph;
+  const f1 = v => v.toFixed(1);
+  let g = '';
+  for (const v of yTicks(y0, y1)) g += `<line class="gl" x1="${M.l}" x2="${W - M.r + 6}" y1="${f1(Y(v))}" y2="${f1(Y(v))}"/><text class="ax" x="${W - M.r + 10}" y="${f1(Y(v) + 4)}">${esc(minus(nf(2, 0).format(v)))} %</text>`;
+  // Laufzeiten an der Achse: nur so viele, dass die Beschriftungen nicht zusammenstoßen; die längste bleibt immer
+  const XT = [];
+  for (const j of [0.5, 1, 2, 3, 5, 10, 20, 30].filter(j => j <= xmax)) {
+    if (XT.length && X(j) - X(XT[XT.length - 1]) < 32) { if (j !== xmax) continue; XT.pop(); }
+    XT.push(j);
+  }
+  XT.forEach((j, i) => { g += `<line class="gl anxg" x1="${f1(X(j))}" x2="${f1(X(j))}" y1="${M.t}" y2="${M.t + ph}"/><text class="ax" x="${f1(X(j))}" y="${H - 8}" text-anchor="${i === XT.length - 1 ? 'end' : 'middle'}">${j === 0.5 ? '½' : j} J.</text>`; });
+  const K = KURVE.filter(([x]) => x <= xmax);
+  const linie = K.length > 1 ? `<path class="ln s1" d="${K.map(([x, y], i) => (i ? 'L' : 'M') + f1(X(x)) + ',' + f1(Y(y))).join('')}"/>` : '';
+  const P = L.map(a => ({a, k: katVon(a), x: X(a.jahre), y: Y(a.rendite)}));
+  const reihe = ['ohne', 'rating', 'foerder', 'bund'];
+  const dots = reihe.map(k => P.filter(p => p.k === k).map(p => `<circle class="dot ${KCLS[k]}" r="4" cx="${f1(p.x)}" cy="${f1(p.y)}"/>`).join('')).join('');
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${g}${linie}${dots}<circle class="anring" r="8.5" visibility="hidden"/><circle class="anhov" r="7" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+  box.tabIndex = 0;
+  box.setAttribute('role', 'img');
+  const b2 = bundBei(2), b10 = bundBei(10), b30 = bundBei(30);
+  box.setAttribute('aria-label', `Zinskurve: Bundeswertpapiere rentieren${ok(b2) ? ' ' + pz(b2) + ' bei zwei Jahren' : ''}${ok(b10) ? ', ' + pz(b10) + ' bei zehn Jahren' : ''}${ok(b30) && jmax > 25 ? ' und ' + pz(b30) + ' bei 30 Jahren' : ''}. Unternehmensanleihen liegen meist darüber. Mit den Pfeiltasten durch die Anleihen gehen, mit der Eingabetaste eine öffnen.`);
+  KP = {P, W, H};
+  const cnt = k => P.filter(p => p.k === k).length;
+  leg.innerHTML = KAT.filter(([k]) => cnt(k)).map(([k, c, t]) => `<li class="${c}${k === 'bund' ? ' anlinie' : ''}"><i aria-hidden="true"></i>${esc(t)} <span>${nf(0).format(cnt(k))}</span></li>`).join('');
+  note.textContent = 'Waagerecht die Restlaufzeit in Jahren (gestaucht, damit die kurzen Laufzeiten lesbar bleiben), senkrecht die Rendite im Jahr. Fahre über einen Punkt oder tippe ihn an; ein Klick öffnet die Anleihe in der Liste.'
+    + (ueber ? ` Nicht im Bild: ${ueber} ${ueber === 1 ? 'Anleihe' : 'Anleihen'} mit mehr als ${YMAX} % Rendite, also sehr hohem Risiko.` : '');
+  const svg = box.querySelector('svg'), tip = box.querySelector('.tip'), hov = svg.querySelector('.anhov');
+  const sortiert = [...P].sort((p, q) => p.a.jahre - q.a.jahre || p.a.rendite - q.a.rendite);
+  let cur = -1, gezeigt = null, vorher = null, art = 'mouse';
+  function an(p) {
+    gezeigt = p;
+    hov.setAttribute('cx', f1(p.x)); hov.setAttribute('cy', f1(p.y)); hov.setAttribute('visibility', 'visible');
+    hov.setAttribute('class', 'anhov ' + KCLS[p.k]);
+    const a = p.a;
+    tip.innerHTML = `<span class="tl">${esc(KNAME[p.k])}</span><span class="antt">${esc(a.name)}</span><span class="trw"><b>${esc(pz(a.rendite))}</b><span class="tl">Rendite</span></span>`
+      + `<span class="tl">${esc(`Kurs ${kurs(a.kurs)} · ${rest(a.jahre)}${a.rt ? ' · ' + a.rt.kurz : ''}`)}</span>`;
+    tip.hidden = false;
+    const bw = box.clientWidth, sx = bw / W, tw = tip.offsetWidth, th = tip.offsetHeight;
+    const px = p.x * sx, py = p.y * sx;
+    tip.style.left = Math.max(0, Math.min(bw - tw, px > bw / 2 ? px - tw - 14 : px + 14)) + 'px';
+    tip.style.top = Math.max(0, Math.min(box.clientHeight - th, py - th / 2)) + 'px';
+  }
+  function aus() { gezeigt = null; tip.hidden = true; hov.setAttribute('visibility', 'hidden'); }
+  const naechst = e => {
+    const r = svg.getBoundingClientRect(), s = W / r.width, mx = (e.clientX - r.left) * s, my = (e.clientY - r.top) * s;
+    let best = null, bd = (art === 'mouse' ? 22 : 30) * s;
+    for (const p of P) { const d = Math.hypot(p.x - mx, p.y - my); if (d < bd) { bd = d; best = p; } }
+    return best;
+  };
+  svg.addEventListener('pointerdown', e => { art = e.pointerType || 'mouse'; vorher = gezeigt; const p = naechst(e); if (p) an(p); else aus(); });
+  svg.addEventListener('pointermove', e => { if (e.pointerType && e.pointerType !== 'mouse') return; art = 'mouse'; const p = naechst(e); if (p) an(p); else aus(); });
+  svg.addEventListener('pointerleave', e => { if (!e.pointerType || e.pointerType === 'mouse') aus(); });
+  svg.addEventListener('click', e => {
+    const p = naechst(e);
+    if (!p) return;
+    // auf dem Handy erst zeigen, beim zweiten Tippen öffnen
+    if (art !== 'mouse' && vorher !== p) return;
+    zeige({isin: p.a.isin});
+  });
+  // nur beim Ansteuern mit der Tastatur: ein Fingertipp oder Klick zeigt den Punkt darunter
+  box.addEventListener('focus', () => { if (!box.matches(':focus-visible')) return; cur = Math.max(0, sortiert.findIndex(p => p.a.isin === S.held)); an(sortiert[cur]); });
+  box.addEventListener('blur', aus);
+  box.addEventListener('keydown', e => {
+    const k = e.key;
+    if (k === 'Enter' && gezeigt) { e.preventDefault(); zeige({isin: gezeigt.a.isin}); return; }
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(k)) return;
+    e.preventDefault();
+    const n = sortiert.length;
+    cur = k === 'Home' ? 0 : k === 'End' ? n - 1 : Math.max(0, Math.min(n - 1, cur + (k === 'ArrowLeft' || k === 'ArrowDown' ? -1 : 1)));
+    an(sortiert[cur]);
+  });
+  kurveMarke();
+}
+function kurveMarke() {
+  const ring = $('ankurve')?.querySelector('.anring');
+  if (!ring || !KP) return;
+  const p = KP.P.find(q => q.a.isin === S.held);
+  if (!p) { ring.setAttribute('visibility', 'hidden'); return; }
+  ring.setAttribute('cx', p.x.toFixed(1)); ring.setAttribute('cy', p.y.toFixed(1)); ring.setAttribute('visibility', 'visible');
+}
+let rzT = 0;
+addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (istDa() && S.gebaut) kurve(); }, 160); }, {passive: true});
+
+/* ---------- Rating-Skala und Ratings im Vergleich ---------- */
+function skala() {
+  const ol = $('anskala'), ul = $('anrl');
+  if (!ol || !ul) return;
+  const zahl = k => S.doc ? S.doc.L.filter(a => (a.gruppe === 'bund' ? 'bund' : a.ek) === k).length : 0;
+  const chip = k => { const n = zahl(k), r = RT[k]; return n ? `<button type="button" class="anemc" data-em="${esc(k)}">${esc(k === 'bund' ? 'Bund' : RATING[k].name.replace(/ (AG|SE & Co\. KGaA)$/, ''))}</button>` : `<span class="anemc">${esc(r.name)}</span>`; };
+  ol.innerHTML = LEITER.map(([kl, sp, mo, t, s], i) => {
+    const em = Object.values(RT).filter(r => r.kl === kl).map(r => chip(r.key)).join('');
+    return `<li class="ansk${i < 4 ? ' ig' : ' hy'}" data-kl="${kl}"><span class="anskn"><b>${esc(sp)}</b><small>${esc(mo)}</small></span>`
+      + `<span class="ansks"><strong>${esc(t)}</strong> ${esc(s)}</span>${em ? `<span class="anske">${em}</span>` : ''}`
+      + (i === 0 ? '<span class="anskg">Investment Grade</span>' : i === 4 ? '<span class="anskg">Spekulativ</span>' : '') + '</li>';
+  }).join('');
+  ul.innerHTML = Object.values(RT).map(r => {
+    const n = zahl(r.key);
+    const noten = AGENTUREN.map(ag => { const x = r.noten.find(z => z.ag === ag); return x ? `<span class="annote"><small>${esc(ag)}</small><b>${esc(x.note)}</b></span>` : ''; }).join('');
+    const stand = r.noten.filter(x => x.stand || x.aus).map(x => `${x.ag}${x.aus ? ' ' + x.aus : ''}${x.stand ? ', ' + x.stand : ''}`).join(' · ');
+    return `<li class="anri ${katRt(r.key)}"><div class="anrik"><b>${esc(r.name)}</b>${n ? `<button type="button" class="linkbtn" data-em="${esc(r.key)}">${nf(0).format(n)} ${n === 1 ? 'Anleihe' : 'Anleihen'} ›</button>` : ''}</div>`
+      + `<div class="annoten">${noten}</div><p class="cnote">${esc(stand ? 'Ausblick und Stand: ' + stand : '')}</p>`
+      + `<p class="anrq">${r.quellen.map(q => `<a href="${esc(q.u)}" target="_blank" rel="noopener">${esc(q.t)}</a>`).join('')}</p></li>`;
+  }).join('');
+}
+
+/* ---------- Startseite ---------- */
+function kachel() {
+  const z = $('t-an-zins'), l = $('t-an-live');
+  if (!z || !l) return;
+  const y = S.doc ? bundBei(10) : null;
+  if (!ok(y)) { z.textContent = ''; l.textContent = ''; return; }
+  z.innerHTML = `${esc(minus(nf(2).format(y)))}<small>%</small>`;
+  l.innerHTML = `Rendite für 10 Jahre beim Bund · ${nf(0).format(S.doc.L.length)} Anleihen`;
+}
+
+/* ---------- Für Startseite und Suche ---------- */
+const istDa = () => window.anlageZiel?.v === 'anleihen';
+function zeige(p) {
+  bauen();
+  if (!S.doc) { S.ziel = p || null; if (!istDa()) location.hash = 'anleihen'; return; }
+  let isin = null;
+  if (p?.isin) {
+    const a = S.doc.L.find(x => x.isin === p.isin);
+    if (a) {
+      isin = a.isin;
+      S.gr = a.gruppe;
+      if (!passt(a, 'x') || !passt(a)) {
+        const [lo, hi] = LZB[S.lz] || LZB[''];
+        if (!(a.jahre > lo && a.jahre <= hi)) S.lz = '';
+        S.art = ''; S.fb = ''; S.em = '';
+        if (S.gr === 'firma') S.rt = '';
+      }
+      if (minKosten(a) > S.betrag) S.betrag = Math.ceil(minKosten(a) / 100) * 100;
+      S.offen.add(isin);
+      S.alle = true;
+    }
+  } else if (p?.em) {
+    const a = S.doc.L.find(x => (x.gruppe === 'bund' ? 'bund' : x.ek) === p.em);
+    if (a) {
+      S.gr = a.gruppe; S.lz = ''; S.alle = false;
+      if (a.gruppe === 'firma') { S.em = p.em; S.rt = ''; } else if (a.gruppe === 'foerder') S.fb = p.em; else S.art = '';
+    }
+  } else if (p?.gr && GRUPPEN.some(g => g[0] === p.gr)) { S.gr = p.gr; S.em = ''; S.alle = false; }
+  speichern();
+  if (S.gebaut) {
+    const r = $('angr-' + S.gr); if (r) r.checked = true;
+    const l = $('anlz-' + (S.lz || 'alle')); if (l) l.checked = true;
+    $('anbetrag').value = fmt(S.betrag);
+  }
+  filterUi();
+  alles();
+  const hin = () => requestAnimationFrame(() => {
+    const el = isin ? document.getElementById('anr-' + isin) : p?.em || p?.gr ? $('anlh') : null;
+    if (!el) return;
+    el.scrollIntoView({block: 'start', behavior: bewegt() ? 'smooth' : 'auto'});
+    (el.querySelector('button') || el).focus?.({preventScroll: true});
+  });
+  if (istDa()) hin();
+  else { addEventListener('ansicht', hin, {once: true}); location.hash = 'anleihen'; }
+}
+function suche(tok) {
+  if (!S.doc || !tok.length) return [];
+  const T = [];
+  const start = (s, w) => s.startsWith(w) || s.includes(' ' + w);
+  const spanne = L => { const r = L.map(a => a.rendite); return r.length ? `Rendite ${pz(Math.min(...r))} bis ${pz(Math.max(...r))}` : ''; };
+  const GW = {bund: 'bund bundesanleihe bundesanleihen bundesobligation bobl bundesschatzanweisung schatz bubill bundeswertpapiere staatsanleihe deutschland anleihe anleihen rente renten zinskurve',
+    foerder: 'foerderbank forderbank foerderbanken kfw rentenbank anleihe anleihen', firma: 'unternehmensanleihe unternehmensanleihen firmenanleihe corporate bonds anleihe anleihen rating'};
+  for (const [gr, , t] of GRUPPEN) {
+    const s = norm(t + ' ' + GW[gr]);
+    if (!tok.every(w => s.includes(w))) continue;
+    const L = S.doc.L.filter(a => a.gruppe === gr);
+    if (!L.length) continue;
+    T.push([300 - GRUPPEN.findIndex(g => g[0] === gr), {html: `<span class="logo mono lg-opt anico" aria-hidden="true">${ICON}</span><span class="ot"><span class="sr">Anleihen: </span><b>${esc(t)}</b><small>${esc(`${L.length} Anleihen · ${spanne(L)}`)}</small></span>`,
+      go: () => zeige({gr})}]);
+  }
+  // Emittenten nur, wenn nach ihrem Namen gesucht wird („telekom anleihe“), nicht bei „anleihe“ allein
+  const tk = tok.filter(w => !/^(anleihe|anleihen|bond|bonds|unternehmensanleihe|unternehmensanleihen)$/.test(w));
+  const em = new Map();
+  for (const a of S.doc.L) if (a.gruppe !== 'bund') { const x = em.get(a.ek) || []; x.push(a); em.set(a.ek, x); }
+  for (const [k, L] of em) {
+    const a = L[0], s = norm(`${a.e} ${RATING[k]?.name || ''} ${emittent(a)}`);
+    if (!tk.length || !tk.every(w => s.includes(w))) continue;
+    const rt = a.rt;
+    T.push([(start(norm(a.e), tk[0]) ? 520 : 380) + L.length / 100, {html: `${logo(a, 'lg-opt')}<span class="ot"><span class="sr">Anleihen: </span><b>${esc(a.e)}</b><small>${esc(`${L.length} ${L.length === 1 ? 'Anleihe' : 'Anleihen'} · ${spanne(L)}`)}</small></span>`
+      + `<span class="ow">${esc(rt ? rt.kurz : pz(Math.max(...L.map(x => x.rendite))))}<small>${rt ? 'Rating' : 'höchste Rendite'}</small></span>`, go: () => zeige({em: k})}]);
+  }
+  if (tok.length === 1 && tok[0].length >= 6) {
+    for (const a of S.doc.L) {
+      if (norm(a.isin) !== tok[0] && norm(a.wkn || '') !== tok[0]) continue;
+      T.push([900, {html: `${logo(a, 'lg-opt')}<span class="ot"><span class="sr">Anleihe: </span><b>${esc(a.name)}</b><small>${esc(`${a.isin} · fällig ${datum(a.faellig)}`)}</small></span><span class="ow">${esc(pz(a.rendite))}<small>Rendite</small></span>`,
+        go: () => zeige({isin: a.isin})}]);
+    }
+  }
+  if (!T.length) return [];
+  T.sort((a, b) => b[0] - a[0]);
+  const items = T.slice(0, 4).map(x => x[1]);
+  if (T.length > 4) items.push({mehr: true, html: 'Alle Anleihen ›', go: () => { location.hash = 'anleihen'; }});
+  return items;
+}
+Object.assign(D(), {anSuche: suche, anZeige: zeige, anBund: j => (S.doc ? bundBei(j) : null)});
+
+/* ---------- Datenbank ---------- */
+const ISIN_RE = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
+const tagOk = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s);
+function aufbereiten(doc) {
+  if (!doc || typeof doc !== 'object' || !Array.isArray(doc.bund) || !Array.isArray(doc.firmen)) return null;
+  const jetzt = Date.now();
+  const t = (v, n) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
+  const zahl = (v, lo, hi) => (ok(v) && v >= lo && v <= hi ? v : null);
+  const L = [], seen = new Set();
+  for (const [teil, arr] of [['bund', doc.bund], ['firmen', doc.firmen]]) for (const x of arr.slice(0, 2000)) {
+    if (!x || typeof x !== 'object' || typeof x.isin !== 'string' || !ISIN_RE.test(x.isin) || seen.has(x.isin)) continue;
+    const kurs = zahl(x.kurs, 1, 500), rendite = zahl(x.rendite, -10, 60);
+    if (kurs === null || rendite === null || !tagOk(x.faellig)) continue;
+    const jahre = (utc(x.faellig) - jetzt) / JAHR;
+    if (!(jahre > 0)) continue;
+    const a = {isin: x.isin, wkn: typeof x.wkn === 'string' && /^[A-Z0-9]{6}$/.test(x.wkn) ? x.wkn : null, kurs, rendite, faellig: x.faellig, jahre,
+      kupon: zahl(x.kupon, 0, 25), datum: tagOk(x.datum) ? x.datum : null, zins: t(x.zins, 20), stz: zahl(x.stz, 0, 30), mdur: zahl(x.mdur, 0, 60),
+      min: zahl(x.min, 0, 1e7), stk: zahl(x.stk, 0, 1e7), v30: zahl(x.v30, 0, 1e13), ausgabe: tagOk(x.ausgabe) ? x.ausgabe : null,
+      volumen: zahl(x.volumen, 0, 1e13), alt: x.alt === true};
+    if (teil === 'bund') {
+      Object.assign(a, {gruppe: 'bund', ek: 'bund', e: 'Bund', art: ART_NAME[x.art] ? x.art : 'anl', gruen: x.gruen === true,
+        serie: Number.isInteger(x.serie) && x.serie > 0 && x.serie < 10000 ? x.serie : null});
+    } else {
+      const ek = typeof x.ek === 'string' && /^[a-z0-9]{1,20}$/.test(x.ek) ? x.ek : null, e = t(x.e, 40);
+      if (!ek || !e) continue;
+      Object.assign(a, {gruppe: FOERDER.has(ek) ? 'foerder' : 'firma', ek, e, pfand: x.pfand === true, nachrang: x.nachrang === true});
+    }
+    seen.add(a.isin);
+    a.name = titel(a);
+    a.rt = ratingVon(a);
+    L.push(a);
+  }
+  if (!L.length) return null;
+  return {stand: typeof doc.stand === 'string' ? doc.stand : null, L};
+}
+function alles() {
+  if (!S.gebaut) return;
+  liste();
+  kurve();
+  skala();
+}
+function zeigen() {
+  bauen();
+  filterUi();
+  alles();
+}
+async function verbinde() {
+  const C = window.claude;
+  const fehler = t => { S.fehler = t; if (S.gebaut) alles(); };
+  if (!C?.use) { fehler('Die Anleihen können hier nicht geladen werden.'); return; }
+  const timer = setTimeout(() => { if (!S.da && !S.doc) fehler('Die Anleihen antworten gerade nicht. Bitte später noch einmal öffnen.'); }, 10000);
+  let db = null;
+  try { db = await C.use('db'); } catch {}
+  if (!db) { clearTimeout(timer); fehler('Die Anleihen können hier gerade nicht geladen werden.'); return; }
+  db.doc('maerkte/anleihen').onSnapshot(s => {
+    const x = s?.exists ? aufbereiten(s.data()) : null;
+    if (!s?.metadata?.fromCache) { S.da = true; clearTimeout(timer); }
+    if (x) {
+      KURVE = kurveBauen(x.L);
+      for (const a of x.L) { const b = a.gruppe === 'bund' ? null : bundBei(a.jahre); a.auf = ok(b) ? a.rendite - b : null; }
+      S.doc = x; S.fehler = '';
+    } else if (S.da) { S.doc = null; S.fehler = 'Gerade sind keine Anleihen gespeichert.'; }
+    if (S.gebaut) { filterUi(); alles(); }
+    kachel();
+    if (S.ziel && S.doc) { const z = S.ziel; S.ziel = null; zeige(z); }
+    document.dispatchEvent(new CustomEvent('anlage-daten', {detail: 'an'}));
+  }, () => { clearTimeout(timer); fehler('Die Anleihen konnten nicht geladen werden.'); });
+}
+document.addEventListener('anlage-steuer', () => { if (istDa() && S.doc) liste(); });
+// #zinskurve springt zur Zinskurve
+const zurKurve = () => requestAnimationFrame(() => $('ankh')?.scrollIntoView({block: 'start', behavior: bewegt() ? 'smooth' : 'auto'}));
+addEventListener('ansicht', e => {
+  if (e.detail?.v !== 'anleihen') return;
+  if (e.detail.isin) { zeige({isin: e.detail.isin}); return; }
+  if (e.detail.gr && GRUPPEN.some(g => g[0] === e.detail.gr) && e.detail.gr !== S.gr) { S.gr = e.detail.gr; S.em = ''; speichern(); const r = $('angr-' + S.gr); if (r) r.checked = true; }
+  zeigen();
+  if (e.detail.teil === 'kurve') zurKurve();
+});
+if (istDa()) {
+  const z = window.anlageZiel;
+  if (z.gr && GRUPPEN.some(g => g[0] === z.gr)) S.gr = z.gr;
+  if (z.isin) S.ziel = {isin: z.isin};
+  zeigen();
+  if (z.teil === 'kurve') setTimeout(zurKurve, 300);
+}
+verbinde();
+})();

@@ -1,0 +1,23 @@
+# Nur Website, Werkzeuge, Doku und Tests versionieren (alles andere sind Daten/Zwischenstände)
+/*
+!/.gitignore
+!/index.html
+!/aa.js
+!/aktien.js
+!/anleihen.js
+!/bauspar.js
+!/darlehen.js
+!/edelmetall.js
+!/festgeld.js
+!/fonds.js
+!/meine.js
+!/rahmen.js
+!/start.js
+!/steuer.js
+!/update_*.js
+!/update_*.py
+!/build_data.py
+!/karte/
+!/logos/
+!/docs/
+!/tests/

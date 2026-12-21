@@ -1,0 +1,111 @@
+"""Tests für web/bauen.py: aus den Seitendateien und dem Datenstand den Ordner für Cloudflare Pages bauen."""
+import base64
+import hashlib
+import json
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "web"))
+
+import bauen  # noqa: E402
+
+STAND = REPO / "tests" / "web" / "fixture" / "stand"
+INLINE = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S)
+
+
+def sha(text: str) -> str:
+    return "'sha256-" + base64.b64encode(hashlib.sha256(text.encode("utf-8")).digest()).decode() + "'"
+
+
+class BauenTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.aus = Path(cls._tmp.name) / "public"
+        cls.ergebnis = bauen.baue(STAND, cls.aus)
+        cls.index = (cls.aus / "index.html").read_text(encoding="utf-8")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def test_seitendateien(self):
+        for name in bauen.SEITE:
+            self.assertTrue((self.aus / name).is_file(), name)
+        self.assertTrue(any((self.aus / "logos").glob("*.webp")))
+        self.assertTrue((self.aus / "karte" / "welt.json").is_file())
+        for weg in ("update_tvn.py", "tests", "docs", "build_data.py", "stand"):
+            self.assertFalse((self.aus / weg).exists(), weg)
+
+    def test_manifest_deckt_skripte(self):
+        quelle = (REPO / "index.html").read_text(encoding="utf-8")
+        for src in re.findall(r'<script[^>]*\bsrc="([^"]+)"', quelle):
+            self.assertIn(src, bauen.SEITE)
+
+    def test_index_umgebaut(self):
+        self.assertIn('<html lang="de" data-ort="web">', self.index)
+        kopf = self.index[:self.index.index("</head>")]
+        self.assertIn('<script src="/daten.js"></script>', kopf)
+        self.assertIn("/schrift/inter.css", kopf)
+        self.assertNotIn("fonts.googleapis", self.index)
+        self.assertNotIn("fonts.gstatic", self.index)
+
+    def test_fehlende_marke(self):
+        with tempfile.TemporaryDirectory() as t:
+            quelle = Path(t) / "quelle"
+            quelle.mkdir()
+            for name in bauen.SEITE:
+                shutil.copy2(REPO / name, quelle / name)
+            for d in ("logos", "karte", "web"):
+                shutil.copytree(REPO / d, quelle / d, ignore=shutil.ignore_patterns("__pycache__"))
+            idx = quelle / "index.html"
+            idx.write_text(idx.read_text(encoding="utf-8").replace("<!--web:kopf-->", ""), encoding="utf-8")
+            with self.assertRaises(bauen.BauFehler):
+                bauen.baue(STAND, Path(t) / "public", quelle)
+
+    def test_daten(self):
+        n = len(list((STAND / "angebote").glob("*.json")))
+        buendel = json.loads((self.aus / "daten" / "angebote.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(buendel["docs"]), n)
+        self.assertEqual([d["id"] for d in buendel["docs"]], sorted(d["id"] for d in buendel["docs"]))
+        self.assertFalse((self.aus / "daten" / "kurse.json").exists())
+        isin = next((STAND / "kurse").glob("*.json")).stem
+        self.assertTrue((self.aus / "daten" / "kurse" / f"{isin}.json").is_file())
+        einzeln = json.loads((self.aus / "daten" / "meta" / "status.json").read_text(encoding="utf-8"))
+        self.assertEqual(einzeln, json.loads((STAND / "meta" / "status.json").read_text(encoding="utf-8")))
+        self.assertEqual([p for p in (self.aus / "daten").rglob("*") if "marktnews" in p.name], [])
+
+    def test_csp(self):
+        regeln = (self.aus / "_headers").read_text(encoding="utf-8")
+        skripte = INLINE.findall(self.index)
+        self.assertGreaterEqual(len(skripte), 4)
+        for body in skripte:
+            self.assertIn(sha(body), regeln)
+        script_src = re.search(r"script-src ([^;]+);", regeln).group(1)
+        self.assertNotIn("unsafe-inline", script_src)
+        self.assertNotIn("{SKRIPT_HASHES}", regeln)
+
+    def test_bericht_und_version(self):
+        self.assertEqual(json.loads((self.aus / "admin" / "bericht.json").read_text(encoding="utf-8")),
+                         json.loads((STAND / "bericht.json").read_text(encoding="utf-8")))
+        self.assertIn("gebaut", json.loads((self.aus / "version.json").read_text(encoding="utf-8")))
+        self.assertTrue((self.aus / "robots.txt").is_file())
+
+    def test_ziel_geschuetzt(self):
+        with self.assertRaises(bauen.BauFehler):
+            bauen.baue(STAND, REPO)
+        with tempfile.TemporaryDirectory() as t:
+            ziel = Path(t) / "ziel"
+            (ziel / ".git").mkdir(parents=True)
+            with self.assertRaises(bauen.BauFehler):
+                bauen.baue(STAND, ziel)
+            self.assertTrue((ziel / ".git").is_dir())
+
+
+if __name__ == "__main__":
+    unittest.main()

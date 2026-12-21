@@ -166,7 +166,8 @@ sb.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) we
 sb.addEventListener('focusout', e => { if (!sb.contains(e.relatedTarget) && !mausDrin) weit(false); });
 weitBtn.addEventListener('click', () => weit(!istWeit()));
 document.addEventListener('pointerdown', e => { if (istWeit() && !mausDrin && !sb.contains(e.target)) weit(false); });
-addEventListener('keydown', e => { if (e.key === 'Escape' && istWeit()) weit(false); });
+// Escape schließt erst eine offene Trefferliste (die ruft preventDefault auf), dann die Leiste
+addEventListener('keydown', e => { if (e.key === 'Escape' && istWeit() && !e.defaultPrevented) weit(false); });
 addEventListener('hashchange', () => { if (!mausDrin) weit(false); });
 breit.addEventListener('change', () => { if (!breit.matches) weit(false); });
 pinBtn.addEventListener('click', () => {

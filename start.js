@@ -274,8 +274,8 @@ $('fierg').addEventListener('click', e => {
   if (a.dataset.klasse && D().fondsKlasse) { e.preventDefault(); D().fondsKlasse(a.dataset.klasse); }
 });
 
-/* ---------- Suche über alle Produkte ---------- */
-const gs = {items: [], akt: -1, q: ''};
+/* ---------- Suche über alle Produkte (Startseite und Seitenleiste) ---------- */
+const felder = [];
 function treffer(q) {
   const t = norm(q).split(' ').filter(Boolean);
   if (!t.length) return [];
@@ -333,69 +333,84 @@ function treffer(q) {
   vor(/^(aktie|top|mover|gewinner|verlierer|flop|dax|mdax|sdax|stoxx|eurostoxx|dow|nasdaq|s&p|sp500)/, 'Aktien');
   return gruppen;
 }
-function gsZeigen() {
-  const q = $('gsuche').value;
-  gs.q = q;
-  const box = $('gsbox'), ul = $('gsliste'), inp = $('gsuche');
-  if (!q.trim()) { gsZu(); return; }
-  const gruppen = treffer(q);
-  gs.items = [];
-  let html = '';
-  for (const g of gruppen) {
-    html += `<li class="gsh" role="presentation" aria-hidden="true">${esc(g.t)}</li>`;
-    for (const it of g.items) {
-      const i = gs.items.length;
-      gs.items.push(it);
-      html += `<li class="gso${it.mehr ? ' mehr' : ''}" role="option" id="gso-${i}" data-i="${i}" aria-selected="false">${it.html}</li>`;
+// Ein Suchfeld mit Trefferliste. Die Angaben sind die ids von Eingabe, Liste (mit ul und Hinweis) und Rahmen;
+// pre ist der Anfang der ids der Optionen. Jedes Feld hat seinen eigenen Zustand.
+function suchfeld({inp, box, ul, note, wrap, pre}) {
+  const I = $(inp), B = $(box), U = $(ul), N = $(note), W = $(wrap);
+  if (!I || !B || !U || !N || !W) return;
+  const st = {items: [], akt: -1, q: ''};
+  // In der Seitenleiste: Treffer erscheinen nur in der ausgeklappten Leiste
+  const inLeiste = !!W.closest('#sb');
+  function zeigen() {
+    const q = I.value;
+    st.q = q;
+    if (!q.trim()) { zu(); return; }
+    if (inLeiste) window.anlageLeiste?.oeffnen();
+    const gruppen = treffer(q);
+    st.items = [];
+    let html = '';
+    for (const g of gruppen) {
+      html += `<li class="gsh" role="presentation" aria-hidden="true">${esc(g.t)}</li>`;
+      for (const it of g.items) {
+        const i = st.items.length;
+        st.items.push(it);
+        html += `<li class="gso${it.mehr ? ' mehr' : ''}" role="option" id="${pre}${i}" data-i="${i}" aria-selected="false">${it.html}</li>`;
+      }
     }
+    U.innerHTML = html;
+    const geladen = D().fonds && D().tgAngebote;
+    N.textContent = st.items.length ? '' : geladen ? `Nichts gefunden zu „${q.trim()}“. Versuche einen Namen, eine ISIN oder WKN.` : 'Die Daten werden noch geladen …';
+    st.akt = -1;
+    I.removeAttribute('aria-activedescendant');
+    B.hidden = false;
+    I.setAttribute('aria-expanded', 'true');
   }
-  ul.innerHTML = html;
-  const geladen = D().fonds && D().tgAngebote;
-  $('gsnote').textContent = gs.items.length ? '' : geladen ? `Nichts gefunden zu „${q.trim()}“. Versuche einen Namen, eine ISIN oder WKN.` : 'Die Daten werden noch geladen …';
-  gs.akt = -1;
-  inp.removeAttribute('aria-activedescendant');
-  box.hidden = false;
-  inp.setAttribute('aria-expanded', 'true');
-}
-function gsZu() {
-  $('gsbox').hidden = true;
-  $('gsuche').setAttribute('aria-expanded', 'false');
-  $('gsuche').removeAttribute('aria-activedescendant');
-  gs.akt = -1;
-}
-function gsAktiv(i) {
-  const n = gs.items.length;
-  if (!n) return;
-  gs.akt = (i + n) % n;
-  for (const li of $('gsliste').querySelectorAll('.gso')) {
-    const on = +li.dataset.i === gs.akt;
-    li.classList.toggle('act', on);
-    li.setAttribute('aria-selected', String(on));
-    if (on) li.scrollIntoView({block: 'nearest'});
+  function zu() {
+    B.hidden = true;
+    I.setAttribute('aria-expanded', 'false');
+    I.removeAttribute('aria-activedescendant');
+    st.akt = -1;
   }
-  $('gsuche').setAttribute('aria-activedescendant', 'gso-' + gs.akt);
+  function aktiv(i) {
+    const n = st.items.length;
+    if (!n) return;
+    st.akt = (i + n) % n;
+    for (const li of U.querySelectorAll('.gso')) {
+      const on = +li.dataset.i === st.akt;
+      li.classList.toggle('act', on);
+      li.setAttribute('aria-selected', String(on));
+      if (on) li.scrollIntoView({block: 'nearest'});
+    }
+    I.setAttribute('aria-activedescendant', pre + st.akt);
+  }
+  function waehle(i) {
+    const it = st.items[i];
+    if (!it) return;
+    zu();
+    I.blur();
+    it.go();
+  }
+  let T = 0;
+  I.addEventListener('input', () => { clearTimeout(T); T = setTimeout(zeigen, 60); });
+  I.addEventListener('focus', () => { if (I.value.trim()) zeigen(); });
+  I.addEventListener('keydown', e => {
+    const offen = !B.hidden;
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (!offen) zeigen(); aktiv(st.akt + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (offen) aktiv(st.akt - 1); }
+    else if (e.key === 'Enter') { e.preventDefault(); clearTimeout(T); if (!offen || st.q !== I.value) zeigen(); waehle(st.akt >= 0 ? st.akt : 0); }
+    else if (e.key === 'Escape') { if (offen) { e.preventDefault(); zu(); } }
+  });
+  U.addEventListener('pointerdown', e => { if (e.target.closest('.gso')) e.preventDefault(); });
+  U.addEventListener('click', e => { const li = e.target.closest('.gso'); if (li) waehle(+li.dataset.i); });
+  document.addEventListener('pointerdown', e => { if (!B.hidden && !W.contains(e.target)) zu(); });
+  I.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== I) zu(); }, 0));
+  felder.push({zeigen, zu, offen: () => !B.hidden, start: !inLeiste});
 }
-function gsWaehle(i) {
-  const it = gs.items[i];
-  if (!it) return;
-  gsZu();
-  $('gsuche').blur();
-  it.go();
-}
-let gsT = 0;
-$('gsuche').addEventListener('input', () => { clearTimeout(gsT); gsT = setTimeout(gsZeigen, 60); });
-$('gsuche').addEventListener('focus', () => { if ($('gsuche').value.trim()) gsZeigen(); });
-$('gsuche').addEventListener('keydown', e => {
-  const offen = !$('gsbox').hidden;
-  if (e.key === 'ArrowDown') { e.preventDefault(); if (!offen) gsZeigen(); gsAktiv(gs.akt + 1); }
-  else if (e.key === 'ArrowUp') { e.preventDefault(); if (offen) gsAktiv(gs.akt - 1); }
-  else if (e.key === 'Enter') { e.preventDefault(); clearTimeout(gsT); if (!offen || gs.q !== $('gsuche').value) gsZeigen(); gsWaehle(gs.akt >= 0 ? gs.akt : 0); }
-  else if (e.key === 'Escape') { if (offen) { e.preventDefault(); gsZu(); } }
-});
-$('gsliste').addEventListener('pointerdown', e => { if (e.target.closest('.gso')) e.preventDefault(); });
-$('gsliste').addEventListener('click', e => { const li = e.target.closest('.gso'); if (li) gsWaehle(+li.dataset.i); });
-document.addEventListener('pointerdown', e => { if (!$('gsbox').hidden && !$('gs').contains(e.target)) gsZu(); });
-$('gsuche').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('gsuche')) gsZu(); }, 0));
+suchfeld({inp: 'gsuche', box: 'gsbox', ul: 'gsliste', note: 'gsnote', wrap: 'gs', pre: 'gso-'});
+suchfeld({inp: 'sbsuche', box: 'sbsbox', ul: 'sbsliste', note: 'sbsnote', wrap: 'sbs', pre: 'sbo-'});
+// Lupe in der Leiste: klappt die schmale Leiste aus und setzt den Cursor ins Suchfeld (der Fokus bleibt beim Drücken, wo er ist)
+$('sblupe')?.addEventListener('pointerdown', e => e.preventDefault());
+$('sblupe')?.addEventListener('click', () => { window.anlageLeiste?.oeffnen(); $('sbsuche')?.focus(); });
 
 /* ---------- Daten der Bereiche ---------- */
 let datT = 0;
@@ -403,10 +418,14 @@ document.addEventListener('anlage-daten', () => {
   clearTimeout(datT);
   datT = setTimeout(() => {
     if ((window.anlageZiel?.v || 'start') === 'start') finder();
-    if (!$('gsbox').hidden) gsZeigen();
+    for (const f of felder) if (f.offen()) f.zeigen();
   }, 40);
 });
-addEventListener('ansicht', e => { if (e.detail.v === 'start') finder(); else gsZu(); });
+// Neue Ansicht: Trefferlisten schließen (die der Startseite bleibt auf der Startseite offen)
+addEventListener('ansicht', e => {
+  if (e.detail.v === 'start') finder();
+  for (const f of felder) if (!(f.start && e.detail.v === 'start')) f.zu();
+});
 laden();
 finder();
 })();

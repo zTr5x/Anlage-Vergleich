@@ -48,6 +48,7 @@ function anwenden() {
   for (const r of document.querySelectorAll('input[name=modus], input[name=sbmodus]')) r.checked = r.value === E.modus;
   for (const r of document.querySelectorAll('input[name=thema]')) r.checked = r.value === E.thema;
   if ($('e-3d')) $('e-3d').checked = E.bewegung;
+  $('sbpin')?.setAttribute('aria-pressed', String(E.leiste === 'fest'));
 }
 const alles = () => ({...E, v: 2, steuer: window.anlageSteuer?.zustand(), t: Et});
 const lokal = () => { try { localStorage.setItem(EKEY, JSON.stringify(alles())); } catch {} };
@@ -137,6 +138,44 @@ sb.addEventListener('touchend', e => {
   wisch = null;
   if (dx < -60 && Math.abs(dy) < Math.abs(dx) * 0.6) leiste(false, false);
 }, {passive: true});
+
+/* Computer (ab 1100 px): schmale Leiste nur mit Symbolen. Maus darüber, Tastatur hinein oder der Knopf „Ausklappen“
+   (Geräte ohne Maus) klappt sie über dem Inhalt aus, ohne dass die Seite springt; „Anheften“ lässt sie dauerhaft offen. */
+const pinBtn = $('sbpin'), weitBtn = $('sbweit');
+let weitT = 0, mausDrin = false;
+const istWeit = () => sb.classList.contains('weit');
+function weit(auf) {
+  clearTimeout(weitT);
+  if (auf && (!breit.matches || E.leiste === 'fest')) auf = false;
+  if (auf === istWeit()) return;
+  sb.classList.toggle('weit', auf);
+  weitBtn.setAttribute('aria-expanded', String(auf));
+  weitBtn.setAttribute('aria-label', auf ? 'Seitenleiste einklappen' : 'Seitenleiste ausklappen');
+}
+const maus = e => e.pointerType === 'mouse' || e.pointerType === 'pen';
+// pointerover/-out statt -enter/-leave: steht die Maus beim Laden schon über der Leiste, gibt es kein „enter“
+sb.addEventListener('pointerover', e => { if (!maus(e) || mausDrin) return; mausDrin = true; if (fein.matches) weit(true); });
+sb.addEventListener('pointerout', e => {
+  if (!maus(e) || sb.contains(e.relatedTarget)) return;
+  mausDrin = false;
+  clearTimeout(weitT);
+  // Mit der Tastatur hineingegangen? Dann bleibt sie offen, bis der Fokus die Leiste verlässt.
+  weitT = setTimeout(() => { const f = document.activeElement; if (!(sb.contains(f) && f.matches(':focus-visible'))) weit(false); }, 250);
+});
+sb.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) weit(true); });
+sb.addEventListener('focusout', e => { if (!sb.contains(e.relatedTarget) && !mausDrin) weit(false); });
+weitBtn.addEventListener('click', () => weit(!istWeit()));
+document.addEventListener('pointerdown', e => { if (istWeit() && !mausDrin && !sb.contains(e.target)) weit(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && istWeit()) weit(false); });
+addEventListener('hashchange', () => { if (!mausDrin) weit(false); });
+breit.addEventListener('change', () => { if (!breit.matches) weit(false); });
+pinBtn.addEventListener('click', () => {
+  E.leiste = E.leiste === 'fest' ? 'schmal' : 'fest';
+  speichern();
+  anwenden();
+  if (E.leiste === 'fest') weit(false); else if (mausDrin) weit(true);
+});
+window.anlageLeiste = {oeffnen: () => weit(true), zu: () => weit(false)};
 
 /* ---------- Einstellungen-Fenster ---------- */
 const dlg = $('einst');

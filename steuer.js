@@ -355,8 +355,9 @@ function einstellungenFuellen() {
   }
   document.getElementById('es-an').checked = S.an;
   document.getElementById('es-ki').checked = S.kirche;
-  document.getElementById('es-satzrow').hidden = !S.kirche;
-  for (const i of box.querySelectorAll('input[data-st=satz]')) i.checked = +i.value === S.satz;
+  // Ohne Kirchensteuer bleibt die Satz-Zeile stehen und ist nur gesperrt: so springt das Fenster beim Umschalten nicht.
+  document.getElementById('es-satzrow').classList.toggle('aus', !S.kirche);
+  for (const i of box.querySelectorAll('input[data-st=satz]')) { i.checked = +i.value === S.satz; i.disabled = !S.kirche; }
   const fb = document.getElementById('es-fb');
   if (document.activeElement !== fb) fb.value = nf0.format(S.frei);
   const es = document.getElementById('es-est');

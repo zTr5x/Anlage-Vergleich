@@ -63,8 +63,10 @@ function kontoZeigen(me) {
   const drin = !!me?.id, name = me?.name || '';
   const bild = me?.avatarUrl || AVATAR;
   for (const id of ['sbava', 'ekava', 'navava']) { const img = $(id); if (img && img.getAttribute('src') !== bild) img.src = bild; }
-  $('sbname').textContent = name || (drin ? 'Dein Konto' : 'Konto');
-  $('sbsub').textContent = drin ? 'Angemeldet' : 'Einstellungen';
+  // öffentliche Seite: kein Claude-Konto, der Knopf öffnet nur die Einstellungen
+  const web = root.dataset.ort === 'web';
+  $('sbname').textContent = web ? 'Einstellungen' : name || (drin ? 'Dein Konto' : 'Konto');
+  $('sbsub').textContent = web ? 'Darstellung und Steuern' : drin ? 'Angemeldet' : 'Einstellungen';
   $('ekname').textContent = name || (drin ? 'Angemeldet' : 'Nicht angemeldet');
   $('ektext').textContent = drin
     ? 'Du bist mit deinem Claude-Konto angemeldet. Deine Einstellungen sind privat in deinem Konto gespeichert und gelten auf all deinen Geräten.'
@@ -74,7 +76,7 @@ function kontoZeigen(me) {
 async function konto() {
   kontoZeigen(null);
   const C = window.claude;
-  if (!C?.use) return;
+  if (!C?.use || root.dataset.ort === 'web') return;
   const user = await C.use('user').catch(() => null);
   const me = user ? await user.me().catch(() => null) : null;
   kontoZeigen(me);

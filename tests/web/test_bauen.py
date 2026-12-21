@@ -39,6 +39,10 @@ class BauenTest(unittest.TestCase):
             self.assertTrue((self.aus / name).is_file(), name)
         self.assertTrue(any((self.aus / "logos").glob("*.webp")))
         self.assertTrue((self.aus / "karte" / "welt.json").is_file())
+        # daten.js (Daten-Anschluss) und eine eigene 404-Seite: ohne 404.html liefert Cloudflare Pages
+        # für fehlende Dateien die Startseite mit Status 200 aus, dann wäre eine fehlende Sammlung kein „leer“
+        self.assertIn("window.claude", (self.aus / "daten.js").read_text(encoding="utf-8"))
+        self.assertIn("<title>", (self.aus / "404.html").read_text(encoding="utf-8"))
         for weg in ("update_tvn.py", "tests", "docs", "build_data.py", "stand"):
             self.assertFalse((self.aus / weg).exists(), weg)
 

@@ -328,6 +328,10 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 .foot h2{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:4px}
 .foot p+p{margin-top:8px}
 .foot a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+.fussweb{grid-column:1/-1}
+/* öffentliche Seite (data-ort="web", nur dort): Claude-Teile weg; Teile nur fürs Web sonst weg */
+:root[data-ort=web] .nur-claude{display:none!important}
+:root:not([data-ort=web]) .nur-web{display:none!important}
 @media(prefers-reduced-motion:no-preference){.cr i,.rb{transition:width .3s ease}}
 /* ---------- Anlage-Vergleich: Navigation, Startseite, Fonds ---------- */
 :root{--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);--red:light-dark(#ec4647,#eb6263);--grid:light-dark(#e7e7e7,#303030);--axis:light-dark(#c2c2c2,#474747);--up:light-dark(#006c10,#53c556);--down:light-dark(#c9241a,#ff6961);--k0:light-dark(#e3e3e8,#2c2c2e);--k1:light-dark(#b6d5f8,#0e3d7e);--k2:light-dark(#84b9f3,#1757ac);--k3:light-dark(#519ced,#2370cd);--k4:light-dark(#257de0,#338ced);--k5:light-dark(#1b64be,#6aabf1);--k6:light-dark(#0e3d7e,#b6d5f8);--tip:light-dark(#fff,#2c2c2e)}
@@ -1740,7 +1744,7 @@ em.up,em.down{font-style:normal;font-weight:600}
       </li>
     </ul>
   </section>
-  <section class="wrap news snews" aria-labelledby="snh">
+  <section class="wrap news snews nur-claude" aria-labelledby="snh">
     <div class="nhead nh2"><h2 id="snh">Markt-News</h2><a class="nall" href="#fonds">Alle Markt-News ›</a></div>
     <ul class="track" id="snews"><li class="nleer">Markt-News werden geladen …</li></ul>
   </section>
@@ -1748,7 +1752,7 @@ em.up,em.down{font-style:normal;font-weight:600}
 
 <div class="view" id="v-tagesgeld" hidden>
 
-<section class="pruef" id="pruefbox" hidden aria-labelledby="ph">
+<section class="pruef nur-claude" id="pruefbox" hidden aria-labelledby="ph">
   <div class="wrap">
     <div class="phead"><h2 id="ph">Online nach Neuigkeiten suchen</h2><button type="button" class="pill ghost" id="pzu">Schließen</button></div>
     <p id="pstat" aria-live="polite"></p>
@@ -1763,7 +1767,7 @@ em.up,em.down{font-style:normal;font-weight:600}
   <h1 tabindex="-1">Tagesgeld-Vergleich</h1>
   <p class="lead">Betrag eingeben und Bank wählen. Der Zinssatz wird automatisch übernommen.</p>
   <p class="stand" id="stand">Angebote werden geladen …</p>
-  <button type="button" class="pill ghost" id="pruefen" hidden>Jetzt prüfen</button>
+  <button type="button" class="pill ghost nur-claude" id="pruefen" hidden>Jetzt prüfen</button>
 </header>
 
 <div class="tgmain">
@@ -1922,7 +1926,7 @@ em.up,em.down{font-style:normal;font-weight:600}
     <p class="lead">Kurse, Kosten und Risiko von Fonds und ETFs, und worin sie investieren.</p>
     <p class="stand" id="fstand">Fonds werden geladen …</p>
   </header>
-  <section class="wrap news" aria-labelledby="mnh">
+  <section class="wrap news nur-claude" aria-labelledby="mnh">
     <div class="nhead">
       <h2 id="mnh">Markt-News</h2>
       <fieldset class="ctl nchips">
@@ -2199,6 +2203,7 @@ em.up,em.down{font-style:normal;font-weight:600}
       <p>Konditionen aus dem <a href="https://www.biallo.de/kredit/" target="_blank" rel="noopener">Kreditvergleich</a> und dem <a href="https://www.biallo.de/baufinanzierung/" target="_blank" rel="noopener">Baufinanzierungsvergleich von biallo.de</a>, jeden Abend neu geladen. Regionale Banken bei der Baufinanzierung für München (80331) und Nürnberg (90402).</p>
       <p>Angaben ohne Gewähr, keine Finanzierungsberatung. Der Zins hängt von deiner Bonität und der Immobilie ab; verbindlich ist erst das Angebot der Bank. Die Namen und Logos sind Marken der jeweiligen Banken.</p>
     </div>
+    <p class="nur-web fussweb"><a href="/impressum.html">Impressum</a> · <a href="/datenschutz.html">Datenschutz</a></p>
   </div>
 </footer>
 </div>
@@ -2208,7 +2213,7 @@ em.up,em.down{font-style:normal;font-weight:600}
   <div class="dlgin">
     <div class="dlgkopf"><h2 id="einsth">Einstellungen</h2><button type="button" class="sbzu" id="einstzu" aria-label="Einstellungen schließen"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 4.5l9 9M13.5 4.5l-9 9"/></svg></button></div>
     <div class="dlgbody">
-      <section class="dlgsec" aria-labelledby="ekh"><h3 id="ekh">Konto</h3>
+      <section class="dlgsec nur-claude" aria-labelledby="ekh"><h3 id="ekh">Konto</h3>
         <div class="konto"><img class="ava gross" id="ekava" alt="" width="56" height="56" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='20' fill='%23aeaeb2'/%3E%3Ccircle cx='20' cy='16' r='7' fill='%23fff'/%3E%3Cpath d='M7.5 34c2-6.5 6.8-9.5 12.5-9.5s10.5 3 12.5 9.5' fill='%23fff'/%3E%3C/svg%3E"><div><b id="ekname">Nicht angemeldet</b><p id="ektext"></p><a class="pill ghost" id="ekan" href="https://claude.ai/login" target="_blank" rel="noopener" hidden>Bei Claude anmelden</a></div></div>
       </section>
       <section class="dlgsec" aria-labelledby="edh"><h3 id="edh">Darstellung</h3>

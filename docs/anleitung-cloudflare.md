@@ -117,10 +117,7 @@ offen ist.
 16. E-Mail bei Fehlern einschalten: Auf github.com rechts oben dein Bild → „Settings“ → „Notifications“. Unter
     „System“ → „Actions“ im Auswahlfeld „Email“ ankreuzen und „Only notify for failed workflows“ wählen. Speichern.
     GitHub schreibt dir dann, wenn der Nachtlauf scheitert oder Daten zu alt sind.
-17. Damit die E-Mails zum Nachtlauf an dich gehen: Im GitHub-Projekt „Anlage-Vergleich“ → „Actions“ → links
-    „Seite bauen“ → rechts oben „…“ → „Disable workflow“. Danach auf „Enable workflow“ klicken. GitHub schickt die
-    E-Mails zu geplanten Läufen an die Person, die den Ablauf zuletzt eingeschaltet hat.
-18. Den Nachtlauf einmal von Hand starten: Im GitHub-Projekt „Anlage-Vergleich“ → „Actions“ → links „Seite bauen“
+17. Den Nachtlauf einmal von Hand starten: Im GitHub-Projekt „Anlage-Vergleich“ → „Actions“ → links „Seite bauen“
     → „Run workflow“ → Haken bei „Daten neu holen“ lassen → „Run workflow“. Ein Lauf dauert etwa 15 Minuten.
     Danach baut Cloudflare die Seite neu.
 

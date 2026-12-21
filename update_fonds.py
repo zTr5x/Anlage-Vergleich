@@ -9,9 +9,10 @@ Aufrufe:
   python3 -I update_fonds.py holen --isins LISTE.json --cache DIR [--parallel 4]
         LISTE.json: ["IE00B4L5Y983", ...] oder {"etf": [...], "fonds": [...]}
         legt je Fonds DIR/ISIN.json an (Seite entschlüsselt) und meldet Fehler als JSON
-  python3 -I update_fonds.py liste --fonds F.jsonl [--wunsch W.jsonl] > LISTE.json
+  python3 -I update_fonds.py liste --fonds F.jsonl [--wunsch W.jsonl] [--extra Z.json] > LISTE.json
         ISIN-Liste für "holen": alle Fonds aus dem Export der Sammlung fonds plus die vorgemerkten
-        Wünsche aus der Sammlung fondswunsch (höchstens 50 neue je Lauf)
+        Wünsche aus der Sammlung fondswunsch (höchstens 50 neue je Lauf) plus alle Fonds der festen
+        Zusatzliste Z.json ({"etf": [...], "fonds": [...]} oder eine einfache Liste = Fonds; ohne Grenze)
   python3 -I update_fonds.py kurse --cache DIR [--isins LISTE.json] [--parallel 4]
         Kursverlauf seit Auflage (die letzten 2 Jahre täglich, bis 5 Jahre wöchentlich, davor monatlich),
         Tagesverlauf des letzten Handelstags (ETFs) und Top-10-Positionen -> DIR/ISIN.kurse.json.
@@ -186,22 +187,41 @@ def holen(a):
 
 
 
+def lade_extra(pfad):
+    """Feste Zusatzliste: {"etf": [...], "fonds": [...]} oder eine einfache Liste (= Fonds). Ohne Datei: leer."""
+    if not pfad or not os.path.isfile(pfad):
+        return set(), set()
+    x = json.load(open(pfad, encoding="utf-8"))
+    if isinstance(x, list):
+        x = {"fonds": x}
+
+    def saubere(lst):
+        return {str(i).strip().upper() for i in (lst or []) if ISIN.match(str(i).strip().upper())}
+    return saubere(x.get("etf")), saubere(x.get("fonds"))
+
+
 def liste(a):
-    """ISIN-Liste für 'holen' aus dem Export der Sammlung fonds und den Wünschen (Sammlung fondswunsch)."""
+    """ISIN-Liste für 'holen' aus dem Export der Sammlung fonds, den Wünschen (Sammlung fondswunsch)
+    und der festen Zusatzliste."""
     etf, fonds = set(), set()
     for k, v in lade_export(a.fonds).items():
         d = v.get("data") or {}
         i = str(d.get("isin") or k).strip().upper()
         if ISIN.match(i):
             (etf if d.get("typ") == "ETF" else fonds).add(i)
+    extra_etf, extra_fonds = lade_extra(a.extra)
+    extra_etf -= etf | fonds
+    extra_fonds -= etf | fonds | extra_etf
+    etf |= extra_etf
+    fonds |= extra_fonds
     wuensche = set()
     for k, v in lade_export(a.wunsch).items():
         i = str((v.get("data") or {}).get("isin") or k).strip().upper()
         if ISIN.match(i) and i not in etf and i not in fonds:
             wuensche.add(i)
     wuensche = sorted(wuensche)[:50]
-    print(json.dumps({"etf": sorted(etf), "fonds": sorted(fonds | set(wuensche)), "wuensche": wuensche},
-                     ensure_ascii=False))
+    print(json.dumps({"etf": sorted(etf), "fonds": sorted(fonds | set(wuensche)), "wuensche": wuensche,
+                      "extra": sorted(extra_etf | extra_fonds)}, ensure_ascii=False))
 
 
 # ------------------------------------------------------------------ Kurse
@@ -483,7 +503,7 @@ ANLAGE = {"stock": "Aktien", "bond": "Anleihen", "cash": "Liquidität", "other":
 KLASSE = {"Equity": "aktien", "Fixed Income": "anleihen", "Allocation": "misch", "Property": "immobilien",
           "Money Market": "geldmarkt", "Commodities": "rohstoffe"}
 MARKE = [  # Muster im Namen der Gesellschaft -> kurzer Name
-    (r"^DWS", "DWS"), (r"^Pictet", "Pictet"), (r"^Union Investment", "Union Investment"),
+    (r"^DWS", "DWS"), (r"^Pictet", "Pictet"), (r"^Union (Investment|Asset Management)", "Union Investment"),
     (r"^(FIL|Fidelity)", "Fidelity"), (r"^Nordea", "Nordea"), (r"^Allianz", "Allianz Global Investors"),
     (r"^Deka", "Deka"), (r"^Carmignac", "Carmignac"), (r"^Flossbach", "Flossbach von Storch"),
     (r"^BlackRock", "BlackRock"), (r"^ACATIS", "ACATIS"), (r"^Fundsmith", "Fundsmith"),
@@ -491,6 +511,8 @@ MARKE = [  # Muster im Namen der Gesellschaft -> kurzer Name
     (r"^Comgest", "Comgest"), (r"^Baader", "Baader Bank"), (r"^ETHENEA", "ETHENEA"), (r"^DNB", "DNB"),
     (r"^Legal & General", "L&G"), (r"^JPMorgan|^J\.P\. Morgan", "J.P. Morgan"), (r"^Franklin", "Franklin Templeton"),
     (r"^Templeton", "Franklin Templeton"), (r"^Vanguard", "Vanguard"), (r"^SPDR|^State Street", "SPDR"),
+    (r"^Sauren", "Sauren"), (r"^Eyb\s*&\s*Wallwitz", "Eyb & Wallwitz"), (r"^M&G", "M&G"), (r"^Lingohr", "Lingohr"),
+    (r"^Seilern", "Seilern"), (r"^DNCA", "DNCA"), (r"^DJE", "DJE"),
 ]
 REGION_DE = {"North America": "Nordamerika", "Europe": "Europa", "Asia": "Asien", "Australia": "Australien",
              "South America": "Südamerika", "Africa": "Afrika"}
@@ -576,6 +598,7 @@ def gewichte(lst, key, wkey="weighting", min_w=0.005, top=None, umbenennen=None)
 
 IMMO_NAME = re.compile(r"real estate|property|epra|nareit|\breits?\b|immobilien", re.I)
 ROHSTOFF_NAME = re.compile(r"commodit|rohstoff|\bcmci\b", re.I)
+RENTEN_NAME = re.compile(r"renta|renten|anleihen|\bbonds?\b", re.I)
 
 
 def klasse_von(p):
@@ -595,6 +618,12 @@ def klasse_von(p):
     if aktien >= 70:
         return "aktien"
     if renten >= 70:
+        return "anleihen"
+    # Laufzeitfonds gegen Ende: nur noch Anleihen und Kasse, keine Aktien (die Quelle nennt dann oft keine Klasse)
+    if aktien < 0.5 and renten > 0 and renten + al.get("cash", 0) >= 90:
+        return "anleihen"
+    # ganz ohne Aufteilung (neue Fonds): am Namen erkennen
+    if not al and RENTEN_NAME.search(p.get("name") or ""):
         return "anleihen"
     return "misch"
 
@@ -877,6 +906,7 @@ def main():
     li = sub.add_parser("liste")
     li.add_argument("--fonds", required=True)
     li.add_argument("--wunsch")
+    li.add_argument("--extra")
     p = sub.add_parser("plan")
     p.add_argument("--cache", required=True)
     p.add_argument("--ops-dir")

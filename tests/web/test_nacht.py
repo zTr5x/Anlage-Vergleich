@@ -189,6 +189,20 @@ class NachtHolenTest(unittest.TestCase):
         self.assertIn("Tagesgeld", r.stdout)
         self.assertIn("in Ordnung", r.stdout)
 
+    def test_fonds_zusatzliste(self):
+        # ohne Datei fonds-extra.json neben den Skripten: kein --extra
+        self.holen()
+        li = next(a for a in self.aufrufe() if a[:2] == ["update_fonds.py", "liste"])
+        self.assertNotIn("--extra", li)
+        (self.skripte / "aufrufe.jsonl").unlink()
+        # mit Datei: der volle Pfad geht an "liste"
+        extra = self.skripte / "fonds-extra.json"
+        schreibe(extra, {"fonds": ["DE0008491051"]})
+        self.holen()
+        li = next(a for a in self.aufrufe() if a[:2] == ["update_fonds.py", "liste"])
+        self.assertIn("--extra", li)
+        self.assertEqual(li[li.index("--extra") + 1], str(extra.resolve()))
+
     def test_relative_pfade(self):
         # wie im GitHub-Ablauf: --stand stand usw. relativ zum Arbeitsverzeichnis; die Skripte laufen in eigenen Ordnern
         env = {**os.environ, "NACHT_TEST_PY": sys.executable}

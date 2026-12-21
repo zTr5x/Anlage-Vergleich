@@ -324,6 +324,9 @@ def teil_fonds(lauf: Lauf, t: Teil):
     args = ["liste", "--fonds", lauf.s("fonds")]
     if lauf.gibt("fondswunsch"):
         args += ["--wunsch", lauf.s("fondswunsch")]
+    extra = lauf.skripte / "fonds-extra.json"  # feste Zusatzliste neben den Skripten (ohne Grenze je Lauf)
+    if extra.is_file():
+        args += ["--extra", str(extra)]
     lauf.befehl(t, "update_fonds.py", *args, datei=isins)
     lauf.befehl(t, "update_fonds.py", "holen", "--isins", isins, "--cache", cache, "--parallel", "4", zeit=ZEIT_FONDS_HOLEN)
     lauf.befehl(t, "update_fonds.py", "kurse", "--cache", cache, "--parallel", "4")

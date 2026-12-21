@@ -17,6 +17,7 @@
 !/update_*.js
 !/update_*.py
 !/build_data.py
+!/fonds-extra.json
 !/karte/
 !/logos/
 !/docs/

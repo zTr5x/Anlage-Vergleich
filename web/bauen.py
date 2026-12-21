@@ -31,7 +31,8 @@ ORDNER = ("logos", "karte")
 WEB = [("robots.txt", "robots.txt"), ("daten.js", "daten.js"), ("404.html", "404.html"),
        ("impressum.html", "impressum.html"), ("datenschutz.html", "datenschutz.html"), ("recht.js", "recht.js"),
        ("schrift/InterVariable.woff2", "schrift/InterVariable.woff2"), ("schrift/inter.css", "schrift/inter.css"),
-       ("schrift/OFL.txt", "schrift/OFL.txt")]
+       ("schrift/OFL.txt", "schrift/OFL.txt"),
+       ("admin/index.html", "admin/index.html"), ("admin/admin.js", "admin/admin.js"), ("admin/admin.css", "admin/admin.css")]
 SAMMLUNGEN = ("angebote", "meta", "news", "log", "fonds", "fondsinfo", "kurse", "aktienanleihen", "bauspar",
               "maerkte", "edelmetalle", "emkurse", "festgeld", "darlehen")
 NUR_EINZELN = {"kurse", "fondsinfo", "emkurse"}

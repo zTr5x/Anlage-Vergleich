@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin · Anlage-Vergleich</title>
+<link rel="stylesheet" href="/schrift/inter.css">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<header class="kopf">
+  <a class="marke" href="/">‹ Anlage-Vergleich</a>
+  <span class="pille">Admin</span>
+</header>
+
+<main>
+  <h1>Admin</h1>
+  <p class="leise">Was du hier speicherst, gilt für alle Besucher der Seite.</p>
+
+  <div id="zugang" class="karte warnung" role="alert" hidden>
+    <p id="zugang-text"></p>
+    <p id="zugang-detail" class="leise"></p>
+  </div>
+  <p id="laden" class="leise">Lädt …</p>
+
+  <div id="formular" hidden>
+    <nav class="sprung" aria-label="Abschnitte">
+      <a href="#stand-k">Stand</a><a href="#meldung-k">Meldung</a><a href="#steuern-k">Angebote</a><a href="#texte-k">Texte</a><a href="#aussehen-k">Aussehen</a><a href="#impressum-k">Impressum</a>
+    </nav>
+
+    <section class="karte" aria-labelledby="stand-k">
+      <h2 id="stand-k">Stand und Hinweise</h2>
+      <div id="stand"><p class="leise">Lädt …</p></div>
+    </section>
+
+    <section class="karte" aria-labelledby="meldung-k">
+      <h2 id="meldung-k">Meldung oben</h2>
+      <p class="leise">Steht oben auf jeder Seite, statt der automatischen Meldung.</p>
+      <label class="schalter"><input type="checkbox" id="m-an"> Meldung zeigen</label>
+      <div class="felder">
+        <label>Titel <input id="m-titel" maxlength="120" autocomplete="off"></label>
+        <label>Text <textarea id="m-text" maxlength="300" rows="2"></textarea></label>
+        <div class="reihe">
+          <label>Link (optional) <input id="m-link" maxlength="300" autocomplete="off" placeholder="https://… oder #tagesgeld"></label>
+          <label>Zeigen bis (optional) <input id="m-bis" type="date"></label>
+        </div>
+      </div>
+    </section>
+
+    <section class="karte" aria-labelledby="steuern-k">
+      <h2 id="steuern-k">Angebote steuern</h2>
+      <p class="leise">Ausblenden nimmt ein Angebot aus Listen, Auswahl und Suche. Hervorheben und Oben anheften ändern nur die Liste; Rang und bestes Angebot bleiben ehrlich.</p>
+      <div class="reiter" role="tablist" aria-label="Bereich">
+        <button type="button" role="tab" data-bereich="tagesgeld" aria-selected="true" aria-controls="st-tabelle">Tagesgeld <span class="zahl"></span></button>
+        <button type="button" role="tab" data-bereich="festgeld" aria-selected="false" aria-controls="st-tabelle" tabindex="-1">Festgeld <span class="zahl"></span></button>
+        <button type="button" role="tab" data-bereich="fonds" aria-selected="false" aria-controls="st-tabelle" tabindex="-1">Fonds <span class="zahl"></span></button>
+      </div>
+      <div class="reihe suche">
+        <label>Suchen <input id="st-suche" type="search" autocomplete="off" placeholder="Bank, Produkt, Fonds oder ISIN"></label>
+        <label class="schalter"><input type="checkbox" id="st-nur"> nur gesteuerte</label>
+      </div>
+      <div id="st-tabelle" role="tabpanel">
+        <table>
+          <thead><tr><th scope="col">Angebot</th><th scope="col">Ausblenden</th><th scope="col">Hervorheben</th><th scope="col">Oben anheften</th></tr></thead>
+          <tbody id="st-liste"></tbody>
+        </table>
+        <p id="st-info" class="leise"></p>
+      </div>
+    </section>
+
+    <section class="karte" aria-labelledby="texte-k">
+      <h2 id="texte-k">Texte</h2>
+      <p class="leise">Überschrift und Einleitung je Bereich. Leer lassen heißt: der eingebaute Text bleibt.</p>
+      <div id="texte"></div>
+      <label class="fuss">Fußzeile (optional) <textarea id="t-fuss" maxlength="300" rows="2" placeholder="Zum Beispiel, wer die Seite betreibt"></textarea></label>
+    </section>
+
+    <section class="karte" aria-labelledby="aussehen-k">
+      <h2 id="aussehen-k">Aussehen</h2>
+      <p class="leise">Gilt für neue Besucher. Wer selbst etwas eingestellt hat, behält seine Wahl.</p>
+      <div class="reihe drei">
+        <label>Name der Seite <input id="a-name" maxlength="40" autocomplete="off" placeholder="Anlage-Vergleich"></label>
+        <label>Hell oder Dunkel
+          <select id="a-modus">
+            <option value="">Standard (Dunkel)</option>
+            <option value="auto">Wie das Gerät</option>
+            <option value="hell">Hell</option>
+            <option value="dunkel">Dunkel</option>
+          </select>
+        </label>
+        <label>Farbe
+          <select id="a-thema">
+            <option value="">Standard (Blau)</option>
+            <option value="blau">Blau</option>
+            <option value="gruen">Grün</option>
+            <option value="orange">Orange</option>
+            <option value="tuerkis">Türkis</option>
+            <option value="violett">Violett</option>
+            <option value="pink">Pink</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="karte" aria-labelledby="impressum-k">
+      <h2 id="impressum-k">Impressum</h2>
+      <p class="leise">Steht öffentlich im <a href="/impressum.html" target="_blank" rel="noopener">Impressum</a> und in der <a href="/datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung</a>. Nötig sind Name, Anschrift und E-Mail.</p>
+      <div class="reihe">
+        <label>Name <input id="i-name" maxlength="120" autocomplete="name"></label>
+        <label>Straße und Hausnummer <input id="i-strasse" maxlength="120" autocomplete="street-address"></label>
+        <label>PLZ und Ort <input id="i-ort" maxlength="120" autocomplete="off"></label>
+        <label>E-Mail <input id="i-email" type="email" maxlength="120" autocomplete="email"></label>
+        <label>Telefon (optional) <input id="i-telefon" type="tel" maxlength="40" autocomplete="tel"></label>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="leiste" id="leiste" hidden>
+  <div class="leiste-innen">
+    <button type="button" id="speichern">Speichern</button>
+    <span id="offen" class="leise" hidden>Nicht gespeicherte Änderungen</span>
+    <div id="status" role="status" aria-live="polite" data-art=""></div>
+  </div>
+</div>
+<script src="/admin/admin.js"></script>
+</body>
+</html>

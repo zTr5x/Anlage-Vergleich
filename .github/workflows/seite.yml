@@ -1,0 +1,84 @@
+# Baut die öffentliche Seite und schiebt sie auf den Zweig "seite", den Cloudflare Pages veröffentlicht.
+# Nachts (und von Hand mit "Daten holen") laufen vorher die Update-Skripte; scheitert die Prüfung danach,
+# ist der Lauf rot und GitHub schickt eine E-Mail.
+name: Seite bauen
+
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+    inputs:
+      holen:
+        description: "Daten neu holen"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: seite
+  cancel-in-progress: false
+
+jobs:
+  seite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      HOLEN: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.holen) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Werkzeuge installieren
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: pdftotext für Bausparen
+        if: env.HOLEN == 'true'
+        run: sudo apt-get install -y poppler-utils
+
+      - name: Datenstand vom Zweig seite holen
+        run: |
+          git fetch --depth=1 origin seite
+          git archive FETCH_HEAD stand | tar -x
+          test -d stand/angebote
+
+      - name: Tests
+        run: |
+          python3 -I -m unittest discover -s tests/web -p 'test_*.py'
+          node --test tests/web/*.test.mjs
+          node tests/web/seite.pw.js
+          node tests/web/admin.pw.js
+
+      - name: Daten holen
+        if: env.HOLEN == 'true'
+        run: python3 -I web/nacht.py holen --stand stand --arbeit "$RUNNER_TEMP/arbeit" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Seite bauen
+        run: python3 -I web/bauen.py --stand stand --aus ausgabe/public
+
+      - name: Veröffentlichen
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash web/veroeffentlichen.sh ausgabe
+
+      - name: Daten prüfen
+        if: env.HOLEN == 'true'
+        shell: bash
+        run: |
+          echo "### Prüfung" >> "$GITHUB_STEP_SUMMARY"
+          python3 -I web/nacht.py pruefe --stand stand | sed 's/^/- /' | tee -a "$GITHUB_STEP_SUMMARY"

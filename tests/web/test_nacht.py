@@ -1,0 +1,431 @@
+"""Tests für web/nacht.py: Nachtlauf mit Stellvertretern der Update-Skripte, Bericht und Prüfung des Datenalters.
+
+Die Stellvertreter liegen in einem eigenen Ordner (--skripte) und heißen wie die echten Skripte. Was sie tun,
+steht in verhalten.json ("<skript> <befehl>": ausgabe, ops, exit, schlafen); jeder Aufruf wird in aufrufe.jsonl
+mitgeschrieben.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from datetime import date, timedelta
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+NACHT = REPO / "web" / "nacht.py"
+SONNTAG, MONTAG = "2026-12-20", "2026-12-21"
+
+STELLVERTRETER = r'''
+import json, os, sys, time
+name, args = sys.argv[1], sys.argv[2:]
+ordner = os.path.dirname(os.path.abspath(__file__))
+sub = args[0] if args else ""
+opts, i = {}, 1
+while i < len(args):
+    if args[i].startswith("--") and i + 1 < len(args) and not args[i + 1].startswith("--"):
+        opts[args[i][2:]] = args[i + 1]
+        i += 2
+    else:
+        opts[args[i].lstrip("-")] = True
+        i += 1
+with open(os.path.join(ordner, "aufrufe.jsonl"), "a", encoding="utf-8") as f:
+    f.write(json.dumps([name] + args) + "\n")
+with open(os.path.join(ordner, "verhalten.json"), encoding="utf-8") as f:
+    v = json.load(f).get(name + " " + sub, {})
+time.sleep(v.get("schlafen", 0))
+aus = dict(v.get("ausgabe", {}))
+if isinstance(opts.get("aus"), str):
+    with open(opts["aus"], "w", encoding="utf-8") as f:
+        json.dump({"roh": name}, f)
+ops = opts.get("ops-dir")
+if isinstance(ops, str) and "dateien" not in aus:
+    os.makedirs(ops, exist_ok=True)
+    liste = []
+    for n, op in enumerate(v.get("ops", [])):
+        datei = os.path.join(ops, "op%d.json" % n)
+        with open(datei, "w", encoding="utf-8") as f:
+            json.dump(op["daten"], f)
+        liste.append({"op": op.get("op", "set"), "path": op["pfad"], "file_path": datei})
+    aus["dateien"] = [liste] if liste else []
+print("Fortschritt: fertig")
+print(json.dumps(aus, ensure_ascii=False, indent=1))
+sys.exit(v.get("exit", 0))
+'''
+
+PY_HUELLE = '''import os, sys
+p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stellvertreter.py")
+sys.argv.insert(1, os.path.basename(__file__))
+exec(compile(open(p, encoding="utf-8").read(), p, "exec"))
+'''
+
+JS_HUELLE = '''const {spawnSync} = require('child_process');
+const path = require('path');
+const r = spawnSync(process.env.NACHT_TEST_PY || 'python3',
+  ['-I', path.join(__dirname, 'stellvertreter.py'), path.basename(__filename), ...process.argv.slice(2)], {stdio: 'inherit'});
+process.exit(r.status === null ? 1 : r.status);
+'''
+
+REIHENFOLGE = [
+    ["update_tvn.py", "plan"],
+    ["update_biallo.py", "holen"], ["update_biallo.py", "plan"],
+    ["update_maerkte.js", "holen"], ["update_maerkte.js", "plan"],
+    ["update_edelmetall.py", "holen"], ["update_edelmetall.py", "plan"],
+    ["update_aa.js", "holen"], ["update_aa.js", "plan"],
+    ["update_fonds.py", "liste"], ["update_fonds.py", "holen"], ["update_fonds.py", "kurse"], ["update_fonds.py", "plan"],
+    ["update_bauspar.py", "pruefen"], ["update_bauspar.py", "plan"],
+]
+TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "aktienanleihen", "fonds", "bauspar"]
+
+
+def schreibe(pfad: Path, daten) -> Path:
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    pfad.write_text(json.dumps(daten, ensure_ascii=False), encoding="utf-8")
+    return pfad
+
+
+def lies(pfad: Path):
+    return json.loads(pfad.read_text(encoding="utf-8"))
+
+
+def grund_verhalten():
+    return {
+        "update_tvn.py plan": {
+            "ops": [{"pfad": "angebote/neu1", "daten": {"bank": "Neu"}},
+                    {"pfad": "log/2026-12-21", "daten": {"datum": "2026-12-21", "eintraege": []}}],
+            "ausgabe": {"fehler": [], "pruefen": [{
+                "id": "x1", "bank": "Bank X", "grund": "Produktseite zeigt geänderte Zinsen",
+                "gespeichert": {"zins": 2.0}, "produktseite": "Zinsen …", "quelle": "https://example.test/x1", "pfp": "ab"}]}},
+        "update_biallo.py plan": {"ops": [{"pfad": "festgeld/liste", "daten": {"stand": "neu"}},
+                                          {"pfad": "darlehen/liste", "daten": {"stand": "neu"}}]},
+        "update_maerkte.js plan": {"ops": [{"pfad": "maerkte/movers", "daten": {"stand": "neu"}}]},
+        "update_edelmetall.py plan": {"ops": [{"pfad": "edelmetalle/liste", "daten": {"stand": "neu"}}]},
+        "update_aa.js plan": {"ops": [{"pfad": "aktienanleihen/liste", "daten": {"stand": "neu"}}]},
+        "update_fonds.py plan": {"ops": [{"pfad": "fonds/DE0000000001", "daten": {"name": "Neu"}}]},
+        "update_bauspar.py pruefen": {"ausgabe": {"geaendert": [], "neu": [], "weg": [], "fehler": [],
+                                                  "quellen": [], "bekannt": {}}},
+        "update_bauspar.py plan": {"ops": [{"pfad": "bauspar/t1", "daten": {"name": "Tarif"}}]},
+    }
+
+
+class NachtHolenTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.stand, self.arbeit, self.skripte = self.tmp / "stand", self.tmp / "arbeit", self.tmp / "skripte"
+        schreibe(self.stand / "angebote" / "a1.json", {"bank": "Alt"})
+        schreibe(self.stand / "meta" / "status.json", {"stand": "2026-12-20"})
+        schreibe(self.stand / "meta" / "bauspar.json", {"geprueft": "2026-12-19"})
+        self.skripte.mkdir()
+        (self.skripte / "stellvertreter.py").write_text(STELLVERTRETER, encoding="utf-8")
+        for name in ("update_tvn.py", "update_biallo.py", "update_edelmetall.py", "update_fonds.py", "update_bauspar.py"):
+            (self.skripte / name).write_text(PY_HUELLE, encoding="utf-8")
+        for name in ("update_maerkte.js", "update_aa.js"):
+            (self.skripte / name).write_text(JS_HUELLE, encoding="utf-8")
+        self.verhalten(grund_verhalten())
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def verhalten(self, v):
+        schreibe(self.skripte / "verhalten.json", v)
+
+    def aendere(self, schluessel, **neu):
+        v = lies(self.skripte / "verhalten.json")
+        v[schluessel] = {**v.get(schluessel, {}), **neu}
+        self.verhalten(v)
+
+    def aufrufe(self):
+        datei = self.skripte / "aufrufe.jsonl"
+        if not datei.exists():
+            return []
+        return [json.loads(z) for z in datei.read_text(encoding="utf-8").splitlines() if z.strip()]
+
+    def aufgerufen(self, name, sub):
+        return any(a[:2] == [name, sub] for a in self.aufrufe())
+
+    def holen(self, *extra, heute=MONTAG):
+        env = {**os.environ, "NACHT_TEST_PY": sys.executable}
+        r = subprocess.run([sys.executable, "-I", str(NACHT), "holen", "--stand", str(self.stand),
+                            "--arbeit", str(self.arbeit), "--skripte", str(self.skripte), "--heute", heute, *extra],
+                           capture_output=True, text=True, timeout=120, env=env)
+        self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr[-1500:])
+        self.assertNotIn("Traceback", r.stderr)
+        return r, lies(self.stand / "bericht.json")
+
+    def test_teil_ok_wendet_an(self):
+        self.assertEqual(date.fromisoformat(SONNTAG).weekday(), 6)
+        r, b = self.holen(heute=SONNTAG)
+        self.assertEqual([a[:2] for a in self.aufrufe()], REIHENFOLGE)
+        self.assertEqual(sorted(b["teile"]), sorted(TEILE))
+        for teil in TEILE:
+            t = b["teile"][teil]
+            self.assertIs(t["ok"], True, teil)
+            self.assertEqual(t["fehler"], "", teil)
+            self.assertEqual(t["warnungen"], [], teil)
+            self.assertEqual(t["letzterErfolg"], t["start"], teil)
+            self.assertIsInstance(t["dauer"], (int, float))
+        self.assertEqual({k: b["teile"][k]["ops"] for k in TEILE},
+                         {"tagesgeld": 2, "festgeld_darlehen": 2, "maerkte": 1, "edelmetalle": 1,
+                          "aktienanleihen": 1, "fonds": 1, "bauspar": 1})
+        self.assertEqual(lies(self.stand / "angebote" / "neu1.json"), {"bank": "Neu"})
+        self.assertEqual(lies(self.stand / "angebote" / "a1.json"), {"bank": "Alt"})
+        for pfad in ("festgeld/liste", "darlehen/liste", "maerkte/movers", "edelmetalle/liste",
+                     "aktienanleihen/liste", "fonds/DE0000000001", "bauspar/t1"):
+            self.assertTrue((self.stand / (pfad + ".json")).exists(), pfad)
+        self.assertEqual(b["hinweise"]["tagesgeld"],
+                         [{"bank": "Bank X", "grund": "Produktseite zeigt geänderte Zinsen", "quelle": "https://example.test/x1"}])
+        self.assertEqual(b["hinweise"]["bauspar"], [])
+        self.assertTrue(b["lauf"].startswith("20"))
+        # Edelmetalle bekommen die Rohdaten der Märkte aus demselben Lauf
+        em = next(a for a in self.aufrufe() if a[:2] == ["update_edelmetall.py", "plan"])
+        self.assertIn("--roh", em)
+        self.assertTrue(Path(em[em.index("--roh") + 1]).exists())
+        tvn = next(a for a in self.aufrufe() if a[:2] == ["update_tvn.py", "plan"])
+        self.assertEqual(tvn[tvn.index("--angebote") + 1], str(self.stand / "angebote"))
+        self.assertIn("Tagesgeld", r.stdout)
+        self.assertIn("in Ordnung", r.stdout)
+
+    def test_teil_fehler_isoliert(self):
+        schreibe(self.stand / "bericht.json", {"lauf": "2026-12-20T03:30:00+01:00", "hinweise": {}, "teile": {
+            "fonds": {"ok": True, "start": "2026-12-20T03:40:00+01:00", "dauer": 300, "ops": 4, "warnungen": [],
+                      "fehler": "", "letzterErfolg": "2026-12-20T03:40:00+01:00"}}})
+        self.aendere("update_fonds.py holen", exit=1, ausgabe={"fehler": ["finanzfluss.de antwortet nicht"]})
+        _, b = self.holen()
+        f = b["teile"]["fonds"]
+        self.assertIs(f["ok"], False)
+        self.assertIn("holen", f["fehler"])
+        self.assertEqual(f["letzterErfolg"], "2026-12-20T03:40:00+01:00")
+        self.assertEqual(f["ops"], 0)
+        self.assertFalse(self.aufgerufen("update_fonds.py", "plan"))
+        self.assertFalse((self.stand / "fonds" / "DE0000000001.json").exists())
+        for teil in ("tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "aktienanleihen"):
+            self.assertIs(b["teile"][teil]["ok"], True, teil)
+        self.assertTrue((self.stand / "aktienanleihen" / "liste.json").exists())
+
+    def test_zeitlimit(self):
+        self.aendere("update_fonds.py holen", schlafen=30)
+        t0 = time.monotonic()
+        _, b = self.holen("--zeitlimit", "2")
+        self.assertLess(time.monotonic() - t0, 20)
+        f = b["teile"]["fonds"]
+        self.assertIs(f["ok"], False)
+        self.assertIn("Zeitlimit", f["fehler"])
+        self.assertFalse(self.aufgerufen("update_fonds.py", "plan"))
+        self.assertIs(b["teile"]["aktienanleihen"]["ok"], True)
+
+    def test_bauspar_nur_sonntags(self):
+        self.assertEqual(date.fromisoformat(MONTAG).weekday(), 0)
+        alt = {"ok": True, "start": "2026-12-13T03:50:00+01:00", "dauer": 20, "ops": 1, "warnungen": [], "fehler": "",
+               "letzterErfolg": "2026-12-13T03:50:00+01:00"}
+        schreibe(self.stand / "bericht.json", {"lauf": "2026-12-20T03:30:00+01:00", "teile": {"bauspar": alt},
+                                               "hinweise": {"bauspar": [{"name": "T", "grund": "Neues Tarifblatt"}]}})
+        _, b = self.holen(heute=MONTAG)
+        self.assertFalse(any(a[0] == "update_bauspar.py" for a in self.aufrufe()))
+        self.assertEqual(b["teile"]["bauspar"], alt)
+        self.assertEqual(b["hinweise"]["bauspar"], [{"name": "T", "grund": "Neues Tarifblatt"}])
+        # werktags, aber zuletzt vor mehr als 7 Tagen geprüft
+        (self.skripte / "aufrufe.jsonl").unlink()
+        schreibe(self.stand / "meta" / "bauspar.json", {"geprueft": "2026-12-13"})
+        _, b = self.holen(heute=MONTAG)
+        self.assertTrue(self.aufgerufen("update_bauspar.py", "pruefen"))
+        self.assertTrue(self.aufgerufen("update_bauspar.py", "plan"))
+        self.assertNotEqual(b["teile"]["bauspar"]["start"], alt["start"])
+        # sonntags immer
+        (self.skripte / "aufrufe.jsonl").unlink()
+        schreibe(self.stand / "meta" / "bauspar.json", {"geprueft": "2026-12-19"})
+        self.holen(heute=SONNTAG)
+        self.assertTrue(self.aufgerufen("update_bauspar.py", "plan"))
+
+    def test_bauspar_aenderung_nur_hinweis(self):
+        self.aendere("update_bauspar.py pruefen", ausgabe={
+            "geaendert": [{"name": "BHW Tarifblatt", "url": "https://www.bausparkassen.de/bhw.pdf", "sha256": "1",
+                           "datum": "2026-12-01", "text": "sehr langer Text"}],
+            "neu": [{"name": "neu.pdf", "url": "https://www.bausparkassen.de/neu.pdf", "sha256": "2", "text": "Text"}],
+            "weg": [], "fehler": [], "quellen": [], "bekannt": {}})
+        _, b = self.holen(heute=SONNTAG)
+        self.assertFalse(self.aufgerufen("update_bauspar.py", "plan"))
+        self.assertFalse((self.stand / "bauspar" / "t1.json").exists())
+        self.assertEqual(b["hinweise"]["bauspar"], [
+            {"name": "BHW Tarifblatt", "grund": "Tarifblatt geändert", "quelle": "https://www.bausparkassen.de/bhw.pdf"},
+            {"name": "neu.pdf", "grund": "Neues Tarifblatt", "quelle": "https://www.bausparkassen.de/neu.pdf"}])
+        self.assertIs(b["teile"]["bauspar"]["ok"], True)
+        self.assertEqual(b["teile"]["bauspar"]["ops"], 0)
+        # nur nicht mehr verlinkte Quellen: Hinweis, die Daten werden trotzdem aktualisiert
+        (self.skripte / "aufrufe.jsonl").unlink()
+        self.aendere("update_bauspar.py pruefen", ausgabe={
+            "geaendert": [], "neu": [], "weg": ["https://www.bausparkassen.de/alt.pdf"], "fehler": [],
+            "quellen": [], "bekannt": {}})
+        _, b = self.holen(heute=SONNTAG)
+        self.assertTrue(self.aufgerufen("update_bauspar.py", "plan"))
+        self.assertEqual(b["hinweise"]["bauspar"], [{"name": "alt.pdf", "grund": "Nicht mehr auf der Tarifseite verlinkt",
+                                                     "quelle": "https://www.bausparkassen.de/alt.pdf"}])
+
+    def test_bauspar_pruefung_unvollstaendig(self):
+        self.aendere("update_bauspar.py pruefen", ausgabe={
+            "geaendert": [], "neu": [], "weg": [], "quellen": [], "bekannt": {},
+            "fehler": [{"url": "https://www.bausparkassen.de/x.pdf", "fehler": "HTTP Error 403"}]})
+        _, b = self.holen(heute=SONNTAG)
+        self.assertFalse(self.aufgerufen("update_bauspar.py", "plan"))
+        self.assertIs(b["teile"]["bauspar"]["ok"], False)
+        self.assertIn("unvollständig", b["teile"]["bauspar"]["fehler"])
+
+    def test_nichts_geholt(self):
+        self.aendere("update_edelmetall.py holen", ausgabe={"ok": [], "gesperrt": [], "ezb": None,
+                                                            "fehler": [{"isin": "DE000A0S9GB0", "fehler": "HTTP Error 403"}]})
+        self.aendere("update_fonds.py kurse", ausgabe={"anzahl": {"ok": 0, "ohne_kurse": 0, "fehler": 2},
+                                                       "fehler": [{"isin": "A", "fehler": "x"}, {"isin": "B", "fehler": "y"}]})
+        self.aendere("update_aa.js holen", ausgabe={"ok": ["seite 1"], "fehler": [{"seite": 2, "fehler": "Zeitüberschreitung"}]})
+        _, b = self.holen()
+        for teil in ("edelmetalle", "fonds"):
+            self.assertIs(b["teile"][teil]["ok"], False, teil)
+            self.assertIn("nichts geholt", b["teile"][teil]["fehler"], teil)
+        self.assertFalse(self.aufgerufen("update_edelmetall.py", "plan"))
+        self.assertFalse(self.aufgerufen("update_fonds.py", "plan"))
+        aa = b["teile"]["aktienanleihen"]
+        self.assertIs(aa["ok"], True)
+        self.assertEqual(aa["warnungen"], ["seite: 2, fehler: Zeitüberschreitung"])
+
+    def test_fehler_ohne_dateien(self):
+        self.aendere("update_biallo.py plan", ausgabe={"fehler": ["Zu wenige Angebote gelesen (3)"], "dateien": []})
+        self.aendere("update_maerkte.js plan", ausgabe={"fehler": [f"Papier {i}: kein Kurs" for i in range(7)]})
+        _, b = self.holen()
+        fd = b["teile"]["festgeld_darlehen"]
+        self.assertIs(fd["ok"], False)
+        self.assertIn("Zu wenige", fd["fehler"])
+        self.assertFalse((self.stand / "festgeld" / "liste.json").exists())
+        m = b["teile"]["maerkte"]
+        self.assertIs(m["ok"], True)
+        self.assertEqual(m["warnungen"], [f"Papier {i}: kein Kurs" for i in range(5)])
+        self.assertTrue((self.stand / "maerkte" / "movers.json").exists())
+
+    def test_kuerzt_log_news(self):
+        start = date(2025, 1, 1)
+        for i in range(305):
+            schreibe(self.stand / "log" / f"l{i:03d}.json", {"datum": (start + timedelta(days=i)).isoformat()})
+        for i in range(302):
+            schreibe(self.stand / "news" / f"n{i:03d}.json", {"datum": (start + timedelta(days=i)).isoformat()})
+        self.holen()
+        log = sorted(p.stem for p in (self.stand / "log").glob("*.json"))
+        news = sorted(p.stem for p in (self.stand / "news").glob("*.json"))
+        self.assertEqual(len(log), 300)
+        self.assertEqual(len(news), 300)
+        self.assertIn("2026-12-21", log)
+        self.assertNotIn("l005", log)
+        self.assertIn("l006", log)
+        self.assertNotIn("n001", news)
+        self.assertIn("n002", news)
+
+
+class VeroeffentlichenTest(unittest.TestCase):
+    """web/veroeffentlichen.sh, nur in einer Kopie des Projekts (Skript, functions/, lib/, stand/) in einem
+    Temp-Ordner, deren origin ein leeres Git-Projekt im selben Temp-Ordner ist."""
+
+    def test_veroeffentlichen_ein_commit(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            projekt, origin = d / "projekt", d / "origin.git"
+            (projekt / "web").mkdir(parents=True)
+            shutil.copy(REPO / "web" / "veroeffentlichen.sh", projekt / "web" / "veroeffentlichen.sh")
+            shutil.copytree(REPO / "functions", projekt / "functions")
+            shutil.copytree(REPO / "lib", projekt / "lib")
+            schreibe(projekt / "stand" / "angebote" / "a1.json", {"bank": "A"})
+            subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True)
+            subprocess.run(["git", "init", "-q", str(projekt)], check=True)
+            subprocess.run(["git", "-C", str(projekt), "remote", "add", "origin", str(origin)], check=True)
+            schreibe(d / "ausgabe" / "public" / "index.html", {"seite": 1})
+            env = {**os.environ, "GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.test",
+                   "GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "test@example.test"}
+            for name in ("GITHUB_TOKEN", "GITHUB_ACTIONS", "STAND"):
+                env.pop(name, None)
+            skript = projekt / "web" / "veroeffentlichen.sh"
+            for _ in range(2):
+                r = subprocess.run(["bash", str(skript), str(d / "ausgabe")], capture_output=True, text=True,
+                                   timeout=60, env=env)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            git = ["git", "--git-dir", str(origin)]
+            log = subprocess.run(git + ["log", "--format=%an %s", "seite"], capture_output=True, text=True, check=True)
+            self.assertEqual(len(log.stdout.splitlines()), 1, log.stdout)
+            self.assertTrue(log.stdout.startswith("Test Seite "), log.stdout)
+            baum = subprocess.run(git + ["ls-tree", "-r", "--name-only", "seite"], capture_output=True, text=True,
+                                  check=True).stdout.splitlines()
+            self.assertIn("public/index.html", baum)
+            self.assertIn("stand/angebote/a1.json", baum)
+            self.assertIn("functions/api/einstellungen.js", baum)
+            self.assertIn("lib/api.js", baum)
+            self.assertFalse(any(p.startswith("web/") for p in baum), baum)
+            # ein Ordner mit fremden Dateien (hier die Projekt-Kopie selbst) wird abgelehnt, nichts gelöscht
+            r = subprocess.run(["bash", str(skript), str(projekt)], capture_output=True, text=True, timeout=60, env=env)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("fremde Dateien", r.stderr)
+            self.assertTrue((projekt / "functions" / "api" / "einstellungen.js").exists())
+            self.assertTrue((projekt / ".git").is_dir())
+
+
+class NachtPruefeTest(unittest.TestCase):
+    JETZT = "2026-12-21T04:00:00+01:00"
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.stand = Path(self._tmp.name) / "stand"
+        s = self.stand
+        schreibe(s / "meta" / "status.json", {"stand": "2026-12-20"})
+        schreibe(s / "festgeld" / "liste.json", {"stand": "2026-12-21T03:06:13+01:00"})
+        schreibe(s / "darlehen" / "liste.json", {"stand": "2026-12-21T03:22:12+01:00"})
+        schreibe(s / "aktienanleihen" / "liste.json", {"stand": "2026-12-19T18:07:28.079Z"})
+        schreibe(s / "edelmetalle" / "liste.json", {"stand": "2026-12-20T09:25:16+01:00"})
+        schreibe(s / "maerkte" / "movers.json", {"stand": "2026-12-20T08:52:56.043Z"})
+        schreibe(s / "maerkte" / "anleihen.json", {"stand": "2026-12-20T09:23:13.819Z"})
+        schreibe(s / "fonds" / "DE0000000001.json", {"aktualisiert": "2026-12-10T18:04:18+01:00"})
+        schreibe(s / "fonds" / "DE0000000002.json", {"aktualisiert": "2026-12-20T18:04:18+01:00"})
+        schreibe(s / "meta" / "bauspar.json", {"geprueft": "2026-12-13"})
+        frisch = {"ok": True, "start": "2026-12-21T03:30:00+01:00", "dauer": 10, "ops": 1, "warnungen": [], "fehler": "",
+                  "letzterErfolg": "2026-12-21T03:30:00+01:00"}
+        self.bericht = {"lauf": "2026-12-21T03:23:00+01:00", "hinweise": {"tagesgeld": [], "bauspar": []},
+                        "teile": {t: dict(frisch) for t in TEILE}}
+        self.bericht["teile"]["bauspar"]["letzterErfolg"] = "2026-12-14T03:50:00+01:00"
+        schreibe(s / "bericht.json", self.bericht)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def pruefe(self):
+        r = subprocess.run([sys.executable, "-I", str(NACHT), "pruefe", "--stand", str(self.stand), "--jetzt", self.JETZT],
+                           capture_output=True, text=True, timeout=60)
+        self.assertNotIn("Traceback", r.stderr)
+        return r.returncode, [z for z in r.stdout.splitlines() if z.strip()]
+
+    def test_pruefe_ok(self):
+        code, zeilen = self.pruefe()
+        self.assertEqual(code, 0, zeilen)
+
+    def test_pruefe_alter_teil(self):
+        t = self.bericht["teile"]
+        t["fonds"]["letzterErfolg"] = "2026-12-18T03:40:00+01:00"
+        t["bauspar"]["letzterErfolg"] = "2026-12-12T03:50:00+01:00"
+        t["aktienanleihen"].update(ok=False, letzterErfolg=None, fehler="update_aa.js holen: beendet mit Code 1")
+        schreibe(self.stand / "bericht.json", self.bericht)
+        code, zeilen = self.pruefe()
+        self.assertEqual(code, 1)
+        self.assertEqual(len(zeilen), 3, zeilen)
+        self.assertTrue(any(z.startswith("Fonds:") for z in zeilen), zeilen)
+        self.assertTrue(any(z.startswith("Bausparen:") for z in zeilen), zeilen)
+        self.assertTrue(any(z.startswith("Aktienanleihen:") for z in zeilen), zeilen)
+
+    def test_pruefe_alte_daten(self):
+        schreibe(self.stand / "meta" / "status.json", {"stand": "2026-12-16"})
+        schreibe(self.stand / "fonds" / "DE0000000002.json", {"aktualisiert": "2026-12-14T18:04:18+01:00"})
+        (self.stand / "maerkte" / "anleihen.json").unlink()
+        code, zeilen = self.pruefe()
+        self.assertEqual(code, 1)
+        self.assertEqual(len(zeilen), 3, zeilen)
+        self.assertTrue(any(z.startswith("Tagesgeld:") for z in zeilen), zeilen)
+        self.assertTrue(any(z.startswith("Fonds:") for z in zeilen), zeilen)
+        self.assertTrue(any(z.startswith("Anleihen:") for z in zeilen), zeilen)
+
+
+if __name__ == "__main__":
+    unittest.main()

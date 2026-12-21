@@ -189,6 +189,28 @@ class NachtHolenTest(unittest.TestCase):
         self.assertIn("Tagesgeld", r.stdout)
         self.assertIn("in Ordnung", r.stdout)
 
+    def test_relative_pfade(self):
+        # wie im GitHub-Ablauf: --stand stand usw. relativ zum Arbeitsverzeichnis; die Skripte laufen in eigenen Ordnern
+        env = {**os.environ, "NACHT_TEST_PY": sys.executable}
+        r = subprocess.run([sys.executable, "-I", str(NACHT), "holen", "--stand", "stand", "--arbeit", "arbeit",
+                            "--skripte", "skripte", "--heute", SONNTAG],
+                           capture_output=True, text=True, timeout=120, env=env, cwd=self.tmp)
+        self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr[-1500:])
+        b = lies(self.stand / "bericht.json")
+        for teil in TEILE:
+            self.assertIs(b["teile"][teil]["ok"], True, (teil, b["teile"][teil]["fehler"]))
+        self.assertEqual(lies(self.stand / "angebote" / "neu1.json"), {"bank": "Neu"})
+        pfad_optionen = {"--angebote", "--meta", "--news", "--woche-wenn-alt", "--alt-festgeld", "--alt-darlehen",
+                         "--alt", "--kurse", "--fonds", "--wunsch", "--info", "--tarife"}
+        geprueft = 0
+        for a in self.aufrufe():
+            for i, x in enumerate(a[:-1]):
+                if x in pfad_optionen and not a[i + 1].startswith("--"):
+                    self.assertTrue(Path(a[i + 1]).is_absolute(), f"{a[:2]} {x} {a[i + 1]}")
+                    self.assertTrue(Path(a[i + 1]).exists(), f"{a[:2]} {x} {a[i + 1]}")
+                    geprueft += 1
+        self.assertGreaterEqual(geprueft, 8)  # so viele Ordner-Angaben ergibt der Datenstand dieses Tests
+
     def test_teil_fehler_isoliert(self):
         schreibe(self.stand / "bericht.json", {"lauf": "2026-12-20T03:30:00+01:00", "hinweise": {}, "teile": {
             "fonds": {"ok": True, "start": "2026-12-20T03:40:00+01:00", "dauer": 300, "ops": 4, "warnungen": [],

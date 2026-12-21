@@ -418,7 +418,8 @@ def zusammenfassung(bericht: dict, gelaufen: set) -> str:
 
 
 def holen(a) -> int:
-    stand, arbeit = Path(a.stand), Path(a.arbeit)
+    # volle Pfade: die Update-Skripte laufen in eigenen Arbeitsordnern (cwd), relative Angaben fänden dort nichts
+    stand, arbeit = Path(a.stand).resolve(), Path(a.arbeit).resolve()
     if not stand.is_dir():
         print(f"Datenstand nicht gefunden: {stand}", file=sys.stderr)
         return 2
@@ -433,7 +434,7 @@ def holen(a) -> int:
         print(f"--heute: kein Datum: {a.heute}", file=sys.stderr)
         return 2
     arbeit.mkdir(parents=True, exist_ok=True)
-    lauf = Lauf(stand, arbeit, Path(a.skripte) if a.skripte else REPO, heute, bool(a.heute), a.zeitlimit)
+    lauf = Lauf(stand, arbeit, Path(a.skripte).resolve() if a.skripte else REPO, heute, bool(a.heute), a.zeitlimit)
     alt = lies_dok(stand / "bericht.json")
     alt = alt if isinstance(alt, dict) else {}
     alt_teile = alt.get("teile") if isinstance(alt.get("teile"), dict) else {}

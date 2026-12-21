@@ -49,7 +49,13 @@ function anwenden() {
   for (const r of document.querySelectorAll('input[name=modus], input[name=sbmodus]')) r.checked = r.value === E.modus;
   for (const r of document.querySelectorAll('input[name=thema]')) r.checked = r.value === E.thema;
   if ($('e-3d')) $('e-3d').checked = E.bewegung;
-  $('sbpin')?.setAttribute('aria-pressed', String(E.leiste === 'fest'));
+  const pin = $('sbpin');
+  if (pin) {
+    const t = E.leiste === 'fest' ? 'Seitenleiste einklappen' : 'Seitenleiste fixieren';
+    pin.setAttribute('aria-label', t);
+    pin.title = t;
+    pin.querySelector('.sbtx').textContent = E.leiste === 'fest' ? 'Einklappen' : 'Fixieren';
+  }
 }
 const alles = () => ({...E, v: 2, steuer: window.anlageSteuer?.zustand(), t: Et});
 const lokal = () => { try { localStorage.setItem(EKEY, JSON.stringify(alles())); } catch {} };
@@ -146,19 +152,32 @@ schirm.addEventListener('click', () => leiste(false, false));
 addEventListener('hashchange', () => leiste(false, false));
 addEventListener('keydown', e => { if (e.key === 'Escape' && sbAuf) leiste(false); });
 breit.addEventListener('change', () => { if (breit.matches) leiste(false, false); });
-// Am Handy mit dem Finger nach links wischen schließt das Menü
+// Wischen mit dem Finger: Am Handy schließt Wischen nach links das Menü. Am Computer und Tablet klappt Wischen nach
+// rechts die schmale Leiste aus und Wischen nach links wieder ein (weit() unten).
 let wisch = null;
-sb.addEventListener('touchstart', e => { if (sbAuf && e.touches.length === 1) wisch = {x: e.touches[0].clientX, y: e.touches[0].clientY}; }, {passive: true});
+sb.addEventListener('touchstart', e => {
+  wisch = e.touches.length === 1 && (sbAuf || breit.matches) ? {x: e.touches[0].clientX, y: e.touches[0].clientY} : null;
+}, {passive: true});
+sb.addEventListener('touchmove', e => {
+  if (!wisch || sbAuf || e.touches.length !== 1) return;
+  const dx = e.touches[0].clientX - wisch.x, dy = e.touches[0].clientY - wisch.y;
+  if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) { wisch = null; return; } // eher Bildlauf in der Leiste
+  if (Math.abs(dx) < 30) return;
+  wisch = null;
+  weit(dx > 0);
+}, {passive: true});
 sb.addEventListener('touchend', e => {
   if (!wisch) return;
   const t = e.changedTouches[0], dx = t.clientX - wisch.x, dy = t.clientY - wisch.y;
   wisch = null;
-  if (dx < -60 && Math.abs(dy) < Math.abs(dx) * 0.6) leiste(false, false);
+  if (sbAuf && dx < -60 && Math.abs(dy) < Math.abs(dx) * 0.6) leiste(false, false);
 }, {passive: true});
+sb.addEventListener('touchcancel', () => { wisch = null; }, {passive: true});
 
-/* Computer (ab 1100 px): schmale Leiste nur mit Symbolen. Maus darüber, Tastatur hinein oder der Knopf „Ausklappen“
-   (Geräte ohne Maus) klappt sie über dem Inhalt aus, ohne dass die Seite springt; „Anheften“ lässt sie dauerhaft offen. */
-const pinBtn = $('sbpin'), weitBtn = $('sbweit');
+/* Computer und Tablet (ab 1100 px): schmale Leiste nur mit Symbolen. Maus oder Stift darüber (auch an Geräten mit
+   Touch-Bildschirm), Wischen nach rechts oder die Tastatur klappt sie über dem Inhalt aus, ohne dass die Seite springt;
+   der Pfeil oben fixiert sie (sie bleibt offen und schiebt den Inhalt zur Seite) und löst sie wieder. */
+const pinBtn = $('sbpin');
 let weitT = 0, mausDrin = false;
 const istWeit = () => sb.classList.contains('weit');
 function weit(auf) {
@@ -166,12 +185,10 @@ function weit(auf) {
   if (auf && (!breit.matches || E.leiste === 'fest')) auf = false;
   if (auf === istWeit()) return;
   sb.classList.toggle('weit', auf);
-  weitBtn.setAttribute('aria-expanded', String(auf));
-  weitBtn.setAttribute('aria-label', auf ? 'Seitenleiste einklappen' : 'Seitenleiste ausklappen');
 }
 const maus = e => e.pointerType === 'mouse' || e.pointerType === 'pen';
 // pointerover/-out statt -enter/-leave: steht die Maus beim Laden schon über der Leiste, gibt es kein „enter“
-sb.addEventListener('pointerover', e => { if (!maus(e) || mausDrin) return; mausDrin = true; if (fein.matches) weit(true); });
+sb.addEventListener('pointerover', e => { if (!maus(e) || mausDrin) return; mausDrin = true; weit(true); });
 sb.addEventListener('pointerout', e => {
   if (!maus(e) || sb.contains(e.relatedTarget)) return;
   mausDrin = false;
@@ -181,7 +198,6 @@ sb.addEventListener('pointerout', e => {
 });
 sb.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) weit(true); });
 sb.addEventListener('focusout', e => { if (!sb.contains(e.relatedTarget) && !mausDrin) weit(false); });
-weitBtn.addEventListener('click', () => weit(!istWeit()));
 document.addEventListener('pointerdown', e => { if (istWeit() && !mausDrin && !sb.contains(e.target)) weit(false); });
 // Escape schließt erst eine offene Trefferliste (die ruft preventDefault auf), dann die Leiste
 addEventListener('keydown', e => { if (e.key === 'Escape' && istWeit() && !e.defaultPrevented) weit(false); });

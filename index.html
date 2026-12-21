@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--web:kopf-->
 <title>Anlage-Vergleich</title>
-<meta name="claude:search" content="Persönlicher Anlage-Vergleich mit Seitenleiste (am Computer schmal, klappt beim Überfahren aus, lässt sich anheften, mit eigener Suche) für Fonds und ETFs, Aktien (Top Movers: Gewinner und Verlierer des letzten Handelstags in DAX, MDAX, SDAX, Euro Stoxx 50, Dow Jones, Nasdaq 100 und S&amp;P 500), Tagesgeld, Festgeld, Anleihen (Bundeswertpapiere, Förderbanken und Unternehmensanleihen mit Kurs, Rendite, Rating, Risikoaufschlag und Zinskurve), Aktienanleihen, Edelmetalle (Gold, Silber, Platin, Palladium; Barren und Münzen getrennt von Wertpapieren, Materialwert je Größe von 1 g bis 1 kg, mit Steuervergleich), Bausparverträge und Darlehen (Ratenkredite und Baufinanzierungen mit Darlehensfinder). Die Startseite hat einen einklappbaren Anlage-Finder, eine Suche über alle Produkte und kompakte Markt-News; ganz oben steht eine Zeile mit der wichtigsten Meldung, etwa zum EZB-Leitzins. Fondsseiten zeigen Chart, Weltkarte, Kosten und Risiko, bis zu vier Fonds stehen nebeneinander. Ein einblendbarer Steuerrechner in jedem Bereich teilt Abgeltungsteuer, Soli und Kirchensteuer auf, mit Freibetrag und Teilfreistellung. In den Einstellungen gibt es Konto, Hell/Dunkel und sechs Farbthemen für die ganze Seite (Blau, Grün, Orange, Türkis, Violett, Pink); Beträge lassen sich mit Schieberegler und Schnellwahl eingeben; sanfte 3D-Übergänge. Schlichtes Design im Apple-Stil.">
+<meta name="claude:search" content="Persönlicher Anlage-Vergleich mit Seitenleiste (am Computer schmal, klappt beim Überfahren oder Wischen aus, lässt sich mit dem Pfeil fixieren, mit eigener Suche) für Fonds und ETFs, Aktien (Top Movers: Gewinner und Verlierer des letzten Handelstags in DAX, MDAX, SDAX, Euro Stoxx 50, Dow Jones, Nasdaq 100 und S&amp;P 500), Tagesgeld, Festgeld, Anleihen (Bundeswertpapiere, Förderbanken und Unternehmensanleihen mit Kurs, Rendite, Rating, Risikoaufschlag und Zinskurve), Aktienanleihen, Edelmetalle (Gold, Silber, Platin, Palladium; Barren und Münzen getrennt von Wertpapieren, Materialwert je Größe von 1 g bis 1 kg, mit Steuervergleich), Bausparverträge und Darlehen (Ratenkredite und Baufinanzierungen mit Darlehensfinder). Die Startseite hat einen einklappbaren Anlage-Finder, eine Suche über alle Produkte und kompakte Markt-News; ganz oben steht eine Zeile mit der wichtigsten Meldung, etwa zum EZB-Leitzins. Fondsseiten zeigen Chart, Weltkarte, Kosten und Risiko, bis zu vier Fonds stehen nebeneinander. Ein einblendbarer Steuerrechner in jedem Bereich teilt Abgeltungsteuer, Soli und Kirchensteuer auf, mit Freibetrag und Teilfreistellung. In den Einstellungen gibt es Konto, Hell/Dunkel und sechs Farbthemen für die ganze Seite (Blau, Grün, Orange, Türkis, Violett, Pink); Beträge lassen sich mit Schieberegler und Schnellwahl eingeben; sanfte 3D-Übergänge. Schlichtes Design im Apple-Stil.">
 <script>try{const j=k=>{try{const x=JSON.parse(localStorage.getItem(k)||'null');return x&&typeof x==='object'?x:{}}catch(e){return{}}},o=j('anlageEinst'),r=document.documentElement,v2=o.v===2,a=typeof o.t==='number'&&o.t>0?{}:j('anlageVorgaben'),m=['auto','hell','dunkel'].includes(a.modus)?(a.modus==='auto'?'':a.modus):o.modus==='hell'||o.modus==='dunkel'?o.modus:v2&&o.modus==='auto'?'':'dunkel',t=['blau','gruen','orange','tuerkis','violett','pink'].includes(a.thema)?a.thema:v2?o.thema:{tuerkis:'tuerkis',beere:'pink'}[o.palette];if(m)r.dataset.modus=m;if(['gruen','orange','tuerkis','violett','pink'].includes(t))r.dataset.thema=t;if(o.leiste==='fest')r.dataset.leiste='fest';if(o.bewegung===false)r.dataset.bewegung='aus'}catch(e){document.documentElement.dataset.modus='dunkel'}</script>
 <script>
 /* Absturz-Protokoll (nur zur Fehlersuche): merkt sich im Browser die letzten Schritte, also welcher Bereich
@@ -1167,7 +1167,7 @@ button.anemc:hover{background:color-mix(in srgb,var(--blue) 9%,var(--field))}
 /* ---------- Rahmen: Aufbau mit Seitenleiste ---------- */
 .spalte{min-width:0}
 @media(min-width:1100px){
-  /* Computer: schmale Leiste (nur Symbole), klappt mit .weit über dem Inhalt aus; angeheftet (data-leiste=fest) wie früher */
+  /* Computer und Tablet: schmale Leiste (nur Symbole), klappt mit .weit über dem Inhalt aus; fixiert (data-leiste=fest) wie früher */
   :root{--sbw:72px}
   :root[data-leiste=fest]{--sbw:252px}
   .app{display:grid;grid-template-columns:var(--sbw) minmax(0,1fr);align-items:start}
@@ -1180,13 +1180,12 @@ button.anemc:hover{background:color-mix(in srgb,var(--blue) 9%,var(--field))}
   .sb .sbbrand{min-width:0;white-space:nowrap}
   .sb .sbbrand .sbtx{overflow:hidden;text-overflow:ellipsis}
   .sbkopf .sbzu,.sbschirm{display:none}
-  .sbkopf .sbpin{display:inline-flex;width:40px;height:40px}
+  .sb .sbpfeil{display:flex}
   .sbnav a,.sbknopf{white-space:nowrap;overflow:hidden}
   .sbnav a,.sbh{position:relative}
   .sb .sbmodus{width:228px}
   .cmpbar,.toast{left:calc(50% + var(--sbw) / 2)}
   :root:not([data-leiste=fest]) .sb:not(.weit) .sbtx{opacity:0}
-  :root:not([data-leiste=fest]) .sb:not(.weit) .sbpin{visibility:hidden}
   :root:not([data-leiste=fest]) .sb:not(.weit) .sbh{color:transparent}
   :root:not([data-leiste=fest]) .sb:not(.weit) .sbh::before{content:"";position:absolute;left:12px;right:12px;top:25px;height:1px;background:var(--line)}
   :root:not([data-leiste=fest]) .sb:not(.weit) .sbmodus{display:none}
@@ -1200,13 +1199,10 @@ button.anemc:hover{background:color-mix(in srgb,var(--blue) 9%,var(--field))}
   :root:not([data-leiste=fest]) .sb:not(.weit) .sbs input::-webkit-search-cancel-button{display:none}
   :root:not([data-leiste=fest]) .sb:not(.weit) .sbsl{display:none}
 }
-@media(min-width:1100px) and (hover:none){
-  :root:not([data-leiste=fest]) .sbweit{display:flex}
-}
 @media(min-width:1100px) and (prefers-reduced-motion:no-preference){
   .sb{transition:width .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s ease}
   .sbtx,.sbh{transition:opacity .18s ease,color .18s ease}
-  .sbweit svg{transition:transform .24s ease}
+  .sbpfeil svg{transition:transform .24s ease}
 }
 @media(max-width:1099.98px){
   .sb{position:fixed;z-index:50;top:0;bottom:0;left:0;width:min(320px,86vw);transform:translateX(-104%);visibility:hidden;border-radius:0 24px 24px 0;box-shadow:18px 0 60px rgba(0,0,0,.2),0 0 0 1px color-mix(in srgb,var(--line) 60%,transparent)}
@@ -1225,18 +1221,13 @@ button.anemc:hover{background:color-mix(in srgb,var(--blue) 9%,var(--field))}
 .sbbrand:hover{text-decoration:none}
 .sbmark{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:linear-gradient(150deg,#05214f,#0a4aa8 58%,#2f86e8)}
 .sbmark svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.sbzu,.sbpin{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--mut);cursor:pointer}
-.sbzu:hover,.sbpin:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
-.sbzu svg,.sbpin svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.sbpin{display:none}
-.sbpin svg{stroke-width:1.8;stroke-linejoin:round}
-.sbpin .pinf{fill:none;stroke:none}
-.sbpin[aria-pressed=true]{color:var(--blue)}
-.sbpin[aria-pressed=true] .pinf{fill:currentColor}
-.sbweit{display:none;align-items:center;gap:12px;width:100%;min-height:44px;padding:4px 10px;border:0;border-radius:12px;background:transparent;color:var(--mut);font:inherit;font-size:15px;font-weight:500;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden}
-.sbweit:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
-.sbweit svg{flex:none;width:28px;height:28px;padding:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.sb.weit .sbweit svg{transform:rotate(180deg)}
+.sbzu{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--mut);cursor:pointer}
+.sbzu:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+.sbzu svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.sbpfeil{display:none;align-items:center;gap:12px;width:100%;min-height:44px;padding:4px 10px;border:0;border-radius:12px;background:transparent;color:var(--mut);font:inherit;font-size:15px;font-weight:500;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden}
+.sbpfeil:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
+.sbpfeil svg{flex:none;width:28px;height:28px;padding:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:root[data-leiste=fest] .sbpfeil svg{transform:rotate(180deg)}
 /* Suche in der Leiste (nur am Computer): Lupe sitzt an der Stelle der Symbole, Treffer fließen in der Leiste */
 .sbs{display:none;position:relative;margin:0 0 8px}
 .sblupe{position:absolute;left:0;top:0;z-index:1;display:grid;place-items:center;width:48px;height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--mut);cursor:pointer}
@@ -1535,9 +1526,8 @@ em.up,em.down{font-style:normal;font-weight:600}
   <div class="sbkopf">
     <a class="sbbrand" href="#start" data-nav="start"><span class="sbmark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 14.5 7.5 10l3 2.5L17 5.5"/><path d="M12.5 5.5H17V10"/></svg></span><span class="sbtx">Anlage-Vergleich</span></a>
     <button type="button" class="sbzu" id="sbzu" aria-label="Menü schließen"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 4.5l9 9M13.5 4.5l-9 9"/></svg></button>
-    <button type="button" class="sbpin" id="sbpin" aria-pressed="false" aria-label="Seitenleiste anheften" title="Seitenleiste anheften"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="11" rx="2.2"/><path d="M7.2 3.5v11"/><path class="pinf" d="M3.9 4.9h2v8.2h-2z"/></svg></button>
   </div>
-  <button type="button" class="sbweit" id="sbweit" aria-expanded="false" aria-controls="sb" aria-label="Seitenleiste ausklappen"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 4.5 11.5 9 7 13.5"/></svg><span class="sbtx">Einklappen</span></button>
+  <button type="button" class="sbpfeil" id="sbpin" aria-label="Seitenleiste fixieren" title="Seitenleiste fixieren"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 4.5 11.5 9 7 13.5"/></svg><span class="sbtx">Fixieren</span></button>
   <div class="sbs" id="sbs" role="search">
     <button type="button" class="sblupe" id="sblupe" tabindex="-1" aria-label="Suche öffnen" title="Suchen"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.75"/><path d="m13 13 4.5 4.5"/></svg></button>
     <label class="sr" for="sbsuche">Alle Produkte durchsuchen</label>

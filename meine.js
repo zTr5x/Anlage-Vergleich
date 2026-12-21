@@ -3,7 +3,7 @@
    Knopf „Zu meinen Anlagen“ (button[data-merk], von merkKnopf()) in den Detailansichten. Gespeichert wird
    privat in data/users/<id>/lists/anlagen (ein Dokument je Anlage, das sieht nur die Person selbst), ohne Konto im Browser.
    Die Ansicht #meine-anlagen schätzt den Stand von heute: Zinsen seit dem Anlagetag, Kurse der Fonds und ETCs aus
-   kurse/ISIN und emkurse/ISIN, Börsenkurse der Anleihen und Aktienanleihen aus maerkte/anleihen und aktienanleihen/liste. */
+   kurse/ISIN und emkurse/ISIN, Börsenkurse der Anleihen und Aktienanleihen aus maerkte/anleihen, maerkte/staaten und aktienanleihen/liste. */
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -155,12 +155,15 @@ function marktDoc(teil) {
   if (!A.db) return null;
   if (MARKT[teil] === null) {
     MARKT[teil] = 'laedt';
-    A.db.doc(teil === 'anleihen' ? 'maerkte/anleihen' : 'aktienanleihen/liste').get().then(s => {
-      const d = s.exists ? s.data() : null, m = new Map();
-      const L = teil === 'anleihen' ? [...(d?.bund || []), ...(d?.firmen || [])] : (d?.items || []);
+    // ein fehlendes oder nicht lesbares Dokument zählt als leer
+    const lies = p => A.db.doc(p).get().then(s => (s.exists ? s.data() : null), () => null);
+    const liste = v => (Array.isArray(v) ? v : []);
+    Promise.all(teil === 'anleihen' ? [lies('maerkte/anleihen'), lies('maerkte/staaten')] : [lies('aktienanleihen/liste')]).then(([d, d2]) => {
+      const m = new Map();
+      const L = teil === 'anleihen' ? [...liste(d?.bund), ...liste(d?.firmen), ...liste(d2?.staaten)] : liste(d?.items);
       for (const x of L) if (x && typeof x.isin === 'string') m.set(x.isin, teil === 'anleihen' ? {kurs: x.kurs, stz: x.stz, datum: x.datum} : {kurs: x.brief, datum: x.kursZeit || d?.stand});
       MARKT[teil] = m; zeigen();
-    }, () => { MARKT[teil] = new Map(); zeigen(); });
+    }).catch(() => { MARKT[teil] = new Map(); zeigen(); });
   }
   return MARKT[teil] === 'laedt' ? 'laedt' : MARKT[teil];
 }

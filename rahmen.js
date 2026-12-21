@@ -18,31 +18,38 @@ const nf2 = new Intl.NumberFormat('de-DE', {minimumFractionDigits: 2, maximumFra
 const pz = v => nf2.format(v) + NB + '%';
 const EKEY = 'anlageEinst';
 const MODI = ['auto', 'hell', 'dunkel'];
-const PALETTEN = ['standard', 'tuerkis', 'beere', 'kontrast'];
-const GRUND = {modus: 'auto', palette: 'standard', bewegung: true, eilWeg: '', finderZu: false};
+const THEMEN = ['blau', 'gruen', 'orange', 'tuerkis', 'violett', 'pink'];
+// Farbwahl aus der Zeit vor den Farbthemen („Chartfarben“) → passendes Thema
+const ALT_PALETTE = {standard: 'blau', tuerkis: 'tuerkis', beere: 'pink', kontrast: 'blau'};
+const GRUND = {modus: 'dunkel', thema: 'blau', leiste: 'schmal', bewegung: true, eilWeg: ''};
 const E = {...GRUND};
 let Et = 0;
+let finderZu = true; // Anlage-Finder: bei jedem Öffnen der Seite zu, wird nicht gespeichert
 const bewegung = () => E.bewegung && !reduce.matches && !!Element.prototype.animate;
 
 /* ---------- Einstellungen ---------- */
 function uebernimm(x) {
   if (!x || typeof x !== 'object') return;
-  if (MODI.includes(x.modus)) E.modus = x.modus;
-  if (PALETTEN.includes(x.palette)) E.palette = x.palette;
+  const v2 = x.v === 2;
+  // Vor Version 2 war „Automatisch“ die Vorgabe und damit keine eigene Wahl: dann bleibt es beim bisherigen Stand.
+  if (MODI.includes(x.modus) && (v2 || x.modus !== 'auto')) E.modus = x.modus;
+  if (v2 && THEMEN.includes(x.thema)) E.thema = x.thema;
+  else if (!v2 && Object.prototype.hasOwnProperty.call(ALT_PALETTE, x.palette)) E.thema = ALT_PALETTE[x.palette];
+  if (x.leiste === 'schmal' || x.leiste === 'fest') E.leiste = x.leiste;
   if (typeof x.bewegung === 'boolean') E.bewegung = x.bewegung;
   if (typeof x.eilWeg === 'string' && x.eilWeg.length < 200) E.eilWeg = x.eilWeg;
-  if (typeof x.finderZu === 'boolean') E.finderZu = x.finderZu;
   if (typeof x.t === 'number' && isFinite(x.t)) Et = x.t;
 }
 function anwenden() {
   if (E.modus === 'auto') delete root.dataset.modus; else root.dataset.modus = E.modus;
-  if (E.palette === 'standard') delete root.dataset.palette; else root.dataset.palette = E.palette;
+  if (E.thema === 'blau') delete root.dataset.thema; else root.dataset.thema = E.thema;
+  if (E.leiste === 'fest') root.dataset.leiste = 'fest'; else delete root.dataset.leiste;
   if (E.bewegung) delete root.dataset.bewegung; else root.dataset.bewegung = 'aus';
   for (const r of document.querySelectorAll('input[name=modus], input[name=sbmodus]')) r.checked = r.value === E.modus;
-  for (const r of document.querySelectorAll('input[name=palette]')) r.checked = r.value === E.palette;
+  for (const r of document.querySelectorAll('input[name=thema]')) r.checked = r.value === E.thema;
   if ($('e-3d')) $('e-3d').checked = E.bewegung;
 }
-const alles = () => ({...E, steuer: window.anlageSteuer?.zustand(), t: Et});
+const alles = () => ({...E, v: 2, steuer: window.anlageSteuer?.zustand(), t: Et});
 const lokal = () => { try { localStorage.setItem(EKEY, JSON.stringify(alles())); } catch {} };
 function speichern() { Et = Date.now(); lokal(); syncBald(); }
 try { uebernimm(JSON.parse(localStorage.getItem(EKEY) || 'null')); } catch {}
@@ -481,7 +488,7 @@ function finderSumme() {
 function finderZustand(anim) {
   const box = $('fibox');
   if (!box) return;
-  const z = E.finderZu, s = finderSumme();
+  const z = finderZu, s = finderSumme();
   $('fizus').textContent = z ? (s ? 'Deine Angaben: ' + s : 'Noch keine Angaben.') : '';
   const h0 = anim && bewegung() ? box.offsetHeight : 0;
   $('fiinhalt').hidden = z;
@@ -500,14 +507,14 @@ function finderZustand(anim) {
 }
 function finderEinrichten() {
   if (!$('fibox')) return;
-  $('fizu').addEventListener('click', () => { E.finderZu = !E.finderZu; speichern(); finderZustand(true); });
-  $('fifertig').addEventListener('click', () => { E.finderZu = true; speichern(); finderZustand(true); $('fizu').focus({preventScroll: true}); });
+  $('fizu').addEventListener('click', () => { finderZu = !finderZu; finderZustand(true); });
+  $('fifertig').addEventListener('click', () => { finderZu = true; finderZustand(true); $('fizu').focus({preventScroll: true}); });
   $('fireset').addEventListener('click', () => {
     for (const r of $('fiform').querySelectorAll('input[type=radio]')) r.checked = false;
     $('fbetrag').value = '10.000';
     $('frate').value = '0';
     feuer($('fiform'), 'change');
-    if (E.finderZu) { E.finderZu = false; speichern(); finderZustand(true); }
+    if (finderZu) { finderZu = false; finderZustand(true); }
     $('fistatus').textContent = 'Der Anlage-Finder ist zurückgesetzt.';
     $('fz-notgroschen')?.focus({preventScroll: true});
     const r = $('fibox').getBoundingClientRect();

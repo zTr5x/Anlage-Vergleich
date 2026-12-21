@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anlage-Vergleich</title>
 <meta name="claude:search" content="Persönlicher Anlage-Vergleich mit Seitenleiste für Fonds und ETFs, Aktien (Top Movers: Gewinner und Verlierer des letzten Handelstags in DAX, MDAX, SDAX, Euro Stoxx 50, Dow Jones, Nasdaq 100 und S&amp;P 500), Tagesgeld, Festgeld, Anleihen (Bundeswertpapiere, Förderbanken und Unternehmensanleihen mit Kurs, Rendite, Rating, Risikoaufschlag und Zinskurve), Aktienanleihen, Edelmetalle (Gold, Silber, Platin, Palladium mit Steuervergleich), Bausparverträge und Darlehen (Ratenkredite und Baufinanzierungen mit Darlehensfinder). Die Startseite hat einen einklappbaren Anlage-Finder, eine Suche über alle Produkte und kompakte Markt-News; ganz oben steht eine Zeile mit der wichtigsten Meldung, etwa zum EZB-Leitzins. Fondsseiten zeigen Chart, Weltkarte, Kosten und Risiko, bis zu vier Fonds stehen nebeneinander. Ein einblendbarer Steuerrechner in jedem Bereich teilt Abgeltungsteuer, Soli und Kirchensteuer auf, mit Freibetrag und Teilfreistellung. In den Einstellungen gibt es Konto, Hell/Dunkel und wählbare Chartfarben; Beträge lassen sich mit Schieberegler und Schnellwahl eingeben; sanfte 3D-Übergänge. Schlichtes Design im Apple-Stil.">
-<script>try{const e=JSON.parse(localStorage.getItem('anlageEinst')||'null'),r=document.documentElement;if(e&&typeof e==='object'){if(e.modus==='hell'||e.modus==='dunkel')r.dataset.modus=e.modus;if(['tuerkis','beere','kontrast'].includes(e.palette))r.dataset.palette=e.palette;if(e.bewegung===false)r.dataset.bewegung='aus'}}catch(e){}</script>
+<script>try{const e=JSON.parse(localStorage.getItem('anlageEinst')||'null'),o=e&&typeof e==='object'?e:{},r=document.documentElement,v2=o.v===2,m=o.modus==='hell'||o.modus==='dunkel'?o.modus:v2&&o.modus==='auto'?'':'dunkel',t=v2?o.thema:{tuerkis:'tuerkis',beere:'pink'}[o.palette];if(m)r.dataset.modus=m;if(['gruen','orange','tuerkis','violett','pink'].includes(t))r.dataset.thema=t;if(o.leiste==='fest')r.dataset.leiste='fest';if(o.bewegung===false)r.dataset.bewegung='aus'}catch(e){document.documentElement.dataset.modus='dunkel'}</script>
 <script>
 /* Absturz-Protokoll (nur zur Fehlersuche): merkt sich im Browser die letzten Schritte, also welcher Bereich
    geöffnet wurde, ob gerade ein 3D-Übergang lief und welche Fehlermeldungen kamen. Endet eine Sitzung, ohne dass die
@@ -1477,16 +1477,16 @@ em.up,em.down{font-style:normal;font-weight:600}
   </header>
   <div class="wrap mawrap"><a class="mabanner" id="mabanner" href="#meine-anlagen" hidden></a></div>
   <section class="wrap fisec" id="finder" aria-labelledby="fih">
-    <div class="fibox" id="fibox">
+    <div class="fibox zu" id="fibox">
       <div class="fikopf">
         <div><p class="fikick">Anlage-Finder</p><h2 id="fih">Welche Anlage passt zu dir?</h2></div>
         <div class="fiknopf">
           <button type="button" class="rnd" id="fireset" aria-label="Anlage-Finder zurücksetzen" title="Zurücksetzen"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M3.2 2.8v3.4h3.4"/></svg></button>
-          <button type="button" class="rnd" id="fizu" aria-expanded="true" aria-controls="fiinhalt" aria-label="Anlage-Finder einklappen" title="Einklappen"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 11.5 9 7l4.5 4.5"/></svg></button>
+          <button type="button" class="rnd" id="fizu" aria-expanded="false" aria-controls="fiinhalt" aria-label="Anlage-Finder aufklappen" title="Aufklappen"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 11.5 9 7l4.5 4.5"/></svg></button>
         </div>
       </div>
       <p class="fizus" id="fizus" hidden></p>
-      <div id="fiinhalt">
+      <div id="fiinhalt" hidden>
       <p class="filead">Vier Fragen, und du siehst, wie du dein Geld aufteilen könntest, mit den besten Angeboten aus diesem Vergleich.</p>
       <form class="fiform" id="fiform" novalidate>
         <fieldset class="fiq"><legend><span class="fin" aria-hidden="true">1</span>Wofür legst du an?</legend>

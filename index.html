@@ -1143,8 +1143,9 @@ button.anemc:hover{background:color-mix(in srgb,var(--blue) 9%,var(--field))}
 :root[data-thema=violett],.tv-violett{--blue:light-dark(#6a4ce2,#9a7cf0);--sel:light-dark(#f3f1fd,#201a32);--s1:light-dark(#6a4ce2,#9887ef);--s2:light-dark(#f2a600,#d28e05);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#257de0,#338ced);--s5:light-dark(#ee7fac,#e24d8b);--s1t:#fff;--s2t:light-dark(#0b0b0b,#fff);--s3t:#fff;--s4t:#fff;--s5t:#fff}
 :root[data-thema=pink],.tv-pink{--blue:light-dark(#be185d,#f25a98);--sel:light-dark(#fbd9e8,#3e1328);--s1:light-dark(#ee7fac,#e24d8b);--s2:light-dark(#6a4ce2,#9887ef);--s3:light-dark(#f2a600,#d28e05);--s4:light-dark(#257de0,#338ced);--s5:light-dark(#f47230,#e76624);--s1t:#fff;--s2t:#fff;--s3t:light-dark(#0b0b0b,#fff);--s4t:#fff;--s5t:#fff;--bg:light-dark(#fff0f6,#16070f);--card:light-dark(#fde2ee,#2a0f1e);--field:light-dark(#fff8fb,#3b1a2c);--seg:light-dark(#f7d0e1,#3b1a2c);--segon:light-dark(#fff,#7a3f5e);--line:light-dark(#efc3d6,#4f2840);--nav:light-dark(rgba(255,240,246,.8),rgba(42,15,30,.8));--mut:light-dark(#80485f,#c49aae);--tip:light-dark(#fff8fb,#3b1a2c)}
 .tv-blau,.tv-gruen,.tv-orange,.tv-tuerkis,.tv-violett{--card:light-dark(#f5f5f7,#161617)}
-:root[data-modus=hell]{color-scheme:light}
-:root[data-modus=dunkel]{color-scheme:dark}
+/* !important: der Viewer schreibt seine Farbe direkt an <html>; eine eigene Wahl gilt trotzdem */
+:root[data-modus=hell]{color-scheme:light!important}
+:root[data-modus=dunkel]{color-scheme:dark!important}
 :root[data-bewegung=aus]{scroll-behavior:auto}
 :root[data-bewegung=aus] *,:root[data-bewegung=aus] *::before,:root[data-bewegung=aus] *::after{transition:none!important;animation:none!important}
 .s1{--ct:var(--s1t)}.s2{--ct:var(--s2t)}.s3{--ct:var(--s3t)}.s4{--ct:var(--s4t)}
@@ -1176,6 +1177,8 @@ button.anemc:hover{background:color-mix(in srgb,var(--blue) 9%,var(--field))}
   :root:not([data-leiste=fest]) .sb:not(.weit) .sbh{color:transparent}
   :root:not([data-leiste=fest]) .sb:not(.weit) .sbh::before{content:"";position:absolute;left:12px;right:12px;top:25px;height:1px;background:var(--line)}
   :root:not([data-leiste=fest]) .sb:not(.weit) .sbmodus{display:none}
+  :root:not([data-leiste=fest]) .sb:not(.weit){scrollbar-width:none}
+  :root:not([data-leiste=fest]) .sb:not(.weit)::-webkit-scrollbar{display:none}
   :root:not([data-leiste=fest]) .sb:not(.weit) .sbknopf{padding:6px}
   :root:not([data-leiste=fest]) .sb:not(.weit) .sbz{position:absolute;left:28px;top:2px;min-width:18px;padding:0 5px;font-size:11px;line-height:18px;background:var(--blue);color:#fff}
   .sb .sbs{display:block}

@@ -72,5 +72,19 @@ async function warteAuf(p, f, ms) { const t0 = Date.now(); let m; while (Date.no
     ok('handy_unveraendert', auf && breite > 250, `auf=${auf} breite=${breite}`);
     await s.zu('handy');
   }
+  {
+    // Niedriges Fenster mit echten Bildlaufbalken (wie unter Windows): die schmale Leiste zeigt keinen Balken,
+    // der den Symbolen Platz wegnimmt; aufgeklappt darf er wieder da sein.
+    const s = await seite({w: 1280, h: 700, balken: true});
+    const p = s.page;
+    await p.mouse.move(900, 400);
+    await p.waitForTimeout(600);
+    const balken = () => p.evaluate(() => { const sb = document.getElementById('sb'), cs = getComputedStyle(sb);
+      return {balken: sb.offsetWidth - sb.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth),
+        rollbar: sb.scrollHeight > sb.clientHeight, weit: sb.classList.contains('weit')}; });
+    const b = await balken();
+    ok('kurz_ohne_balken', b.balken === 0 && b.rollbar && !b.weit, JSON.stringify(b));
+    await s.zu('kurz_ohne_balken');
+  }
   ende();
 })().catch(e => { console.log('FAIL absturz: ' + e.message); process.exit(1); });

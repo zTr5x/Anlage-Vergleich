@@ -57,5 +57,20 @@ const finderIstZu = f => f.zu && f.inhaltWeg && f.aria === 'false';
     ok('konto_alt_ignoriert', t === kt && m === 'hell' && finderIstZu(f), `kontoGelesen=${t === kt} modus=${m} finder=${JSON.stringify(f)}`);
     await s.zu('konto_alt_ignoriert');
   }
+  // Der echte Viewer schreibt seine eigene Farbe direkt an <html> (data-theme und style="color-scheme: …").
+  // Eine eigene Wahl (Dunkel/Hell) muss trotzdem gelten; nur „Automatisch“ folgt dem Viewer.
+  const viewer = (p, th) => p.evaluate(th => { const r = document.documentElement; r.dataset.theme = th; r.style.colorScheme = th; }, th);
+  const gezeichnet = p => p.evaluate(() => ({cs: getComputedStyle(document.documentElement).colorScheme, bg: getComputedStyle(document.body).backgroundColor}));
+  for (const [name, lokal, th, soll, bg] of [
+    ['viewer_hell_dunkel_bleibt', undefined, 'light', 'dark', 'rgb(0, 0, 0)'],
+    ['viewer_dunkel_hell_bleibt', {v: 2, modus: 'hell', t: 5}, 'dark', 'light', 'rgb(255, 255, 255)'],
+    ['viewer_auto_folgt', {v: 2, modus: 'auto', t: 5}, 'light', 'light', 'rgb(255, 255, 255)']]) {
+    const s = await seite({}, lokal ? {lokal} : {});
+    await viewer(s.page, th);
+    await s.page.waitForTimeout(300);
+    const g = await gezeichnet(s.page);
+    ok(name, g.cs === soll && g.bg === bg, JSON.stringify(g));
+    await s.zu(name);
+  }
   ende();
 })().catch(e => { console.log('FAIL absturz: ' + e.message); process.exit(1); });

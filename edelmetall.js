@@ -166,6 +166,18 @@ function bauen() {
   <section class="wrap sec" aria-labelledby="emwh">
     <h2 id="emwh">So kaufst du Gold</h2>
     <p class="lead2" id="emwl">Nach einem Jahr steuerfrei? Das gilt nicht für jedes Wertpapier.</p>
+    <h3 class="emteil" id="emph">Physisch: Barren und Münzen</h3>
+    <ul class="emweg" id="emweg-phys"></ul>
+    <ol class="bsl eml" id="eml-phys"><li class="leer">Wird geladen …</li></ol>
+    <div class="card emgrk">
+      <table class="emgr" id="emgr">
+        <caption id="emgrt">Materialwert je Größe</caption>
+        <thead><tr><th scope="col">Größe</th><th scope="col">Materialwert</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="emgrn" id="emgrnote"></div>
+    </div>
+    <h3 class="emteil" id="emdh">Digital: Wertpapiere</h3>
     <ul class="emweg" id="emweg"></ul>
     <ol class="bsl eml" id="eml"><li class="leer">Kaufwege werden geladen …</li></ol>
     <p class="cnote" id="emlnote"></p>
@@ -219,7 +231,7 @@ function bauen() {
     rechner();
     $('stx-em')?.querySelector('.stxk')?.focus({preventScroll: true});
   });
-  $('eml').addEventListener('click', e => {
+  const klickListe = e => {
     const zeig = e.target.closest('button[data-chart]');
     if (zeig) {
       S.ref[S.metall] = zeig.dataset.chart;
@@ -240,7 +252,9 @@ function bauen() {
       d.hidden = false;
       if (bewegt()) d.animate([{opacity: 0, transform: 'perspective(1000px) translate3d(0,-8px,-30px) rotateX(-8deg)'}, {opacity: 1, transform: 'none'}], {duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)'});
     } else d.hidden = true;
-  });
+  };
+  $('eml').addEventListener('click', klickListe);
+  $('eml-phys').addEventListener('click', klickListe);
 }
 let planT = 0;
 function planen() { clearTimeout(planT); planT = setTimeout(rechner, 120); }
@@ -379,16 +393,41 @@ function wegKarten() {
   if (m === 'gold') k.push(karte('abg', 'Ohne Lieferanspruch und Gold-Fonds', `${ohne.join(' und ')}: Gewinne zählen zu den Kapitalerträgen, egal wie lange du sie hältst. Das gilt auch für Gold-Fonds (ETFs).`));
   else if (m === 'silber') k.push(karte('offen', `${n}-ETCs`, `Nur mit Lieferanspruch nach einem Jahr steuerfrei. Bei ${ohne.join(', ') || 'iShares Physical Silver'} laut BlackRock nicht, bei anderen vor dem Kauf prüfen.`));
   else k.push(karte('offen', `${n}-ETCs`, 'Ob der Gewinn nach einem Jahr steuerfrei ist, hängt vom Lieferanspruch ab. Prüfe das vor dem Kauf beim Anbieter.'));
-  $('emweg').innerHTML = k.join('');
+  $('emweg-phys').innerHTML = k[0];
+  $('emweg').innerHTML = k.slice(1).join('');
 }
 function liste() {
   const m = S.metall, L = wege(m);
   $('emwh').textContent = `So kaufst du ${MNAME[m]}`;
   wegKarten();
-  $('eml').innerHTML = L.map(zeile).join('');
+  $('eml-phys').innerHTML = L.filter(w => w.phys).map(zeile).join('');
+  $('eml').innerHTML = L.filter(w => !w.phys).map(zeile).join('') || '<li class="leer">Zu diesem Metall haben wir gerade keine Wertpapiere.</li>';
   const offen = L.filter(w => w.steuer === 'offen').length;
   $('emlnote').textContent = (offen ? `Bei ${offen === 1 ? 'einem Wertpapier' : offen + ' Wertpapieren'} haben wir keine verlässliche Quelle zur Steuer nach einem Jahr gefunden: Dort steht „Vor dem Kauf prüfen“. ` : '')
     + 'Kosten im Jahr: laufende Kosten laut Anbieter, bei Xetra-Gold das Verwahrentgelt. Wertentwicklung in Euro.';
+}
+// Preistabelle: Materialwert je Größe (Gramm Feingewicht; die Unze ist die Feinunze), bei 19 % Umsatzsteuer eine Spalte mehr
+const GROESSEN = [['1 g', 1], ['10 g', 10], ['1 Unze', UNZE], ['50 g', 50], ['100 g', 100], ['250 g', 250], ['500 g', 500], ['1 kg', 1000]];
+const euro = v => ok(v) ? (Math.abs(v) < 1000 ? eur2(v) : eur0(v)) : '–';
+function einheiten() {
+  const t = $('emgr');
+  if (!t) return;
+  const m = S.metall, x = S.doc?.metalle?.[m], ph = PHYS[m], ust = ph.ust;
+  // Grammpreis aus dem Unzenpreis: das gespeicherte eurG ist auf Cent gerundet (bis zu 5 € Unterschied je kg)
+  const g = x && ok(x.eur) ? x.eur / UNZE : null;
+  $('emgrt').textContent = `Materialwert je Größe: ${MNAME[m]}`;
+  t.tHead.rows[0].innerHTML = `<th scope="col">Größe</th><th scope="col">Materialwert</th>${ust ? `<th scope="col">mit ${ust} % Umsatzsteuer</th>` : ''}`;
+  t.tBodies[0].innerHTML = GROESSEN.map(([name, gr]) => {
+    const w = g == null ? null : g * gr;
+    return `<tr><th scope="row">${esc(name)}</th><td>${esc(euro(w))}</td>${ust ? `<td>${esc(euro(ok(w) ? w * (1 + ust / 100) : null))}</td>` : ''}</tr>`;
+  }).join('');
+  const stand = S.doc?.spotZeit ? zeitText(S.doc.spotZeit) : x?.datum ? dmy(x.datum) : '';
+  $('emgrnote').innerHTML = [
+    g == null ? `Für ${MNAME[m]} gibt es gerade keinen Preis.` : `Reiner Materialwert zum zuletzt gespeicherten Tagespreis${stand ? ` (Stand ${stand})` : ''}.`,
+    'Beim Händler kosten Barren und Münzen mehr als ihr Materialwert. Je kleiner der Barren oder die Münze, desto höher ist dieser Aufschlag meist.',
+    ust ? `Umsatzsteuer: ${ph.ustText}` : ph.ustText.replace(/^Keine:\s*/, ''),
+    '1 Unze ist hier die Feinunze: 31,1035 g reines Metall.'
+  ].map(z => `<p>${esc(z)}</p>`).join('');
 }
 function zeile(w) {
   const auf = S.offen.has(w.id), id = w.id.replace(/[^A-Za-z0-9-]/g, '');
@@ -414,8 +453,6 @@ function details(w) {
   if (w.phys) {
     const ph = PHYS[w.metall];
     h += `<div class="bsb"><h4>Steuer und Kosten</h4>${dl([['Steuer nach 1 Jahr', 'steuerfrei'], ['Verkauf innerhalb eines Jahres', 'persönlicher Steuersatz, wenn alle privaten Verkaufsgewinne im Jahr 1.000 € erreichen'], ['Umsatzsteuer', ph.ustText], ['Laufende Kosten', 'keine, aber Lagerung (z. B. Schließfach) zahlst du selbst'], ['Kauf und Verkauf', 'Der Händler verkauft teurer, als er zurückkauft. Je kleiner der Barren, desto größer meist der Abstand.']])}</div>`;
-    const x = S.doc?.metalle?.[w.metall];
-    if (x) h += `<div class="bsb"><h4>Preis</h4>${dl([['Je Feinunze (31,1 g)', eur2(x.eur)], ['Je Gramm', eur2(x.eurG)], ['100 g', eur0(x.eurG * 100)], ['1 kg', eur0(x.eurG * 1000)]])}<p class="bshint">Reiner Metallwert. Barren und Münzen kosten beim Händler etwas mehr${w.ust ? ', dazu kommt die Umsatzsteuer' : ''}.</p></div>`;
     h += '</div>';
     h += `<div class="fglinks">${merk(w)}</div>`;
     h += `<ul class="bsn emq">${quellen(ph.q)}</ul>`;
@@ -530,6 +567,7 @@ function alles(anim) {
   preis(anim);
   chart();
   liste();
+  einheiten();
   rechner();
   wissen();
 }

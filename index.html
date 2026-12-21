@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anlage-Vergleich</title>
-<meta name="claude:search" content="Persönlicher Anlage-Vergleich mit Seitenleiste (am Computer schmal, klappt beim Überfahren aus, lässt sich anheften, mit eigener Suche) für Fonds und ETFs, Aktien (Top Movers: Gewinner und Verlierer des letzten Handelstags in DAX, MDAX, SDAX, Euro Stoxx 50, Dow Jones, Nasdaq 100 und S&amp;P 500), Tagesgeld, Festgeld, Anleihen (Bundeswertpapiere, Förderbanken und Unternehmensanleihen mit Kurs, Rendite, Rating, Risikoaufschlag und Zinskurve), Aktienanleihen, Edelmetalle (Gold, Silber, Platin, Palladium mit Steuervergleich), Bausparverträge und Darlehen (Ratenkredite und Baufinanzierungen mit Darlehensfinder). Die Startseite hat einen einklappbaren Anlage-Finder, eine Suche über alle Produkte und kompakte Markt-News; ganz oben steht eine Zeile mit der wichtigsten Meldung, etwa zum EZB-Leitzins. Fondsseiten zeigen Chart, Weltkarte, Kosten und Risiko, bis zu vier Fonds stehen nebeneinander. Ein einblendbarer Steuerrechner in jedem Bereich teilt Abgeltungsteuer, Soli und Kirchensteuer auf, mit Freibetrag und Teilfreistellung. In den Einstellungen gibt es Konto, Hell/Dunkel und sechs Farbthemen für die ganze Seite (Blau, Grün, Orange, Türkis, Violett, Pink); Beträge lassen sich mit Schieberegler und Schnellwahl eingeben; sanfte 3D-Übergänge. Schlichtes Design im Apple-Stil.">
+<meta name="claude:search" content="Persönlicher Anlage-Vergleich mit Seitenleiste (am Computer schmal, klappt beim Überfahren aus, lässt sich anheften, mit eigener Suche) für Fonds und ETFs, Aktien (Top Movers: Gewinner und Verlierer des letzten Handelstags in DAX, MDAX, SDAX, Euro Stoxx 50, Dow Jones, Nasdaq 100 und S&amp;P 500), Tagesgeld, Festgeld, Anleihen (Bundeswertpapiere, Förderbanken und Unternehmensanleihen mit Kurs, Rendite, Rating, Risikoaufschlag und Zinskurve), Aktienanleihen, Edelmetalle (Gold, Silber, Platin, Palladium; Barren und Münzen getrennt von Wertpapieren, Materialwert je Größe von 1 g bis 1 kg, mit Steuervergleich), Bausparverträge und Darlehen (Ratenkredite und Baufinanzierungen mit Darlehensfinder). Die Startseite hat einen einklappbaren Anlage-Finder, eine Suche über alle Produkte und kompakte Markt-News; ganz oben steht eine Zeile mit der wichtigsten Meldung, etwa zum EZB-Leitzins. Fondsseiten zeigen Chart, Weltkarte, Kosten und Risiko, bis zu vier Fonds stehen nebeneinander. Ein einblendbarer Steuerrechner in jedem Bereich teilt Abgeltungsteuer, Soli und Kirchensteuer auf, mit Freibetrag und Teilfreistellung. In den Einstellungen gibt es Konto, Hell/Dunkel und sechs Farbthemen für die ganze Seite (Blau, Grün, Orange, Türkis, Violett, Pink); Beträge lassen sich mit Schieberegler und Schnellwahl eingeben; sanfte 3D-Übergänge. Schlichtes Design im Apple-Stil.">
 <script>try{const e=JSON.parse(localStorage.getItem('anlageEinst')||'null'),o=e&&typeof e==='object'?e:{},r=document.documentElement,v2=o.v===2,m=o.modus==='hell'||o.modus==='dunkel'?o.modus:v2&&o.modus==='auto'?'':'dunkel',t=v2?o.thema:{tuerkis:'tuerkis',beere:'pink'}[o.palette];if(m)r.dataset.modus=m;if(['gruen','orange','tuerkis','violett','pink'].includes(t))r.dataset.thema=t;if(o.leiste==='fest')r.dataset.leiste='fest';if(o.bewegung===false)r.dataset.bewegung='aus'}catch(e){document.documentElement.dataset.modus='dunkel'}</script>
 <script>
 /* Absturz-Protokoll (nur zur Fehlersuche): merkt sich im Browser die letzten Schritte, also welcher Bereich
@@ -919,6 +919,18 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .emw p{font-size:15px;line-height:1.45;color:var(--mut)}
 .eml .bsz{grid-template-columns:12.2em 7.4em 6.4em 7.2em}
 .eml .fk.emst b{font-size:inherit}
+/* Edelmetalle: Teile Physisch und Digital, Tabelle mit dem Materialwert je Größe */
+.emteil{margin-top:clamp(30px,4.4vw,44px);font-size:clamp(22px,2.6vw,28px);line-height:1.2;font-weight:700;letter-spacing:-.015em}
+.emgrk{display:grid;gap:18px 44px;margin-top:14px;padding:clamp(20px,3vw,32px);border-radius:22px}
+@media(min-width:800px){.emgrk{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}}
+.emgr{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.emgr caption{padding-bottom:10px;text-align:left;font-size:19px;font-weight:600;line-height:1.25}
+.emgr th,.emgr td{padding:11px 0;border-top:1px solid var(--line);text-align:right;font-size:17px;font-weight:400}
+.emgr td+td{padding-left:18px}
+.emgr thead th{padding:2px 0 8px;border-top:0;font-size:13px;font-weight:600;line-height:1.3;color:var(--mut)}
+.emgr thead th+th{padding-left:18px}
+.emgr th[scope=row],.emgr thead th:first-child{text-align:left;font-weight:500;white-space:nowrap}
+.emgrn{display:grid;gap:10px;font-size:15px;line-height:1.5;color:var(--mut)}
 @media(max-width:900px){.eml .bsz{grid-template-columns:repeat(4,minmax(0,1fr))}.eml .fk.emst{grid-column:span 1}}
 @media(max-width:560px){.eml .bsz{grid-template-columns:repeat(2,minmax(0,1fr))}.eml .embd{white-space:normal}}
 .logo.embar{background:light-dark(#fbf1d6,#3a2d0c);box-shadow:none;color:light-dark(#9a6b00,#f0c24b)}

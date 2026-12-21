@@ -59,7 +59,8 @@ offen ist.
    1. Im Projekt „Settings“ → „General“ → „Access policy“ → „Enable access policy“.
    2. In Zero Trust → „Access“ (bzw. „Access controls“) → „Applications“ erscheint jetzt eine App für
       `*.<projekt>.pages.dev`. Öffne sie → „Configure“ bzw. „Edit“. Lösche unter „Public hostname“ im Feld
-      „Subdomain“ den Stern `*`. Speichern. Diese App schützt jetzt `<projekt>.pages.dev`.
+      „Subdomain“ den Stern `*`. Speichern. Diese App schützt jetzt `<projekt>.pages.dev`. Kommt beim Speichern ein
+      Fehler, ändere den Namen der App (z. B. auf `pages.dev`) und speichere noch einmal.
    3. Zurück im Pages-Projekt: „Settings“ → „General“ → „Access policy“ noch einmal einschalten. Das legt eine
       zweite App an, die alle Vorschau-Adressen `*.<projekt>.pages.dev` schützt.
    4. Stell bei beiden Apps unter „Policies“ ein: Action „Allow“, Include „Emails“ → nur deine eigene E-Mail.

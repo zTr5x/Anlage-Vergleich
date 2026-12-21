@@ -462,22 +462,42 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 .tlive:empty{display:none}
 .tgo{margin-top:auto;padding-top:8px;font-size:17px;font-weight:500;color:var(--blue)}
 .tile:hover .tgo{text-decoration:underline}
-.t-fonds{background:linear-gradient(150deg,#05214f,#0a4aa8 58%,#2f86e8);color:#fff}
+.t-fonds,.bn-fonds{background:linear-gradient(150deg,#05214f,#0a4aa8 58%,#2f86e8);color:#fff}
 .t-fonds .tk,.t-fonds .tx{color:rgba(255,255,255,.84)}
 .t-fonds .tgo,.t-fonds .tlive .up,.t-fonds .tlive .down{color:#fff}
 .t-fonds .tlive span{font-weight:700}
-.tdeko{position:absolute;z-index:-1;right:0;bottom:0;width:min(72%,360px);height:auto;fill:none;stroke:rgba(255,255,255,.38);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.tdeko .f{fill:rgba(255,255,255,.08);stroke:none}
-.tdeko circle{fill:#fff;stroke:none}
+/* Bilder der Vergleiche (flug.js): unten rechts in der Kachel, nach links zum Text hin ausgeblendet; als Banner über dem Vergleich */
+.tile>.bild{position:absolute;z-index:-1;right:0;bottom:0;width:min(52%,200px);height:auto;pointer-events:none;-webkit-mask-image:linear-gradient(100deg,transparent 8%,#000 54%);mask-image:linear-gradient(100deg,transparent 8%,#000 54%)}
+.t-fonds>.bild,.t-em>.bild,.t-bsv>.bild{width:min(60%,230px)}
+.tiles .tgo{padding-top:44px}
+@media(max-width:759px){.t-aa .tgo{max-width:9em}}
+@media(min-width:760px){.tile>.bild{width:min(56%,270px)}.t-fonds>.bild,.t-em>.bild,.t-bsv>.bild{width:min(66%,330px)}.tiles>.tile:last-child:nth-child(odd)>.bild{width:min(40%,380px)}.tiles .tgo{padding-top:60px}}
+.b-fonds,.b-aktien,.b-edelmetalle,.b-bauspar{color:#fff}
+.b-tagesgeld,.b-meine{color:var(--blue)}
+.b-festgeld{color:light-dark(#0b7373,#5ad1c3)}
+.b-anleihen{color:light-dark(#7d3cb5,#c99cf0)}
+.b-aa{color:light-dark(#d1407f,#f08cb6)}
+.b-darlehen{color:light-dark(#a4510b,#ffad5c)}
+.banner{position:relative;isolation:isolate;overflow:hidden;height:clamp(104px,14vw,172px);margin:0 0 clamp(16px,2.4vw,28px);border-radius:clamp(18px,2.2vw,28px)}
+:where(.banner){background:var(--card)}
+.banner>.bild{position:absolute;inset:0;display:block;width:100%;height:100%}
+.hero:has(>.banner){padding-top:clamp(12px,2vw,24px)}
+/* Flug in einen Vergleich (flug.js) */
+.flug{position:fixed;inset:0;z-index:2147483000;overflow:hidden;contain:strict;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.flug>*{position:absolute;pointer-events:none}
+.flug-grund{inset:0}
+.flug-licht{left:50%;top:50%;width:110vmax;height:110vmax;margin:-55vmax 0 0 -55vmax;border-radius:50%;background:radial-gradient(closest-side,currentColor,transparent);opacity:0}
+.flug>.bild{display:block;-webkit-mask-image:linear-gradient(100deg,transparent 8%,#000 54%);mask-image:linear-gradient(100deg,transparent 8%,#000 54%)}
+.flug-funke{left:50%;top:50%;width:34px;height:3px;margin-top:-1.5px;border-radius:3px;background:linear-gradient(90deg,transparent,currentColor);box-shadow:0 0 10px currentColor;transform-origin:0 50%;opacity:0}
+.tile.fliegt>.bild{visibility:hidden}
 .tbig{margin-top:auto;font-size:clamp(66px,11vw,116px);font-weight:700;letter-spacing:-.045em;line-height:1;color:var(--blue)}
 .tbig small{font-size:.42em;font-weight:600;letter-spacing:0;margin-left:.08em}
 .tbig:empty{display:none}
 .tbig:not(:empty)~.tgo{margin-top:0}
-.t-bsv{background:linear-gradient(150deg,#062b22,#0b6a4f 58%,#2aa67b);color:#fff}
+.t-bsv,.bn-bauspar{background:linear-gradient(150deg,#062b22,#0b6a4f 58%,#2aa67b);color:#fff}
 .t-bsv .tk,.t-bsv .tx{color:rgba(255,255,255,.84)}
 .t-bsv .tgo,.t-bsv .tlive{color:#fff}
 .t-bsv .tlive b{font-weight:700}
-.hdeko{width:min(70%,340px)}
 .tsec{margin-top:clamp(48px,7vw,72px)}
 .tsh{font-size:clamp(26px,3.2vw,34px);line-height:1.1;font-weight:700;letter-spacing:-.02em;margin-bottom:16px}
 .snews{margin-top:clamp(48px,7vw,72px);margin-bottom:0}
@@ -972,12 +992,10 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .emfazit{font-size:17px;line-height:1.45;margin-top:16px}
 .emfazit:empty{display:none}
 #stx-em{margin-top:18px}
-.t-em{background:linear-gradient(150deg,#2b1d03,#7a5508 56%,#c99a2e);color:#fff}
+.t-em,.bn-edelmetalle{background:linear-gradient(150deg,#2b1d03,#7a5508 56%,#c99a2e);color:#fff}
 .t-em .tk,.t-em .tx{color:rgba(255,255,255,.86)}
 .t-em .tgo,.t-em .tlive,.t-em .tlive .up,.t-em .tlive .down,.t-em .tbig{color:#fff}
 .t-em .tlive span{font-weight:700}
-.t-em .tdeko{stroke:rgba(255,236,180,.5)}
-.t-em .tdeko .f{fill:rgba(255,226,150,.12)}
 .bsb dt.emlang{grid-column:1/-1;margin-bottom:-4px}
 .bsb dd.emlang{grid-column:1/-1;text-align:left;font-weight:400;line-height:1.4}
 /* Aktien */
@@ -1045,15 +1063,13 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .logo.akico{background:var(--seg);box-shadow:none;color:var(--blue)}
 .logo.akico.up{color:var(--up);background:color-mix(in srgb,var(--up) 13%,var(--card))}
 .logo.akico.down{color:var(--down);background:color-mix(in srgb,var(--down) 13%,var(--card))}
-.t-ak{background:linear-gradient(150deg,#0d1030,#2c2a8a 55%,#5e5ce6);color:#fff}
+.t-ak,.bn-aktien{background:linear-gradient(150deg,#0d1030,#2c2a8a 55%,#5e5ce6);color:#fff}
 .t-ak .tk,.t-ak .tx{color:rgba(255,255,255,.86)}
 .t-ak .tgo,.t-ak .tlive,.t-ak .tbig{color:#fff}
 .t-ak .tbig{font-size:clamp(60px,8.4vw,96px)}
 .t-ak .tlive span{font-weight:700}
 .t-ak .tlive .up{color:#8ff0a4}
 .t-ak .tlive .down{color:#ffb3ad}
-.t-ak .tdeko{stroke:rgba(200,200,255,.5)}
-.t-ak .tdeko .f{fill:rgba(190,190,255,.14)}
 /* Anleihen */
 .anlzctl{grid-column:1/-1}
 .anlz .lzk{display:none}
@@ -1681,7 +1697,6 @@ em.up,em.down{font-style:normal;font-weight:600}
         <p class="tx">Kurse mit Chart, Kosten, Risiko und eine Weltkarte, worin jeder Fonds investiert.</p>
         <p class="tlive" id="t-fonds-live"></p>
         <span class="tgo" aria-hidden="true">Fonds vergleichen ›</span>
-        <svg class="tdeko" viewBox="0 0 360 220" aria-hidden="true"><path class="f" d="M0 200C36 184 60 192 90 166S138 154 162 128S212 136 240 100S298 74 336 40V220H0Z"/><path d="M0 200C36 184 60 192 90 166S138 154 162 128S212 136 240 100S298 74 336 40"/><circle cx="336" cy="40" r="7"/></svg>
       </li>
       <li class="tile t-ak">
         <p class="tk">Top Movers</p>
@@ -1690,7 +1705,6 @@ em.up,em.down{font-style:normal;font-weight:600}
         <p class="tbig" id="t-ak-zins" aria-hidden="true"></p>
         <p class="tlive" id="t-ak-live"></p>
         <span class="tgo" aria-hidden="true">Gewinner und Verlierer ›</span>
-        <svg class="tdeko" viewBox="0 0 360 220" aria-hidden="true"><path class="f" d="M40 220v-70h44v70ZM112 220v-120h44v120ZM184 220v-90h44v90ZM256 220v-160h44v160Z"/><path d="M40 220v-70h44v70M112 220v-120h44v120M184 220v-90h44v90M256 220v-160h44v160"/><path d="M0 220h360"/></svg>
       </li>
       <li class="tile t-tg">
         <p class="tk">Tagesgeld-Vergleich</p>
@@ -1723,7 +1737,6 @@ em.up,em.down{font-style:normal;font-weight:600}
         <p class="tbig" id="t-em-zins" aria-hidden="true"></p>
         <p class="tlive" id="t-em-live"></p>
         <span class="tgo" aria-hidden="true">Edelmetalle vergleichen ›</span>
-        <svg class="tdeko" viewBox="0 0 360 220" aria-hidden="true"><path class="f" d="M96 220l26-70h116l26 70Z"/><path d="M96 220l26-70h116l26 70"/><path d="M150 150l12-36h52l12 36"/><path d="M0 220h360"/></svg>
       </li>
       <li class="tile t-aa">
         <p class="tk">Aktienanleihen-Vergleich</p>
@@ -1739,7 +1752,6 @@ em.up,em.down{font-style:normal;font-weight:600}
         <p class="tx">Guthabenzins, Darlehenszins, Rückzahlung pro Jahr und wann dein Vertrag zuteilungsreif ist.</p>
         <p class="tlive" id="t-bsv-live"></p>
         <span class="tgo" aria-hidden="true">Bausparen vergleichen ›</span>
-        <svg class="tdeko hdeko" viewBox="0 0 360 220" aria-hidden="true"><path class="f" d="M150 220V128L238 62l88 66v92Z"/><path d="M128 144 238 62l110 82"/><path d="M150 128v92M326 128v92"/><path d="M216 220v-50h44v50"/><path d="M0 220h360"/><path d="M40 220v-40M76 220v-64M112 220v-88"/></svg>
       </li>
       <li class="tile t-dl">
         <p class="tk">Darlehen-Vergleich</p>
@@ -3180,6 +3192,7 @@ start();
 <script src="aktien.js"></script>
 <script src="anleihen.js"></script>
 <script src="start.js"></script>
+<script src="flug.js"></script>
 <script src="rahmen.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>

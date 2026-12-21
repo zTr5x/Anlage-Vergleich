@@ -339,6 +339,8 @@ function uebergang(neu, alt) {
   const el = $('v-' + neu);
   if (!el) return;
   laufend?.cancel();
+  // Flug von einer Kachel (flug.js): er landet selbst
+  if (window.anlageFlug?.landen(neu, alt, el)) { einblendenPlanen(el); return; }
   const d = (TIEFE[neu] ?? 1) - (TIEFE[alt] ?? 1);
   let von, nach;
   if (d > 0) { von = 'translate3d(0,30px,-120px) rotateX(7deg)'; nach = 'translate3d(0,0,0) rotateX(0deg)'; }

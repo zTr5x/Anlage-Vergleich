@@ -77,7 +77,6 @@ button{font:inherit;color:inherit}
 .lg-hero{--lw:156px;--lh:64px;--lp:10px 16px;--lr:16px;--lf:24px}
 .lg-opt{--lw:58px;--lh:34px;--lp:4px 6px;--lr:8px;--lf:13px}
 .lg-in{--lw:50px;--lh:30px;--lp:3px 5px;--lr:7px;--lf:12px}
-.lg-cov{--lw:92px;--lh:42px;--lp:6px 10px;--lr:12px;--lf:15px}
 @media(max-width:600px){.lg-row{--lw:64px;--lh:36px;--lp:4px 6px;--lr:8px;--lf:13px}}
 
 .combo{position:relative}
@@ -290,6 +289,34 @@ a.ncl,a.ncl:hover{color:inherit;text-decoration:none}
 .nmore{color:var(--blue)}
 .nc:hover .nmore{text-decoration:underline}
 .nleer{flex:1 1 auto;padding:22px;border-radius:22px;background:var(--card);color:var(--mut)}
+/* Tagesgeld-News: eine schmale Zeile (Farbpunkt je Art, Datum, Überschrift); am Handy eine Meldung, breiter zwei */
+.nzeile .nhead{gap:8px 16px}
+.nzeile .nhead h2{font-size:20px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
+.nzeile .chips{gap:6px}
+.nzeile .chips label{min-height:34px;padding:4px 12px;font-size:13px}
+.nzeile .arrows{gap:8px}
+@media(max-width:600px){.nzeile .arrows{display:flex}}
+.nzlauf{display:flex;gap:12px;list-style:none;margin:8px -4px 0;padding:2px 4px 4px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:4px;overscroll-behavior-x:contain;scrollbar-width:none}
+.nzlauf::-webkit-scrollbar{display:none}
+.nzlauf:focus-visible{outline:2px solid var(--blue);outline-offset:0;border-radius:14px}
+.nz{position:relative;flex:0 0 100%;scroll-snap-align:start;display:flex;align-items:center;gap:10px;min-width:0;min-height:44px;padding:4px 12px 4px 14px;border-radius:12px;background:var(--card);cursor:pointer}
+@media(min-width:760px){.nz{flex-basis:calc((100% - 12px) / 2)}}
+.nz:hover{background:color-mix(in srgb,var(--ink) 5%,var(--card))}
+.nzp{flex:none;width:8px;height:8px;border-radius:50%;background:var(--nzf)}
+.nz-leitzins{--nzf:light-dark(#6a3fd0,#a07cf2)}
+.nz-angebot{--nzf:light-dark(#1f8f4a,#34c46c)}
+.nz-zins{--nzf:light-dark(#1a6fe0,#4a9bff)}
+.nz-markt{--nzf:light-dark(#d0650d,#f59a3c)}
+.nz time{flex:none;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.nzt{flex:1;min-width:0;margin:0;padding:0;border:0;background:none;font:inherit;font-size:15px;font-weight:500;letter-spacing:inherit;line-height:1.3;color:var(--ink);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
+.nzt::after{content:'';position:absolute;inset:0;border-radius:12px}
+.nzt:focus-visible{outline:none}
+.nzt:focus-visible::after{outline:2px solid var(--blue);outline-offset:-2px}
+.nzq{position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;min-height:36px;font-size:13px;color:var(--mut)}
+.nzq:hover{color:var(--ink)}
+.nzz{flex:none;width:14px;height:14px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nzlauf .nleer{padding:11px 14px;border-radius:12px;font-size:15px}
 @media(max-width:600px){.cv{height:148px}.nc.gross .cv{height:178px}.nc.gross .cv-z b{font-size:54px}.nc.gross .cv-deko{width:170px;height:170px}}
 @media(prefers-reduced-motion:no-preference){.cv-deko{transition:transform .5s ease}.nc:hover .cv-deko{transform:rotate(-4deg) scale(1.08)}.nc{transition:transform .2s ease}.nc:active{transform:scale(.985)}}
 .foot{background:var(--card);margin-top:clamp(64px,9vw,96px);font-size:13px;line-height:1.55;color:var(--mut)}
@@ -1722,7 +1749,7 @@ em.up,em.down{font-style:normal;font-weight:600}
 </header>
 
 <div class="tgmain">
-  <section class="wrap news" id="nachrichten" aria-labelledby="nh">
+  <section class="wrap news nzeile" id="nachrichten" aria-labelledby="nh">
     <div class="nhead">
       <h2 id="nh">Nachrichten</h2>
       <fieldset class="ctl nchips">
@@ -1736,11 +1763,11 @@ em.up,em.down{font-style:normal;font-weight:600}
         </div>
       </fieldset>
       <div class="arrows">
-        <button type="button" class="rnd" id="nprev" aria-label="Vorherige Nachrichten" aria-controls="news"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5 6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button type="button" class="rnd" id="nnext" aria-label="Weitere Nachrichten" aria-controls="news"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5 12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" class="rnd" id="nprev" aria-label="Vorherige Meldung" aria-controls="news"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5 6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" class="rnd" id="nnext" aria-label="Nächste Meldung" aria-controls="news"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5 12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
     </div>
-    <ul class="track" id="news" tabindex="0" aria-label="Nachrichten, mit Pfeiltasten blättern"><li class="nleer">Nachrichten werden geladen …</li></ul>
+    <ul class="nzlauf" id="news" tabindex="0" aria-label="Nachrichten, mit Pfeiltasten blättern"><li class="nleer">Nachrichten werden geladen …</li></ul>
   </section>
 
   <section class="wrap" aria-label="Zinsrechner">
@@ -2761,79 +2788,39 @@ function tagDatum(s) {
   g.setDate(g.getDate() - 1);
   return +d === +g ? 'Gestern' : d.toLocaleDateString('de-DE', {day: 'numeric', month: 'short'}) + (d.getFullYear() !== T0.getFullYear() ? ' ' + d.getFullYear() : '');
 }
-// Titelbild: Farbverlauf je Rubrik, großer Zinssatz aus Titel oder Text, Logo oder Symbol
-const ICON = {
-  bank: '<path d="M3 9.5h18L12 4z"/><path d="M5.5 12v6M10 12v6M14 12v6M18.5 12v6M3.5 20.5h17"/>',
-  hoch: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
-  runter: '<path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/>',
-  neu: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 15l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z"/>',
-  muenzen: '<ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v6c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8V6M5 12v6c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8v-6"/>',
-  schloss: '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5v-3a3.5 3.5 0 0 1 7 0v3M12 14.5V17"/>',
-  kalender: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
-  prozent: '<path d="M18.5 5.5l-13 13"/><circle cx="7" cy="7" r="2.6"/><circle cx="17" cy="17" r="2.6"/>'
-};
-function newsIcon(n) {
-  const t = n.titel;
-  if (n.art === 'leitzins' || /\bEZB\b|Leitzins|Einlagenzins|Zentralbank/i.test(t)) return 'bank';
-  if (/Sicherheit|Einlagensicherung|\bAAA\b|Rating/i.test(t)) return 'schloss';
-  if (/senk|sinkt|sinken|fällt|fallen|kürz/i.test(t)) return 'runter';
-  if (/steig|erhöh|anheb|hebt|Spitzenreiter|überbiet/i.test(t)) return 'hoch';
-  if (/Festgeld|Laufzeit|Neujahr/i.test(t)) return 'kalender';
-  if (/Billion|Milliard|parken|Konten|Sparer/i.test(t)) return 'muenzen';
-  return {angebot: 'neu', zins: 'prozent', markt: 'muenzen'}[n.art] || 'prozent';
-}
-const PROZ = /(?<![\d.,])(\d{1,2}(?:,\d{1,2})?)\s?(?:%(?!-?Punkt)|Prozent(?!punkt))/gi;
-function coverZahl(n) {
-  for (const s of [n.titel, n.text]) {
-    if (!s) continue;
-    // Bei einer Änderung zählt der neue Wert ("von 2,50 % auf 2,75 %", "3,00 % → 3,20 %", "beendet; jetzt 3,50 %")
-    const alle = [...s.matchAll(PROZ)].filter(x => !/inflation|teuerung|preise|anteil/i.test(s.slice(Math.max(0, x.index - 40), x.index)));
-    const k = alle.findIndex(x => /(?:\bauf|\bjetzt|\bnun|→)\s*$/i.test(s.slice(Math.max(0, x.index - 10), x.index)));
-    const x = alle[k >= 0 ? k : 0];
-    const z = x ? num(x[1]) : NaN;
-    if (!(z > 0 && z <= 15)) continue;
-    const m = {v: x[1], i: x.index}, alt = k > 0 ? num(alle[k - 1][1]) : NaN;
-    let dir = alt > 0 && alt !== z ? Math.sign(z - alt) : 0;
-    if (!dir && (k >= 0 || n.art === 'leitzins')) dir = /erhöh|anheb|steig/i.test(s) ? 1 : /senk|sinkt|sinken|fällt|fallen/i.test(s) ? -1 : 0;
-    const cap = n.art === 'leitzins' ? (/einlagenzins|leitzins|EZB/i.test(s) ? 'EZB-Einlagenzins' : 'Zinssatz')
-      : /bis zu\s*$/i.test(s.slice(Math.max(0, m.i - 12), m.i)) ? 'Spitzenzins pro Jahr' : 'Zins pro Jahr';
-    return {s: m.v, dir, cap};
-  }
-  return null;
-}
-function newsCard(n, gross) {
+// Eine Meldung als schmale Zeile: Farbpunkt je Art, Datum, Überschrift. Mit Bank: Klick zeigt sie im Rechner, sonst öffnet er die Quelle.
+function newsZeile(n) {
   const o = n.bank ? offers.get(n.bank) : null, aktiv = !!o && o.aktiv !== false && typeof o.bank === 'string';
-  const z = coverZahl(n), ic = ICON[newsIcon(n)], q = esc(n.quelle || (n.url ? host(n.url) : '')), titel = esc(n.titel);
-  const cover = `<div class="cv cv-${n.art}" aria-hidden="true"><span class="cv-tag">${ART[n.art]}</span>${aktiv ? logoHtml(o, 'lg-cov') : ''}<svg class="cv-deko" viewBox="0 0 24 24">${ic}</svg>`
-    + (z ? `<span class="cv-z"><b>${esc(z.s)}<small>%</small>${z.dir ? `<svg class="cv-dir${z.dir < 0 ? ' ab' : ''}" viewBox="0 0 16 16"><path d="M8 13V3.5M3.5 8 8 3.5 12.5 8"/></svg>` : ''}</b><em>${esc(z.cap)}</em></span>`
-      : `<span class="cv-ic"><svg viewBox="0 0 24 24">${ic}</svg></span>`) + '</div>';
-  const kopf = aktiv ? `<button type="button" class="ncl" data-pick="${esc(n.bank)}">${titel}<span class="sr"> – im Rechner zeigen</span></button>`
-    : n.url ? `<a class="ncl" href="${esc(n.url)}" target="_blank" rel="noopener">${titel}</a>` : titel;
-  const fuss = aktiv ? `<span class="nmore" aria-hidden="true">Im Rechner zeigen ›</span>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener" aria-label="Quelle: ${q}">Quelle&nbsp;›</a>` : ''}`
-    : n.url ? '<span class="nmore" aria-hidden="true">Weiterlesen ›</span>' : '';
-  return `<li class="nc${gross ? ' gross' : ''}">${cover}<div class="nb"><p class="ntop"><span class="sr">${ART[n.art]}, </span><time datetime="${n.datum}">${esc(tagDatum(n.datum))}</time>${q ? ' · ' + q : ''}</p>`
-    + `<h3>${kopf}</h3>${n.text ? `<p class="nt">${esc(n.text)}</p>` : ''}${fuss ? `<p class="nfoot">${fuss}</p>` : ''}</div></li>`;
+  const q = n.quelle || (n.url ? host(n.url) : ''), titel = esc(n.titel), tip = esc([n.titel, n.text].filter(Boolean).join(' – '));
+  const kopf = aktiv ? `<button type="button" class="nzt" data-pick="${esc(n.bank)}" title="${tip}">${titel}<span class="sr"> – im Rechner zeigen</span></button>`
+    : n.url ? `<a class="nzt" href="${esc(n.url)}" target="_blank" rel="noopener" title="${tip}">${titel}<span class="sr"> – Quelle öffnen${q ? ' (' + esc(q) + ')' : ''}</span></a>`
+    : `<span class="nzt" title="${tip}">${titel}</span>`;
+  const quelle = aktiv && n.url ? `<a class="nzq" href="${esc(n.url)}" target="_blank" rel="noopener" aria-label="Quelle: ${esc(q)}">Quelle</a>` : '';
+  const zeichen = aktiv ? '<path d="M6 3.5 10.5 8 6 12.5"/>' : n.url ? '<path d="M5.5 10.5l5-5M6.5 5.5h4v4"/>' : '';
+  return `<li class="nz nz-${n.art}"><span class="nzp" aria-hidden="true"></span><span class="sr">${ART[n.art]}, </span><time datetime="${n.datum}">${esc(tagDatum(n.datum))}</time>${kopf}${quelle}`
+    + (zeichen ? `<svg class="nzz" viewBox="0 0 16 16" aria-hidden="true">${zeichen}</svg>` : '') + '</li>';
 }
 function pfeile() {
   const T = $('news');
   $('nprev').disabled = T.scrollLeft <= 4;
   $('nnext').disabled = T.scrollLeft + T.clientWidth >= T.scrollWidth - 4;
 }
-function blaettern(dir, eins) {
-  const T = $('news'), c = T.querySelector('.nc:not(.gross)') || T.querySelector('.nc');
+// Pfeile und Pfeiltasten blättern um genau eine Meldung
+function blaettern(dir) {
+  const T = $('news'), c = T.querySelector('.nz');
   if (!c) return;
-  const w = c.getBoundingClientRect().width + 16;
-  T.scrollBy({left: dir * w * (eins ? 1 : Math.max(1, Math.floor((T.clientWidth - 22) / w))), behavior: reduce.matches ? 'auto' : 'smooth'});
+  const w = c.getBoundingClientRect().width + (parseFloat(getComputedStyle(T).columnGap) || 0);
+  T.scrollBy({left: dir * w, behavior: reduce.matches ? 'auto' : 'smooth'});
 }
 function renderNews() {
   const alle = newsListe(), art = radio('nart');
   let list = (art ? alle.filter(n => n.art === art) : alle).slice(0, 40);
-  // Große erste Karte: eine Leitzins-Entscheidung der letzten 10 Tage, sonst die neueste Nachricht
+  // Zuerst: eine Leitzins-Entscheidung der letzten 10 Tage, sonst die neueste Nachricht
   const grenze = new Date(T0);
   grenze.setDate(grenze.getDate() - 10);
   const i = art ? 0 : list.findIndex(n => n.art === 'leitzins' && pd(n.datum) >= grenze);
   if (i > 0) list = [list[i], ...list.slice(0, i), ...list.slice(i + 1)];
-  $('news').innerHTML = list.map((n, k) => newsCard(n, k === 0)).join('')
+  $('news').innerHTML = list.map(newsZeile).join('')
     || `<li class="nleer">${newsDa ? (art ? 'Keine Nachrichten in dieser Rubrik.' : 'Noch keine Nachrichten.') : 'Nachrichten werden geladen …'}</li>`;
   pfeile();
 }
@@ -3116,13 +3103,13 @@ $('liste').addEventListener('click', e => {
 });
 $('nprev').addEventListener('click', () => blaettern(-1));
 $('nnext').addEventListener('click', () => blaettern(1));
-$('news').addEventListener('keydown', e => { if (e.target === e.currentTarget && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); blaettern(e.key === 'ArrowLeft' ? -1 : 1, true); } });
+$('news').addEventListener('keydown', e => { if (e.target === e.currentTarget && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); blaettern(e.key === 'ArrowLeft' ? -1 : 1); } });
 $('news').addEventListener('scroll', () => requestAnimationFrame(pfeile), {passive: true});
 $('news').addEventListener('click', e => {
-  const c = e.target.closest('.nc');
+  const c = e.target.closest('.nz');
   if (!c || e.target.closest('a')) return;
   const b = c.querySelector('[data-pick]');
-  if (b) waehle(b.dataset.pick); else c.querySelector('a.ncl')?.click();
+  if (b) waehle(b.dataset.pick); else c.querySelector('a.nzt')?.click();
 });
 $('nart').addEventListener('change', () => { renderNews(); $('news').scrollLeft = 0; pfeile(); });
 addEventListener('resize', pfeile);

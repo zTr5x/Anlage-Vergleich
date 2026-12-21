@@ -43,8 +43,21 @@ class BauenTest(unittest.TestCase):
         # für fehlende Dateien die Startseite mit Status 200 aus, dann wäre eine fehlende Sammlung kein „leer“
         self.assertIn("window.claude", (self.aus / "daten.js").read_text(encoding="utf-8"))
         self.assertIn("<title>", (self.aus / "404.html").read_text(encoding="utf-8"))
+        # Impressum und Datenschutz holen die Angaben des Betreibers mit recht.js
+        for seite in ("impressum.html", "datenschutz.html"):
+            self.assertIn('<script src="/recht.js"></script>', (self.aus / seite).read_text(encoding="utf-8"), seite)
+        self.assertIn("/api/einstellungen", (self.aus / "recht.js").read_text(encoding="utf-8"))
         for weg in ("update_tvn.py", "tests", "docs", "build_data.py", "stand"):
             self.assertFalse((self.aus / weg).exists(), weg)
+
+    def test_schrift(self):
+        # Inter liegt auf der eigenen Seite: Datei, Lizenz und Schrift-CSS
+        s = self.aus / "schrift"
+        self.assertEqual((s / "InterVariable.woff2").read_bytes()[:4], b"wOF2")
+        css = (s / "inter.css").read_text(encoding="utf-8")
+        self.assertIn("/schrift/InterVariable.woff2", css)
+        self.assertRegex(css, r"font-weight:\s*100 900")
+        self.assertIn("SIL OPEN FONT LICENSE", (s / "OFL.txt").read_text(encoding="utf-8").upper())
 
     def test_manifest_deckt_skripte(self):
         quelle = (REPO / "index.html").read_text(encoding="utf-8")

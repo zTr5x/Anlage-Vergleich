@@ -28,7 +28,10 @@ SEITE = ["index.html", "aa.js", "aktien.js", "anleihen.js", "bauspar.js", "darle
          "festgeld.js", "fonds.js", "meine.js", "rahmen.js", "start.js", "steuer.js"]
 ORDNER = ("logos", "karte")
 # Dateien der öffentlichen Seite: (Pfad unter web/, Pfad in PUBLIC)
-WEB = [("robots.txt", "robots.txt"), ("daten.js", "daten.js"), ("404.html", "404.html")]
+WEB = [("robots.txt", "robots.txt"), ("daten.js", "daten.js"), ("404.html", "404.html"),
+       ("impressum.html", "impressum.html"), ("datenschutz.html", "datenschutz.html"), ("recht.js", "recht.js"),
+       ("schrift/InterVariable.woff2", "schrift/InterVariable.woff2"), ("schrift/inter.css", "schrift/inter.css"),
+       ("schrift/OFL.txt", "schrift/OFL.txt")]
 SAMMLUNGEN = ("angebote", "meta", "news", "log", "fonds", "fondsinfo", "kurse", "aktienanleihen", "bauspar",
               "maerkte", "edelmetalle", "emkurse", "festgeld", "darlehen")
 NUR_EINZELN = {"kurse", "fondsinfo", "emkurse"}

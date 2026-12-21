@@ -348,5 +348,64 @@ const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgel
   }
   await keineVorgaben();
 
+  // ---------- Schrift, Impressum und Datenschutz (Task 6) ----------
+  const text = p => p.evaluate(() => document.querySelector('main')?.innerText || '');
+  const sichtbareFelder = p => p.evaluate(() => [...document.querySelectorAll('[data-feld]')].filter(e => e.checkVisibility()).map(e => e.dataset.feld));
+  {
+    const s = await oeffnen({pfad: '/impressum.html'});
+    const p = s.page;
+    await pruefe('impressum_ohne_angaben', async () => {
+      const da = await warte(p, () => (document.querySelector('main')?.innerText || '').includes('Angaben folgen.'), null, 6000);
+      const felder = await sichtbareFelder(p);
+      return (da && !felder.length) || `Hinweis da: ${da}; sichtbare Felder: ${felder.join(', ')}`;
+    });
+    await s.zu('impressum_leer');
+  }
+  {
+    // der Name enthält HTML: er muss als Text erscheinen
+    const A = {name: 'Erika <b>Muster</b>', strasse: 'Musterweg 1', ort: '12345 Musterstadt', email: 'kontakt@example.test', telefon: '+49 30 1234567'};
+    await vorgaben({impressum: A, aussehen: {name: 'Zinsblick'}});
+    let s = await oeffnen({pfad: '/impressum.html'});
+    let p = s.page;
+    await pruefe('impressum_mit_angaben', async () => {
+      const da = await warte(p, n => (document.querySelector('main')?.innerText || '').includes(n), A.name, 6000);
+      const t = await text(p);
+      const r = await p.evaluate(() => ({mail: document.querySelector('a[data-feld=email]')?.getAttribute('href'),
+        fett: !!document.querySelector('main b'), marke: document.querySelector('header')?.innerText, titel: document.title}));
+      const fehlt = Object.keys(A).filter(k => !t.includes(A[k]));
+      // der eigene Name der Seite aus dem Admin steht auch hier
+      const name = r.marke?.includes('Zinsblick') && r.titel.includes('Zinsblick') && !r.titel.includes('Anlage-Vergleich');
+      return (da && !fehlt.length && r.mail === 'mailto:' + A.email && !r.fett && !t.includes('Angaben folgen.') && name)
+        || JSON.stringify({da, fehlt, mail: r.mail, fett: r.fett, folgen: t.includes('Angaben folgen.'), marke: r.marke, titel: r.titel});
+    });
+    await s.zu('impressum_voll');
+
+    s = await oeffnen({pfad: '/datenschutz.html'});
+    p = s.page;
+    await pruefe('datenschutz_verantwortlich', async () => {
+      const da = await warte(p, n => (document.querySelector('main')?.innerText || '').includes(n), A.name, 6000);
+      const t = await text(p);
+      const fehlt = ['Cloudflare', 'CF_Authorization', 'localStorage', 'Art. 6 Abs. 1 lit. f DSGVO', 'Beschwerde'].filter(w => !t.includes(w));
+      return (da && !fehlt.length) || JSON.stringify({da, fehlt});
+    });
+    await s.zu('datenschutz');
+  }
+  await keineVorgaben();
+  {
+    const s = await oeffnen({pfad: '/'});
+    const p = s.page;
+    await pruefe('schrift_lokal', async () => {
+      // Der Testbrowser hat Inter als Systemschrift (fontconfig ordnet -apple-system und BlinkMacSystemFont ihr zu),
+      // dann braucht die Seite die eigene Datei nicht von selbst: anfordern, wie es ein Windows- oder Android-Browser tut.
+      await p.evaluate(() => Promise.all(['16px Inter', '700 16px Inter'].map(f => document.fonts.load(f).catch(() => null))));
+      const geladen = await warte(p, () => [...document.fonts].some(f => f.family.replace(/["']/g, '') === 'Inter' && f.status === 'loaded'), null, 8000);
+      const r = await p.evaluate(() => ({check: document.fonts.check('16px Inter'),
+        dateien: performance.getEntriesByType('resource').map(e => e.name).filter(n => /\.(woff2?|ttf|otf)(\?|$)/.test(n))}));
+      const lokal = r.dateien.some(n => { const u = new URL(n); return u.hostname === '127.0.0.1' && u.pathname === '/schrift/InterVariable.woff2'; });
+      return (geladen && r.check && lokal) || JSON.stringify({geladen, ...r});
+    });
+    await s.zu('schrift');
+  }
+
   await ende();
 })().catch(async e => { melde('lauf', false, e && e.stack || e); await ende(); });

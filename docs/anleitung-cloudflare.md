@@ -9,9 +9,10 @@ So ist es eingerichtet:
 - `/admin` öffnest nur du.
 - Kosten: Cloudflare und GitHub kosten in dieser Größe nichts. Du zahlst nur die Domain.
 
+Deine Domain ist `anlage-vergleich.cloud`. Die Seite liegt später unter `https://www.anlage-vergleich.cloud`.
+
 Platzhalter in dieser Anleitung:
 
-- `<deine-domain>`: deine Domain, z. B. `zinsblick.de`
 - `<projekt>`: der Name des Pages-Projekts aus Schritt 5, z. B. `anlage-vergleich`
 - `<team>`: der Team-Name aus Schritt 3
 
@@ -25,12 +26,11 @@ offen ist.
 ## A. Konto und Domain
 
 1. Öffne <https://dash.cloudflare.com/sign-up> und leg ein Konto an (E-Mail und Passwort). Bestätige die E-Mail.
-2. Domain:
-   - Hast du schon eine Domain: Klicke auf „Add a domain“ (bzw. „Onboard a domain“), gib sie ein, wähle den Plan
-     „Free“. Cloudflare zeigt dir zwei Nameserver. Trag diese beim Anbieter deiner Domain ein. Warte, bis
-     Cloudflare die Domain als „Active“ zeigt (meist unter einer Stunde, manchmal bis zu einem Tag).
-   - Hast du noch keine: Unter „Domain Registration“ → „Register Domains“ kannst du eine kaufen, wenn Cloudflare die
-     Endung anbietet. Sonst kauf sie bei einem Domain-Anbieter deiner Wahl und mach weiter wie im Punkt darüber.
+2. Domain eintragen: Klicke auf „Add a domain“ (bzw. „Onboard a domain“), gib `anlage-vergleich.cloud` ein (ohne
+   `www`) und wähle den Plan „Free“. Cloudflare zeigt dir zwei Nameserver. Trag diese bei dem Anbieter ein, bei dem
+   du die Domain gekauft hast (dort meist unter „Nameserver“ oder „DNS“). Folge dabei den Hinweisen von Cloudflare
+   (z. B. DNSSEC beim Anbieter vorher ausschalten). Warte, bis Cloudflare die Domain als „Active“ zeigt (meist unter
+   einer Stunde, manchmal bis zu einem Tag). Hast du die Domain direkt bei Cloudflare gekauft, ist sie schon da.
 
 ## B. Anmeldung mit Code einrichten (Zero Trust)
 
@@ -68,23 +68,31 @@ offen ist.
    1. Links „Storage & Databases“ → „KV“ → „Create“ (bzw. „Create a namespace“). Name: `anlage-einstellungen`.
    2. Im Pages-Projekt „Settings“ → „Bindings“ → „Add“ → „KV namespace“.
    3. Variable name: `EINSTELLUNGEN` (genau so, groß geschrieben). KV namespace: `anlage-einstellungen`. Speichern.
-9. Eigene Adresse: Im Pages-Projekt „Custom domains“ → „Set up a custom domain“ → `www.<deine-domain>` eingeben →
+9. Eigene Adresse: Im Pages-Projekt „Custom domains“ → „Set up a custom domain“ → `www.anlage-vergleich.cloud` eingeben →
    bestätigen. Liegt die Domain bei Cloudflare, trägt Cloudflare alles selbst ein. Wichtig: Diesen Schritt vor
    Teil D machen. Cloudflare kann eine Adresse nicht mehr hinzufügen, die schon geschützt ist.
+
+   Damit auch `anlage-vergleich.cloud` ohne `www` zur Seite führt:
+   1. Links „DNS“ → „Records“ → „Add record“: Type `AAAA`, Name `@`, IPv6 address `100::`, Proxy status an
+      (orange Wolke). Speichern. `100::` ist nur ein Platzhalter, Cloudflare leitet vorher weiter.
+   2. Links „Rules“ → „Overview“ → „Create rule“ → „Redirect Rule“. Bietet Cloudflare die Vorlage „Redirect from
+      root to WWW“ an, nimm sie. Sonst: Name `Ohne www`, Bedingung „Hostname“ „equals“ `anlage-vergleich.cloud`,
+      Typ „Dynamic“, Ausdruck `concat("https://www.anlage-vergleich.cloud", http.request.uri.path)`, Status `301`,
+      „Preserve query string“ an. Mit „Deploy“ speichern.
 
 ## D. Wer darf rein (Access)
 
 10. App „Admin“ (nur du):
     1. Zero Trust → „Access“ (bzw. „Access controls“) → „Applications“ → „Add an application“ → „Self-hosted“.
     2. Application name: `Admin`.
-    3. „Add public hostname“: Subdomain `www`, Domain `<deine-domain>`, Path `admin`.
-    4. Noch einmal „Add public hostname“: Subdomain `www`, Domain `<deine-domain>`, Path `api/admin`.
+    3. „Add public hostname“: Subdomain `www`, Domain `anlage-vergleich.cloud`, Path `admin`.
+    4. Noch einmal „Add public hostname“: Subdomain `www`, Domain `anlage-vergleich.cloud`, Path `api/admin`.
     5. Policy anlegen: Name `Nur ich`, Action „Allow“, Include „Emails“ → deine eigene E-Mail.
     6. Speichern. Öffne die App noch einmal und kopiere unter „Additional settings“ bzw. „Overview“ den Wert
        „Application Audience (AUD) Tag“. Du brauchst ihn in Schritt 12.
 11. App „Seite“ (Eingeladene):
     1. „Add an application“ → „Self-hosted“. Application name: `Seite`.
-    2. „Add public hostname“: Subdomain `www`, Domain `<deine-domain>`, Path leer lassen.
+    2. „Add public hostname“: Subdomain `www`, Domain `anlage-vergleich.cloud`, Path leer lassen.
     3. Policy anlegen: Name `Eingeladene`, Action „Allow“, Include „Emails“ → deine E-Mail und die E-Mails aller,
        die die Seite sehen dürfen.
     4. Speichern.
@@ -102,14 +110,14 @@ offen ist.
 
 ## F. Ausprobieren
 
-14. Öffne `https://www.<deine-domain>`. Gib deine E-Mail ein. Du bekommst einen Code per E-Mail. Nach der Eingabe
+14. Öffne `https://www.anlage-vergleich.cloud`. Gib deine E-Mail ein. Du bekommst einen Code per E-Mail. Nach der Eingabe
     siehst du die Seite.
-15. Öffne `https://www.<deine-domain>/admin`.
+15. Öffne `https://www.anlage-vergleich.cloud/admin`.
     - Unter „Impressum“ trägst du Name, Anschrift und E-Mail ein und klickst auf „Speichern“. Die Angaben
       erscheinen dann im Impressum und in der Datenschutzerklärung.
     - Steht oben „Der Admin ist noch nicht fertig eingerichtet“: Schritte 8, 12 und 13 prüfen.
     - Steht „Kein Zugriff“: Prüfe, ob in Schritt 10 deine E-Mail steht und `OWNER_EMAIL` genau dieselbe ist, und ob
-      `ACCESS_AUD` der Wert der App „Admin“ ist. Öffne den Admin immer über `www.<deine-domain>`, nicht über
+      `ACCESS_AUD` der Wert der App „Admin“ ist. Öffne den Admin immer über `www.anlage-vergleich.cloud`, nicht über
       `…pages.dev`.
 
 ## G. GitHub: Nachtlauf und E-Mail bei Fehlern

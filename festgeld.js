@@ -369,10 +369,10 @@ function vergleich(R) {
 function fk(cls, b, s) { return `<span class="fk ${cls}"><b>${b}</b><span>${s}</span></span>`; }
 const did = id => 'fgd-' + String(id).replace(/[^a-zA-Z0-9_-]/g, '_');
 function zeile(r) {
-  const a = r.a, id = a.id, auf = S.offen.has(id);
+  const a = r.a, id = a.id, auf = S.offen.has(id), St = window.anlageSteuerung;
   const sub = [a.produkt, ART_NAME[a.art], ortText(a, true), a.neu ? gross(a.neu) : ''].filter(Boolean).join(' · ');
-  return `<li class="bsr${auf ? ' auf' : ''}${r.weg ? ' fgweg' : ''}" id="fgr-${esc(did(id).slice(4))}"><button type="button" class="bsk" data-id="${esc(id)}" aria-expanded="${auf}" aria-controls="${esc(did(id))}">${logo(a, 'lg-row')}`
-    + `<span class="bsm"><b>${esc(a.bank)}</b><small>${esc(sub)}</small></span><span class="bsz fgz">`
+  return `<li class="bsr${auf ? ' auf' : ''}${r.weg ? ' fgweg' : ''}${St?.hoch('festgeld', String(id)) ? ' hoch' : ''}" id="fgr-${esc(did(id).slice(4))}"><button type="button" class="bsk" data-id="${esc(id)}" aria-expanded="${auf}" aria-controls="${esc(did(id))}">${logo(a, 'lg-row')}`
+    + `<span class="bsm"><b>${esc(a.bank)}${St?.marken('festgeld', String(id)) || ''}</b><small>${esc(sub)}</small></span><span class="bsz fgz">`
     + fk('k1', esc(pz(r.p)), 'Zins im Jahr') + fk('k2', esc(r.weg ? (r.weg === 'min' ? 'ab ' + eur0(a.min) : 'bis ' + eur0(a.max)) : eur0(r.zins)), r.weg ? 'Anlagebetrag' : 'Zinsen in ' + dauer(r.m, true))
     + fk('k3', esc(zahlungKurz(a, r.m)), 'Zinszahlung') + fk('k4', esc(a.rating || '–'), esc(a.land || 'Einlagensicherung'))
     + `</span><svg class="bsch" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
@@ -434,7 +434,9 @@ function liste() {
   held(top || null, gut.length);
   vergleich(R.filter(r => passt(r.a, 'art')));
   zaehler(R);
-  const zeig = S.alle ? gut : gut.slice(0, TOP);
+  // Vorgaben aus dem Admin (nur öffentliche Seite): Angeheftete zuerst; Bestwert oben und Vergleich bleiben objektiv
+  const St = window.anlageSteuerung, reihe = St ? St.vorn('festgeld', gut, r => String(r.a.id)) : gut;
+  const zeig = S.alle ? reihe : reihe.slice(0, TOP);
   ul.innerHTML = zeig.length ? zeig.map(zeile).join('') : '<li class="leer">Kein Angebot passt zu dieser Auswahl.</li>';
   $('fgalle').hidden = gut.length <= zeig.length;
   $('fgalle').textContent = `Alle ${nf(0).format(gut.length)} Angebote anzeigen`;

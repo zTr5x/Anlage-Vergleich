@@ -1,6 +1,35 @@
 // Öffentliche Seite (gebaut aus der Fixture): Daten kommen aus /daten/…, Claude-Teile sind versteckt,
 // Meine Anlagen bleiben im Browser, Schreiben wird abgelehnt. Keine Seitenfehler, keine CSP-Verstöße, nur eigene Anfragen.
-const {bauen, starten, oeffnen, pruefe, melde, ende} = require('./hilfe');
+const {bauen, starten, oeffnen, pruefe, melde, ende, basisUrl, STAND} = require('./hilfe');
+const fs = require('fs'), path = require('path'), {pathToFileURL} = require('url');
+
+// Vorgaben aus dem Admin für die nächste Seite: in den Speicher des Testservers (wie KV)
+let LEER = null;
+const mische = (ziel, mehr) => { for (const [k, v] of Object.entries(mehr)) { if (v && typeof v === 'object' && !Array.isArray(v) && ziel[k] && typeof ziel[k] === 'object') mische(ziel[k], v); else ziel[k] = v; } return ziel; };
+const vorgaben = async (mehr = {}) => {
+  const r = await fetch(basisUrl() + '/__test/kv', {method: 'PUT', body: JSON.stringify(mische(structuredClone(LEER), mehr))});
+  if (r.status !== 204) throw new Error('Vorgaben nicht gesetzt: ' + r.status);
+};
+const keineVorgaben = () => fetch(basisUrl() + '/__test/kv', {method: 'DELETE'});
+const verzoegern = ms => fetch(basisUrl() + '/__test/verzoegerung?ms=' + ms);
+const angebot = id => JSON.parse(fs.readFileSync(path.join(STAND, 'angebote', id + '.json'), 'utf8'));
+const tag = (plus = 0) => { const d = new Date(Date.now() + plus * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const warte = (p, fn, arg, ms = 6000) => p.waitForFunction(fn, arg, {timeout: ms}).then(() => true, () => false);
+// Wo taucht ein Tagesgeld-Angebot auf: Liste, Bankauswahl, Suche in der Seitenleiste
+async function tgSpuren(p, id, bank, produkt) {
+  await p.waitForSelector('#liste li[data-id]', {timeout: 10000});
+  const inListe = await p.evaluate(id => !!document.querySelector(`#liste li[data-id="${CSS.escape(id)}"]`), id);
+  await p.click('#bankq');
+  await p.waitForSelector('#banklist [role=option]', {timeout: 4000});
+  const inAuswahl = await p.evaluate(t => [...document.querySelectorAll('#banklist [role=option] .ot')].some(e => e.firstChild?.textContent === t), bank + ' – ' + produkt);
+  await p.keyboard.press('Escape');
+  await p.click('#sblupe');
+  await p.waitForTimeout(300);
+  await p.keyboard.type(bank);
+  await p.waitForTimeout(700);
+  const inSuche = await p.evaluate(b => [...document.querySelectorAll('#sbsliste [role=option]')].some(li => (li.querySelector('.sr')?.textContent || '').startsWith('Tagesgeld') && li.querySelector('b')?.textContent === b), bank);
+  return {inListe, inAuswahl, inSuche};
+}
 
 // Ansicht → Adresse (wie ziel() in index.html sie versteht)
 const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgeld', bauspar: '#bausparen', fonds: '#fonds',
@@ -107,6 +136,217 @@ const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgel
     });
     await s.zu('meine');
   }
+
+  // ---------- Vorgaben aus dem Admin (Task 5) ----------
+  LEER = (await import(pathToFileURL(path.join(__dirname, '..', '..', 'lib', 'schema.js')).href)).LEER;
+
+  // Kontrolle ohne Vorgaben: Ränge, Festgeld- und Fondsreihenfolge, wo ein Angebot überall auftaucht
+  const K = {};
+  {
+    await keineVorgaben();
+    const s = await oeffnen({pfad: '/#tagesgeld'});
+    const p = s.page;
+    await pruefe('kontrolle_ohne_vorgaben', async () => {
+      await p.waitForSelector('#liste li.row[data-id]', {timeout: 10000});
+      const r = await p.evaluate(() => ({ids: [...document.querySelectorAll('#liste li.row:not(.off)')].map(li => [li.dataset.id, li.querySelector('.rk')?.textContent]),
+        best: document.getElementById('rBank').firstChild?.textContent.trim()}));
+      if (r.ids.length < 5) return 'zu wenige Angebote: ' + JSON.stringify(r);
+      K.zweit = r.ids[1][0]; K.fuenft = r.ids[4][0]; K.best = r.best;
+      if (r.ids[4][1] !== '5') return 'Rang 5 fehlt: ' + JSON.stringify(r.ids);
+      const a = angebot(K.zweit);
+      K.bank = a.bank; K.produkt = a.produkt;
+      const sp = await tgSpuren(p, K.zweit, a.bank, a.produkt);
+      if (!sp.inListe || !sp.inAuswahl || !sp.inSuche) return 'Angebot ohne Vorgaben nicht überall zu finden: ' + JSON.stringify(sp);
+      await p.evaluate(() => { location.hash = '#festgeld'; });
+      await p.waitForSelector('#fgl .bsk[data-id]', {timeout: 10000});
+      K.fg = await p.$eval('#fgl .bsk[data-id]', b => b.dataset.id);
+      await p.evaluate(() => { location.hash = '#fonds'; });
+      await p.waitForSelector('#fliste .frow', {timeout: 10000});
+      K.fonds = await p.$$eval('#fliste .frow', l => l.map(li => li.dataset.isin));
+      return K.fonds.length >= 3 || 'zu wenige Fonds: ' + K.fonds.join(',');
+    });
+    await s.zu('kontrolle');
+  }
+
+  {
+    await vorgaben({meldung: {an: true, titel: 'Hinweis vom Betreiber', link: '#festgeld'}});
+    const s = await oeffnen({pfad: '/#tagesgeld'});
+    const p = s.page;
+    await pruefe('meldung_ersetzt_automatik', async () => {
+      if (!await warte(p, () => document.getElementById('eilkopf')?.textContent === 'Hinweis vom Betreiber' && !document.getElementById('eil').hidden))
+        return 'Meldung: ' + await p.evaluate(() => JSON.stringify([document.getElementById('eilkopf')?.textContent, document.getElementById('eil')?.hidden]));
+      await p.click('#eila');
+      return await warte(p, () => !document.getElementById('v-festgeld').hidden, null, 4000) || 'Festgeld nicht geöffnet: ' + await p.evaluate(() => location.hash);
+    });
+    await s.zu('meldung');
+  }
+
+  {
+    await vorgaben({meldung: {an: true, titel: 'Abgelaufene Meldung', bis: tag(-1)}});
+    const s = await oeffnen({pfad: '/#tagesgeld'});
+    const p = s.page;
+    await pruefe('meldung_abgelaufen', async () => {
+      if (await warte(p, () => document.getElementById('eilkopf')?.textContent === 'Abgelaufene Meldung', null, 3500)) return 'abgelaufene Meldung wird gezeigt';
+      // bis heute: noch zu sehen
+      await vorgaben({meldung: {an: true, titel: 'Abgelaufene Meldung', bis: tag(0)}});
+      await p.reload({waitUntil: 'load'});
+      return await warte(p, () => document.getElementById('eilkopf')?.textContent === 'Abgelaufene Meldung') || 'Meldung mit bis = heute fehlt';
+    });
+    await s.zu('meldung_bis');
+  }
+
+  {
+    const boese = '<img src=x onerror=alert(1)>';
+    await vorgaben({meldung: {an: true, titel: boese, text: '<b>fett</b>'}});
+    const s = await oeffnen({pfad: '/#tagesgeld'});
+    const p = s.page;
+    await pruefe('meldung_html_als_text', async () => {
+      if (!await warte(p, t => document.getElementById('eilkopf')?.textContent === t, boese))
+        return 'Titel nicht wörtlich: ' + await p.evaluate(() => document.getElementById('eilkopf')?.innerHTML);
+      const r = await p.evaluate(() => ({img: document.querySelectorAll('#eil img, #eil b').length, txt: document.getElementById('eiltxt').textContent}));
+      return (r.img === 0 && r.txt.includes('<b>fett</b>')) || JSON.stringify(r);
+    });
+    await s.zu('meldung_html');
+  }
+
+  if (K.zweit) {
+    await vorgaben({steuerung: {tagesgeld: {[K.zweit]: {weg: true}}}});
+    const s = await oeffnen({pfad: '/#tagesgeld'});
+    const p = s.page;
+    await pruefe('ausblenden_ueberall', async () => {
+      const sp = await tgSpuren(p, K.zweit, K.bank, K.produkt);
+      return (!sp.inListe && !sp.inAuswahl && !sp.inSuche) || `${K.zweit} noch zu sehen: ${JSON.stringify(sp)}`;
+    });
+    await s.zu('ausblenden');
+  }
+
+  if (K.fuenft) {
+    await vorgaben({steuerung: {tagesgeld: {[K.fuenft]: {pin: true}}}});
+    const s = await oeffnen({pfad: '/#tagesgeld'});
+    const p = s.page;
+    await pruefe('anheften_echter_rang', async () => {
+      await p.waitForSelector('#liste li.row[data-id]', {timeout: 10000});
+      await p.waitForTimeout(300);
+      const r = await p.evaluate(() => {
+        const li = document.querySelector('#liste li.row');
+        return {id: li?.dataset.id, rk: li?.querySelector('.rk')?.textContent, marke: li?.querySelector('.st-pin')?.textContent || '',
+          best: document.getElementById('rBank').firstChild?.textContent.trim()};
+      });
+      return (r.id === K.fuenft && r.rk === '5' && r.marke === 'Angeheftet' && r.best === K.best) || `erwartet ${K.fuenft} mit Rang 5, Rechner ${K.best}: ${JSON.stringify(r)}`;
+    });
+    await s.zu('anheften');
+  }
+
+  if (K.fg && K.fonds) {
+    const pinIsin = K.fonds[K.fonds.length - 1], hochIsin = K.fonds[1];
+    await vorgaben({steuerung: {festgeld: {[K.fg]: {hoch: true}}, fonds: {[pinIsin]: {pin: true}, [hochIsin]: {hoch: true}}}});
+    const s = await oeffnen({pfad: '/#festgeld'});
+    const p = s.page;
+    await pruefe('hervorheben_festgeld_fonds', async () => {
+      await p.waitForSelector('#fgl .bsk[data-id]', {timeout: 10000});
+      const fg = await p.evaluate(id => { const b = document.querySelector(`#fgl .bsk[data-id="${CSS.escape(id)}"]`), li = b?.closest('li');
+        return {da: !!b, marke: b?.querySelector('.st-hoch')?.textContent || '', hoch: !!li?.classList.contains('hoch')}; }, K.fg);
+      await p.evaluate(() => { location.hash = '#fonds'; });
+      await p.waitForSelector('#fliste .frow', {timeout: 10000});
+      const fo = await p.evaluate(([pin, hoch]) => {
+        const l = [...document.querySelectorAll('#fliste .frow')], h = l.find(li => li.dataset.isin === hoch);
+        return {erst: l[0]?.dataset.isin, pinMarke: l[0]?.querySelector('.st-pin')?.textContent || '', hochMarke: h?.querySelector('.st-hoch')?.textContent || '', hochKlasse: !!h?.classList.contains('hoch')};
+      }, [pinIsin, hochIsin]);
+      const gut = fg.da && fg.marke === 'Hervorgehoben' && fg.hoch && fo.erst === pinIsin && fo.pinMarke === 'Angeheftet' && fo.hochMarke === 'Hervorgehoben' && fo.hochKlasse;
+      return gut || JSON.stringify({fg, fo, pinIsin, hochIsin});
+    });
+    await s.zu('hervorheben');
+  }
+
+  {
+    await vorgaben({texte: {bereiche: {tagesgeld: {titel: 'Zinsen im Überblick', intro: ''}}, fuss: 'Betrieben von Test'}, aussehen: {name: 'Meine Zinsseite'}});
+    const s = await oeffnen({pfad: '/#tagesgeld'});
+    const p = s.page;
+    await pruefe('texte_und_name', async () => {
+      await warte(p, () => document.querySelector('#v-tagesgeld h1')?.textContent === 'Zinsen im Überblick');
+      const r = await p.evaluate(() => ({h1: document.querySelector('#v-tagesgeld h1')?.textContent, titel: document.title, brand: document.querySelector('.brand')?.textContent,
+        sb: document.querySelector('.sbbrand .sbtx')?.textContent, fuss: document.getElementById('fusstext')?.textContent, fussDa: !!document.getElementById('fusstext')?.checkVisibility(),
+        lead: document.querySelector('#v-tagesgeld .lead')?.textContent}));
+      const gut = r.h1 === 'Zinsen im Überblick' && r.titel === 'Meine Zinsseite' && r.brand === 'Meine Zinsseite' && r.sb === 'Meine Zinsseite'
+        && r.fuss === 'Betrieben von Test' && r.fussDa && r.lead.startsWith('Betrag eingeben');
+      return gut || JSON.stringify(r);
+    });
+    await s.zu('texte');
+  }
+
+  {
+    await vorgaben({aussehen: {modus: 'hell', thema: 'gruen'}});
+    // merkt sich die Farben, sobald das Dokument geparst ist (vor den Vorgaben vom Server, wenn der langsam ist)
+    const s = await oeffnen({pfad: '/#tagesgeld', init: () => {
+      document.addEventListener('DOMContentLoaded', () => { window.__start = {modus: document.documentElement.dataset.modus || '', thema: document.documentElement.dataset.thema || ''}; });
+    }});
+    const p = s.page;
+    await pruefe('aussehen_neuer_besucher', async () => {
+      if (!await warte(p, () => document.documentElement.dataset.modus === 'hell' && document.documentElement.dataset.thema === 'gruen'))
+        return 'erster Besuch: ' + await p.evaluate(() => JSON.stringify(document.documentElement.dataset));
+      await verzoegern(6000);
+      await p.reload({waitUntil: 'load'});
+      await p.waitForTimeout(1000);
+      const r = await p.evaluate(() => ({start: window.__start, jetzt: {modus: document.documentElement.dataset.modus, thema: document.documentElement.dataset.thema}}));
+      await verzoegern(0);
+      return (r.start?.modus === 'hell' && r.start?.thema === 'gruen' && r.jetzt.modus === 'hell' && r.jetzt.thema === 'gruen') || 'beim Neuladen: ' + JSON.stringify(r);
+    });
+    await verzoegern(0);
+    await s.zu('aussehen');
+  }
+
+  {
+    await vorgaben({aussehen: {modus: 'hell', thema: 'gruen'}});
+    const s = await oeffnen({pfad: '/#tagesgeld', init: () => {
+      localStorage.setItem('anlageEinst', JSON.stringify({v: 2, modus: 'dunkel', thema: 'pink', t: 5}));
+    }});
+    const p = s.page;
+    await pruefe('aussehen_eigene_wahl_bleibt', async () => {
+      await warte(p, () => window.anlageVorgabenWert?.aussehen?.thema === 'gruen');
+      await p.waitForTimeout(500);
+      const r = await p.evaluate(() => ({modus: document.documentElement.dataset.modus, thema: document.documentElement.dataset.thema, vorgabe: window.anlageVorgabenWert?.aussehen}));
+      return (r.vorgabe?.thema === 'gruen' && r.modus === 'dunkel' && r.thema === 'pink') || JSON.stringify(r);
+    });
+    await s.zu('eigene_wahl');
+  }
+
+  {
+    await keineVorgaben();
+    await verzoegern(6000);
+    const s = await oeffnen({pfad: null});
+    const p = s.page;
+    await pruefe('api_langsam', async () => {
+      const t0 = Date.now();
+      await p.goto(basisUrl() + '/#tagesgeld', {waitUntil: 'commit'});
+      const da = await p.waitForSelector('#liste li.row[data-id]', {timeout: 4000}).then(() => true, () => false);
+      return da || `nach ${Date.now() - t0} ms noch keine Angebote`;
+    });
+    await verzoegern(0);
+    await s.zu('api_langsam');
+  }
+
+  {
+    await keineVorgaben();
+    const s = await oeffnen({pfad: '/#tagesgeld'});
+    const p = s.page;
+    await pruefe('ausgeblendet_in_meine_anlagen', async () => {
+      await p.waitForSelector('#info button[data-merk]', {timeout: 10000});
+      const id = (await p.$eval('#info button[data-merk]', b => b.dataset.merk)).replace(/^tg:/, '');
+      const bank = await p.$eval('#rBank', e => (e.firstChild?.textContent || '').trim());
+      await p.click('#info button[data-merk]');
+      await warte(p, () => document.getElementById('merkdlg')?.open, null, 5000);
+      await p.click('#merkok');
+      await warte(p, () => !document.getElementById('merkdlg')?.open, null, 5000);
+      await vorgaben({steuerung: {tagesgeld: {[id]: {weg: true}}}});
+      await p.goto(basisUrl() + '/#meine', {waitUntil: 'load'});
+      await p.reload({waitUntil: 'load'});
+      const da = await warte(p, b => (document.getElementById('ma-inhalt')?.innerText || '').includes(b), bank, 8000);
+      const weg = await p.evaluate(() => window.anlageVorgabenWert && Object.keys(window.anlageVorgabenWert.steuerung.tagesgeld));
+      return (da && Array.isArray(weg) && weg.includes(id)) || `gemerkt ${id} (${bank}); in Meine Anlagen: ${da}; Vorgaben: ${JSON.stringify(weg)}`;
+    });
+    await s.zu('meine_versteckt');
+  }
+  await keineVorgaben();
 
   await ende();
 })().catch(async e => { melde('lauf', false, e && e.stack || e); await ende(); });

@@ -4,11 +4,108 @@
      /daten/<sammlung>/<id>.json  die Daten eines Dokuments    für db.doc('sammlung/id')
    Nur lesen: set, update und delete werden mit code 'permission-denied' abgelehnt. Die Seite speichert Eigenes
    (Einstellungen, Meine Anlagen) dann wie für Besucher ohne Konto im Browser.
+   Dazu die Vorgaben aus dem Admin (/api/einstellungen): Meldung, Texte, Aussehen und die Steuerung der Angebote
+   (ausblenden, anheften, hervorheben) als window.anlageVorgaben, window.anlageVorgabenWert, window.anlageSteuerung
+   und das Ereignis 'anlage-vorgaben'. Ausgeblendete Angebote fehlen schon in den Daten, also überall auf der Seite.
    Wird nur in die öffentliche Seite eingebaut und tut nichts, wenn es window.claude schon gibt (im Artifact). */
 (() => {
   'use strict';
   if (window.claude) return;
   const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$/;
+
+  /* ---------- Vorgaben aus dem Admin ---------- */
+  const MODI = ['auto', 'hell', 'dunkel'], THEMEN = ['blau', 'gruen', 'orange', 'tuerkis', 'violett', 'pink'];
+  const BEREICHE = ['start', 'meine', 'tagesgeld', 'festgeld', 'bauspar', 'fonds', 'aktien', 'anleihen', 'aa', 'edelmetalle', 'darlehen'];
+  const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+  const str = (x, max) => (typeof x === 'string' ? x.slice(0, max) : '');
+  // der Server prüft streng; hier nur, dass die Seite sicher damit rechnen kann (Typen, Längen)
+  function pruefe(x) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    const m = obj(x.meldung), t = obj(x.texte), a = obj(x.aussehen), steuerung = {};
+    for (const b of ['tagesgeld', 'festgeld', 'fonds']) {
+      steuerung[b] = {};
+      for (const [id, f] of Object.entries(obj(obj(x.steuerung)[b]))) {
+        const e = obj(f);
+        if (e.weg === true || e.hoch === true || e.pin === true) steuerung[b][id] = {weg: e.weg === true, hoch: e.hoch === true, pin: e.pin === true};
+      }
+    }
+    const bereiche = {};
+    for (const b of BEREICHE) {
+      const e = obj(obj(t.bereiche)[b]);
+      if (str(e.titel, 80) || str(e.intro, 300)) bereiche[b] = {titel: str(e.titel, 80), intro: str(e.intro, 300)};
+    }
+    return {
+      meldung: {an: m.an === true, titel: str(m.titel, 120), text: str(m.text, 300), link: str(m.link, 300), bis: /^\d{4}-\d{2}-\d{2}$/.test(m.bis) ? m.bis : ''},
+      steuerung, texte: {bereiche, fuss: str(t.fuss, 300)},
+      aussehen: {name: str(a.name, 40), modus: MODI.includes(a.modus) ? a.modus : '', thema: THEMEN.includes(a.thema) ? a.thema : ''},
+      impressum: Object.fromEntries(['name', 'strasse', 'ort', 'email', 'telefon'].map(k => [k, str(obj(x.impressum)[k], 120)])),
+    };
+  }
+  // höchstens 2 s warten: antwortet der Server nicht, gilt die Seite ohne Vorgaben
+  const vorgaben = new Promise(fertig => {
+    const ab = new AbortController();
+    const uhr = setTimeout(() => { ab.abort(); fertig(null); }, 2000);
+    fetch('/api/einstellungen', {signal: ab.signal, credentials: 'same-origin', cache: 'no-store'})
+      .then(r => (r.ok ? r.json() : null))
+      .then(x => { clearTimeout(uhr); fertig(pruefe(x)); }, () => { clearTimeout(uhr); fertig(null); });
+  });
+  window.anlageVorgabenWert = null;
+  window.anlageVorgaben = vorgaben.then(w => {
+    window.anlageVorgabenWert = w;
+    if (w) {
+      // für den nächsten Besuch: das Kopf-Skript setzt Hell/Dunkel und Farbe dann schon beim Laden
+      try { localStorage.setItem('anlageVorgaben', JSON.stringify({modus: w.aussehen.modus, thema: w.aussehen.thema})); } catch {}
+      const los = () => { texteSetzen(w); document.dispatchEvent(new CustomEvent('anlage-vorgaben', {detail: w})); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', los, {once: true}); else los();
+    }
+    return w;
+  });
+  // Name der Seite, Überschrift und Einleitung je Bereich, Fußzeile (nur als Text)
+  function texteSetzen(w) {
+    const setze = (el, text) => { if (el && text) el.textContent = text; };
+    if (w.aussehen.name) {
+      document.title = w.aussehen.name;
+      for (const el of document.querySelectorAll('.sbbrand .sbtx, .brand')) setze(el, w.aussehen.name);
+    }
+    for (const [b, e] of Object.entries(w.texte.bereiche)) {
+      setze(document.querySelector('#v-' + b + ' h1'), e.titel);
+      setze(document.querySelector('#v-' + b + ' .lead'), e.intro);
+    }
+    const f = document.getElementById('fusstext');
+    if (f && w.texte.fuss) { f.textContent = w.texte.fuss; f.hidden = false; }
+  }
+  const eintrag = (b, id) => {
+    const s = window.anlageVorgabenWert?.steuerung?.[b];
+    return s && typeof id === 'string' && Object.prototype.hasOwnProperty.call(s, id) ? s[id] : null;
+  };
+  window.anlageSteuerung = Object.freeze({
+    weg: (b, id) => !!eintrag(b, id)?.weg,
+    hoch: (b, id) => !!eintrag(b, id)?.hoch,
+    // Angeheftete zuerst, sonst bleibt die Reihenfolge (die Ränge rechnet die Seite vorher, objektiv)
+    vorn: (b, liste, idVon) => {
+      const vorne = [], rest = [];
+      for (const x of liste) (eintrag(b, idVon(x))?.pin ? vorne : rest).push(x);
+      return vorne.concat(rest);
+    },
+    // feste Marken, kein Text aus den Vorgaben
+    marken: (b, id) => {
+      const e = eintrag(b, id);
+      return e ? (e.pin ? '<span class="st st-pin">Angeheftet</span>' : '') + (e.hoch ? '<span class="st st-hoch">Hervorgehoben</span>' : '') : '';
+    },
+  });
+  // Ausgeblendetes fehlt schon in den Daten: Tagesgeld (angebote), Fonds (fonds), Festgeld (Einträge in festgeld/liste)
+  const BEREICH_VON = {angebote: 'tagesgeld', fonds: 'fonds'};
+  const weg = (b, id) => window.anlageSteuerung.weg(b, id);
+  function ohneFestgeldWeg(daten) {
+    if (!Array.isArray(daten?.angebote)) return daten;
+    return {...daten, angebote: daten.angebote.filter(a => !(a && weg('festgeld', String(a.id))))};
+  }
+  async function gesteuert(name, id, daten) {
+    if (!BEREICH_VON[name] && name !== 'festgeld') return daten;
+    await window.anlageVorgaben;
+    if (BEREICH_VON[name]) return weg(BEREICH_VON[name], id) ? null : daten;
+    return id === 'liste' ? ohneFestgeldWeg(daten) : daten;
+  }
   const fehler = (code, text) => Object.assign(new Error(text), {code});
   const nurLesen = () => Promise.reject(fehler('permission-denied', 'Auf dieser Seite kann nichts gespeichert werden.'));
 
@@ -58,6 +155,11 @@
       if (!ID.test(name)) return liste([]);
       const b = await hole(adresse(name));
       let docs = Array.isArray(b?.docs) ? b.docs.filter(d => d && typeof d.id === 'string' && d.data && typeof d.data === 'object') : [];
+      if (BEREICH_VON[name] || name === 'festgeld') {
+        const neu = [];
+        for (const d of docs) { const x = await gesteuert(name, d.id, d.data); if (x) neu.push({id: d.id, data: x}); }
+        docs = neu;
+      }
       for (const [feld] of ordnung) docs = docs.filter(d => d.data[feld] !== undefined);
       if (ordnung.length) {
         docs = docs.slice().sort((x, y) => {
@@ -82,7 +184,10 @@
     const teile = String(pfad).split('/');
     const gueltig = teile.length === 2 && teile.every(t => ID.test(t));
     const [s, id] = gueltig ? teile : ['', teile[teile.length - 1] || ''];
-    const lesen = async () => dokument(id, gueltig ? await hole(adresse(s, id)) : null);
+    const lesen = async () => {
+      const roh = gueltig ? await hole(adresse(s, id)) : null;
+      return dokument(id, roh && typeof roh === 'object' ? await gesteuert(s, id, roh) : roh);
+    };
     return {id, path: String(pfad), get: lesen, onSnapshot: (ok, err) => lauschen(lesen, ok, err), set: nurLesen, update: nurLesen, delete: nurLesen};
   }
 

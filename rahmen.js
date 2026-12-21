@@ -22,6 +22,7 @@ const THEMEN = ['blau', 'gruen', 'orange', 'tuerkis', 'violett', 'pink'];
 // Farbwahl aus der Zeit vor den Farbthemen („Chartfarben“) → passendes Thema
 const ALT_PALETTE = {standard: 'blau', tuerkis: 'tuerkis', beere: 'pink', kontrast: 'blau'};
 const GRUND = {modus: 'dunkel', thema: 'blau', leiste: 'schmal', bewegung: true, eilWeg: ''};
+const GRUND0 = {...GRUND};
 const E = {...GRUND};
 let Et = 0;
 let finderZu = true; // Anlage-Finder: bei jedem Öffnen der Seite zu, wird nicht gespeichert
@@ -53,8 +54,22 @@ function anwenden() {
 const alles = () => ({...E, v: 2, steuer: window.anlageSteuer?.zustand(), t: Et});
 const lokal = () => { try { localStorage.setItem(EKEY, JSON.stringify(alles())); } catch {} };
 function speichern() { Et = Date.now(); lokal(); syncBald(); }
+// Öffentliche Seite: Hell/Dunkel und Farbthema aus dem Admin sind die Grundwerte. Wer selbst nichts gewählt hat (Et 0),
+// bekommt sie; sonst gilt die eigene Wahl. Beim Laden gilt der zuletzt gesehene Stand (wie im Kopf-Skript).
+function vorgabeAussehen(a) {
+  if (!a || typeof a !== 'object') return;
+  GRUND.modus = MODI.includes(a.modus) ? a.modus : GRUND0.modus;
+  GRUND.thema = THEMEN.includes(a.thema) ? a.thema : GRUND0.thema;
+  if (Et === 0) { E.modus = GRUND.modus; E.thema = GRUND.thema; }
+}
 try { uebernimm(JSON.parse(localStorage.getItem(EKEY) || 'null')); } catch {}
+if (window.anlageSteuerung) { try { vorgabeAussehen(JSON.parse(localStorage.getItem('anlageVorgaben') || 'null')); } catch {} }
 anwenden();
+document.addEventListener('anlage-vorgaben', e => {
+  vorgabeAussehen(e.detail?.aussehen);
+  if (Et === 0) anwenden();
+  eilZeigen();
+});
 
 /* ---------- Konto ---------- */
 const AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='20' fill='%23aeaeb2'/%3E%3Ccircle cx='20' cy='16' r='7' fill='%23fff'/%3E%3Cpath d='M7.5 34c2-6.5 6.8-9.5 12.5-9.5s10.5 3 12.5 9.5' fill='%23fff'/%3E%3C/svg%3E";
@@ -235,7 +250,20 @@ const eil = {meta: null, news: [], markt: []};
 let eilAkt = null;
 const tagVon = iso => typeof iso === 'string' && /^\d{4}-\d\d-\d\d/.test(iso) ? Date.parse(iso.slice(0, 10) + 'T00:00:00') : NaN;
 const datumLang = iso => new Date(tagVon(iso)).toLocaleDateString('de-DE', {day: 'numeric', month: 'long'});
+// Meldung aus dem Admin (öffentliche Seite): solange sie an ist und nicht abgelaufen, vor der automatischen
+const ROUTE = {bauspar: '#bausparen', aa: '#aktienanleihen'};
+const kurzHash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return h.toString(36); };
+const heuteIso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function adminMeldung() {
+  const m = window.anlageVorgabenWert?.meldung;
+  if (!m || !m.an || !(m.titel || m.text) || (m.bis && heuteIso() > m.bis)) return null;
+  const extern = m.link.startsWith('https://'), b = m.link.startsWith('#') ? m.link.slice(1) : '';
+  const link = extern ? okUrl(m.link) : b ? ROUTE[b] || '#' + b : '';
+  return {key: 'a-' + kurzHash(m.titel + '|' + m.text + '|' + m.link), kopf: (m.titel || m.text).slice(0, 160), txt: m.titel ? m.text : '', link, extern: extern && !!link};
+}
 function eilWaehlen() {
+  const admin = adminMeldung();
+  if (admin) return admin;
   const heute = Date.now();
   const lz = eil.meta?.leitzins;
   if (lz && typeof lz.satz === 'number' && isFinite(lz.satz)) {
@@ -261,7 +289,7 @@ function eilZeigen() {
   const a = $('eila');
   $('eilkopf').textContent = m.kopf;
   $('eiltxt').textContent = m.txt ? ' · ' + m.txt : '';
-  a.href = m.link;
+  if (m.link) a.href = m.link; else a.removeAttribute('href');
   if (m.extern) { a.target = '_blank'; a.rel = 'noopener'; } else { a.removeAttribute('target'); a.removeAttribute('rel'); }
   el.hidden = false;
 }

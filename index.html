@@ -6,7 +6,7 @@
 <!--web:kopf-->
 <title>Anlage-Vergleich</title>
 <meta name="claude:search" content="Persönlicher Anlage-Vergleich mit Seitenleiste (am Computer schmal, klappt beim Überfahren aus, lässt sich anheften, mit eigener Suche) für Fonds und ETFs, Aktien (Top Movers: Gewinner und Verlierer des letzten Handelstags in DAX, MDAX, SDAX, Euro Stoxx 50, Dow Jones, Nasdaq 100 und S&amp;P 500), Tagesgeld, Festgeld, Anleihen (Bundeswertpapiere, Förderbanken und Unternehmensanleihen mit Kurs, Rendite, Rating, Risikoaufschlag und Zinskurve), Aktienanleihen, Edelmetalle (Gold, Silber, Platin, Palladium; Barren und Münzen getrennt von Wertpapieren, Materialwert je Größe von 1 g bis 1 kg, mit Steuervergleich), Bausparverträge und Darlehen (Ratenkredite und Baufinanzierungen mit Darlehensfinder). Die Startseite hat einen einklappbaren Anlage-Finder, eine Suche über alle Produkte und kompakte Markt-News; ganz oben steht eine Zeile mit der wichtigsten Meldung, etwa zum EZB-Leitzins. Fondsseiten zeigen Chart, Weltkarte, Kosten und Risiko, bis zu vier Fonds stehen nebeneinander. Ein einblendbarer Steuerrechner in jedem Bereich teilt Abgeltungsteuer, Soli und Kirchensteuer auf, mit Freibetrag und Teilfreistellung. In den Einstellungen gibt es Konto, Hell/Dunkel und sechs Farbthemen für die ganze Seite (Blau, Grün, Orange, Türkis, Violett, Pink); Beträge lassen sich mit Schieberegler und Schnellwahl eingeben; sanfte 3D-Übergänge. Schlichtes Design im Apple-Stil.">
-<script>try{const e=JSON.parse(localStorage.getItem('anlageEinst')||'null'),o=e&&typeof e==='object'?e:{},r=document.documentElement,v2=o.v===2,m=o.modus==='hell'||o.modus==='dunkel'?o.modus:v2&&o.modus==='auto'?'':'dunkel',t=v2?o.thema:{tuerkis:'tuerkis',beere:'pink'}[o.palette];if(m)r.dataset.modus=m;if(['gruen','orange','tuerkis','violett','pink'].includes(t))r.dataset.thema=t;if(o.leiste==='fest')r.dataset.leiste='fest';if(o.bewegung===false)r.dataset.bewegung='aus'}catch(e){document.documentElement.dataset.modus='dunkel'}</script>
+<script>try{const j=k=>{try{const x=JSON.parse(localStorage.getItem(k)||'null');return x&&typeof x==='object'?x:{}}catch(e){return{}}},o=j('anlageEinst'),r=document.documentElement,v2=o.v===2,a=typeof o.t==='number'&&o.t>0?{}:j('anlageVorgaben'),m=['auto','hell','dunkel'].includes(a.modus)?(a.modus==='auto'?'':a.modus):o.modus==='hell'||o.modus==='dunkel'?o.modus:v2&&o.modus==='auto'?'':'dunkel',t=['blau','gruen','orange','tuerkis','violett','pink'].includes(a.thema)?a.thema:v2?o.thema:{tuerkis:'tuerkis',beere:'pink'}[o.palette];if(m)r.dataset.modus=m;if(['gruen','orange','tuerkis','violett','pink'].includes(t))r.dataset.thema=t;if(o.leiste==='fest')r.dataset.leiste='fest';if(o.bewegung===false)r.dataset.bewegung='aus'}catch(e){document.documentElement.dataset.modus='dunkel'}</script>
 <script>
 /* Absturz-Protokoll (nur zur Fehlersuche): merkt sich im Browser die letzten Schritte, also welcher Bereich
    geöffnet wurde, ob gerade ein 3D-Übergang lief und welche Fehlermeldungen kamen. Endet eine Sitzung, ohne dass die
@@ -329,6 +329,12 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 .foot p+p{margin-top:8px}
 .foot a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 .fussweb{grid-column:1/-1}
+/* Steuerung aus dem Admin (nur öffentliche Seite): Marken „Angeheftet“/„Hervorgehoben“, hervorgehobene Zeilen mit Akzent-Kante */
+.st{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:980px;font-size:12px;font-weight:600;line-height:1.6;vertical-align:2px;white-space:nowrap;letter-spacing:0}
+.st+.st{margin-left:4px}
+.st-hoch{background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blue)}
+.st-pin{background:color-mix(in srgb,var(--mut) 16%,transparent);color:var(--mut)}
+.hoch{box-shadow:inset 3px 0 0 var(--blue)}
 /* öffentliche Seite (data-ort="web", nur dort): Claude-Teile weg; Teile nur fürs Web sonst weg */
 :root[data-ort=web] .nur-claude{display:none!important}
 :root:not([data-ort=web]) .nur-web{display:none!important}
@@ -2203,6 +2209,7 @@ em.up,em.down{font-style:normal;font-weight:600}
       <p>Konditionen aus dem <a href="https://www.biallo.de/kredit/" target="_blank" rel="noopener">Kreditvergleich</a> und dem <a href="https://www.biallo.de/baufinanzierung/" target="_blank" rel="noopener">Baufinanzierungsvergleich von biallo.de</a>, jeden Abend neu geladen. Regionale Banken bei der Baufinanzierung für München (80331) und Nürnberg (90402).</p>
       <p>Angaben ohne Gewähr, keine Finanzierungsberatung. Der Zins hängt von deiner Bonität und der Immobilie ab; verbindlich ist erst das Angebot der Bank. Die Namen und Logos sind Marken der jeweiligen Banken.</p>
     </div>
+    <p class="fussweb" id="fusstext" hidden></p>
     <p class="nur-web fussweb"><a href="/impressum.html">Impressum</a> · <a href="/datenschutz.html">Datenschutz</a></p>
   </div>
 </footer>
@@ -2538,7 +2545,9 @@ function render() {
   $('count').textContent = res.length ? (n ? `${ok.length} von ${res.length} Angeboten passen zu deinen Filtern` : `${ok.length} Angebote`) + ` · Zinsen ${f.tax.an ? 'nach' : 'vor'} Steuern für ${eur0(A)} in ${dauerText(f.M)}` + (off.length ? ` · ${off.length} weitere erst ab höherem Betrag` : '') : '';
   renderCalc(f, A, sel, !pick, sel ? best.indexOf(sel) + 1 : 0, best.length);
   renderHB(f, A, sel);
-  renderList(f, ok, off, sel?.o.id);
+  // Vorgaben aus dem Admin (nur öffentliche Seite): Angeheftete zuerst, die Ränge bleiben die echten
+  const St = window.anlageSteuerung, rang = new Map(ok.map((x, i) => [x, i + 1]));
+  renderList(f, St ? St.vorn('tagesgeld', ok, x => x.o.id) : ok, off, sel?.o.id, rang);
   eigenUI();
   cBank.show(); cHaus.show();
 }
@@ -2635,15 +2644,15 @@ function detHtml(o, r) {
   return `<dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl><p class="links">${links}</p>`;
 }
 
-function rowHtml(x, i, top, f, selId) {
-  const {o, r} = x, id = esc(o.id || ''), isOpen = open.has(o.id), isSel = o.id === selId;
+function rowHtml(x, i, top, f, selId, rang) {
+  const {o, r} = x, id = esc(o.id || ''), isOpen = open.has(o.id), isSel = o.id === selId, St = window.anlageSteuerung;
   const w = r.ok && top > 0 ? Math.max(0.6, Math.max(0, MASS[f.sort](x)) / top * 100).toFixed(1) : 0;
   const facts = [o.land ? o.land + (o.rating ? ' (' + o.rating + ')' : '') : '', o.typ || '', ...(Array.isArray(o.tags) ? o.tags : []).filter(t => TAG[t]).map(t => TAG[t])].filter(Boolean).join(' · ');
-  return `<li class="row${isSel ? ' sel' : ''}${r.ok ? '' : ' off'}" data-id="${id}">
-    <span class="rk">${r.ok ? i + 1 : ''}</span>
+  return `<li class="row${isSel ? ' sel' : ''}${r.ok ? '' : ' off'}${St?.hoch('tagesgeld', o.id) ? ' hoch' : ''}" data-id="${id}">
+    <span class="rk">${r.ok ? rang?.get(x) ?? i + 1 : ''}</span>
     ${logoHtml(o, 'lg-row')}
     <div>
-      <div class="rt"><h3><button type="button" class="pick"${isSel ? ' aria-current="true"' : ''}>${esc(o.bank)} <span>${esc(o.produkt)}</span></button></h3><p class="rv"><b>${esc(pct(r.rate))}</b><span>${r.ok ? esc(eur2(steuer(r.eur, f).netto)) : 'ab ' + esc(eur0(r.min))}</span></p></div>
+      <div class="rt"><h3><button type="button" class="pick"${isSel ? ' aria-current="true"' : ''}>${esc(o.bank)} <span>${esc(o.produkt)}</span></button>${St?.marken('tagesgeld', o.id) || ''}</h3><p class="rv"><b>${esc(pct(r.rate))}</b><span>${r.ok ? esc(eur2(steuer(r.eur, f).netto)) : 'ab ' + esc(eur0(r.min))}</span></p></div>
       ${r.ok ? `<i class="rb" style="width:${w}%"></i>` : ''}
       <p class="rs">${esc(zinsText(o, r, f.neu))}</p>
       ${r.ok && r.warn.length ? `<p class="rf">${esc(r.warn.join(' '))}</p>` : ''}
@@ -2653,13 +2662,13 @@ function rowHtml(x, i, top, f, selId) {
     </div></li>`;
 }
 
-function renderList(f, ok, off, selId) {
+function renderList(f, ok, off, selId, rang) {
   const L = $('liste');
   if (!offers.size) return;
   const ae = document.activeElement, fid = ae?.closest?.('#liste li')?.dataset.id, fcls = ae?.classList?.contains('pick') ? 'pick' : 'more';
   const top = ok.reduce((m, x) => Math.max(m, MASS[f.sort](x)), 0);
   const okShown = showAll ? ok : ok.slice(0, TOP), offShown = showAll || !ok.length ? off : [];
-  L.innerHTML = okShown.map((x, i) => rowHtml(x, i, top, f, selId)).join('') + offShown.map(x => rowHtml(x, 0, top, f, selId)).join('')
+  L.innerHTML = okShown.map((x, i) => rowHtml(x, i, top, f, selId, rang)).join('') + offShown.map(x => rowHtml(x, 0, top, f, selId)).join('')
     || '<li class="row"><span class="empty">Kein Angebot passt. <button type="button" class="linkbtn" data-reset>Filter zurücksetzen</button></span></li>';
   const rest = ok.length + off.length - okShown.length - offShown.length;
   $('alle').hidden = rest <= 0;

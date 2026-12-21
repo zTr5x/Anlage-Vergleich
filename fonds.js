@@ -299,10 +299,10 @@ function gefiltert(ohne) {
 }
 function zeile(f) {
   const per = S.f.per, p = perfVon(f, per);
-  const an = S.cmp.includes(f.isin);
+  const an = S.cmp.includes(f.isin), St = window.anlageSteuerung;
   const sub = [typText(f), f.kvg, [artKurz(f), f.klasse === 'immobilien' && f.typ !== 'ETF' ? '' : REGION[f.region]].filter(Boolean).join(' '), f.ertrag === 'aus' ? 'ausschüttend' : 'thesaurierend'].filter(Boolean).join(' · ');
-  return `<li class="frow" data-isin="${esc(f.isin)}">${logo(f, 'lg-row')}
-    <div class="fmain"><h3><a class="fpick" href="${href(f.isin)}">${esc(f.kurz)}</a></h3><p class="fsub">${esc(sub)}</p></div>
+  return `<li class="frow${St?.hoch('fonds', f.isin) ? ' hoch' : ''}" data-isin="${esc(f.isin)}">${logo(f, 'lg-row')}
+    <div class="fmain"><h3><a class="fpick" href="${href(f.isin)}">${esc(f.kurz)}</a>${St?.marken('fonds', f.isin) || ''}</h3><p class="fsub">${esc(sub)}</p></div>
     <div class="fk k1"><b class="${perfKlasse(p)}">${esc(pct(p))}</b><span>${esc(PERL[per][2])}</span></div>
     <div class="fk k2"><b>${esc(pz(f.ter))}</b><span>Kosten p. a.</span></div>
     <div class="fk k3"><b class="sri">${esc(f.sri ?? '–')}</b><span>Risiko</span></div>
@@ -329,7 +329,11 @@ function liste() {
       }
       html += zeile(f);
     }
-  } else html = l.slice(0, n).map(zeile).join('');
+  } else {
+    // Vorgaben aus dem Admin (nur öffentliche Seite): Angeheftete zuerst (nicht beim Sortieren nach Fondsgesellschaft)
+    const St = window.anlageSteuerung;
+    html = (St ? St.vorn('fonds', l, f => f.isin) : l).slice(0, n).map(zeile).join('');
+  }
   ul.innerHTML = l.length ? html
     : '<li class="leer">Keine Fonds gefunden. <button type="button" class="linkbtn" data-reset>Suche und Filter zurücksetzen</button></li>';
   const gefilt = S.f.q || S.f.typ || S.f.klasse || S.f.kvg || S.f.region;

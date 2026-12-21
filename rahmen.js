@@ -1,5 +1,5 @@
 /* Anlage-Vergleich: Rahmen der Seite.
-   Seitenleiste (am Handy als ausklappbares Menü), Einstellungen mit Konto (Hell/Dunkel, Chartfarben, Bewegung),
+   Seitenleiste (am Handy als ausklappbares Menü), Einstellungen mit Konto (Hell/Dunkel, Farbthema, Bewegung),
    die wichtige Meldung ganz oben, 3D-Übergänge zwischen den Bereichen, Betragsfelder mit Schieberegler
    und der einklappbare Anlage-Finder. Die Einstellungen (auch die des Steuerrechners aus steuer.js) liegen im
    Browser und, wenn jemand angemeldet ist, privat in data/users/<id>/einstellungen, damit sie auf allen Geräten gleich sind. */
@@ -164,7 +164,6 @@ dlg.addEventListener('click', e => { if (e.target === dlg) einstZu(); });
 $('einstzu').addEventListener('click', einstZu);
 $('sbkonto').addEventListener('click', () => einstellungen());
 $('navkonto').addEventListener('click', () => einstellungen());
-$('sbfarben').addEventListener('click', () => einstellungen('epal'));
 
 // Hell/Dunkel mit sanfter Überblendung, wo der Browser das kann
 function sanft(fn) {
@@ -174,7 +173,7 @@ function sanft(fn) {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.name === 'modus' || t.name === 'sbmodus') { E.modus = t.value; speichern(); sanft(anwenden); }
-  else if (t.name === 'palette') { E.palette = t.value; speichern(); anwenden(); }
+  else if (t.name === 'thema' && THEMEN.includes(t.value)) { E.thema = t.value; speichern(); sanft(anwenden); }
   else if (t.id === 'e-3d') { E.bewegung = t.checked; speichern(); anwenden(); }
 });
 $('ereset').addEventListener('click', () => {

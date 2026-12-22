@@ -35,7 +35,10 @@ function merkKnopf(p, opt = {}) {
   const key = String(p.key).slice(0, 120);
   MERK.set(key, Object.assign({}, p, {key}));
   if (MERK.size > 500) MERK.delete(MERK.keys().next().value);
-  return `<button type="button" class="${opt.pill ? 'pill ghost' : 'linkbtn'} merk" data-merk="${esc(key)}" aria-haspopup="dialog">${merkInhalt(key)}</button>`;
+  const merk = `<button type="button" class="${opt.pill ? 'pill ghost' : 'linkbtn'} merk" data-merk="${esc(key)}" aria-haspopup="dialog">${merkInhalt(key)}</button>`;
+  // daneben „Vergleichen“ (vergleich.js), außer bei Krediten
+  const vgl = p.art !== 'kredit' && window.anlageVergleich?.knopf(p, opt) || '';
+  return opt.pill ? vgl + merk : merk + vgl;
 }
 const merkInhalt = key => A.liste.some(x => x.key === key) ? ICON_OK + 'In meinen Anlagen' : ICON_PLUS + 'Zu meinen Anlagen';
 function knopfAufwerten(b) {
@@ -260,7 +263,7 @@ function karte(it) {
     + `<span class="makw"><b>${esc(wertText)}</b><small>${esc(wertSub)}${ok(delta) && Math.abs(delta) >= 0.5 ? ` <em class="${delta > 0 ? 'up' : 'down'}">${esc(plus(delta, eur0))}</em>` : ''}</small></span></div>`
     + `<dl class="makd"><div><dt>${esc(BETRAG_TEXT[it.art] || 'Angelegt')}</dt><dd>${esc(eur2(it.betrag))}</dd></div>`
     + r.zeilen.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('') + '</dl>'
-    + `<div class="maka"><a href="${esc(it.route)}">Zum Vergleich ›</a><span class="makb"><button type="button" class="linkbtn" data-ma-edit="${esc(it.id)}">Bearbeiten</button>`
+    + `<div class="maka"><a href="${esc(it.route)}">Zum Bereich ›</a><span class="makb"><button type="button" class="linkbtn" data-ma-edit="${esc(it.id)}">Bearbeiten</button>`
     + `<button type="button" class="linkbtn weg" data-ma-weg="${esc(it.id)}">Entfernen</button></span></div></li>`;
 }
 function summen() {
@@ -488,6 +491,6 @@ async function start() {
 addEventListener('ansicht', e => { if (e.detail?.v === 'meine') zeigen(); });
 document.addEventListener('anlage-daten', () => { if (window.anlageZiel?.v === 'meine') zeigen(); });
 
-window.anlageMeine = {merkKnopf};
+window.anlageMeine = {merkKnopf, toast};
 start();
 })();

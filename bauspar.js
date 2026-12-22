@@ -466,7 +466,7 @@ function suche(tok) {
   T.sort((a, b) => b[0] - a[0]);
   const items = T.slice(0, 4).map(([, t]) => ({
     html: `${logo(t, 'lg-opt')}<span class="ot"><span class="sr">Bausparen: </span><b>${esc(name(t))}</b><small>${esc(['Bausparen', 'Guthabenzins ' + pz(t.gz)].join(' · '))}</small></span><span class="ow">${esc(ok(t.sz) ? pz(t.sz) : 'variabel')}<small>Darlehenszins</small></span>`,
-    go: () => zeigeTarif(t.id, null)}));
+    p: {key: 'bs:' + t.id, name: name(t)}, go: () => zeigeTarif(t.id, null)}));
   if (T.length > 4) {
     const kassen = [...new Set(T.map(([, t]) => t.kasse))], k = kassen.length === 1 ? kassen[0] : kassen.every(istLbs) ? 'LBS' : '';
     const n = [...S.tarife.values()].filter(t => k === 'LBS' ? istLbs(t.kasse) : t.kasse === k).length;
@@ -479,7 +479,35 @@ function suche(tok) {
   }
   return items;
 }
-Object.assign(D(), {bsvBeste: beste, bsvZeile: zeileStart, bsvZeige: zeigeTarif, bsvSuche: suche, bsvNamen: () => [...new Set([...S.tarife.values()].map(t => t.kasse))]});
+/* ---------- Fakten für den Vergleich über alle Anlagearten (vergleich.js) ---------- */
+// undefined: lädt noch, null: gibt es nicht mehr. Eine Euro-Zahl gibt es hier nicht: Sie hängt am späteren Darlehen.
+function fakten(id) {
+  const V = window.anlageVergleich, t = S.tarife.get(id);
+  if (!t) return S.da ? null : undefined;
+  const bs = Math.min(Math.max(50000, t.minBS || 0), t.maxBS || Infinity), g = entgelt(t, bs), plus = t.gzPlus ? pz(t.gz + t.gzPlus) : '';
+  const weg = [ok(t.mg) ? `mindestens ${pz0(t.mg)} der Bausparsumme angespart sind` : '', t.msz ? `${dauerLang(t.msz)} Mindestsparzeit um sind` : ''].filter(Boolean);
+  const stand = String(t.stand || S.meta?.quellen?.[0]?.datum || '').slice(0, 7);
+  return {
+    name: name(t), kurz: V.kuerze(name(t), 60), art: 'Bausparvertrag' + ({sparen: ' zum Sparen', energie: ' für Klimaschutz', riester: ' mit Riester', sofort: ' zur Sofortfinanzierung'}[t.art] || ''), logo: cls => logo(t, cls),
+    zeig: () => zeigeTarif(t.id, null),
+    zahl: t.art === 'sparen' ? {v: pz(t.gz), t: plus ? `Guthabenzins, mit Bonus bis ${plus}` : 'Guthabenzins im Jahr'} : {v: ok(t.sz) ? pz(t.sz) : 'variabel', t: 'Darlehenszins im Jahr'},
+    ertrag: null, warn: [],
+    warum: 'Beim Bausparen sparst du auf ein späteres Darlehen hin. Was das bringt, hängt von Bausparsumme, Sparrate und Darlehen ab. Das rechnet der Bereich Bausparen für dich aus.',
+    fragen: {
+      zusage: ['Zinsen fürs Sparen und fürs Darlehen', `Guthabenzins: ${t.gzText ? t.gzText : pz(t.gz)}. Darlehenszins: ${ok(t.sz) ? pz(t.sz) : t.szText || 'variabel'}. Beides steht im Vertrag.`
+        + (plus ? ` Mit Bonus sind es bis zu ${plus} Guthabenzins, dafür gelten Bedingungen.` : '') + ' Der Termin der Auszahlung (Zuteilung) ist nicht zugesagt.'],
+      sicher: ['Gesetzlich bis 100.000' + NB + '€', `Dein Guthaben ist eine Einlage: Gesetzlich geschützt sind 100.000${NB}€ pro Person und Bausparkasse.`],
+      frei: ['Erst mit der Zuteilung', `Die Bausparsumme bekommst du erst, wenn der Vertrag zugeteilt ist.${weg.length ? ` Das geht frühestens, wenn ${weg.join(' und ')}.` : ''} Den Termin legt die Bausparkasse fest.`],
+      kosten: [`${pz0(t.ag + (t.vp || 0))} der Bausparsumme`, `Abschlussgebühr ${pz0(t.ag)}${t.vp ? ` und Variantenpreis ${pz0(t.vp)}` : ''} der Bausparsumme: Bei ${eur0(bs)} sind das ${eur0((t.ag + (t.vp || 0)) / 100 * bs)}. `
+        + (g ? `Dazu kommen ${eurG(g)} Kontogebühr im Jahr.` : 'Eine Kontogebühr ist nicht genannt.')],
+      steuer: t.art === 'riester' ? ['Erst im Ruhestand', 'Bei Riester versteuerst du die Leistungen erst im Ruhestand.']
+        : ['Abgeltungsteuer auf die Zinsen', 'Guthabenzinsen und Bonuszinsen sind Kapitalerträge; die Bausparkasse zieht die Steuer bei der Gutschrift ab. Wohnungsbauprämie und Arbeitnehmersparzulage sind steuerfrei.'],
+    },
+    daten: [['Effektiver Jahreszins', effText(t)], ['Regelsparbeitrag im Monat', `${pm(t.spar)} der Bausparsumme`], ['Mindestsparguthaben', ok(t.mg) ? `${pz0(t.mg)} der Bausparsumme` : 'keines'],
+      ['Mindestsparzeit', t.msz ? dauerLang(t.msz) : ''], ['Bundesländer', t.laender ? und(t.laender) : ''], ['Hinweis', t.info], ['Stand', stand ? datumText(stand) : '']].filter(z => z[1]).map(([k, v]) => [k, V.kuerze(v, 200)]),
+  };
+}
+Object.assign(D(), {bsvBeste: beste, bsvZeile: zeileStart, bsvZeige: zeigeTarif, bsvSuche: suche, bsvVgl: fakten, bsvNamen: () => [...new Set([...S.tarife.values()].map(t => t.kasse))]});
 
 /* ---------- Datenbank ---------- */
 function gueltig(x) {

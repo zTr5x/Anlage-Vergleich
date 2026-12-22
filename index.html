@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--web:kopf-->
 <title>Anlage-Vergleich</title>
-<meta name="claude:search" content="Persönlicher Anlage-Vergleich für über 800 Fonds und ETFs, Tagesgeld, Festgeld, rund 2.300 Anleihen, Aktienanleihen, Edelmetalle, Bausparverträge und Darlehen, dazu Top Movers am Aktienmarkt und Markt-News. Mit Anlage-Finder, Suche über alle Produkte, Steuerrechner, eigener Merkliste und den Logos der Banken und Unternehmen. Schlichtes Design im Apple-Stil, dunkel oder hell, mit Seitenleiste, sechs Farbthemen und sanften 3D-Übergängen.">
+<meta name="claude:search" content="Persönlicher Anlage-Vergleich für über 800 Fonds und ETFs, Tagesgeld, Festgeld, rund 2.300 Anleihen, Aktienanleihen, Edelmetalle, Bausparverträge und Darlehen, dazu Top Movers am Aktienmarkt und Markt-News. Eine Vergleichsseite stellt bis zu fünf Anlagen verschiedener Art nebeneinander, mit Ertrag in Euro, Sicherheit, Verfügbarkeit, Kosten und Steuern. Mit Anlage-Finder, Suche über alle Produkte, Steuerrechner und Merkliste. Schlichtes Design im Apple-Stil, dunkel oder hell, mit Seitenleiste, sechs Farbthemen und sanften 3D-Übergängen.">
 <script>try{const j=k=>{try{const x=JSON.parse(localStorage.getItem(k)||'null');return x&&typeof x==='object'?x:{}}catch(e){return{}}},o=j('anlageEinst'),r=document.documentElement,v2=o.v===2,a=typeof o.t==='number'&&o.t>0?{}:j('anlageVorgaben'),m=['auto','hell','dunkel'].includes(a.modus)?(a.modus==='auto'?'':a.modus):o.modus==='hell'||o.modus==='dunkel'?o.modus:v2&&o.modus==='auto'?'':'dunkel',t=['blau','gruen','orange','tuerkis','violett','pink'].includes(a.thema)?a.thema:v2?o.thema:{tuerkis:'tuerkis',beere:'pink'}[o.palette];if(m)r.dataset.modus=m;if(['gruen','orange','tuerkis','violett','pink'].includes(t))r.dataset.thema=t;if(o.leiste==='fest')r.dataset.leiste='fest';if(o.bewegung===false)r.dataset.bewegung='aus'}catch(e){document.documentElement.dataset.modus='dunkel'}</script>
 <script>
 /* Absturz-Protokoll (nur zur Fehlersuche): merkt sich im Browser die letzten Schritte, also welcher Bereich
@@ -210,6 +210,8 @@ input:focus-visible,select:focus-visible{outline:none;border-color:var(--blue);b
 .checks input{width:20px;height:20px;flex:none;accent-color:var(--blue)}
 .fgrid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 .note{margin-top:16px;padding:14px 16px;border-radius:14px;background:var(--card);font-weight:500}
+.fstopp p{margin:4px 0 0;font-weight:400;line-height:1.45}
+.fstopp .fsq{margin-top:8px;font-size:14px;color:var(--mut)}
 .rows{list-style:none;margin:16px -14px 0;padding:0}
 .mehr{display:flex;justify-content:center;margin-top:22px}
 .row{position:relative;display:grid;grid-template-columns:1.6em auto minmax(0,1fr);gap:0 14px;padding:18px 14px 8px;border-radius:18px;border-bottom:1px solid var(--line)}
@@ -577,7 +579,6 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 #cmpn{font-size:15px;font-weight:600;white-space:nowrap}
 #cmpgo{white-space:nowrap}
 .cmpbar .linkbtn{padding:0 8px}
-body:not([data-view=fonds]):not([data-view=detail]) .cmpbar{display:none!important}
 body:has(.cmpbar:not([hidden])) .foot .wrap{padding-bottom:110px}
 @media(max-width:420px){.cmpbar{gap:4px 6px;padding-left:16px}#cmpn{font-size:14px}#cmpgo{padding:8px 14px}}
 .toast{position:fixed;z-index:21;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 72px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:12px 18px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:15px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -706,52 +707,47 @@ body:has(.cmpbar:not([hidden])) .foot .wrap{padding-bottom:110px}
 .aelist a span{color:var(--mut)}
 
 .vh1{margin-top:14px}
-.vlead{max-width:40em}
-.vkarten{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
-.vkarten:not([class*=" n"]){grid-template-columns:minmax(0,460px)}
-@media(max-width:980px){.vkarten{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.vkarte{position:relative;display:flex;flex-direction:column;min-width:0;padding:18px 16px 14px;border-radius:20px;background:var(--card)}
+.vh2{font-size:clamp(23px,3vw,30px);line-height:1.15;font-weight:700;letter-spacing:-.02em}
+#vfonds .vh2{margin-top:clamp(44px,6vw,68px)}
+/* Seite „Vergleich“: Die Zahl der Spalten richtet sich nach dem Platz neben der Seitenleiste, nicht nach dem Fenster */
+#v-vergleich .dwrap{container:vgl/inline-size}
+.vs{max-width:620px;margin:20px 0 0}
+.gda{flex:none;font-size:13px;color:var(--mut)}
+.gso.da .ow{display:none}
+.vleer{max-width:42em;margin-top:26px}
+.vleer .lead{margin:0}
+.vleer p+p{margin-top:12px}
+.vleer .pill{margin-top:20px}
+.vplatz{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 18px;margin-top:4px;font-size:14px;color:var(--mut)}
+.vplatz .linkbtn{font-size:14px}
+#vhin{margin:6px 0 0;font-weight:400;font-size:15px}
+.vctl{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 22px;margin-top:18px}
+.vctl>.ctl:first-child{flex:1 1 180px;max-width:240px}
+.vctl>fieldset{flex:2 1 320px;max-width:420px}
+.vctl>.grp{flex:1 1 200px;max-width:250px}
+.n1{--n:1}.n2{--n:2}.n3{--n:3}.n4{--n:4}.n5{--n:5}
+/* Die Karten teilen sich ihre Zeilen (subgrid): Zahlen und Antworten stehen nebeneinander auf einer Linie */
+.vkarten{list-style:none;margin:22px 0 -12px;padding:0;display:grid;gap:0 12px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.vkarten.n1{grid-template-columns:minmax(0,460px)}
+.vkarte{position:relative;display:grid;grid-row:span 7;grid-template-rows:subgrid;min-width:0;margin-bottom:12px;padding:18px 16px 14px;border-radius:20px;background:var(--card)}
 .vkarte::before{content:'';position:absolute;left:18px;right:18px;top:0;height:4px;border-radius:0 0 4px 4px;background:var(--c)}
 .vkk{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px}
 .lg-vk{--lw:72px;--lh:38px;--lp:4px 6px;--lr:9px;--lf:13px}
-.vweg{margin:-8px -8px 0 0;background:transparent;font-size:20px;color:var(--mut)}
+.vweg{margin:-8px -8px 0 auto;background:transparent;font-size:20px;color:var(--mut)}
 .vweg:hover{color:var(--ink)}
-.vkn{display:flex;align-items:baseline;gap:7px;color:var(--ink);font-size:16px;font-weight:600;line-height:1.3}
-.vkn .key{transform:translateY(-3px)}
-.vks{margin-top:3px;font-size:13px;color:var(--mut)}
-.vkp{margin-top:auto;padding-top:14px;font-size:clamp(24px,2.6vw,30px);font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
-.vkpl{font-size:13px;color:var(--mut)}
-.vkf{display:flex;gap:18px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px}
-.vkf div{display:flex;flex-direction:column;gap:1px}
+.vkn{display:block;align-self:start;min-width:0;padding:0;border:0;background:none;text-align:left;color:var(--ink);font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:break-word}
+button.vkn{cursor:pointer}
+button.vkn:hover>span{text-decoration:underline}
+.vkz{color:var(--mut)}
+.vks{margin-top:3px;font-size:13px;line-height:1.35;color:var(--mut)}
+.vkp{padding-top:14px;font-size:clamp(22px,2.4vw,28px);font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.n5 .vkp{font-size:22px}
+.vkpl{margin-top:2px;font-size:13px;color:var(--mut)}
+.vkt{grid-row:span 5;margin-top:10px;font-size:14px;color:var(--mut)}
+.vkf{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:8px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;line-height:1.35}
 .vkf dt{color:var(--mut)}
-.vkf dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
-.vplus{justify-content:center;background:transparent;border:2px dashed color-mix(in srgb,var(--mut) 38%,transparent)}
-.vplus::before{display:none}
-.vadd{position:relative;display:flex;flex-direction:column;gap:10px}
-.vpi{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--sel);color:var(--blue)}
-.vpi svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
-.vadd label{font-size:16px;font-weight:600}
-@media(max-width:600px){
-  .vkarten{grid-template-columns:minmax(0,1fr)}
-  .vkarte{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"kk kk" "nm pp" "ty pl" "ff ff";column-gap:14px;align-items:start;padding:16px 16px 12px}
-  .vkk{grid-area:kk;margin-bottom:10px}
-  .vkn{grid-area:nm}
-  .vks{grid-area:ty}
-  .vkp{grid-area:pp;margin:0;padding:0;font-size:24px;text-align:right}
-  .vkpl{grid-area:pl;text-align:right}
-  .vkf{grid-area:ff;margin-top:12px;padding-top:10px}
-  .lg-vk{--lw:64px;--lh:34px}
-  .vplus{display:flex}
-}
-.vsug{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 6px);min-width:min(320px,80vw);list-style:none;margin:0;padding:6px;max-height:min(380px,56vh);overflow-y:auto;background:var(--field);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
-.vsug button{display:block;width:100%;min-height:48px;padding:8px 10px;border:0;border-radius:10px;background:none;text-align:left;font-size:15px;font-weight:600;cursor:pointer}
-.vsug button:hover,.vsug button:focus-visible{background:var(--sel);outline:none}
-.vsug button span{display:block;font-size:13px;font-weight:400;color:var(--mut)}
-.vdiff{margin-top:28px}
-.vdctl{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;margin-top:4px}
-.vdctl>.ctl:first-child{flex:0 1 260px}
-.vdctl fieldset{flex:0 1 auto}
-#vuper label{white-space:nowrap;padding-inline:14px}
+.vkf dd{margin:0;font-weight:600}
+.vdiff,.vbringt{margin-top:28px}
 .vdkopf{margin-top:22px;max-width:34em;font-size:clamp(18px,2.1vw,22px);line-height:1.4;letter-spacing:-.01em}
 .vdkopf b{font-weight:700}
 .vdplus{color:var(--up)}
@@ -761,26 +757,92 @@ body:has(.cmpbar:not([hidden])) .foot .wrap{padding-bottom:110px}
 .vdn .key{transform:translateY(-3px)}
 .vdt{display:flex;gap:2px;height:18px}
 .vdt.leer{height:auto;font-size:13px;color:var(--mut)}
-.vdt i{display:block;height:100%;transform-origin:left center}
-.vde{background:var(--hb)}
-.vdg,.vdl,.vdc{border-radius:0 4px 4px 0}
-.vdg,.vdc{background:var(--c)}
-.vdl{background:repeating-linear-gradient(135deg,var(--down) 0 2px,transparent 2px 6px);box-shadow:inset 0 0 0 1.5px var(--down)}
+.vdt i{display:block;height:100%}
+.vdc{border-radius:0 4px 4px 0;background:var(--c)}
 .vdk .vdt{height:12px}
 .vdv{display:flex;flex-direction:column;align-items:flex-end;text-align:right;font-variant-numeric:tabular-nums}
 .vdv b{font-size:17px}
 .vdv small{font-size:13px;color:var(--mut)}
-.vdv small.up{color:var(--up)}.vdv small.down{color:var(--down)}
-.vdleg{margin-top:16px}
-.vdleg .vdgk{background:var(--s1)}
-.vdleg .vdlk{height:8px;background:repeating-linear-gradient(135deg,var(--down) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1px var(--down)}
 .vdh3{margin-top:30px;font-size:17px;font-weight:600}
 .vdh3+.rtext{margin-top:6px}
+/* „Was bringt es?“: vier Arten von Ertrag, jede mit eigenem Muster und immer auch als Wort */
+.vbringt .vdbars{gap:0;margin-top:14px}
+.vbringt .vdbars li{grid-template-columns:minmax(0,11.5em) minmax(0,1fr) 12em;grid-template-areas:"nm tt vv" "nm ww vv";align-items:start;gap:7px 18px;padding:15px 0;border-top:1px solid var(--line)}
+.vbringt .vdn{grid-area:nm}
+.vbringt .vdn>span{min-width:0;overflow-wrap:break-word}
+.vbringt .vdn small{display:block;margin-top:2px;font-size:13px;font-weight:400;color:var(--mut)}
+.vbringt .vdv{grid-area:vv}
+.vbringt .vdt{grid-area:tt;position:relative;display:block;height:22px}
+.vdt.nl::before{content:'';position:absolute;top:-4px;bottom:-4px;left:var(--z,0);width:1px;background:var(--mut);opacity:.5}
+.vdt.nl i{position:absolute;top:0;min-width:2px;border-radius:0 5px 5px 0}
+.vdt.nl i.minus{border-radius:5px 0 0 5px}
+.vdw{grid-area:ww;font-size:14px;line-height:1.45;color:var(--mut)}
+.vdw.ohne{grid-row:1;grid-column:2/-1}
+[data-art=fest]{background:var(--c)}
+[data-art=offen]{background:linear-gradient(90deg,var(--c) 25%,color-mix(in srgb,var(--c) 30%,transparent))}
+[data-art=max]{background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:inset 0 0 0 2px var(--c)}
+[data-art=rueck]{background:repeating-linear-gradient(135deg,var(--c) 0 3px,transparent 3px 7px);box-shadow:inset 0 0 0 1.5px var(--c)}
+.vzei{--c:var(--mut);list-style:none;margin:0;padding:16px 0 0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px 24px;font-size:14px;line-height:1.4;color:var(--mut)}
+.vzei li{display:flex;align-items:baseline;gap:10px}
+.vzei i{flex:none;width:28px;height:12px;border-radius:0 3px 3px 0;transform:translateY(1px)}
+.vzei b{color:var(--ink);font-weight:600}
+#vbnote:empty{display:none}
+#vsteuer .linkbtn{min-height:32px;font-size:14px}
+.vachtung,.vfragen{margin-top:clamp(36px,5vw,54px)}
+.vwarn{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px;max-width:50em;font-size:15px;line-height:1.45}
+.vwarn li{display:flex;align-items:baseline;gap:10px}
+.vwarn .key{transform:translateY(-3px)}
+.vfb{padding:16px 0 20px;border-top:1px solid var(--line)}
+.vh2+.vfb{margin-top:18px}
+.vfk{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.vfk h3{font-size:18px;font-weight:600;letter-spacing:-.01em}
+.vfm{flex:none;font-size:14px}
+.vfr{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:18px 16px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.vfr li{min-width:0}
+.vfn{display:flex;align-items:baseline;gap:7px;margin-bottom:4px;font-size:13px;line-height:1.3;color:var(--mut)}
+.vfn>span{min-width:0;overflow-wrap:break-word}
+.vfn .key{transform:translateY(-3px)}
+.vfr b{display:block;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:break-word;hyphens:auto;hyphenate-limit-chars:14 5 5}
+.vfr p{margin-top:6px;font-size:14px;line-height:1.5;color:var(--mut)}
+.vfd{margin:6px 0 0;font-size:14px;line-height:1.4}
+.vfd div{padding:7px 0;border-top:1px solid var(--line)}
+.vfd dt{font-size:13px;color:var(--mut)}
+.vfd dd{margin:0;overflow-wrap:anywhere}
+@container vgl (max-width:899px){.vkarten.n5,.vfr.n5{--n:3}}
+@container vgl (max-width:759px){
+  .vkarten.n4,.vkarten.n5,.vfr.n4,.vfr.n5{--n:2}
+  .vbringt .vdbars li{grid-template-columns:minmax(0,10em) minmax(0,1fr) 8.5em}
+}
+@container vgl (max-width:559px){
+  .vkarten,.vkarten.n1,.vfr{grid-template-columns:minmax(0,1fr)}
+  .vkarte{grid-row:auto;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:none;grid-template-areas:"kk kk" "nm pp" "ty pl" "tt tt" "ff ff";column-gap:14px;align-items:start;padding:16px 16px 12px}
+  .vkk{grid-area:kk;margin-bottom:10px}
+  .vkn{grid-area:nm}
+  .vks{grid-area:ty}
+  .vkk .vks{grid-area:auto}
+  .vkp,.n5 .vkp{grid-area:pp;margin:0;padding:0;font-size:22px;text-align:right}
+  .vkpl{grid-area:pl;max-width:12em;text-align:right}
+  .vkt{grid-area:tt}
+  .vkf{grid-area:ff;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;column-gap:14px;margin-top:12px;padding-top:10px}
+  .lg-vk{--lw:64px;--lh:34px}
+  .vctl>.ctl:first-child,.vctl>fieldset,.vctl>.grp{flex:1 1 100%;max-width:none}
+  .vbringt .vdbars li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm vv" "tt tt" "ww ww"}
+  .vbringt .vdv small{width:min-content}
+  .vdw.ohne{grid-row:2;grid-column:1/-1}
+  .vfr{gap:0}
+  .vfr li{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:2px 14px;align-items:baseline;padding:9px 0}
+  .vfr li+li{border-top:1px solid var(--line)}
+  .vfn{margin:0}
+  .vfr p,.vfd,#vfr-daten .vfn{grid-column:1/-1}
+  #vfr-daten li{padding:14px 0}
+  #vfr-daten .vfn{color:var(--ink);font-size:15px;font-weight:600}
+  .vfd div{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:14px}
+}
 @media(max-width:600px){
-  .vdbars li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm vv" "tt tt";gap:6px 12px}
-  .vdn{grid-area:nm;align-self:start}
-  .vdv{grid-area:vv}
-  .vdt{grid-area:tt}
+  .vdk li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm vv" "tt tt";gap:6px 12px}
+  .vdk .vdn{grid-area:nm;align-self:start}
+  .vdk .vdv{grid-area:vv}
+  .vdk .vdt{grid-area:tt}
 }
 .vleg{margin-top:14px}
 .vtab thead th{vertical-align:bottom;white-space:normal;min-width:7.5em;color:var(--ink);font-size:14px}
@@ -795,7 +857,7 @@ body:has(.cmpbar:not([hidden])) .foot .wrap{padding-bottom:110px}
 .vchk{width:14px;height:14px;flex:none;fill:none;stroke:var(--up);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media(prefers-reduced-motion:no-preference){.bt i{transition:width .3s ease}}
 .foot [data-fuer]{display:none}
-body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [data-fuer~=tagesgeld],body[data-view=aa] .foot [data-fuer~=aa],body[data-view=bauspar] .foot [data-fuer~=bauspar],body[data-view=festgeld] .foot [data-fuer~=festgeld],body[data-view=darlehen] .foot [data-fuer~=darlehen],body[data-view=edelmetalle] .foot [data-fuer~=edelmetalle],body[data-view=aktien] .foot [data-fuer~=aktien],body[data-view=anleihen] .foot [data-fuer~=anleihen],body[data-view=fonds] .foot [data-fuer~=fonds],body[data-view=detail] .foot [data-fuer~=fonds],body[data-view=vergleich] .foot [data-fuer~=fonds],body[data-view=meine] .foot [data-fuer~=meine]{display:block}
+body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [data-fuer~=tagesgeld],body[data-view=aa] .foot [data-fuer~=aa],body[data-view=bauspar] .foot [data-fuer~=bauspar],body[data-view=festgeld] .foot [data-fuer~=festgeld],body[data-view=darlehen] .foot [data-fuer~=darlehen],body[data-view=edelmetalle] .foot [data-fuer~=edelmetalle],body[data-view=aktien] .foot [data-fuer~=aktien],body[data-view=anleihen] .foot [data-fuer~=anleihen],body[data-view=fonds] .foot [data-fuer~=fonds],body[data-view=detail] .foot [data-fuer~=fonds],body[data-view=vergleich] .foot [data-fuer~=vergleich],body[data-view=meine] .foot [data-fuer~=meine]{display:block}
 /* Bausparen */
 .bsrech{padding:clamp(20px,3.4vw,32px)}
 .bsin{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -1497,6 +1559,7 @@ em.up,em.down{font-style:normal;font-weight:600}
 .linkbtn.weg{color:light-dark(#d70015,#ff6961)}
 .merk{display:inline-flex;align-items:center;gap:6px}
 .mki{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.mki.waage{width:16px;height:16px;stroke-width:1.4}
 .mawrap:has(.mabanner[hidden]){display:none}
 .mabanner{display:flex;align-items:center;gap:14px;margin-top:4px;padding:14px 18px;border-radius:22px;background:var(--card);color:var(--ink);text-align:left}
 .mabanner:hover{text-decoration:none;background:color-mix(in srgb,var(--ink) 5%,var(--card))}
@@ -1579,6 +1642,7 @@ em.up,em.down{font-style:normal;font-weight:600}
   <nav class="sbnav" aria-label="Bereiche">
     <a href="#start" data-nav="start"><span class="sbi" style="--ic:#8e8e93" aria-hidden="true"><svg viewBox="0 0 18 18"><rect x="2.5" y="2.5" width="5.5" height="5.5" rx="1.4"/><rect x="10" y="2.5" width="5.5" height="5.5" rx="1.4"/><rect x="2.5" y="10" width="5.5" height="5.5" rx="1.4"/><rect x="10" y="10" width="5.5" height="5.5" rx="1.4"/></svg></span>Übersicht</a>
     <a href="#meine-anlagen" data-nav="meine"><span class="sbi" style="--ic:#1c8fbd" aria-hidden="true"><svg viewBox="0 0 18 18"><rect x="2.5" y="5.5" width="13" height="9.5" rx="2"/><path d="M6.5 5.5V4.3c0-.7.6-1.3 1.3-1.3h2.4c.7 0 1.3.6 1.3 1.3v1.2"/><path d="M2.5 9.5h13"/></svg></span>Meine Anlagen<span class="sbz"></span></a>
+    <a href="#vergleich" data-nav="vergleich"><span class="sbi" style="--ic:#cf4436" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 2.8v12M6 15.2h6M3.6 5h10.8"/><path d="M1.5 10.6 3.6 5.2l2.1 5.4a2.2 2.2 0 0 1-4.2 0zM12.3 10.6l2.1-5.4 2.1 5.4a2.2 2.2 0 0 1-4.2 0z"/></svg></span>Vergleich<span class="sbz"></span></a>
     <p class="sbh">Sparen</p>
     <a href="#tagesgeld" data-nav="tagesgeld"><span class="sbi" style="--ic:#2e9e4f" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M5 13 13 5"/><circle cx="5.6" cy="5.6" r="1.6"/><circle cx="12.4" cy="12.4" r="1.6"/></svg></span>Tagesgeld</a>
     <a href="#festgeld" data-nav="festgeld"><span class="sbi" style="--ic:#0b7373" aria-hidden="true"><svg viewBox="0 0 18 18"><rect x="3.5" y="8" width="11" height="7.5" rx="1.8"/><path d="M6 8V6.2a3 3 0 0 1 6 0V8"/></svg></span>Festgeld</a>
@@ -2120,19 +2184,60 @@ em.up,em.down{font-style:normal;font-weight:600}
 
 <div class="view" id="v-vergleich" hidden>
   <div class="wrap dwrap">
-    <a class="back" href="#fonds">‹ Alle Fonds</a>
-    <h1 class="vh1" tabindex="-1">Fonds vergleichen</h1>
-    <div id="vbody"></div>
+    <h1 class="vh1" tabindex="-1">Vergleich</h1>
+    <div class="gs vs" id="vs">
+      <label class="sr" for="vsuche">Anlage suchen und zum Vergleich hinzufügen</label>
+      <div class="gsf">
+        <svg class="gsic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.75"/><path d="m13 13 4.5 4.5"/></svg>
+        <input type="search" id="vsuche" placeholder="Anlage hinzufügen" autocomplete="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="vsliste" aria-autocomplete="list">
+      </div>
+      <div class="gsl" id="vsbox" hidden><ul id="vsliste" role="listbox" aria-label="Treffer"></ul><p class="gsn" id="vsnote"></p></div>
+    </div>
+    <div class="vleer" id="vleer" hidden>
+      <p class="lead">Stell bis zu fünf Anlagen nebeneinander, auch ganz verschiedene: Fonds, Aktien, Anleihen, Aktienanleihen, Tagesgeld, Festgeld, Edelmetalle und Bausparen.</p>
+      <p>Such oben nach Name, ISIN oder WKN, oder tippe in einem Bereich auf „Vergleichen“. Deine Auswahl bleibt gespeichert, du findest sie links unter „Vergleich“.</p>
+      <button type="button" class="pill" id="vbeispiel">Beispiel ansehen</button>
+    </div>
+    <div id="vinhalt" hidden>
+      <p class="vplatz"><span id="vplatz" role="status"></span> <button type="button" class="linkbtn" id="vleeren">Alle entfernen</button></p>
+      <p class="note" id="vhin" role="status" hidden>Das ist ein Beispiel, keine Empfehlung: Tagesgeld und Festgeld mit den meisten Zinsen für diesen Betrag und diese Dauer, eine Bundesanleihe mit ähnlicher Laufzeit, ein günstiger Welt-ETF und Gold zum Anfassen. Entferne, was du nicht brauchst, und nimm deine eigenen dazu.</p>
+      <div class="vctl">
+        <div class="ctl"><label for="vbetrag">Betrag</label><div class="unit"><input type="text" inputmode="numeric" id="vbetrag" autocomplete="off" maxlength="14"><span>€</span></div></div>
+        <fieldset class="ctl" id="vjahre"><legend>Dauer</legend><div class="seg"><input type="radio" name="vjahre" id="vj-1" value="1"><label for="vj-1">1 Jahr</label><input type="radio" name="vjahre" id="vj-3" value="3"><label for="vj-3">3 Jahre</label><input type="radio" name="vjahre" id="vj-5" value="5"><label for="vj-5">5 Jahre</label><input type="radio" name="vjahre" id="vj-10" value="10"><label for="vj-10">10 Jahre</label></div></fieldset>
+        <div class="grp"><label class="trow sw" for="vnetto"><span>Nach Steuern</span><input type="checkbox" role="switch" id="vnetto"><span class="tr" aria-hidden="true"></span></label></div>
+      </div>
+      <ul class="vkarten" id="vkarten" aria-label="Ausgewählte Anlagen"></ul>
+      <section class="box vbringt" id="vbringt" aria-labelledby="vbh">
+        <h2 class="vh2" id="vbh">Was bringt es?</h2>
+        <p class="rtext" id="vbkopf"></p>
+        <ol class="vdbars" id="vbl"></ol>
+        <div id="vbfuss">
+          <ul class="vzei" id="vleg" aria-label="Zeichenerklärung"></ul>
+          <p class="cnote" id="vbnote"></p>
+          <p class="cnote" id="vsteuer" hidden><span id="vsttext"></span> <button type="button" class="linkbtn" id="vstein">Steuern einstellen</button></p>
+        </div>
+      </section>
+      <section class="vachtung" id="vachtung" aria-labelledby="vah" hidden><h2 class="vh2" id="vah">Darauf achten</h2><ul class="vwarn" id="vwarn"></ul></section>
+      <section class="vfragen" id="vfragen" aria-labelledby="vfh">
+        <h2 class="vh2" id="vfh">Worin unterscheiden sie sich?</h2>
+        <div class="vfb" data-frage="zusage"><div class="vfk"><h3>Was ist zugesagt?</h3><button type="button" class="linkbtn vfm" data-fuer="zusage" aria-expanded="false" aria-controls="vfr-zusage">Erklärung<span class="sr">: Was ist zugesagt?</span></button></div><ul class="vfr" id="vfr-zusage" data-fuer="zusage"></ul></div>
+        <div class="vfb" data-frage="sicher"><div class="vfk"><h3>Wie sicher ist das Geld?</h3><button type="button" class="linkbtn vfm" data-fuer="sicher" aria-expanded="false" aria-controls="vfr-sicher">Erklärung<span class="sr">: Wie sicher ist das Geld?</span></button></div><ul class="vfr" id="vfr-sicher" data-fuer="sicher"></ul></div>
+        <div class="vfb" data-frage="frei"><div class="vfk"><h3>Wann komme ich an das Geld?</h3><button type="button" class="linkbtn vfm" data-fuer="frei" aria-expanded="false" aria-controls="vfr-frei">Erklärung<span class="sr">: Wann komme ich an das Geld?</span></button></div><ul class="vfr" id="vfr-frei" data-fuer="frei"></ul></div>
+        <div class="vfb" data-frage="kosten"><div class="vfk"><h3>Was kostet es?</h3><button type="button" class="linkbtn vfm" data-fuer="kosten" aria-expanded="false" aria-controls="vfr-kosten">Erklärung<span class="sr">: Was kostet es?</span></button></div><ul class="vfr" id="vfr-kosten" data-fuer="kosten"></ul></div>
+        <div class="vfb" data-frage="steuer"><div class="vfk"><h3>Welche Steuer fällt an?</h3><button type="button" class="linkbtn vfm" data-fuer="steuer" aria-expanded="false" aria-controls="vfr-steuer">Erklärung<span class="sr">: Welche Steuer fällt an?</span></button></div><ul class="vfr" id="vfr-steuer" data-fuer="steuer"></ul></div>
+        <div class="vfb"><div class="vfk"><h3>Eckdaten</h3><button type="button" class="linkbtn vfm" data-fuer="daten" aria-expanded="false" aria-controls="vfr-daten">Anzeigen<span class="sr">: Eckdaten</span></button></div><ul class="vfr" id="vfr-daten" data-fuer="daten" hidden></ul></div>
+      </section>
+    </div>
+    <div id="vfonds"></div>
   </div>
 </div>
 </main>
 
-<div class="cmpbar" id="cmpbar" role="region" aria-label="Fonds-Vergleich" hidden>
-  <span id="cmpn">0 Fonds ausgewählt</span>
+<div class="cmpbar" id="cmpbar" role="region" aria-label="Vergleich" hidden>
+  <span id="cmpn" aria-live="polite"></span>
   <a class="pill" id="cmpgo" href="#vergleich">Vergleichen</a>
   <button type="button" class="linkbtn" id="cmpclear">Leeren</button>
 </div>
-<p class="toast" id="fhinweis" role="status" hidden></p>
 
 <footer class="foot">
   <div class="wrap">
@@ -2223,6 +2328,11 @@ em.up,em.down{font-style:normal;font-weight:600}
       <p>Steuer: <a href="https://www.steuerschroeder.de/blog/xetra-gold-inhaberschuldverschreibungen-gewinne-aus-der-veraeusserung-oder-einloesung-sind-ein-jahr-nach-der-anschaffung-nicht-steuerbar/" target="_blank" rel="noopener">BFH VIII R 4/15</a> und <a href="https://www.beck-aktuell.de/heute-im-recht/rechtsprechung/bfh-einloesung-von-xetra-gold-inhaberschuldverschreibungen-ist-nicht-steuerbar-2018-03-14" target="_blank" rel="noopener">IX R 33/17</a> (Xetra-Gold), <a href="https://blogs.pwc.de/de/steuern-und-recht/article/228089/gewinne-aus-der-veraeusserung-von-gold-bullion-securities-inhaberschuldverschreibungen-sind-ein-jahr-nach-der-anschaffung-nicht-steuerbar/" target="_blank" rel="noopener">VIII R 7/17</a> (Gold Bullion Securities), <a href="https://www.ey.com/de_de/technical/steuernachrichten/kein-steuerfreies-gold-in-etfs" target="_blank" rel="noopener">VIII R 15/18</a> (Gold-ETF), <a href="https://extraetf.com/wissen/besteuerung-von-gold-etc" target="_blank" rel="noopener">extraETF</a>, <a href="https://www.boerse-online.de/nachrichten/geld-und-vorsorge/steuerfreie-kursgewinne-mit-gold-und-silber-nur-bei-diesen-etcs-20384333.html" target="_blank" rel="noopener">boerse-online</a>, <a href="https://www.gesetze-im-internet.de/estg/__23.html" target="_blank" rel="noopener">§ 23 EStG</a>, <a href="https://www.lohnsteuer-kompakt.de/steuerwissen/private-veraeusserungsgeschaefte-erhoehung-der-freigrenze-auf-1-000-euro/" target="_blank" rel="noopener">Freigrenze 1.000 €</a>, <a href="https://www.gesetze-im-internet.de/ustg_1980/__25c.html" target="_blank" rel="noopener">§ 25c UStG</a>, <a href="https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/solidaritaetszuschlag-2075802" target="_blank" rel="noopener">Soli-Freigrenze</a>.</p>
       <p>Angaben ohne Gewähr, keine Anlage- oder Steuerberatung. Ob ein Wertpapier einen Lieferanspruch hat, steht in seinen Bedingungen. Die Namen und Logos sind Marken der jeweiligen Anbieter.</p>
     </div>
+    <div data-fuer="vergleich">
+      <h2>So wird verglichen</h2>
+      <p>Jede Anlage wird mit deinem Betrag gerechnet, so wie in ihrem eigenen Bereich. Tagesgeld: Zinsen ohne Zinseszins, eine Neukunden-Aktion zählt nur für ihre Laufzeit. Festgeld und Anleihen: Ertrag bis zum Ende der eigenen Laufzeit. Aktienanleihen: Zins für den besten Fall. Fonds und Edelmetalle: was derselbe Betrag im gewählten Zeitraum bisher gebracht hätte. Damit sich verschiedene Laufzeiten vergleichen lassen, steht vorn der Ertrag pro Jahr, also der ganze Ertrag geteilt durch die Jahre.</p>
+      <p>Die Reihenfolge ist die deiner Auswahl, keine Rangliste. Woher die Zahlen kommen, steht unten in jedem Bereich. Angaben ohne Gewähr, keine Anlage- oder Steuerberatung.</p>
+    </div>
     <div data-fuer="meine">
       <h2>So wird geschätzt</h2>
       <p>Tagesgeld und Festgeld: Zinsen seit dem Anlagetag, ohne Zinseszins; beim Tagesgeld mit dem Zins vom Tag des Speicherns. Fonds, ETFs und Edelmetall-Wertpapiere: Wert mit dem Kurs seit dem Anlagetag; Barren mit dem Kurs eines Wertpapiers auf das Metall (bei Gold Xetra-Gold), ohne Händleraufschlag und Umsatzsteuer. Anleihen und Aktienanleihen: Nennwert mal Börsenkurs vom letzten Abend. Bausparen: eingezahlte Raten ohne Zinsen. Kredite: Restschuld bei gleicher Monatsrate, ohne Sondertilgungen.</p>
@@ -2237,7 +2347,7 @@ em.up,em.down{font-style:normal;font-weight:600}
       <p>Konditionen aus dem <a href="https://www.biallo.de/kredit/" target="_blank" rel="noopener">Kreditvergleich</a> und dem <a href="https://www.biallo.de/baufinanzierung/" target="_blank" rel="noopener">Baufinanzierungsvergleich von biallo.de</a>, jeden Abend neu geladen. Regionale Banken bei der Baufinanzierung für München (80331) und Nürnberg (90402).</p>
       <p>Angaben ohne Gewähr, keine Finanzierungsberatung. Der Zins hängt von deiner Bonität und der Immobilie ab; verbindlich ist erst das Angebot der Bank. Die Namen und Logos sind Marken der jeweiligen Banken.</p>
     </div>
-    <div data-fuer="fonds aa aktien anleihen meine start">
+    <div data-fuer="fonds aa aktien anleihen meine vergleich start">
       <h2>Firmenlogos</h2>
       <p>Gezeigt werden Logos, die bei <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a> als gemeinfrei oder CC0 geführt werden; das Logo von Nvidia steht unter der <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache-Lizenz 2.0</a>. Alle Namen und Logos sind Marken ihrer Inhaber. Fehlt ein Logo, stehen dort Buchstaben.<span class="nur-web"> <a href="/logos/LIZENZEN.txt">Lizenztexte</a></span></p>
     </div>
@@ -2286,9 +2396,10 @@ em.up,em.down{font-style:normal;font-weight:600}
 
 <script src="steuer.js"></script>
 <script src="meine.js"></script>
+<script src="vergleich.js"></script>
 <script>
 {
-/* Ansichten über den Hash: #start, #tagesgeld, #festgeld, #fonds, #fonds-ISIN, #vergleich-ISIN-ISIN, #aktienanleihen, #bausparen, #darlehen, #edelmetalle (#gold, #silber, …), #aktien (#aktien-ndx, …), #anleihen (#bundesanleihen, #unternehmensanleihen, #anleihen-ISIN), #meine-anlagen */
+/* Ansichten über den Hash: #start, #tagesgeld, #festgeld, #fonds, #fonds-ISIN, #vergleich (alte Links: #vergleich-ISIN-ISIN), #aktienanleihen, #bausparen, #darlehen, #edelmetalle (#gold, #silber, …), #aktien (#aktien-ndx, …), #anleihen (#bundesanleihen, #unternehmensanleihen, #anleihen-ISIN), #meine-anlagen */
 const V = ['start', 'tagesgeld', 'festgeld', 'fonds', 'detail', 'vergleich', 'aa', 'bauspar', 'darlehen', 'edelmetalle', 'aktien', 'anleihen', 'meine'];
 const ISIN = '[a-z]{2}[a-z0-9]{9}[0-9]';
 const RD = new RegExp('^fonds-(' + ISIN + ')$'), RA = new RegExp('^anleihen?-(' + ISIN + ')$'), RV = new RegExp('^vergleich((?:-' + ISIN + '){0,4})$');
@@ -2328,7 +2439,7 @@ function wechsel(erst) {
   const neu = z.v !== ansicht || (z.v === 'detail' && z.k !== key), alt = ansicht;
   for (const v of V) { const el = document.getElementById('v-' + v); if (el) el.hidden = v !== z.v; }
   document.body.dataset.view = z.v;
-  const nav = z.v === 'detail' || z.v === 'vergleich' ? 'fonds' : z.v;
+  const nav = z.v === 'detail' ? 'fonds' : z.v;
   for (const a of document.querySelectorAll('[data-nav]')) { if (a.dataset.nav === nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   window.anlageZiel = z;
   key = z.k; ansicht = z.v;
@@ -2941,6 +3052,47 @@ function waehle(id) {
   $('rBank').focus({preventScroll: true});
 }
 
+/* ---------- Fakten für den Vergleich über alle Anlagearten (vergleich.js) ---------- */
+// undefined: lädt noch, null: gibt es nicht mehr. Gerechnet wird wie im Rechner oben, als Neukunde.
+function fakten(id, {A, J}) {
+  const o = offers.get(id), V = window.anlageVergleich;
+  if (!o || o.aktiv === false || typeof o.bank !== 'string') return loaded ? null : undefined;
+  const r = calc(o, A, J * 12, true), a = r.akt, tg = Array.isArray(o.tags) ? o.tags : [], bed = String(o.bedingungen || '').trim();
+  const saetze = re => bed.replace(/([.!])\s+(?=[A-ZÄÖÜ0-9])/g, '$1\n').split('\n').filter(t => re.test(t)).map(V.satz).join(' ');
+  const S = V.schutz(o.sicherung, o.land, o.rating, A), quartal = /Quartal festgelegt/.test(bed + ' ' + o.neukunde);
+  const abrufen = saetze(/Auszahlung|automatischer Wechsel/i), giro = tg.includes('girokonto'), depot = tg.includes('depot'), abo = tg.includes('abo');
+  let warum = '';
+  if (!r.ok) warum = `Dieses Angebot gibt es erst ab ${eur0(r.min)}.`;
+  else if (r.A < A) warum = `Diese Bank nimmt höchstens ${eur0(o.max)}.`;
+  else if (!o.stufen?.length) warum = 'Der Zins nach der Aktion steht noch nicht fest. Darum gibt es hier keine Zahl für die ganze Zeit.';
+  return {
+    name: `${o.bank} ${o.produkt || ''}`.trim(), kurz: o.bank, art: 'Tagesgeld', logo: cls => logoHtml(o, cls),
+    zeig: () => window.anlage.tgZeige(id, Math.max(A, r.min), J * 12),
+    zahl: {v: pct(r.rate), t: a ? 'Aktionszins im Jahr' : 'Zins im Jahr'},
+    ertrag: warum ? null : {summe: r.eur, jahre: J, art: 'offen', steuer: {freiJahre: J},
+      wie: (!a ? `${pct(r.rate)} wie heute` : !zahl(a.monate, 0, 120) && !isDate(a.bis) ? `${pct(r.rate)} Aktionszins, ein Ende ist nicht genannt`
+        : `${pct(r.rate)} ${aktDauer(a)}${a.folge && zahl(a.folge.zins, 0, 50) ? ', dann ' + pct(a.folge.zins) : ''}, danach ${pct(r.base)}`) + ', ohne Zinseszins'},
+    warum,
+    warn: [S.warn, tg.includes('aktivitaet') && bed ? V.kuerze('Bedingung für den Zins: ' + V.satz(bed), 290) : ''].filter(Boolean),
+    fragen: {
+      zusage: [a ? 'Aktionszins, danach veränderlich' : 'Der Zins kann sich ändern', `${zinsText(o, r, true)}.${a?.fuer ? ` Die Aktion gilt für: ${a.fuer}.` : ''} `
+        + (quartal ? 'Der Zins wird jeweils für ein Quartal festgelegt.' : a ? 'Der Zins danach ist variabel und kann sich jederzeit ändern.' : 'Tagesgeldzinsen sind variabel und können sich jederzeit ändern.')],
+      sicher: [S.kurz, S.text],
+      frei: abrufen ? ['Mit Einschränkung', abrufen] : ['Jederzeit', 'Tagesgeld ist täglich verfügbar: Du kannst das Geld ohne Kündigungsfrist wieder abheben.'],
+      kosten: abo ? ['Je nach Kontomodell', V.kuerze('Der Zins hängt vom Kontomodell oder Abo ab, manche kosten Geld. ' + V.satz(bed), 600)]
+        : giro ? ['Girokonto nötig', V.kuerze(`Das Angebot gibt es nur mit einem Girokonto bei dieser Bank. ${saetze(/Girokonto|kostenlos/i)} Was das Girokonto kostet, steht im Preisverzeichnis der Bank.`.replace(/ {2,}/g, ' '), 600)]
+        : depot ? ['Depot nötig', V.kuerze(`Dafür brauchst du ein Depot bei diesem Anbieter. ${saetze(/kosten|Abo/i)} Was Depot und Handel kosten, steht im Preisverzeichnis.`.replace(/ {2,}/g, ' '), 600)]
+        : ['Keine genannt', 'In den Angaben zu diesem Konto stehen keine Kosten. Schau vor der Eröffnung ins Preisverzeichnis der Bank.'],
+      steuer: o.steuer === true ? ['Abgeltungsteuer, zieht die Bank ab', 'Die Bank zieht die Steuer bei der Zinsgutschrift ab. Damit sie deinen Freibetrag berücksichtigt, braucht sie einen Freistellungsauftrag von dir.']
+        : o.steuer === false ? ['Abgeltungsteuer, selbst angeben', 'Diese Bank führt keine Abgeltungsteuer ab: Die Zinsen gibst du in deiner Steuererklärung an (Anlage KAP).']
+        : ['Abgeltungsteuer', 'Ob die Bank die Steuer selbst abführt, ist nicht bekannt. Sonst gibst du die Zinsen in deiner Steuererklärung an (Anlage KAP).'],
+    },
+    daten: [a ? ['Aktion', aktText(a) + (r.rest != null ? '; Betrag darüber: ' + pct(r.rest) : '')] : null, ['Dauerhafter Zins', stufenText(o)],
+      ['Anlage', 'ab ' + (zahl(o.min, 1, 1e9) ? eur0(o.min) : '0\u00a0€') + (zahl(o.max, 1, 1e12) ? ', höchstens ' + eur0(o.max) : ', ohne Höchstbetrag')],
+      ['Zinsgutschrift', o.gutschrift], ['Kundenkreis', o.neukunde], ['Art der Bank', o.typ], ['Stand', dmy(o.stand)]].filter(z => z && z[1]).map(([k, v]) => [k, V.kuerze(v, 200)]),
+  };
+}
+
 /* ---------- Für die Startseite: Anlage-Finder und Suche ---------- */
 window.anlage = window.anlage || {};
 Object.assign(window.anlage, {
@@ -2969,6 +3121,7 @@ Object.assign(window.anlage, {
     addEventListener('ansicht', () => requestAnimationFrame(() => { $('result').scrollIntoView({block: 'start'}); $('rBank').focus({preventScroll: true}); }), {once: true});
     location.hash = 'tagesgeld';
   },
+  tgVgl: fakten,
 });
 const meldeDaten = () => document.dispatchEvent(new CustomEvent('anlage-daten', {detail: 'tg'}));
 

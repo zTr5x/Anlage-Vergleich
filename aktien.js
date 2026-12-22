@@ -185,7 +185,8 @@ function details(r, x) {
   const dl = [['Kurs', kurs(r.kurs, x.whg)], ['Zum Vortag', spz(r.pz)], ['Zeit', r.zeit ? `${datum(r.zeit)}, ${uhr(r.zeit)} Uhr` : null],
     ['Tagesumsatz', r.vol ? `${r.vol} ${whgZ(x.whg)}` : null], ['Branche', r.br], ['ISIN', r.isin]].filter(z => z[1]);
   const link = r.isin ? `<a class="aklink" href="https://www.comdirect.de/inf/aktien/${encodeURIComponent(r.isin)}" target="_blank" rel="noopener">Kurs und Chart bei comdirect<span class="sr"> (öffnet ein neues Fenster)</span> ↗</a>` : '';
-  return `<dl>${dl.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${link}`;
+  const vgl = r.isin ? window.anlageVergleich?.knopf({key: 'ak:' + r.isin, name: r.n}) || '' : '';
+  return `<dl>${dl.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${link}${vgl}`;
 }
 function listen(anim) {
   const g = $('akg'), v = $('akv');
@@ -262,12 +263,14 @@ function zeige(p) {
   if (istDa()) hin();
   else { addEventListener('ansicht', hin, {once: true}); location.hash = p?.ix && p.ix !== 'dax' && !p.k ? 'aktien-' + p.ix : 'aktien'; }
 }
-function suche(tok) {
+// v: Suche auf der Seite „Vergleich“, dann nur einzelne Aktien; „aktien“ allein zeigt die mit der größten Bewegung
+function suche(tok, _, v) {
   if (!S.doc || !tok.length) return [];
+  if (v) tok = tok.filter(w => !/^aktien?$/.test(w));
   const T = [];
   const q = tok.join(' ');
   const allg = /^(aktie|top|mover|gewinner|verlierer|flop|boerse|borse|kurs)/.test(tok[0]);
-  for (const [id, n, worte] of IX) {
+  for (const [id, n, worte] of v ? [] : IX) {
     const x = index(id);
     if (!x) continue;
     const s = norm(`${n} ${worte} aktien top movers gewinner verlierer flop boerse index`);
@@ -289,9 +292,9 @@ function suche(tok) {
         const nm = norm(r.n);
         if (!tok.every(w => (nm + ' ' + norm(r.isin || '')).includes(w))) continue;
         gesehen.add(k);
-        T.push([(nm.startsWith(tok[0]) ? 520 : 380) + Math.abs(r.pz), {
+        T.push([(nm.startsWith(tok[0] || '') ? 520 : 380) + Math.abs(r.pz), {
           html: `${D().firma?.({isin: r.isin, name: r.n}, 'lg-opt') || `<span class="logo mono lg-opt akico ${art === 'Gewinner' ? 'up' : 'down'}" aria-hidden="true">${art === 'Gewinner' ? AUF : AB}</span>`}<span class="ot"><span class="sr">Aktie: </span><b>${esc(r.n)}</b><small>${esc([`${art} im ${n}`, r.br].filter(Boolean).join(' · '))}</small></span><span class="ow ${klasse(r.pz)}">${esc(spz(r.pz))}<small>${esc(r.zeit ? 'am ' + datum(r.zeit).replace(/\d{4}$/, '') : 'Tag')}</small></span>`,
-          go: () => zeige({ix: id, k})}]);
+          p: r.isin ? {key: 'ak:' + r.isin, name: r.n} : null, go: () => zeige({ix: id, k})}]);
       }
     }
   }
@@ -301,7 +304,31 @@ function suche(tok) {
   if (T.length > 4) items.push({mehr: true, html: 'Alle Top Movers ›', go: () => { location.hash = 'aktien'; }});
   return items;
 }
-Object.assign(D(), {akSuche: suche, akZeige: zeige});
+/* ---------- Fakten für den Vergleich über alle Anlagearten (vergleich.js) ---------- */
+// Gibt es nur für Aktien, die gerade in den Listen stehen. undefined: lädt noch, null: steht nicht mehr darin
+function vglFakten(isin) {
+  const V = window.anlageVergleich, av = window.anlageSteuer.AKTIENVERLUST;
+  const x = S.doc?.indizes.find(i => alleZeilen(i).some(r => r.isin === isin)), r = x && alleZeilen(x).find(z => z.isin === isin);
+  if (!r) return S.da ? null : undefined;
+  const usd = x.whg === 'USD', aus = !isin.startsWith('DE');
+  return {
+    name: r.n, kurz: V.kuerze(r.n, 60), art: V.kuerze(['Aktie', x.name, r.br].filter(Boolean).join(' · '), 70),
+    logo: cls => D().firmaZeichen?.({isin, name: r.n}, cls) || `<span class="logo mono akico ${cls}" aria-hidden="true">${AUF}</span>`,
+    zeig: () => zeige({ix: x.id, k: isin}),
+    zahl: {v: spz(r.pz), t: r.zeit ? `am ${datum(r.zeit)} zum Vortag` : 'zum Vortag'},
+    ertrag: null, warum: 'Für einzelne Aktien haben wir hier nur den Kurs des letzten Handelstags und keinen Rückblick über Jahre. Eine Zahl in Euro wäre geraten.',
+    warn: [],
+    fragen: {
+      zusage: ['Nichts', 'Weder Kurs noch Dividende sind zugesagt. Ob es eine Dividende gibt und wie hoch sie ist, entscheidet sich jedes Jahr neu.'],
+      sicher: ['Volles Kursrisiko', 'Eine einzelne Aktie kann stark fallen und bei einer Pleite des Unternehmens wertlos werden. Im Depot bleibt sie dein Eigentum, auch wenn die Bank pleitegeht.'],
+      frei: ['Jeden Börsentag', 'Du kannst an jedem Handelstag an der Börse verkaufen, zum Kurs des Tages.'],
+      kosten: ['Ordergebühr beim Kauf und beim Verkauf', `Laufende Kosten wie bei einem Fonds gibt es nicht. Ordergebühren und Depotkosten hängen von deiner Bank ab.${usd ? ' Kaufst du in US-Dollar, kommt meist noch der Umtausch dazu.' : ''}`],
+      steuer: ['Abgeltungsteuer', `Kursgewinne und Dividenden sind Kapitalerträge.${aus ? ' Auf Dividenden aus dem Ausland kann dort zusätzlich Quellensteuer anfallen.' : ''} ${av.text}`, av.quelle],
+    },
+    daten: [['ISIN', isin], ['Kurs', kurs(r.kurs, x.whg)], ['Kurs vom', r.zeit ? `${datum(r.zeit)}, ${uhr(r.zeit)} Uhr` : ''], ['Index', x.name], ['Branche', r.br]].filter(z => z[1]).map(([k, v]) => [k, V.kuerze(v, 200)]),
+  };
+}
+Object.assign(D(), {akSuche: suche, akZeige: zeige, akVgl: vglFakten});
 
 /* ---------- Datenbank ---------- */
 function aufbereiten(doc) {

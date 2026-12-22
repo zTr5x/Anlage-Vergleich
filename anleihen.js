@@ -1015,11 +1015,36 @@ function zeige(p) {
   if (istDa()) hin();
   else { addEventListener('ansicht', hin, {once: true}); location.hash = 'anleihen'; }
 }
-function suche(tok) {
+const amAnfang = (s, w) => s.startsWith(w) || s.includes(' ' + w);
+// Für die Seite „Vergleich“: einzelne Anleihen statt Gruppen und Herausgebern, zuerst die, deren Restlaufzeit der gewählten Dauer
+// am nächsten kommt. Gesucht wird in Art, Herausgeber, Land, Name, ISIN, WKN und Jahr der Rückzahlung („telekom 2030“).
+const EINZELN = {bund: 'bundesanleihen bundeswertpapiere staatsanleihen deutschland', staat: 'staatsanleihen', land: 'landesanleihen laenderanleihen landeranleihen bundesland',
+  foerder: 'foerderbanken forderbanken', bank: 'bankanleihen', firma: 'unternehmensanleihen firmenanleihen'};
+const suchTexte = new WeakMap();
+function suchText(a) {
+  let s = suchTexte.get(a);
+  if (s === undefined) suchTexte.set(a, s = `${EINZELN[a.gruppe]} ${a.pfand ? 'pfandbriefe ' : ''}` + norm([a.e, RATING[a.ek]?.name, emittent(a), a.gruppe === 'staat' ? LAND[a.land].join(' ') : '', a.name, a.isin, a.wkn, jahrVon(a.faellig)].filter(Boolean).join(' ')));
+  return s;
+}
+function sucheEinzeln(tok, v) {
+  const T = [];
+  for (const a of S.doc.L) {
+    const s = suchText(a);
+    if (!tok.every(w => s.includes(w))) continue;
+    T.push([(tok.length === 1 && (norm(a.isin) === tok[0] || norm(a.wkn || '') === tok[0]) ? 1e4 : 0) + (tok.some(w => amAnfang(norm(a.e), w)) ? 500 : 0)
+      + (a.gruppe === 'bund' ? 200 : 0) - (ohneUmsatz(a) ? 50 : 0) - Math.abs(a.jahre - v.J) * 10, a]);
+  }
+  return T.sort((x, y) => y[0] - x[0]).slice(0, 5).map(([, a]) => {
+    const name = a.gruppe !== 'bund' && a.kupon !== null ? `${a.e} ${kp(a.kupon)}` : a.name;
+    return {html: `${logo(a, 'lg-opt')}<span class="ot"><span class="sr">Anleihe: </span><b>${esc(name)}</b><small>${esc(`${artName(a)} · fällig ${datum(a.faellig)}`)}</small></span><span class="ow">${esc(pz(a.rendite))}<small>Rendite im Jahr</small></span>`,
+      p: {key: 'an:' + a.isin, name}, go: () => zeige({isin: a.isin})};
+  });
+}
+function suche(tok, _, v) {
   S.mehr?.();
   if (!S.doc || !tok.length) return [];
+  if (v) return sucheEinzeln(tok, v);
   const T = [];
-  const start = (s, w) => s.startsWith(w) || s.includes(' ' + w);
   const spanne = L => { const r = L.map(a => a.rendite); return r.length ? `Rendite ${pz(Math.min(...r))} bis ${pz(Math.max(...r))}` : ''; };
   const GW = {bund: 'bund bundesanleihe bundesanleihen bundesobligation bobl bundesschatzanweisung schatz bubill bundeswertpapiere staatsanleihe deutschland anleihe anleihen rente renten zinskurve',
     staat: 'staatsanleihe staatsanleihen euro staaten euroraum eurozone ausland anleihe anleihen ' + Object.entries(LAND).filter(([k]) => k !== 'DE' && FLAGGE[k]).map(([, l]) => l[0] + ' ' + l[2]).join(' '),
@@ -1045,7 +1070,7 @@ function suche(tok) {
     const a = L[0], s = norm(`${a.e} ${RATING[k]?.name || ''} ${emittent(a)} ${a.gruppe === 'staat' ? LAND[a.land][2] : ''}`);
     if (!tk.length || !tk.every(w => s.includes(w))) continue;
     const rt = a.rt;
-    T.push([(start(norm(a.e), tk[0]) ? 520 : 380) + L.length / 100, {html: `${logo(a, 'lg-opt')}<span class="ot"><span class="sr">Anleihen: </span><b>${esc(a.e)}</b><small>${esc(`${L.length} ${L.length === 1 ? 'Anleihe' : 'Anleihen'} · ${spanne(L)}`)}</small></span>`
+    T.push([(amAnfang(norm(a.e), tk[0]) ? 520 : 380) + L.length / 100, {html: `${logo(a, 'lg-opt')}<span class="ot"><span class="sr">Anleihen: </span><b>${esc(a.e)}</b><small>${esc(`${L.length} ${L.length === 1 ? 'Anleihe' : 'Anleihen'} · ${spanne(L)}`)}</small></span>`
       + `<span class="ow">${esc(rt ? rt.kurz : pz(Math.max(...L.map(x => x.rendite))))}<small>${rt ? 'Rating' : 'höchste Rendite'}</small></span>`, go: () => zeige({em: k})}]);
   }
   if (tok.length === 1 && tok[0].length >= 6) {
@@ -1061,7 +1086,58 @@ function suche(tok) {
   if (T.length > 4) items.push({mehr: true, html: 'Alle Anleihen ›', go: () => { location.hash = 'anleihen'; }});
   return items;
 }
-Object.assign(D(), {anSuche: suche, anZeige: zeige, staatZeichen, anBund: j => (S.doc ? bundBei(j) : null),
+/* ---------- Fakten für den Vergleich über alle Anlagearten (vergleich.js) ---------- */
+// Wer schuldet das Geld? [kurz, Satz]; Haftung Dritter nur mit Quelle (rt.haftung)
+function schuldner(a) {
+  if (a.gruppe === 'bund') return ['Schuldner ist der Bund', 'Schuldner ist der Bund selbst.'];
+  if (a.gruppe === 'staat') return ['Schuldner ist der Staat', `Schuldner ist der Staat selbst: ${LAND[a.land][1]}.`];
+  if (a.ek === 'landgemeinsam') return ['Mehrere Bundesländer gemeinsam', 'Mehrere Bundesländer geben diese Anleihe gemeinsam aus.'];
+  if (a.ek === 'nrwstaedteanleihe') return ['Mehrere Städte gemeinsam', 'Mehrere Städte in Nordrhein-Westfalen geben diese Anleihe gemeinsam aus.'];
+  if (a.gruppe === 'land') return blVon(a) === 'staedte' ? ['Schuldner ist die Stadt', 'Schuldner ist die Stadt selbst.'] : ['Schuldner ist das Bundesland', 'Schuldner ist das Bundesland selbst.'];
+  if (a.rt?.haftung) return ['Der Bund haftet', a.rt.haftung];
+  const e = emittent(a);
+  if (a.pfand) return ['Pfandbrief, durch Kredite gesichert', `Schuldner: ${e}. Pfandbriefe sind durch Kredite der Bank abgesichert, die dafür getrennt geführt werden, und vom Bail-in ausgenommen.`];
+  if (a.gruppe === 'bank') return ['Keine Einlage, hängt an der Bank', `Schuldner: ${e}. Gerät die Bank in Schieflage, kann die Aufsicht ihre ungesicherten Anleihen herabsetzen oder in Eigenkapital umwandeln (Bail-in).`];
+  return [a.gruppe === 'firma' ? 'Hängt am Unternehmen' : 'Hängt am Herausgeber', `Schuldner: ${e}. Zahlt ${a.gruppe === 'firma' ? 'das Unternehmen' : 'der Herausgeber'} nicht, kann Geld verloren gehen.`];
+}
+// undefined: lädt noch, null: gibt es nicht mehr
+function vglFakten(isin, {A}) {
+  S.mehr?.();
+  const a = finde({isin});
+  if (!a) return !S.da || (S.doc && GRUPPEN.some(([g]) => laedt(g))) ? undefined : null;
+  const V = window.anlageVergleich, r = rechne(a, A), P = r.P, ri = a.gruppe === 'bund' ? null : risiko(a.auf), [wer, werText] = schuldner(a);
+  const name = a.gruppe !== 'bund' && a.kupon !== null ? `${a.e} ${kp(a.kupon)} ${jahrVon(a.faellig)}` : a.name, ende = datum(a.faellig);
+  const noten = a.rt ? `Rating: ${a.rt.noten.map(n => `${n.note} (${n.ag})`).join(', ')}.` : '';
+  return {
+    name: V.kuerze(name, 120), kurz: V.kuerze(name, 60), art: V.kuerze(`${artName(a)} · bis ${monat(a.faellig)}`, 70), logo: cls => logo(a, cls),
+    zeig: () => zeige({isin}),
+    zahl: {v: pz(a.rendite), t: 'Rendite im Jahr bis zum Ende'},
+    ertrag: r.weg ? null : {summe: r.ertrag, jahre: a.jahre, art: 'fest', wie: `${pz(a.rendite)} Rendite im Jahr, wenn du sie bis ${monat(a.faellig)} behältst`
+      + (r.gesamt < A * .97 ? `. Angelegt sind nur ${eur0(r.gesamt)}, denn es gibt sie nur in Schritten von ${geldText(stueck(a))} Nennwert` : ''), steuer: {jahre: steuerOpt(r).jahre}},
+    warum: `Die Anleihe gibt es erst ab ${eur0(Math.ceil(r.gesamt))}: Die kleinste Menge sind ${geldText(mindest(a))} Nennwert.`,
+    warn: [
+      ri && ri.i >= 3 ? 'Hoher Risikoaufschlag: Der Markt sieht ein deutlich höheres Ausfallrisiko als bei sicheren Emittenten. Hohe Rendite heißt hier hohes Risiko.' : '',
+      a.nachrang ? 'Nachrangig: Bei einer Pleite wird diese Anleihe erst nach den übrigen Gläubigern bedient.' : '',
+      a.alt && a.datum ? `Der letzte Kurs ist vom ${datum(a.datum)}: Die Anleihe wird selten gehandelt, die Rendite kann veraltet sein.`
+        : ohneUmsatz(a) ? 'In den letzten 30 Tagen gab es an der Börse keinen Umsatz: Beim Kauf kann der Preis abweichen, ein Verkauf kann schwierig sein.' : '',
+    ].filter(Boolean),
+    fragen: {
+      zusage: [P.c > 0 ? 'Zinsen und Rückzahlung' : 'Rückzahlung zu 100' + NB + '%', `${P.c > 0 ? `${kp(a.kupon)} Zins im Jahr auf den Nennwert, gezahlt ${ZINS_TEXT[P.m] || 'einmal im Jahr'}. ` : 'Laufende Zinsen gibt es nicht, der Ertrag kommt aus dem Kurs. '}`
+        + `Am ${ende} bekommst du 100${NB}% des Nennwerts zurück. Das gilt, wenn du bis dahin wartest und der Herausgeber zahlt.`],
+      sicher: [wer, [werText, noten, ri ? `Risikoaufschlag zum Bund: ${pkt(a.auf)} (${ri.t}).` : '', 'Eine Einlagensicherung wie beim Tagesgeld gibt es nicht.'].filter(Boolean).join(' ')],
+      frei: [`Am ${ende}, vorher zum Tageskurs`, `Am ${ende} kommt das Geld zurück. Vorher kannst du an der Börse verkaufen, zum Kurs des Tages.`
+        + (ok(a.mdur) && a.mdur > 0.05 ? ` Steigen die Marktzinsen um einen Prozentpunkt, fällt der Kurs um etwa ${nf(1).format(a.mdur)}${NB}%.` : '')],
+      kosten: ['Ordergebühr, je nach Bank Depotkosten', `Für ${geldText(r.N)} Nennwert zahlst du gerade ${eur2(r.gesamt)} (Kurs ${kurs(a.kurs)}${r.stzB > 0 ? `, davon ${eur2(r.stzB)} Stückzinsen` : ''}). Ordergebühren und Depotkosten hängen von deiner Bank ab und sind nicht eingerechnet.`],
+      steuer: ['Abgeltungsteuer', `Zinsen und Kursgewinne sind Kapitalerträge.${r.stzB > 0 ? ' Beim Kauf gezahlte Stückzinsen verrechnet die Bank mit den nächsten Zinsen.' : ''}`
+        + (r.diff < -0.005 ? ' Der Kurs liegt über 100 %: Den Kursverlust bei der Rückzahlung kannst du mit anderen Kapitalerträgen verrechnen.' : '')],
+    },
+    daten: [['ISIN', a.isin], ['Herausgeber', emittent(a)], ['Zins (Kupon)', a.kupon !== null ? kp(a.kupon) + ' im Jahr' : 'keiner'], ['Fällig', `${ende}, noch ${rest(a.jahre)}`],
+      ['Kurs', kurs(a.kurs) + (a.datum ? ` vom ${datum(a.datum)}` : '')], ['Kleinste Stückelung', geldText(stueck(a))], ['Volumen', menge(a.volumen)]].filter(z => z[1]).map(([k, v]) => [k, V.kuerze(v, 200)]),
+  };
+}
+// Bundeswertpapier mit festem Zins, dessen Restlaufzeit j Jahren am nächsten kommt (Beispiel auf der Seite „Vergleich“)
+const bundNah = j => (S.doc?.L || []).filter(a => a.gruppe === 'bund' && a.kupon > 0 && !a.gruen).sort((x, y) => Math.abs(x.jahre - j) - Math.abs(y.jahre - j))[0] || null;
+Object.assign(D(), {anSuche: suche, anZeige: zeige, anVgl: vglFakten, anBundNah: bundNah, staatZeichen, anBund: j => (S.doc ? bundBei(j) : null),
   // Flagge, Logo oder Buchstaben zu einer Anleihe, für „Meine Anlagen“
   anLogo: (isin, cls) => { const a = S.doc?.L.find(x => x.isin === isin); return a ? logo(a, cls) : ''; }});
 

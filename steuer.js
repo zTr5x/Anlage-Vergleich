@@ -116,6 +116,9 @@ function rechne(o = {}) {
   r.netto = c2(brutto - r.summe);
   return r;
 }
+// Verluste mit Aktien: Stand nach dem Beschluss des Bundesverfassungsgerichts vom 17.11.2026 (2 BvL 3/21). Kommt die neue Regel, hier ändern
+const AKTIENVERLUST = {text: 'Verluste mit Aktien lassen sich vorerst nur mit Aktiengewinnen verrechnen. Das Bundesverfassungsgericht verlangt dafür bis Ende 2027 eine neue Regel.',
+  quelle: ['Stiftung Warentest: Aktienverluste', 'https://www.test.de/Aktienverluste-Verfassungsgericht-kippt-enge-Begrenzung-der-Verlustverrechnung-6364379-0/']};
 // Für Listen: nach Steuern, wenn der Rechner an ist, sonst vor Steuern
 const netto = o => S.an ? rechne(o).netto : c2(Number(o.ertrag) || 0);
 
@@ -396,6 +399,6 @@ document.addEventListener('input', e => {
   tippT = setTimeout(() => { const v = geld(t.value); if (v >= 0 && v <= 1e6) setzen({frei: Math.round(v)}); }, 350);
 });
 
-window.anlageSteuer = {STD, EST, FREIGRENZE, zustand, setzen, rechne, netto, zeige, markup};
+window.anlageSteuer = {AKTIENVERLUST, STD, EST, FREIGRENZE, zustand, setzen, rechne, netto, zeige, markup};
 einstellungenFuellen();
 })();

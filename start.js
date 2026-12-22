@@ -276,7 +276,9 @@ $('fierg').addEventListener('click', e => {
 
 /* ---------- Suche über alle Produkte (Startseite und Seitenleiste) ---------- */
 const felder = [];
-function treffer(q) {
+const KREDIT = /^(kredit|ratenkredit|privatkredit|sofortkredit|autokredit|darlehen|baufi|hypothek|immobilienkredit|finanzier)/;
+// v: Suche auf der Seite „Vergleich“ ({J: Dauer in Jahren}). Dann zählen nur einzelne Produkte (Treffer mit der Kennung p), keine Kredite
+function treffer(q, v = null) {
   const t = norm(q).split(' ').filter(Boolean);
   if (!t.length) return [];
   const passt = s => t.every(w => s.includes(w));
@@ -296,7 +298,7 @@ function treffer(q) {
     const lg = D().fondsLogo || (() => '');
     const items = F.slice(0, 6).map(([, f]) => ({
       html: `${lg(f, 'lg-opt')}<span class="ot"><span class="sr">Fonds: </span><b>${esc(f.kurz2 || f.kurz || f.name)}</b><small>${esc([f.typ === 'ETF' ? 'ETF' : 'Fonds', f.kvg, f.isin].filter(Boolean).join(' · '))}</small></span><span class="ow ${perfKlasse(f.perf?.y1)}">${esc(pct(f.perf?.y1))}<small>1 Jahr</small></span>`,
-      go: () => { location.hash = fondsHref(f.isin).slice(1); }}));
+      p: {key: 'fd:' + f.isin, name: f.kurz2 || f.kurz || f.name}, go: () => { location.hash = fondsHref(f.isin).slice(1); }}));
     if (F.length > 6) items.push({mehr: true, html: `Alle ${nf(0).format(F.length)} Fonds zu „${esc(q.trim())}“ ›`, go: () => D().fondsSuchen ? D().fondsSuchen(q.trim()) : (location.hash = 'fonds')});
     gruppen.push({t: 'Fonds und ETFs', items});
   }
@@ -313,21 +315,22 @@ function treffer(q) {
     gruppen.push({t: 'Tagesgeld', items: T.slice(0, 5).map(([, o]) => {
       const z = D().tgZins?.(o);
       return {html: `${lg(o, 'lg-opt')}<span class="ot"><span class="sr">Tagesgeld: </span><b>${esc(o.bank)}</b><small>${esc(o.produkt || '')}</small></span><span class="ow">${esc(pz(z))}<small>Zins</small></span>`,
-        go: () => D().tgZeige?.(o.id, 0, 0)};
+        p: {key: 'tg:' + o.id, name: [o.bank, o.produkt || 'Tagesgeld'].join(' ')}, go: () => D().tgZeige?.(o.id, 0, 0)};
     })});
   }
   // Festgeld, Aktien, Anleihen, Aktienanleihen, Edelmetalle, Bausparen und Kredite liefern ihre Treffer selbst
   for (const [k, t2] of [['fgSuche', 'Festgeld'], ['akSuche', 'Aktien'], ['anSuche', 'Anleihen'], ['aaSuche', 'Aktienanleihen'], ['emSuche', 'Edelmetalle'], ['bsvSuche', 'Bausparen'], ['dlSuche', 'Kredite']]) {
-    const L = D()[k] ? D()[k](t, q) : [];
+    const L = D()[k] && !(v && k === 'dlSuche') ? D()[k](t, q, v) : [];
     if (L.length) gruppen.push({t: t2, items: L});
   }
+  if (v) for (const g of gruppen.splice(0)) { g.items = g.items.filter(it => it.p); if (g.items.length) gruppen.push(g); }
   // Wer nach Krediten oder Edelmetallen sucht, sieht sie zuerst
   const vor = (re, gruppe) => {
     if (!re.test(t[0] || '')) return;
     const i = gruppen.findIndex(g => g.t === gruppe);
     if (i > 0) gruppen.unshift(...gruppen.splice(i, 1));
   };
-  vor(/^(kredit|ratenkredit|privatkredit|sofortkredit|autokredit|darlehen|baufi|hypothek|immobilienkredit|finanzier)/, 'Kredite');
+  vor(KREDIT, 'Kredite');
   vor(/^(gold|silber|platin|palladium|edelmetall|xetra|euwax|barren|muenze|munze)/, 'Edelmetalle');
   vor(/^(anleihe|bundesanl|bundesobl|bundesschatz|bundeswert|bubill|staatsanl|unternehmensanl|firmenanl|bankanl|landesanl|landeranl|laenderanl|pfandbrief|foerderbank|forderbank|kfw|rentenbank|zinskurve|rating|bond)/, 'Anleihen');
   vor(/^(aktie|top|mover|gewinner|verlierer|flop|dax|mdax|sdax|stoxx|eurostoxx|dow|nasdaq|s&p|sp500)/, 'Aktien');
@@ -335,7 +338,9 @@ function treffer(q) {
 }
 // Ein Suchfeld mit Trefferliste. Die Angaben sind die ids von Eingabe, Liste (mit ul und Hinweis) und Rahmen;
 // pre ist der Anfang der ids der Optionen. Jedes Feld hat seinen eigenen Zustand.
-function suchfeld({inp, box, ul, note, wrap, pre}) {
+// vgl ({dauer, waehle}) macht daraus das Feld der Seite „Vergleich“: Ein Treffer öffnet nichts, er geht als {key, name} an waehle,
+// das Feld wird leer und behält den Cursor.
+function suchfeld({inp, box, ul, note, wrap, pre, vgl = null}) {
   const I = $(inp), B = $(box), U = $(ul), N = $(note), W = $(wrap);
   if (!I || !B || !U || !N || !W) return;
   const st = {items: [], akt: -1, q: ''};
@@ -346,7 +351,7 @@ function suchfeld({inp, box, ul, note, wrap, pre}) {
     st.q = q;
     if (!q.trim()) { zu(); return; }
     if (inLeiste) window.anlageLeiste?.oeffnen();
-    const gruppen = treffer(q);
+    const gruppen = treffer(q, vgl ? {J: vgl.dauer()} : null);
     st.items = [];
     let html = '';
     for (const g of gruppen) {
@@ -354,12 +359,14 @@ function suchfeld({inp, box, ul, note, wrap, pre}) {
       for (const it of g.items) {
         const i = st.items.length;
         st.items.push(it);
-        html += `<li class="gso${it.mehr ? ' mehr' : ''}" role="option" id="${pre}${i}" data-i="${i}" aria-selected="false">${it.html}</li>`;
+        const da = !!vgl && window.anlageVergleich.hat(it.p.key);
+        html += `<li class="gso${it.mehr ? ' mehr' : ''}${da ? ' da' : ''}" role="option" id="${pre}${i}" data-i="${i}" aria-selected="false">${it.html}${da ? '<span class="gda">schon dabei</span>' : ''}</li>`;
       }
     }
     U.innerHTML = html;
     const geladen = D().fonds && D().tgAngebote;
-    N.textContent = st.items.length ? '' : geladen ? `Nichts gefunden zu „${q.trim()}“. Versuche einen Namen, eine ISIN oder WKN.` : 'Die Daten werden noch geladen …';
+    N.textContent = st.items.length ? '' : !geladen ? 'Die Daten werden noch geladen …' : `Nichts gefunden zu „${q.trim()}“. `
+      + (!vgl ? 'Versuche einen Namen, eine ISIN oder WKN.' : KREDIT.test(norm(q)) ? 'Kredite lassen sich hier nicht vergleichen.' : 'Versuche einen Namen, eine ISIN oder WKN. Aktien gibt es hier nur aus den Top Movers.');
     st.akt = -1;
     I.removeAttribute('aria-activedescendant');
     B.hidden = false;
@@ -387,6 +394,7 @@ function suchfeld({inp, box, ul, note, wrap, pre}) {
     const it = st.items[i];
     if (!it) return;
     zu();
+    if (vgl) { I.value = st.q = ''; vgl.waehle(it.p); return; }
     I.blur();
     it.go();
   }
@@ -404,8 +412,10 @@ function suchfeld({inp, box, ul, note, wrap, pre}) {
   U.addEventListener('click', e => { const li = e.target.closest('.gso'); if (li) waehle(+li.dataset.i); });
   document.addEventListener('pointerdown', e => { if (!B.hidden && !W.contains(e.target)) zu(); });
   I.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== I) zu(); }, 0));
-  felder.push({zeigen, zu, offen: () => !B.hidden, start: !inLeiste});
+  felder.push({zeigen, zu, offen: () => !B.hidden, start: !inLeiste && !vgl});
 }
+window.anlage = window.anlage || {};
+Object.assign(window.anlage, {suchfeld, besteFonds});
 suchfeld({inp: 'gsuche', box: 'gsbox', ul: 'gsliste', note: 'gsnote', wrap: 'gs', pre: 'gso-'});
 suchfeld({inp: 'sbsuche', box: 'sbsbox', ul: 'sbsliste', note: 'sbsnote', wrap: 'sbs', pre: 'sbo-'});
 // Lupe in der Leiste: klappt die schmale Leiste aus und setzt den Cursor ins Suchfeld (der Fokus bleibt beim Drücken, wo er ist)

@@ -240,7 +240,7 @@ function details(a) {
   const ertrag = ok(satz) ? S.betrag * satz / 100 * T / 365 : null;
   const mein = ok(ertrag) ? `<p class="aatx aaerg">Mit ${esc(eur0(S.betrag))} bekommst du im besten Fall <b>${esc(eur2(ertrag))}</b> Ertrag bis ${esc(monatKurz(a.fael))}${ok(a.rend) ? ` (${esc(pz(a.rend))} im Jahr zum Kaufkurs)` : ''}.</p>` : '';
   const stx = ok(ertrag) && window.anlageSteuer ? window.anlageSteuer.markup('stx-aa-' + a.isin, {ertrag: Math.round(ertrag * 100) / 100, was: 'Ertrag', wann: 'bis ' + monatKurz(a.fael),
-    hinweis: 'Gerechnet für den besten Fall: Zins und Kursgewinn sind Kapitalerträge. Wird in Aktien zurückgezahlt, übernehmen die Aktien in der Regel den Kaufpreis der Anleihe; der Verlust zählt steuerlich erst beim Verkauf der Aktien und lässt sich nur mit Aktiengewinnen verrechnen.'}) : '';
+    hinweis: 'Gerechnet für den besten Fall: Zins und Kursgewinn sind Kapitalerträge. Wird in Aktien zurückgezahlt, übernehmen die Aktien in der Regel den Kaufpreis der Anleihe; der Verlust zählt steuerlich erst beim Verkauf der Aktien. ' + window.anlageSteuer.AKTIENVERLUST.text}) : '';
   return `<div class="bsg"><div class="bsb"><h4>Das Papier</h4><dl>${zeilen(daten)}</dl></div>`
     + `<div class="bsb"><h4>Was am Ende passiert</h4><p class="aatx">${esc(ende)}</p>${lage ? `<p class="aatx">${esc(lage)}</p>` : ''}${mein}<p class="aalinks">${links}${merk(a)}</p></div></div>`
     + stx
@@ -332,7 +332,7 @@ function suche(tok, q) {
   T.sort((x, y) => y[0] - x[0]);
   const items = T.slice(0, 4).map(([, a]) => ({
     html: `${logo(a, 'lg-opt')}<span class="ot"><span class="sr">Aktienanleihe: </span><b>${esc(a.name)}</b><small>${esc(['Aktienanleihe', a.em, 'bis ' + monatKurz(a.fael)].join(' · '))}</small></span><span class="ow">${esc(pz(a.kup))}<small>Zins</small></span>`,
-    go: () => zeige(a.isin)}));
+    p: {key: 'aa:' + a.isin, name: `${a.name} ${pz(a.kup)}`}, go: () => zeige(a.isin)}));
   if (T.length > 4) items.push({mehr: true, html: `Alle ${T.length} Aktienanleihen zu „${esc(String(q).trim())}“ ›`, go: () => {
     bauen(); S.q = String(q).trim(); S.puffer = 0; S.art = ''; S.em = ''; S.lz = ''; S.zeigen = 40;
     $('aaq').value = S.q; $('ap-0').checked = true; $('aaart').value = ''; $('aaem').value = ''; $('aalz').value = '';
@@ -340,7 +340,32 @@ function suche(tok, q) {
   }});
   return items;
 }
-Object.assign(D(), {aaBeste: beste, aaZeile: zeileStart, aaZeige: zeige, aaSuche: suche});
+/* ---------- Fakten für den Vergleich über alle Anlagearten (vergleich.js) ---------- */
+// undefined: lädt noch, null: gibt es nicht mehr
+function vglFakten(isin, {A}) {
+  const V = window.anlageVergleich, a = S.liste.find(x => x.isin === isin);
+  if (!a) return S.da ? null : undefined;
+  const satz = ok(a.rend) ? a.rend : a.kup, s = preis(a, schwelle(a)), am = datumLang(a.fael), rt = risiko(a)[1], pw = pufferWert(a), av = window.anlageSteuer.AKTIENVERLUST;
+  const name = `${a.name} ${pz(a.kup)}`;
+  return {
+    name: V.kuerze(name, 120), kurz: V.kuerze(name, 60), art: V.kuerze(`Aktienanleihe · ${a.em} · bis ${monatKurz(a.fael)}`, 70), logo: cls => logo(a, cls),
+    zeig: () => zeige(isin),
+    zahl: {v: pz(a.kup), t: 'Zins im Jahr'},
+    ertrag: {summe: A * satz / 100 * a.tage / 365, jahre: a.tage / 365, art: 'max', wie: `${pz(satz)} im Jahr, wenn der Kurs am Ende über ${s} liegt`, steuer: {}},
+    warum: '',
+    warn: [ok(pw) && pw < 0 ? `Der Basiswert steht gerade ${zahl(-pw, 1)}${NB}% unter der Schwelle. Bleibt es dabei, bekommst du am Ende weniger als 100${NB}% zurück.` : ''].filter(Boolean),
+    fragen: {
+      zusage: ['Nur der Zins', `Den Zins von ${pz(a.kup)} im Jahr bekommst du auch dann, wenn der Basiswert fällt. Die Rückzahlung hängt vom Kurs ab: Liegt ${a.name} am ${am} über ${s}, gibt es 100${NB}% zurück. Sonst bekommst du Aktien oder Geld im Wert des Kurses, also weniger.`],
+      sicher: ['Kursrisiko und Risiko der Bank', (ok(pw) && pw >= 0 ? `Bis zur Schwelle darf der Kurs noch ${pufferText(a)} fallen (Risiko ${rt}). ` : 'Der Kurs steht unter der Schwelle. ') + `Liegt er am Ende darunter, kannst du viel Geld verlieren. Aktienanleihen sind Schuldverschreibungen der Bank: Geht ${a.em} pleite, kann das Geld verloren sein. Eine Einlagensicherung wie beim Tagesgeld gibt es nicht.`],
+      frei: [`Im ${monatKurz(a.fael)}, vorher zum Tageskurs`, `Der ${am} ist der Bewertungstag, kurz danach bekommst du Geld oder Aktien. Vorher kannst du an der Börse verkaufen. Der Kurs kann dann deutlich unter deinem Kaufpreis liegen.`],
+      kosten: ['Im Preis enthalten, dazu Ordergebühr', `Die Kosten der Bank stecken im Kaufkurs; wie hoch sie sind, steht im Basisinformationsblatt. Ordergebühren und Depotkosten hängen von deiner Bank ab und sind nicht eingerechnet.`],
+      steuer: ['Abgeltungsteuer auf Zins und Kursgewinn', `Zins und Kursgewinn sind Kapitalerträge. Bekommst du Aktien, zählt ein Verlust erst, wenn du sie verkaufst. ${av.text}`, av.quelle],
+    },
+    daten: [['ISIN', a.isin], ['Emittent', a.em], ['Basiswert', a.name + (a.idx ? ' (Index)' : '')], ['Kurs des Basiswerts', ok(a.kurs) ? 'ca. ' + preis(a, a.kurs) : ''], ['Basispreis', preis(a, a.strike)],
+      ['Barriere', ok(a.barr) ? preis(a, a.barr) : ''], ['Bewertungstag', am]].filter(z => z[1]).map(([k, v]) => [k, V.kuerze(v, 200)]),
+  };
+}
+Object.assign(D(), {aaBeste: beste, aaZeile: zeileStart, aaZeige: zeige, aaSuche: suche, aaVgl: vglFakten});
 
 /* ---------- Datenbank ---------- */
 function aufbereiten(x) {

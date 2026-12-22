@@ -70,7 +70,7 @@ const quellen = keys => keys.filter(k => Q[k]).map(k => `<li><a href="${esc(Q[k]
    steuer: frei (nach mehr als einem Jahr steuerfrei, vorher § 23 EStG), abg (immer Abgeltungsteuer), offen */
 const ART = {phys: 'Zum Anfassen', mit: 'Wertpapier mit Lieferanspruch', ohne: 'Wertpapier ohne Lieferanspruch', offen: 'Wertpapier (ETC)'};
 const PHYS = {
-  gold: {name: 'Goldbarren und -münzen', ust: 0, ustText: 'Keine: Anlagegold ist von der Umsatzsteuer befreit.', q: ['p23', 'fg', 'gold', 'ust']},
+  gold: {name: 'Goldbarren und Münzen', ust: 0, ustText: 'Keine: Anlagegold ist von der Umsatzsteuer befreit.', q: ['p23', 'fg', 'gold', 'ust']},
   silber: {name: 'Silberbarren', ust: 19, ustText: '19 % auf Silberbarren. Bei Münzen hängt es vom Händler ab, manche werden nur auf die Marge besteuert.', q: ['p23', 'fg', 'ustSilber', 'ustDiff', 'fintip']},
   platin: {name: 'Platinbarren', ust: 19, ustText: '19 % auf Barren. Die Befreiung gilt nur für Anlagegold.', q: ['p23', 'fg', 'ust']},
   palladium: {name: 'Palladiumbarren', ust: 19, ustText: '19 % auf Barren. Die Befreiung gilt nur für Anlagegold.', q: ['p23', 'fg', 'ust']},
@@ -600,15 +600,18 @@ function zeige(p) {
   bauen();
   if (p?.metall && MNAME[p.metall]) { if (p.metall !== S.metall) { S.metall = p.metall; S.wahl = ''; const r = $('emm-' + p.metall); if (r) r.checked = true; speichern(); } }
   if (p?.isin) { const x = produkt(p.isin); if (x) { if (x.metall !== S.metall) { S.metall = x.metall; const r = $('emm-' + x.metall); if (r) r.checked = true; } S.offen.add(p.isin); } }
+  const id = p?.isin || (p?.phys && MNAME[p.metall] ? 'phys-' + p.metall : '');  // phys: die Zeile mit Barren und Münzen aufklappen
+  if (id) S.offen.add(id);
   if (S.doc) alles(false);
   const hin = () => requestAnimationFrame(() => {
-    const li = p?.isin ? $('emr-' + p.isin) : null;
+    const li = id ? $('emr-' + id) : null;
     if (li) { li.scrollIntoView({block: 'center', behavior: bewegt() ? 'smooth' : 'auto'}); li.querySelector('button')?.focus({preventScroll: true}); }
   });
   if (istDa()) hin();
   else { addEventListener('ansicht', hin, {once: true}); location.hash = 'edelmetalle'; }
 }
-function suche(tok) {
+// v: Suche auf der Seite „Vergleich“, dann stehen für das Metall selbst die Barren
+function suche(tok, _, v) {
   if (!S.doc || !tok.length) return [];
   const T = [];
   const allg = /^(edelmetall|edelm|metall|rohstoff|barren|muenze|munze)/.test(tok[0]);
@@ -618,8 +621,8 @@ function suche(tok) {
     const x = S.doc.metalle?.[m];
     if (!x || !ok(x.eur)) continue;
     T.push([allg ? 300 - METALLE.findIndex(q => q[0] === m) : norm(n).startsWith(tok[0]) ? 400 : 250, {
-      html: `<span class="logo embar lg-opt" aria-hidden="true">${BARREN}</span><span class="ot"><span class="sr">Edelmetall: </span><b>${esc(n)}preis</b><small>${esc(eur2(x.eurG))} je Gramm</small></span><span class="ow">${esc(eur2(x.eur))}<small>je Feinunze</small></span>`,
-      go: () => zeige({metall: m})}]);
+      html: `<span class="logo embar lg-opt" aria-hidden="true">${BARREN}</span><span class="ot"><span class="sr">Edelmetall: </span><b>${esc(v ? PHYS[m].name : n + 'preis')}</b><small>${esc((v ? 'zum Anfassen, ' : '') + eur2(x.eurG))} je Gramm</small></span><span class="ow">${esc(eur2(x.eur))}<small>je Feinunze</small></span>`,
+      p: {key: 'em:phys-' + m, name: PHYS[m].name}, go: () => zeige({metall: m})}]);
   }
   for (const p of produkte()) {
     const f = fakt(p);
@@ -628,7 +631,7 @@ function suche(tok) {
     const nm = norm(kurzName(p));
     T.push([(tok.every(w => nm.includes(w)) ? 200 : 0) + (nm.startsWith(tok[0]) ? 100 : 0) + (f.steuer === 'offen' ? 0 : 20) + Math.min(10, (p.vol || 0) / 3e9), {
       html: `${logo({id: p.isin, p}, 'lg-opt')}<span class="ot"><span class="sr">Edelmetall: </span><b>${esc(kurzName(p))}</b><small>${esc([MNAME[p.metall], STEUER_TEXT[f.steuer]].join(' · '))}</small></span><span class="ow">${esc(ok(p.kurs?.wert) ? eur2(p.kurs.wert) : '–')}<small>Kurs</small></span>`,
-      go: () => zeige({isin: p.isin})}]);
+      p: {key: 'em:' + p.isin, name: kurzName(p)}, go: () => zeige({isin: p.isin})}]);
   }
   if (!T.length) return [];
   T.sort((x, y) => y[0] - x[0]);
@@ -636,7 +639,44 @@ function suche(tok) {
   if (T.length > 4) items.push({mehr: true, html: `Alle Edelmetalle ›`, go: () => { location.hash = 'edelmetalle'; }});
   return items;
 }
-Object.assign(D(), {emSuche: suche, emZeige: zeige});
+/* ---------- Fakten für den Vergleich über alle Anlagearten (vergleich.js) ---------- */
+// id: ISIN oder phys-METALL. undefined: lädt noch, null: gibt es nicht mehr
+function vglFakten(id, {A, J}) {
+  if (!S.doc) return S.da ? null : undefined;
+  const phys = id.startsWith('phys-'), p = phys ? null : produkt(id), m = phys ? id.slice(5) : p?.metall;
+  if (!MNAME[m] || (!phys && !p)) return null;
+  const V = window.anlageVergleich, w = wege(m).find(x => x.id === id), n = MNAME[m], f = phys ? null : fakt(p), ust = w.ust || 0, frei = w.steuer === 'frei';
+  // Barren wie ein Wertpapier auf das Metall: bei Gold Xetra-Gold (1 Anteil = 1 g), sonst mit dessen kleinen laufenden Kosten
+  const q = phys ? produkt(REF[m]) : p, v = q?.perf?.['y' + J], lang = [J, 5, 3, 1].find(j => j <= J && ok(q?.pa?.['y' + j]));
+  const je = S.doc.metalle?.[m]?.eurG, dd = q?.risk?.dd1, extra = f && ok(f.kosten) && f.kosten > 0;
+  const zeit = J === 1 ? 'im letzten Jahr' : `in den letzten ${J} Jahren`;
+  return {
+    name: w.name, kurz: V.kuerze(w.name, 60), art: phys ? `${n} zum Anfassen` : `${n} · ${ART[w.art]}`, logo: cls => logo(w, cls),
+    zeig: () => zeige(phys ? {metall: m, phys: true} : {isin: id}),
+    zahl: phys && ok(je) ? {v: eur2(je), t: 'Materialwert je Gramm'} : lang ? {v: spz(q.pa['y' + lang]), t: lang === 1 ? 'im letzten Jahr' : `im Jahr, letzte ${lang} Jahre`} : {v: ok(p?.kurs?.wert) ? eur2(p.kurs.wert) : 'kein Kurs', t: 'Kurs'},
+    ertrag: ok(v) ? {summe: A / (1 + ust / 100) * (1 + v / 100) - A, jahre: J, art: 'rueck', wie: ust ? `${n} ${spz(v)} ${zeit}, abzüglich ${ust}${NB}% Umsatzsteuer beim Kauf` : `${spz(v)} ${zeit}`,
+      steuer: frei ? (J > 1 ? {steuerfrei: true} : {privat: true}) : {}} : null,
+    warum: `Es gibt noch keine Zahlen für ${J === 1 ? 'ein Jahr' : J + ' Jahre'}${p?.seit ? `: Das Wertpapier ist erst seit dem ${dmy(p.seit)} am Markt` : ''}.`,
+    warn: ust ? [`Beim Kauf zahlst du ${ust}${NB}% Umsatzsteuer. Erst wenn der Preis so weit gestiegen ist, dass er sie ausgleicht, machst du Gewinn.`] : [],
+    fragen: {
+      zusage: ['Nichts', 'Edelmetalle zahlen keine Zinsen. Du verdienst nur, wenn der Preis steigt, und er schwankt stark.' + (ok(dd) && rund(dd, 1) < 0 ? ` In den letzten zwölf Monaten lag er zeitweise ${pz(Math.abs(dd), 0)} unter seinem Hoch.` : '')],
+      sicher: phys ? ['Gehört dir, du musst es selbst schützen', 'Barren und Münzen gehören dir direkt, es kann kein Herausgeber pleitegehen. Vor Diebstahl musst du sie selbst schützen, zum Beispiel in einem Schließfach. Vor fallenden Preisen schützt das nicht.']
+        : ['Kursrisiko und Risiko des Herausgebers', `Das Wertpapier ist eine Schuldverschreibung, kein Sondervermögen wie ein Fonds. Geht der Herausgeber pleite, kann Geld verloren gehen.${p.verwahrer ? ` Das ${n} dahinter verwahrt ${p.verwahrer}.` : ''}${ok(p.sri) ? ` Risikoklasse ${p.sri} von 7.` : ''}`],
+      frei: phys ? ['Jederzeit, zum Ankaufspreis des Händlers', 'Du kannst jederzeit an einen Händler verkaufen. Er zahlt weniger, als er selbst verlangt. Je kleiner der Barren, desto größer ist meist der Abstand.']
+        : ['Jeden Börsentag', `Du kannst an jedem Handelstag an der Börse verkaufen, zum Kurs des Tages.${w.art === 'mit' && f.liefer ? ` Lieferung des Metalls: ${f.liefer}` : ''}`],
+      kosten: phys ? [ust ? `${ust}${NB}% Umsatzsteuer und Händleraufschlag` : 'Aufschlag des Händlers, Lagerung', `${ust ? 'Umsatzsteuer: ' + PHYS[m].ustText : PHYS[m].ustText.replace(/^Keine: /, '')} Der Aufschlag des Händlers und die Lagerung kommen dazu, beides ist hier nicht eingerechnet.`]
+        : [w.kosten > 0 ? `${pz(w.kosten)} im Jahr` : w.kosten === 0 ? 'Keine laufenden Kosten' : 'Siehe Anbieter', (f.kostenText ? f.kostenText : ok(p.ter) ? `${pz(p.ter)} laufende Kosten laut Anbieter, in der Wertentwicklung schon abgezogen.` : 'Die Kosten stehen im Basisinformationsblatt.')
+          + (extra ? ' Dieses Entgelt ist in der Wertentwicklung nicht abgezogen.' : '') + ' Ordergebühren und Depotkosten hängen von deiner Bank ab.'],
+      steuer: frei ? ['Nach mehr als einem Jahr steuerfrei', `Nach mehr als einem Jahr ist der Gewinn steuerfrei.${phys ? '' : ' Das liegt am Anspruch auf Lieferung.'} Verkaufst du früher, zählt dein persönlicher Steuersatz, wenn alle privaten Verkaufsgewinne im Jahr zusammen 1.000 € erreichen.${f?.extra ? ' ' + f.extra : ''}`]
+        : w.steuer === 'abg' ? ['Immer Abgeltungsteuer', 'Du hast keinen Anspruch auf Lieferung des Metalls. Deshalb zählt der Gewinn zu den Kapitalerträgen, egal wie lange du das Wertpapier hältst.']
+        : ['Vor dem Kauf prüfen', 'Ob der Gewinn nach mehr als einem Jahr steuerfrei ist, hängt vom Anspruch auf Lieferung ab. Dazu haben wir keine verlässliche Quelle gefunden. Nach Steuern rechnen wir hier vorsichtig mit Abgeltungsteuer.'],
+    },
+    daten: (phys ? [['Materialwert je Gramm', ok(je) ? eur2(je) : ''], ['Materialwert je Feinunze', ok(S.doc.metalle?.[m]?.eur) ? eur2(S.doc.metalle[m].eur) : ''], ['Umsatzsteuer', ust ? `${ust}${NB}%` : 'keine']]
+      : [['ISIN', p.isin], ['Herausgeber', p.emittent], ['Kurs', ok(p.kurs?.wert) ? `${eur2(p.kurs.wert)} vom ${dmy(p.kurs.datum)}` : ''], ['Verwahrstelle', p.verwahrer], ['Aufgelegt', dmy(p.seit)]])
+      .filter(z => z[1]).map(([k, x]) => [k, V.kuerze(x, 200)]),
+  };
+}
+Object.assign(D(), {emSuche: suche, emZeige: zeige, emVgl: vglFakten});
 
 /* ---------- Datenbank ---------- */
 function aufbereiten(doc) {

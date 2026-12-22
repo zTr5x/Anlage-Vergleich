@@ -134,7 +134,8 @@ function steuerOpt(r) {
   const hin = [ende && r.m > 12 ? 'Die Zinsen gibt es erst am Ende der Laufzeit. Sie werden dann auf einmal versteuert, der Freibetrag zählt nur einmal.'
     : r.m > 12 ? 'Die Zinsen werden jedes Jahr gezahlt und versteuert, der Freibetrag zählt in jedem Jahr.' : '',
   a.abzug === false ? 'Diese Bank führt keine Abgeltungsteuer ab: Die Zinsen gibst du in deiner Steuererklärung an (Anlage KAP).'
-    : 'Die Bank zieht die Steuer bei der Zinszahlung ab. Damit sie deinen Freibetrag berücksichtigt, braucht sie einen Freistellungsauftrag von dir.'].filter(Boolean).join(' ');
+    : a.abzug === true ? 'Die Bank zieht die Steuer bei der Zinszahlung ab. Damit sie deinen Freibetrag berücksichtigt, braucht sie einen Freistellungsauftrag von dir.'
+    : 'Ob die Bank die Steuer selbst abführt, ist nicht bekannt. Sonst gibst du die Zinsen in deiner Steuererklärung an (Anlage KAP).'].filter(Boolean).join(' ');
   return {ertrag: r.zins, was: 'Zinsen', wann: 'in ' + dauer(r.m, true), freiJahre: ende ? 1 : r.m / 12, hinweis: hin};
 }
 
@@ -509,27 +510,57 @@ function zeigeAngebot(id, p) {
   if (window.anlageZiel?.v === 'festgeld') hin();
   else { addEventListener('ansicht', hin, {once: true}); location.hash = 'festgeld'; }
 }
-function suche(tok) {
+// v: Suche auf der Seite „Vergleich“ ({J: Dauer in Jahren}), dann mit der Laufzeit, die der Dauer am nächsten kommt
+function suche(tok, q, v) {
+  const ziel = v ? v.J * 12 : 12;
   const start = (s, w) => s.startsWith(w) || s.includes(' ' + w);
   const T = [];
   const fest = /^(festgeld|sparbrief|termingeld|festzins)/.test(tok[0] || '');
   for (const a of angebote()) {
     const s = norm(`${a.bank} ${a.produkt} festgeld sparbrief termingeld festzins ${ART_NAME[a.art] || ''} ${ortText(a, false)}`);
     if (!tok.every(w => s.includes(w))) continue;
-    const r = rechne(a, 10000, 12) || rechne(a, 10000, Number(Object.keys(a.z || {})[0]));
+    const m = v ? LZ.map(l => l[0]).filter(x => a.z?.[x]).sort((x, y) => Math.abs(x - ziel) - Math.abs(y - ziel))[0] : 12;
+    const r = rechne(a, 10000, m) || (v ? null : rechne(a, 10000, Number(Object.keys(a.z || {})[0])));
     if (!r) continue;
     const nb = norm(a.bank);
-    T.push([(!fest && tok.every(w => nb.includes(w)) ? 200 : 0) + (!fest && start(nb, tok[0]) ? 100 : 0) + r.p, r]);
+    T.push([(!fest && tok.every(w => nb.includes(w)) ? 200 : 0) + (!fest && start(nb, tok[0]) ? 100 : 0) + r.p - (v ? Math.abs(r.m - ziel) : 0), r]);
   }
   if (!T.length) return [];
   T.sort((x, y) => y[0] - x[0]);
   const items = T.slice(0, 4).map(([, r]) => ({
     html: `${logo(r.a, 'lg-opt')}<span class="ot"><span class="sr">Festgeld: </span><b>${esc(r.a.bank)}</b><small>${esc([r.a.produkt, 'Festgeld ' + dauer(r.m)].join(' · '))}</small></span><span class="ow">${esc(pz(r.p))}<small>Zins im Jahr</small></span>`,
-    go: () => zeigeAngebot(r.a.id, {lz: r.m})}));
+    p: {key: `fg:${r.a.id}:${r.m}`, name: `${r.a.bank} ${r.a.produkt || 'Festgeld'}, ${dauer(r.m)}`}, go: () => zeigeAngebot(r.a.id, {lz: r.m})}));
   if (T.length > 4) items.push({mehr: true, html: `Alle ${nf(0).format(T.length)} Festgeld-Angebote ›`, go: () => { location.hash = 'festgeld'; }});
   return items;
 }
-Object.assign(D(), {fgBeste: beste, fgZeile: zeileStart, fgZeige: zeigeAngebot, fgSuche: suche, fgNamen: () => [...new Set(angebote().map(a => a.bank).filter(Boolean))]});
+/* ---------- Fakten für den Vergleich über alle Anlagearten (vergleich.js) ---------- */
+// id ist „Angebot:Monate“. undefined: lädt noch, null: gibt es nicht mehr
+function fakten(id, {A}) {
+  const V = window.anlageVergleich, i = String(id).lastIndexOf(':'), m = Number(String(id).slice(i + 1));
+  const a = angebote().find(x => x.id === String(id).slice(0, i)), r = a ? rechne(a, A, m) : null;
+  if (!r) return S.da ? null : undefined;
+  const s = V.schutz(a.sicherung, a.land, a.rating, A), st = steuerOpt(r), z = zahlungKurz(a, m);
+  const zz = r.zins > A * r.p / 100 * m / 12 * 1.001;  // mehr als der einfache Zins: Die Zinsen werden mitverzinst
+  return {
+    name: `${a.bank} ${a.produkt || 'Festgeld'}, ${dauer(m)}`, kurz: V.kuerze(a.bank, 60), art: `Festgeld, ${dauer(m)}`, logo: cls => logo(a, cls),
+    zeig: () => zeigeAngebot(a.id, {betrag: A, lz: m}),
+    zahl: {v: pz(r.p), t: 'fester Zins im Jahr'},
+    ertrag: r.weg ? null : {summe: r.zins, jahre: m / 12, art: 'fest', wie: `${pz(r.p)} im Jahr, fest für ${dauer(m)}${zz ? ', mit Zinseszins' : ''}`, steuer: {freiJahre: st.freiJahre}},
+    warum: r.weg === 'min' ? `Dieses Angebot gibt es erst ab ${eur0(a.min)}.` : r.weg ? `Diese Bank nimmt höchstens ${eur0(a.max)}.` : '',
+    warn: [s.warn, a.neu ? V.satz(`Dieses Angebot gilt ${a.neu}`) : ''].filter(Boolean),
+    fragen: {
+      zusage: [`Der Zins, fest für ${dauer(m)}`, 'Der Zins steht für die ganze Laufzeit fest, auch wenn die Zinsen am Markt fallen. Am Ende bekommst du dein Geld zurück.'
+        + (z === 'am Ende' ? ' Die Zinsen gibt es am Ende der Laufzeit.' : z === '–' ? '' : ` Die Zinsen werden ${z} gezahlt.`)],
+      sicher: [s.kurz, s.text],
+      frei: [`Erst nach ${dauer(m, true)}`, 'Vor dem Ende der Laufzeit kommst du meist nicht an dein Geld.'],
+      kosten: ['Keine genannt', 'In den Angaben zu diesem Angebot stehen keine Kosten.'],
+      steuer: [a.abzug === true ? 'Abgeltungsteuer, zieht die Bank ab' : a.abzug === false ? 'Abgeltungsteuer, selbst angeben' : 'Abgeltungsteuer', st.hinweis],
+    },
+    daten: [['Zinszahlung', a.zahlung ? gross(a.zahlung) + (a.zz ? ', mit Zinseszins' : '') : ''], ['Mindestanlage', ok(a.min) ? eur0(a.min) : ''], ['Höchstanlage', ok(a.max) && a.max > 0 ? eur0(a.max) : ''],
+      ['Kontoeröffnung', a.ident ? a.ident + '-Ident' : ''], ['Art der Bank', ART_NAME[a.art]], ['Angeboten', ortText(a, false)], ['Hinweis', a.info]].filter(x => x[1]).map(([k, v]) => [k, V.kuerze(v, 200)]),
+  };
+}
+Object.assign(D(), {fgBeste: beste, fgZeile: zeileStart, fgZeige: zeigeAngebot, fgSuche: suche, fgVgl: fakten, fgNamen: () => [...new Set(angebote().map(a => a.bank).filter(Boolean))]});
 
 /* ---------- Datenbank ---------- */
 const zahlOk = (v, lo, hi) => ok(v) && v >= lo && v <= hi;

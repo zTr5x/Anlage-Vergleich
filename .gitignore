@@ -16,6 +16,7 @@
 !/rahmen.js
 !/start.js
 !/steuer.js
+!/vergleich.js
 !/update_*.js
 !/update_*.py
 !/build_data.py

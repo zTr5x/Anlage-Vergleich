@@ -56,5 +56,35 @@ const kaputt = (p, wo) => p.evaluate(async wo => {
   };
   return (await Promise.all([...document.querySelectorAll(wo + ' .logo :is(img, i)')].map(pruefe))).filter(Boolean);
 }, wo);
+// Texte, die nie auf der Seite stehen dürfen: Programmreste und leere Beträge
+const SCHLIMM = /undefined|\bNaN\b|\bnull\b|\[object|Infinity|\$\{|–\s*€/;
+// Fakten für den Vergleich: prüft in der Seite jedes Produkt eines Bereichs (alle = {tg: [ids], fd: [isins] …}) auf Vollständigkeit und saubere Texte
+const faktenPruefen = (p, alle) => p.evaluate(({alle, schlimm}) => {
+  const S = new RegExp(schlimm), NAME = {tg: 'tgVgl', fg: 'fgVgl', bs: 'bsvVgl', fd: 'fdVgl', aa: 'aaVgl', em: 'emVgl', an: 'anVgl', ak: 'akVgl'};
+  const FRAGEN = ['zusage', 'sicher', 'frei', 'kosten', 'steuer'], ARTEN = ['fest', 'offen', 'max', 'rueck'], out = {};
+  const text = (v, n) => typeof v === 'string' && v.trim() === v && v.length > 0 && v.length <= n && !S.test(v) && !/ {2}|\.\.(?!\.)| [.,;:!?](?!\d)|,,/.test(v);
+  for (const [a, L] of Object.entries(alle)) {
+    const f = window.anlage[NAME[a]], o = out[a] = {n: L.length, da: 0, fehlt: 0, laedt: 0, fehler: []};
+    const nein = (id, w, x) => { if (o.fehler.length < 6) o.fehler.push(`${id}: ${w} ${JSON.stringify(x) ?? ''}`.slice(0, 260)); else o.mehr = (o.mehr || 0) + 1; };
+    if (typeof f !== 'function') { o.fehler.push('Funktion fehlt'); continue; }
+    for (const id of L) for (const [A, J] of [[10000, 5], [500, 1], [250000, 10], [10000, 3]]) {
+      let x; try { x = f(id, {A, J}); } catch (e) { nein(id, 'wirft', String(e)); break; }
+      if (x === undefined) { o.laedt++; break; }
+      if (x === null) { o.fehlt++; break; }
+      if (A === 10000 && J === 5) o.da++;
+      for (const [k, n] of [['name', 120], ['kurz', 60], ['art', 70]]) if (!text(x[k], n)) nein(id, k, x[k]);
+      if (!text(x.zahl?.v, 24) || !text(x.zahl?.t, 40)) nein(id, 'zahl', x.zahl);
+      if (!/class="logo|class="[^"]*\blogo\b/.test(x.logo?.('lg-vk') || '')) nein(id, 'logo', x.logo?.('lg-vk'));
+      if (typeof x.zeig !== 'function') nein(id, 'zeig', '');
+      for (const q of FRAGEN) if (!Array.isArray(x.fragen?.[q]) || !text(x.fragen[q][0], 48) || !text(x.fragen[q][1], 620)) nein(id, 'frage ' + q, x.fragen?.[q]);
+      if (!Array.isArray(x.warn) || !x.warn.every(w => text(w, 300))) nein(id, 'warn', x.warn);
+      if (!Array.isArray(x.daten) || !x.daten.length || !x.daten.every(z => z.length === 2 && text(z[0], 40) && text(z[1], 200))) nein(id, 'daten', x.daten);
+      if (x.ertrag === null) { if (!text(x.warum, 300)) nein(id, 'warum', x.warum); }
+      else if (!Number.isFinite(x.ertrag?.summe) || !(x.ertrag.jahre > 0) || !ARTEN.includes(x.ertrag.art) || !text(x.ertrag.wie, 170) || typeof x.ertrag.steuer !== 'object') nein(id, 'ertrag', x.ertrag);
+      if (/sieger|empfehl|beste wahl|top-angebot/i.test(JSON.stringify([x.fragen, x.warn, x.warum]))) nein(id, 'wertend', '');
+    }
+  }
+  return out;
+}, {alle, schlimm: SCHLIMM.source});
 const ende = () => { console.log(fehler ? `${fehler} Fehler` : 'alle OK'); process.exit(fehler ? 1 : 0); };
-module.exports = {seite, ok, ende, datei, kaputt};
+module.exports = {seite, ok, ende, datei, kaputt, faktenPruefen, SCHLIMM};

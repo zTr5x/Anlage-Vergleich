@@ -42,7 +42,13 @@ const tagAend = f => {
   return k && ok(k.wert) && ok(k.vortag) && k.vortag > 0 ? {d1: (k.wert / k.vortag - 1) * 100, datum: k.datum, kurs: true}
     : {d1: f?.perf?.d1, datum: f?.stand, kurs: false};
 };
-const perfVon = (f, per) => per === 'd1' ? tagAend(f).d1 : f?.perf?.[per];
+// Angaben, die mehr als 60 Tage hinter dem neuesten Fonds liegen (z. B. geschlossene Fonds), sind keine Zahlen von heute
+const zuAlt = d => typeof d === 'string' && !!S.neust && tag(S.neust) - tag(d) > 60 * 864e5;
+const perfVon = (f, per) => {
+  if (per !== 'd1') return zuAlt(f?.stand) ? undefined : f?.perf?.[per];
+  const t = tagAend(f);
+  return zuAlt(t.datum) ? undefined : t.d1;
+};
 const KLASSE = {aktien: 'Aktien', anleihen: 'Anleihen', misch: 'Mischfonds', immobilien: 'Immobilien', geldmarkt: 'Geldmarkt', rohstoffe: 'Rohstoffe'};
 const REGION = {welt: 'Welt', eu: 'Europa', de: 'Deutschland', us: 'USA', em: 'Schwellenländer', asien: 'Asien'};
 const REPL = {physical_full: 'physisch, vollständig', physical_sample: 'physisch, optimiert', synthetic: 'synthetisch (Swap)'};
@@ -52,12 +58,41 @@ const FONDSART = {aktien: 'Aktienfonds', anleihen: 'Rentenfonds', misch: 'Mischf
 const PERSATZ = {d1: 'Zum Vortag', w1: 'In einer Woche', m1: 'In einem Monat', m3: 'In 3 Monaten', m6: 'In 6 Monaten', y1: 'In einem Jahr', y3: 'In 3 Jahren', y5: 'In 5 Jahren', max: 'Seit Auflage'};
 const ANLAGE_CLS = {Aktien: 'a1', Anleihen: 'a2', 'Liquidität': 'a3', Sonstiges: 'a4', Vorzugsaktien: 'a5', Wandelanleihen: 'a6'};
 const SORT_TXT = {vol: 'Fondsvolumen', perf: 'Wertentwicklung', ter: 'Kosten', risk: 'Risiko', kvg: 'Anbieter', name: 'Name'};
-// Fondsart als Text: Immobilien-ETFs halten Immobilienaktien, aktive Immobilienfonds sind offene Immobilienfonds
-const artKurz = f => f.klasse === 'immobilien' ? (f.typ === 'ETF' ? 'Immobilienaktien' : 'Offener Immobilienfonds') : KLASSE[f.klasse];
-const artLang = f => f.klasse === 'immobilien' ? (f.typ === 'ETF' ? 'Immobilienaktien-ETF' : 'Offener Immobilienfonds') : FONDSART[f.klasse];
+// Klasse „Immobilien“, drei Sorten: Fonds und ETFs mit Immobilienaktien und REITs, offene Immobilienfonds mit eigenen Gebäuden
+// (nach deutschem oder österreichischem Recht), sonstige wie Dachfonds
+const immoArt = f => f.klasse !== 'immobilien' ? '' : f.typ === 'ETF' || /EPRA|REIT|GPR /i.test(f.index || '') || /equit|securit/i.test(f.name) ? 'aktien'
+  : /^(DE|AT)/.test(f.isin) && f.isin !== 'DE0009847483' ? 'offen' : 'sonst';  // DE0009847483 (Ampega Real Estate Plus) ist ein Dachfonds
+const IMMO = {aktien: ['Immobilienaktien', 'Immobilienaktien-Fonds', 'Immobilienaktien-Fonds'], offen: ['Offener Immobilienfonds', 'Offener Immobilienfonds', 'offener Immobilienfonds'], sonst: ['Immobilienfonds', 'Immobilienfonds', 'Immobilienfonds']};
+const artKurz = f => IMMO[immoArt(f)]?.[0] || KLASSE[f.klasse];
+const artLang = f => f.typ === 'ETF' && f.klasse === 'immobilien' ? 'Immobilienaktien-ETF' : IMMO[immoArt(f)]?.[1] || FONDSART[f.klasse];
+/* Fonds, die gerade keine Anteile zurücknehmen ('zu'), aufgelöst werden ('ende') oder nur einen Teil auszahlen ('teil', mit Prozent).
+   Von Hand geprüft, Stand RSTAND: [Art, seit, Quelle, Adresse, Prozent] */
+const RSTAND = '2026-12-22', WT = 'Stiftung Warentest', KRISE = 'https://www.test.de/DWS-Grundbesitz-Europa-Krise-bei-offenen-Immobilienfonds-verschaerft-sich-6353683-0/';
+const RUECKGABE = {
+  DE000A1CUAY0: ['zu', '2026-01-15', WT, 'https://www.test.de/Offener-Immobilienfonds-Wertgrund-WohnSelect-stoppt-Auszahlungen-an-Anleger-6275614-0/'],
+  DE000A2ATC31: ['zu', '2026-10-20', WT, KRISE],
+  DE000A2PFZU6: ['zu', '2026-11-30', WT, KRISE],
+  LU0054734388: ['zu', '2022-03-01', 'Cash.', 'https://www.cash-online.de/a/ukraine-krieg-union-investment-stellt-temporaer-anteilscheingeschaeft-fuer-osteuropa-fonds-ein-587596/'],
+  DE000A111Z29: ['ende', '2026-03-25', WT, 'https://www.test.de/Offener-Immobilienfonds-UBS-Euroinvest-Immobilien-wird-abgewickelt-6293444-0/'],
+  DE0006791825: ['ende', '2026-06-29', WT, 'https://www.test.de/Offener-Immobilienfonds-Kanam-Grund-Leading-Cities-Invest-wird-abgewickelt-6179982-0/'],
+  DE000A0YFRV7: ['ende', '2026-10-13', 'Cash.', 'https://www.cash-online.de/a/catella-real-estate-ag-beendet-offenen-immobilienfonds-catella-max-727568/'],
+  AT0000615158: ['ende', '2023-10-23', 'LLB Immo KAG', 'https://llbimmo.at/de/home/fonds/semper-real-estate'],
+  DE0009807008: ['teil', '2026-10-28', WT, KRISE, 10],
+  DE0009807081: ['teil', '2026-12-07', WT, KRISE, 25],
+};
+const tagLang = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString('de-DE', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
+function rueckgabe(f) {
+  const r = RUECKGABE[f.isin];
+  if (!r) return null;
+  const [art, seit, quelle, url, q] = r;
+  return {art, quelle, url, stand: tagLang(RSTAND),
+    marke: art === 'teil' ? `Rückgabe nur zu ${q}${NB}%` : art === 'ende' ? 'wird aufgelöst' : 'Rückgabe ausgesetzt',
+    kurz: art === 'teil' ? `Derzeit nur zu ${q}${NB}%` : 'Derzeit nicht',
+    text: art === 'teil' ? `Die Fondsgesellschaft zahlt fällige Rückgaben seit ${tagLang(seit)} nur zu ${q}${NB}% aus. Für den Rest verfällt der Auftrag, du musst ihn neu stellen.`
+      : `${art === 'ende' ? 'Der Fonds wird aufgelöst. ' : ''}Die Fondsgesellschaft nimmt seit ${tagLang(seit)} keine Anteile zurück.${art === 'ende' ? ' Das Geld kommt nach und nach aus dem Verkauf der Immobilien.' : ''}`};
+}
 const MARKT = [['IE00B4L5Y983', 'MSCI World'], ['IE00B5BMR087', 'S&P 500'], ['IE00B53SZB19', 'Nasdaq 100'], ['DE0005933931', 'DAX'],
   ['IE00B53L3W79', 'Euro Stoxx 50'], ['IE00BKM4GZ66', 'Schwellenländer']];
-const FARBEN = ['s1', 's2', 's3', 's4'];
 const ARTEN = {aktien: ['Aktien', 'cv-aktien'], notenbank: ['Notenbanken', 'cv-notenbank'], rohstoffe: ['Rohstoffe', 'cv-rohstoffe'],
   fonds: ['Fonds & ETFs', 'cv-fonds'], konjunktur: ['Konjunktur', 'cv-konjunktur']};
 const IC = {
@@ -73,8 +108,7 @@ const lade = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || '
 const merke = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const F0 = {q: '', typ: '', klasse: '', kvg: '', region: '', sort: 'vol', per: 'y1'};
 const S = {
-  db: null, fonds: new Map(), da: false, fehler: '', info: new Map(), kurse: new Map(), news: [], newsDa: false, welt: null,
-  cmp: (lade('fondsVergleich', []) || []).filter(x => typeof x === 'string').slice(0, 4),
+  db: null, fonds: new Map(), neust: '', da: false, fehler: '', info: new Map(), kurse: new Map(), news: [], newsDa: false, welt: null,
   f: Object.assign({}, F0, lade('fondsFilter', {})), n: 30, ziel: null, dper: 'y1', vper: 'y1', rper: '3',
   rech: Object.assign({betrag: 10000, jahre: 10, rendite: 5, aa: true}, lade('fondsRechner', {})), top: null, liste: [],
   spar: Object.assign({rate: 100, jahre: 20, rendite: 5, dyn: 2, infl: 2}, lade('fondsSparplan', {})),
@@ -99,7 +133,9 @@ function logo(f, cls) {
   const t = k.length > 12 ? k.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase() : k;
   return `<span class="logo mono kvg ${cls}${t.length > 7 ? ' lang' : ''}" style="--h:${hue(k)}" aria-hidden="true">${esc(t || '?')}</span>`;
 }
-const typText = f => f.typ === 'ETF' ? 'ETF' : 'Aktiver Fonds';
+const istIndex = f => f.typ === 'ETF' || /\bindex\b/i.test(f.name);
+const typText = f => f.typ === 'ETF' ? 'ETF' : istIndex(f) ? 'Indexfonds' : 'Aktiver Fonds';
+const indexName = f => /not benchmarked/i.test(f.index || '') ? '' : f.index || '';
 const kn = f => f.kurz2 || f.kurz;
 const ertragText = f => f.ertrag === 'aus' ? 'ausschüttend' : 'thesaurierend';
 const href = isin => '#fonds-' + String(isin).toLowerCase();
@@ -126,6 +162,7 @@ async function verbinde() {
     // gleiche Kurznamen (z. B. thesaurierend und ausschüttend) für den Vergleich unterscheidbar machen
     for (const [isin, x] of m) if (zahl.get(x.kurz) > 1) m.set(isin, {...x, kurz2: `${x.kurz} (${x.ertrag === 'aus' ? 'ausschüttend' : 'thesaurierend'}${x.hedged ? ', währungsgesichert' + (typeof x.whg === 'string' && /^[A-Z]{3}$/.test(x.whg) && x.whg !== 'EUR' ? ' in ' + x.whg : '') : ''})`});
     S.fonds = m;
+    S.neust = [...m.values()].reduce((a, f) => typeof f.stand === 'string' && f.stand > a && tag(f.stand) <= Date.now() ? f.stand : a, '');
     if (!snap.metadata.fromCache) { S.da = true; clearTimeout(timer); S.fehler = ''; }
     zeige();
     window.anlage.fonds = m;
@@ -185,18 +222,14 @@ function zeige() {
   const z = S.ziel || window.anlageZiel || {v: 'start'};
   standZeile();
   startKacheln();
-  cmpLeiste();
   if (z.v === 'fonds') { liste(); maerkte(); }
   else if (z.v === 'detail') detail(z.isin);
-  else if (z.v === 'vergleich') vergleich(z.isins || []);
 }
 function standZeile() {
   const el = $('fstand');
   if (!el) return;
   if (!S.fonds.size) { el.textContent = S.fehler || 'Fonds werden geladen …'; return; }
-  let m = '';
-  for (const f of S.fonds.values()) if (typeof f.stand === 'string' && f.stand > m) m = f.stand;
-  el.textContent = `${nf(0).format(S.fonds.size)} Fonds und ETFs · Kurse vom ${dmy(m)} · täglich aktualisiert`;
+  el.textContent = `${nf(0).format(S.fonds.size)} Fonds und ETFs · Kurse vom ${dmy(S.neust)} · täglich aktualisiert`;
 }
 
 /* ---------- Startseite ---------- */
@@ -299,8 +332,8 @@ function gefiltert(ohne) {
 }
 function zeile(f) {
   const per = S.f.per, p = perfVon(f, per);
-  const an = S.cmp.includes(f.isin), St = window.anlageSteuerung;
-  const sub = [typText(f), f.kvg, [artKurz(f), f.klasse === 'immobilien' && f.typ !== 'ETF' ? '' : REGION[f.region]].filter(Boolean).join(' '), f.ertrag === 'aus' ? 'ausschüttend' : 'thesaurierend'].filter(Boolean).join(' · ');
+  const an = VGL().hat(vglKey(f.isin)), St = window.anlageSteuerung;
+  const sub = [typText(f), f.kvg, [artKurz(f), ['offen', 'sonst'].includes(immoArt(f)) ? '' : REGION[f.region]].filter(Boolean).join(' '), f.ertrag === 'aus' ? 'ausschüttend' : 'thesaurierend', rueckgabe(f)?.marke].filter(Boolean).join(' · ');
   return `<li class="frow${St?.hoch('fonds', f.isin) ? ' hoch' : ''}" data-isin="${esc(f.isin)}">${logo(f, 'lg-row')}
     <div class="fmain"><h3><a class="fpick" href="${href(f.isin)}">${esc(f.kurz)}</a>${St?.marken('fonds', f.isin) || ''}</h3><p class="fsub">${esc(sub)}</p></div>
     <div class="fk k1"><b class="${perfKlasse(p)}">${esc(pct(p))}</b><span>${esc(PERL[per][2])}</span></div>
@@ -387,34 +420,10 @@ function filterNeu() {
   liste();
 }
 
-/* ---------- Vergleichsauswahl ---------- */
-function cmpSetzen(isin, an) {
-  const c = S.cmp.filter(x => x !== isin);
-  if (an) {
-    if (c.length >= 4) { hinweis('Höchstens vier Fonds lassen sich gleichzeitig vergleichen.'); return false; }
-    c.push(isin);
-  }
-  S.cmp = c;
-  merke('fondsVergleich', c);
-  cmpLeiste();
-  return true;
-}
-function cmpLeiste() {
-  const b = $('cmpbar');
-  if (!b) return;
-  const n = S.cmp.length;
-  b.hidden = !n;
-  $('cmpn').textContent = n === 1 ? '1 Fonds ausgewählt' : `${n} Fonds ausgewählt`;
-  $('cmpgo').href = '#vergleich-' + S.cmp.map(x => x.toLowerCase()).join('-');
-}
-let hTimer = 0;
-function hinweis(t) {
-  const h = $('fhinweis');
-  if (!h) return;
-  h.textContent = t; h.hidden = false;
-  clearTimeout(hTimer);
-  hTimer = setTimeout(() => { h.hidden = true; }, 4000);
-}
+/* ---------- Vergleichsauswahl (gemeinsame Liste in vergleich.js) ---------- */
+const VGL = () => window.anlageVergleich;
+const vglKey = isin => 'fd:' + isin;
+function haekchen() { document.querySelectorAll('#fliste input[data-cmp]').forEach(c => { c.checked = VGL().hat(vglKey(c.dataset.cmp)); }); }
 
 /* ---------- Diagramme ---------- */
 function nice(a, b, n) {
@@ -650,10 +659,10 @@ let dIsin = null, dH = null;
 function beschreibung(f, info) {
   const l = info?.laender || [], sek = info?.sektoren || [], an = info?.anlage || [];
   const teile = [];
-  if (f.typ === 'ETF') teile.push(f.index ? `Der ETF bildet den Index ${f.index} nach` : 'Der ETF bildet einen Index nach');
-  else teile.push(`Ein aktiv verwalteter ${FONDSART[f.klasse] || 'Fonds'} von ${f.kvg}: Das Fondsmanagement wählt die Anlagen selbst aus`);
+  if (istIndex(f)) { const wer = f.typ === 'ETF' ? 'ETF' : 'Fonds'; teile.push(indexName(f) ? `Der ${wer} bildet den Index ${indexName(f)} nach` : `Der ${wer} bildet einen Index nach`); }
+  else teile.push(`Ein aktiv verwalteter ${IMMO[immoArt(f)]?.[2] || FONDSART[f.klasse] || 'Fonds'} von ${f.kvg}: Das Fondsmanagement wählt die Anlagen selbst aus`);
   let s = teile[0];
-  if (ok(f.pos) && f.pos > 0) s += ` und hält ${nf(0).format(f.pos)} Wertpapiere${l.length ? ` aus ${l.length} ${l.length === 1 ? 'Land' : 'Ländern'}` : ''}`;
+  if (ok(f.pos) && f.pos > 0) s += ` und hält ${nf(0).format(f.pos)} ${immoArt(f) === 'offen' ? 'Positionen' : 'Wertpapiere'}${l.length ? ` aus ${l.length} ${l.length === 1 ? 'Land' : 'Ländern'}` : ''}`;
   s += '.';
   if (l.length) s += ` Am stärksten vertreten: ${l.slice(0, 3).map(([c, v]) => `${LAND(c)} (${pz(v, 1)})`).join(', ')}.`;
   if (sek.length) s += ` Größte Branche ist ${sek[0][0]} mit ${pz(sek[0][1], 1)}.`;
@@ -678,15 +687,15 @@ function detail(isin) {
   const neu = dIsin !== isin;
   dIsin = isin; dH = f.h || f.aktualisiert;
   if (neu) S.dper = ok(f.perf?.y1) ? 'y1' : 'max';
-  const an = S.cmp.includes(f.isin);
-  const sri = f.sri;
+  const sri = f.sri, stopp = rueckgabe(f), alt = zuAlt(f.stand);
   body.innerHTML = `
   <header class="dh">${logo(f, 'lg-hero')}<div class="dht">
     <p class="dkick">${esc(typText(f))} · ${esc(f.kvg)}</p>
     <h1 tabindex="-1">${esc(f.name)}</h1>
     <p class="dids"><span>ISIN ${esc(f.isin)}</span>${f.wkn ? `<span>WKN ${esc(f.wkn)}</span>` : ''}<button type="button" class="linkbtn copy" data-copy="${esc(f.isin)}">ISIN kopieren</button></p>
   </div></header>
-  <div class="dact"><button type="button" class="pill${an ? ' ghost' : ''}" id="dcmp" aria-pressed="${an}">${an ? 'Im Vergleich ✓' : 'Zum Vergleich hinzufügen'}</button>${merk(f)}<span id="ddok"></span></div>
+  <div class="dact">${merk(f)}<span id="ddok"></span></div>
+  ${stopp ? `<div class="note fstopp" role="note"><b>${stopp.art === 'teil' ? 'Rückgabe ist begrenzt' : 'Rückgabe ist gestoppt'}</b><p>${esc(stopp.text)}</p><p class="fsq">Stand ${esc(stopp.stand)}, Quelle: <a href="${esc(stopp.url)}" target="_blank" rel="noopener">${esc(stopp.quelle)}</a>. Ob das noch gilt, sagt dir die Fondsgesellschaft oder deine Bank.</p></div>` : ''}
   <section class="box dkurs" aria-labelledby="dkh">
     <h2 id="dkh" class="sr">Kurs und Kursverlauf</h2>
     <div class="dpreis"><b id="dwert"${f.kurs && ok(f.kurs.wert) ? '' : ' hidden'}>${f.kurs && ok(f.kurs.wert) ? esc(whgZ(f.kurs.wert, f.kurswhg)) : ''}</b><span class="delta" id="ddelta"></span></div>
@@ -702,7 +711,7 @@ function detail(isin) {
     <div class="kpi"><span>Fondsvolumen</span><b>${esc(gross(f.vol))}</b><small>${f.pos ? esc(nf(0).format(f.pos)) + ' Positionen' : ''}</small></div>
     <div class="kpi"><span>Aufgelegt</span><b>${esc(dmy(f.auflage) || '–')}</b><small>${f.auflage ? 'vor ' + esc(jahreSeit(f.auflage)) : ''}</small></div>
     <div class="kpi"><span>Erträge</span><b>${esc(f.ertrag === 'aus' ? 'Ausschüttend' : 'Thesaurierend')}</b><small>${f.ertrag === 'aus' ? esc(INTERVALL[f.intervall] || '') : 'werden wieder angelegt'}</small></div>
-    <div class="kpi"><span>Wertentwicklung 5 Jahre</span><b class="${perfKlasse(f.pa?.y5)}">${ok(f.pa?.y5) ? esc(pct(f.pa.y5)) : '–'}</b><small>${ok(f.pa?.y5) ? 'pro Jahr' : 'noch keine 5 Jahre'}</small></div>
+    <div class="kpi"><span>Wertentwicklung 5 Jahre</span><b class="${perfKlasse(f.pa?.y5)}">${ok(f.pa?.y5) ? esc(pct(f.pa.y5)) : '–'}</b><small>${ok(f.pa?.y5) ? 'pro Jahr' + (alt ? `, Stand ${esc(dmy(f.stand))}` : '') : 'noch keine 5 Jahre'}</small></div>
   </div>
   <section class="dsec" aria-labelledby="dwh"><h2 id="dwh">Wertentwicklung</h2>
     <div class="tscroll"><table class="ptab"><thead><tr><th scope="col">Zeitraum</th><th scope="col">Gesamt</th><th scope="col">Pro Jahr</th></tr></thead><tbody>${PER.map(([k, , l]) => {
@@ -869,10 +878,10 @@ function fakten(f, info) {
   const zeilen = [
     ['Fondsgesellschaft', f.kvg], ['Art', typText(f)], ['Fondsart', artLang(f)], ['Region', REGION[f.region]],
     ['Aktiensplit', Array.isArray(f.split) && f.split[1] > 1 ? `am ${dmy(f.split[0])} im Verhältnis 1:${nf(0).format(f.split[1])}, frühere Kurse sind umgerechnet` : ''],
-    ['Vergleichsindex', f.index], ['Nachbildung', REPL[f.repl]], ['Ertragsverwendung', ertragText(f) + (f.ertrag === 'aus' && INTERVALL[f.intervall] ? ', ' + INTERVALL[f.intervall] : '')],
+    ['Vergleichsindex', indexName(f)], ['Nachbildung', REPL[f.repl]], ['Ertragsverwendung', ertragText(f) + (f.ertrag === 'aus' && INTERVALL[f.intervall] ? ', ' + INTERVALL[f.intervall] : '')],
     ['Fondswährung', f.whg], ['Fondsdomizil', LAND(f.dom)], ['Auflagedatum', dmy(f.auflage)],
     ['Fondsvolumen', gross(f.vol) + (info?.volDatum ? ` (${dmy(info.volDatum)})` : '')], ['Positionen', ok(f.pos) ? nf(0).format(f.pos) : ''],
-    ['Teilfreistellung', ok(f.tfs) ? `${f.tfs} %${f.tfs === 30 ? ' (Aktienfonds)' : f.tfs === 15 ? ' (Mischfonds)' : ''}` : ''],
+    ['Teilfreistellung', tfAngabe(f)],
     ['Sparplan möglich', f.sparplan ? `bei ${f.sparplan} Brokern` : ''], ['Depotbank', info?.depotbank], ['Wirtschaftsprüfer', info?.pruefer],
     ['Wertpapierleihe', info ? (info.sicherheitenleihe ? 'ja' : 'nein') : ''], ['Nachhaltigkeit', f.esg ? 'nachhaltig ausgerichtet' : ''],
     ['OGAW (UCITS)', info ? (info.ucits ? 'ja' : 'nein') : '']];
@@ -884,11 +893,19 @@ function fakten(f, info) {
     return `<li>${da ? `<a href="${href(a.isin)}">${txt}</a>` : txt}</li>`;
   }).join('')}</ul>` : '';
 }
-// Teilfreistellung nach Fondsart (§ 20 InvStG): Aktienfonds 30 %, Mischfonds 15 %, Immobilienfonds 60 %
-const teilfrei = f => f.klasse === 'aktien' ? 0.3 : f.klasse === 'misch' ? 0.15 : f.klasse === 'immobilien' && f.typ !== 'ETF' ? 0.6 : 0;
+// Teilfreistellung nach Fondsart (§ 20 InvStG): Aktienfonds 30 %, Mischfonds 15 %, offene Immobilienfonds 60 %, mit Schwerpunkt im Ausland 80 %.
+// Bei Fonds mit Immobilienaktien und Dachfonds hängt sie an den Anlagebedingungen: gerechnet wird dann ohne
+const teilfrei = f => f.klasse === 'aktien' || (f.klasse === 'misch' && f.tfs === 30) ? 0.3 : f.klasse === 'misch' ? 0.15 : immoArt(f) === 'offen' ? (f.tfs === 80 ? 0.8 : 0.6) : 0;
+// Die Datenquelle meldet bei manchen reinen Aktienfonds und den meisten Mischfonds 0 %: im Steckbrief steht nur, was zur Fondsart passt
+function tfAngabe(f) {
+  const v = Math.round(teilfrei(f) * 100), a = immoArt(f);
+  if (a) return a === 'offen' ? `${v} % (Immobilienfonds)` : 'steht im Verkaufsprospekt';
+  if (v) return f.tfs === v ? `${v} % (${v === 30 ? 'Aktienfonds' : 'Mischfonds'})` : '';
+  return f.tfs === 0 ? 'keine' : '';
+}
 function steuerRechner(f, k, A, J) {
-  const tfText = f.klasse === 'misch' ? ' Mischfonds bekommen 15 % Teilfreistellung, wenn sie laut Anlagebedingungen mindestens 25 % in Aktien anlegen.'
-    : f.klasse === 'immobilien' && f.typ === 'ETF' ? ' Bei Immobilienaktien-ETFs hängt die Teilfreistellung von den Anlagebedingungen ab; sie steht im Verkaufsprospekt.' : '';
+  const a = immoArt(f), tfText = f.klasse === 'misch' ? ' Mischfonds bekommen 15 % Teilfreistellung, wenn sie laut Anlagebedingungen mindestens 25 % in Aktien anlegen.'
+    : a && a !== 'offen' ? ` Bei ${a === 'aktien' ? 'Fonds mit Immobilienaktien' : 'diesem Fonds'} hängt die Teilfreistellung von den Anlagebedingungen ab; sie steht im Verkaufsprospekt.` : '';
   window.anlageSteuer?.zeige('stx-fd', {ertrag: k.mit - A, was: 'Gewinn', wann: `nach ${J} Jahren`, teilfrei: teilfrei(f), tfWahl: true, tfKey: f.isin,
     hinweis: `Vereinfacht gerechnet: Steuer beim Verkauf nach ${J} Jahren mit dem Freibetrag eines Jahres. In den Jahren davor zahlst du schon Steuer auf Ausschüttungen oder die Vorabpauschale; sie wird beim Verkauf angerechnet.` + tfText});
 }
@@ -982,139 +999,64 @@ async function risiko(f) {
     label: `Verluste vom Höchststand über ${p === 'max' ? 'die gesamte Zeit' : p + ' Jahre'}: größter Rückgang ${pct(tief, 1)}`});
 }
 
-/* ---------- Vergleich ---------- */
+/* ---------- Fondsteil der Vergleichsseite (vergleich.js), ab zwei Fonds ---------- */
 let vKey = '';
-S.vu = Object.assign({betrag: 10000, per: ''}, lade('fondsUnterschied', {}));
-if (!(S.vu.betrag > 0 && S.vu.betrag <= 1e9)) S.vu.betrag = 10000;
-// Zeiträume für den Unterschied in Euro: [Schlüssel, Knopf, „in …“, „vor …“]
-const VU = [['y1', '1 J.', 'in einem Jahr', 'vor einem Jahr', 'der letzten 12 Monate'], ['y3', '3 J.', 'in 3 Jahren', 'vor 3 Jahren', 'der letzten 3 Jahre'],
-  ['y5', '5 J.', 'in 5 Jahren', 'vor 5 Jahren', 'der letzten 5 Jahre'], ['y10', '10 J.', 'in 10 Jahren', 'vor 10 Jahren', 'der letzten 10 Jahre']];
-const VUL = Object.fromEntries(VU.map(p => [p[0], p]));
-const vuDa = (fs, per) => fs.filter(f => ok(f.perf?.[per])).length >= Math.min(2, fs.length);
-// gewählter Zeitraum, sonst der längste, für den es genug Werte gibt
-const vuPer = fs => vuDa(fs, S.vu.per) ? S.vu.per
-  : ([...VU].reverse().find(p => fs.every(f => ok(f.perf?.[p[0]]))) || [...VU].reverse().find(p => vuDa(fs, p[0])) || VU[0])[0];
-const bewegt = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.bewegung !== 'aus';
-// Zahl zählt sanft zum neuen Wert
-function zaehle(n, v, fmt) {
-  if (!n) return;
-  const alt = Number(n.dataset.v);
-  n.dataset.v = v;
-  cancelAnimationFrame(n._r);
-  if (!bewegt() || !isFinite(alt) || alt === v) { n.textContent = fmt(v); return; }
-  const t0 = performance.now();
-  const schritt = t => { const k = Math.min(1, (t - t0) / 520), e = 1 - Math.pow(1 - k, 3); n.textContent = fmt(alt + (v - alt) * e); if (k < 1) n._r = requestAnimationFrame(schritt); };
-  n._r = requestAnimationFrame(schritt);
-}
-// Legendenzeichen „Gewinn“ in den Farben der Fonds, Abschnitt für Abschnitt
-const gewinnKey = cs => cs.length ? `linear-gradient(90deg,${cs.map((c, i) => `var(--${c}) ${(i / cs.length * 100).toFixed(1)}% ${((i + 1) / cs.length * 100).toFixed(1)}%`).join(',')})` : 'var(--s1)';
+// Dauer in Jahren → „vor …“ und „der letzten …“
+const VOR = {1: ['vor einem Jahr', 'der letzten 12 Monate'], 3: ['vor 3 Jahren', 'der letzten 3 Jahre'], 5: ['vor 5 Jahren', 'der letzten 5 Jahre'], 10: ['vor 10 Jahren', 'der letzten 10 Jahre']};
+const vFarbe = f => VGL().farbe(vglKey(f.isin));
+const vFonds = () => VGL().liste().filter(e => e.key.startsWith('fd:')).map(e => S.fonds.get(e.key.slice(3))).filter(Boolean);
 const chk = '<svg class="vchk" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l2.9 2.9 6.1-6.6"/></svg>';
-function vergleich(isins) {
-  const body = $('vbody');
-  if (!body) return;
-  let ids = isins.length ? isins : S.cmp;
-  ids = [...new Set(ids)].slice(0, 4);
-  if (isins.length && isins.join() !== S.cmp.join()) { S.cmp = ids.slice(); merke('fondsVergleich', S.cmp); cmpLeiste(); }
-  const fs = ids.map(i => S.fonds.get(i)).filter(Boolean);
-  const key = fs.map(f => f.isin + (f.h || '')).join() + '|' + S.fonds.size;
-  if (key === vKey && body.childElementCount) return;
-  vKey = key;
-  if (!S.fonds.size) { body.innerHTML = `<p class="leer">${esc(S.fehler || 'Fonds werden geladen …')}</p>`; return; }
-  const plus = fs.length < 4 ? `<li class="vkarte vplus"><div class="vadd">
-      <span class="vpi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
-      <label for="vq">${fs.length ? 'Fonds hinzufügen' : 'Ersten Fonds wählen'}</label>
-      <input type="search" id="vq" placeholder="Name, ISIN oder WKN" autocomplete="off"><ul class="vsug" id="vsug" hidden></ul></div></li>` : '';
-  const karten = fs.map((f, i) => `<li class="vkarte ${FARBEN[i]}" data-isin="${esc(f.isin)}">
-      <div class="vkk">${logo(f, 'lg-vk')}<button type="button" class="rnd klein vweg" data-weg="${esc(f.isin)}" aria-label="${esc(kn(f))} entfernen">×</button></div>
-      <a class="vkn" href="${href(f.isin)}"><i class="key ${FARBEN[i]}"></i>${esc(kn(f))}</a>
-      <span class="vks">${esc(typText(f))} · ${esc(f.kvg || '')}</span>
-      <b class="vkp" data-p></b><span class="vkpl" data-pl></span>
-      <dl class="vkf"><div><dt>Kosten</dt><dd>${ok(f.ter) ? esc(pz(f.ter)) : '–'}</dd></div><div><dt>Risiko</dt><dd>${f.sri ? esc(f.sri + ' von 7') : '–'}</dd></div></dl></li>`).join('');
-  if (!fs.length) {
-    body.innerHTML = `<p class="lead2 vlead">Wähle bis zu vier Fonds aus: hier suchen oder in der Fondsliste bei „Vergleichen“ ein Häkchen setzen. Du siehst dann Rendite, Kosten und Risiko nebeneinander und was der Unterschied in Euro ausmacht.</p><ul class="vkarten">${plus}</ul>`;
-    return;
-  }
-  body.innerHTML = `<p class="lead2 vlead">Rendite, Kosten und Risiko nebeneinander, und was der Unterschied in Euro ausmacht.</p>
-    <ul class="vkarten n${fs.length}">${karten}${plus}</ul>
-    <section class="box vdiff" aria-labelledby="vdh"><h2 id="vdh" class="h3s">Was macht der Unterschied?</h2>
-      <form class="vdctl" novalidate>
-        <div class="ctl"><label for="vbetrag">Angelegter Betrag</label><div class="unit"><input type="text" id="vbetrag" inputmode="numeric" autocomplete="off" value="${esc(nf(0).format(S.vu.betrag))}"><span>€</span></div></div>
-        <fieldset class="ctl"><legend>Angelegt vor</legend><div class="seg" id="vuper"></div></fieldset>
-      </form>
-      <div id="vderg" aria-live="polite"></div>
-    </section>
-    <section class="box dkurs" aria-labelledby="vch"><h2 id="vch" class="h3s">Wertentwicklung</h2>
-      <fieldset class="ctl"><legend class="sr">Zeitraum</legend><div class="seg segs" id="vper">${PER.map(([k, s, l]) => `<input type="radio" name="vper" id="vp-${k}" value="${k}"${k === S.vper ? ' checked' : ''}><label for="vp-${k}" title="${esc(l)}"><span aria-hidden="true">${esc(s)}</span><span class="sr">${esc(l)}</span></label>`).join('')}</div></fieldset>
-      <ul class="legend vleg">${fs.map((f, i) => `<li><i class="key ${FARBEN[i]}"></i>${esc(kn(f))}</li>`).join('')}</ul>
-      <div class="chart" id="vchart"></div><p class="cnote" id="vcnote"></p></section>
-    <section class="dsec" aria-labelledby="vth"><h2 id="vth">Im Überblick</h2><div id="vtab"></div></section>`;
-  vUnterschied(fs);
-  vChart(fs);
-}
-// Abschnitt „Was macht der Unterschied?“, Karten-Zahlen und Tabelle zum gewählten Betrag und Zeitraum
-function vUnterschied(fs) {
-  const box = $('vderg');
+function fondsTeil(A, J) {
+  const box = $('vfonds'), fs = vFonds();
   if (!box) return;
-  const A = S.vu.betrag, per = vuPer(fs), P = VUL[per];
-  const seg = $('vuper');
-  if (seg && seg.dataset.per !== per + fs.length) {
-    seg.dataset.per = per + fs.length;
-    seg.innerHTML = VU.map(([k, s, l]) => { const da = vuDa(fs, k); return `<input type="radio" name="vuper" id="vu-${k}" value="${k}"${k === per ? ' checked' : ''}${da ? '' : ' disabled'}><label for="vu-${k}"${da ? '' : ' title="Nicht alle Fonds sind so alt"'}>${esc(s)}</label>`; }).join('');
+  const key = fs.length < 2 ? '' : fs.map(f => f.isin + (f.h || '') + vFarbe(f)).join();
+  if (key !== vKey || !key) {
+    vKey = key;
+    box.innerHTML = !key ? '' : `<h2 class="vh2">Die Fonds im Detail</h2>
+      <section class="box vdiff" aria-labelledby="vdh"><h3 id="vdh" class="h3s">Was macht der Unterschied?</h3><div id="vderg" aria-live="polite"></div></section>
+      <section class="box dkurs" aria-labelledby="vch"><h3 id="vch" class="h3s">Wertentwicklung</h3>
+        <fieldset class="ctl"><legend class="sr">Zeitraum</legend><div class="seg segs" id="vper">${PER.map(([k, s, l]) => `<input type="radio" name="vper" id="vp-${k}" value="${k}"${k === S.vper ? ' checked' : ''}><label for="vp-${k}" title="${esc(l)}"><span aria-hidden="true">${esc(s)}</span><span class="sr">${esc(l)}</span></label>`).join('')}</div></fieldset>
+        <ul class="legend vleg">${fs.map(f => `<li><i class="key ${vFarbe(f)}"></i>${esc(kn(f))}</li>`).join('')}</ul>
+        <div class="chart" id="vchart"></div><p class="cnote" id="vcnote"></p></section>
+      <section class="dsec" aria-labelledby="vth"><h3 id="vth" class="h3s">Alle Kennzahlen</h3><div id="vtab"></div></section>`;
+    if (key) vChart(fs);
   }
-  // Karten: Wertentwicklung im gewählten Zeitraum
-  for (const f of fs) {
-    const li = document.querySelector(`.vkarte[data-isin="${f.isin}"]`);
-    if (!li) continue;
-    const v = f.perf?.[per], b = li.querySelector('[data-p]');
-    b.className = 'vkp ' + perfKlasse(v);
-    if (ok(v)) zaehle(b, v, x => pct(x, 1)); else { b.textContent = '–'; delete b.dataset.v; }
-    li.querySelector('[data-pl]').textContent = ok(v) ? P[2] : 'noch nicht so lange am Markt';
-  }
-  const rows = fs.map((f, i) => ({f, i, v: f.perf?.[per], end: ok(f.perf?.[per]) ? A * (1 + f.perf[per] / 100) : null}));
-  const mit = rows.filter(r => r.end != null);
-  const max = Math.max(A, ...mit.map(r => r.end));
-  const sort = mit.slice().sort((a, b) => b.end - a.end), hi = sort[0], lo = sort[sort.length - 1];
-  let kopf;
-  if (fs.length < 2) kopf = `Mit <b>${esc(eur0(A))}</b> ${P[3]} hättest du heute <b>${esc(eur0(hi?.end))}</b>. Füge einen zweiten Fonds hinzu, dann siehst du hier den Unterschied in Euro.`;
-  else if (mit.length < 2) kopf = 'Für diesen Zeitraum gibt es noch nicht genug Werte.';
-  else if (hi.end - lo.end < 1) kopf = `Mit <b>${esc(eur0(A))}</b> ${P[3]} hättest du heute bei allen Fonds fast gleich viel.`;
-  else kopf = `Mit <b>${esc(eur0(A))}</b> ${P[3]} angelegt hättest du heute im <a href="${href(hi.f.isin)}">${esc(kn(hi.f))}</a> <b class="vdplus">${esc(eur0(hi.end - lo.end))} mehr</b> als im <a href="${href(lo.f.isin)}">${esc(kn(lo.f))}</a>.`;
-  const balken = rows.map(({f, i, v, end}) => {
-    if (end == null) return `<li class="${FARBEN[i]}"><span class="vdn"><i class="key ${FARBEN[i]}"></i>${esc(kn(f))}</span><span class="vdt leer">noch nicht so lange am Markt</span><span class="vdv"></span></li>`;
-    const g = end >= A, basis = (g ? A : end) / max * 100, teil = Math.abs(end - A) / max * 100;
-    return `<li class="${FARBEN[i]}"><span class="vdn"><i class="key ${FARBEN[i]}"></i>${esc(kn(f))}</span>
-      <span class="vdt" role="img" aria-label="${esc(`${kn(f)}: aus ${eur0(A)} wurden ${eur0(end)}`)}"><i class="vde" style="width:${basis.toFixed(2)}%"></i><i class="${g ? 'vdg' : 'vdl'}" style="width:${teil.toFixed(2)}%"></i></span>
-      <span class="vdv"><b data-e>${esc(eur0(end))}</b><small class="${perfKlasse(v)}">${end - A >= 0 ? '+' : '−'}${esc(eur0(Math.abs(end - A)))}</small></span></li>`;
-  }).join('');
+  if (!key) return;
+  vUnterschied(fs, A, J);
+  vTabelle(fs, A);
+}
+// der Abstand zwischen dem besten und dem schwächsten Fonds im Rückblick und die Kosten für die Zukunft
+function vUnterschied(fs, A, J) {
+  const [vor, letzte] = VOR[J];
+  const mit = fs.map(f => ({f, end: ok(perfVon(f, 'y' + J)) ? A * (1 + perfVon(f, 'y' + J) / 100) : null})).filter(r => r.end != null).sort((a, b) => b.end - a.end);
+  const hi = mit[0], lo = mit[mit.length - 1];
+  const kopf = mit.length < 2 ? 'Für diesen Zeitraum gibt es noch nicht genug Werte.'
+    : hi.end - lo.end < 1 ? `Mit <b>${esc(eur0(A))}</b> ${vor} hättest du heute bei allen Fonds fast gleich viel.`
+    : `Mit <b>${esc(eur0(A))}</b> ${vor} angelegt hättest du heute im <a href="${href(hi.f.isin)}">${esc(kn(hi.f))}</a> <b class="vdplus">${esc(eur0(hi.end - lo.end))} mehr</b> als im <a href="${href(lo.f.isin)}">${esc(kn(lo.f))}</a>.`;
   // Kosten für die Zukunft: 10 Jahre, 5 % Rendite, mit Ausgabeaufschlag
-  const ko = fs.map((f, i) => ({f, i, k: ok(f.ter) ? kosten(f, A, 10, .05, true).weniger : null})).filter(r => r.k != null);
+  const ko = fs.map(f => ({f, k: ok(f.ter) ? kosten(f, A, 10, .05, true).weniger : null})).filter(r => r.k != null);
   let kText = '';
   if (ko.length >= 2) {
     const ks = ko.slice().sort((a, b) => a.k - b.k), g = ks[0], t = ks[ks.length - 1];
     const km = Math.max(...ko.map(r => r.k), 1);
-    kText = `<h3 class="vdh3">Was dich die Kosten in den nächsten 10 Jahren kosten</h3>
+    kText = `<h4 class="vdh3">Was dich die Kosten in den nächsten 10 Jahren kosten</h4>
       <p class="rtext">${t.k - g.k >= 1 ? `Beim <a href="${href(g.f.isin)}">${esc(kn(g.f))}</a> gehen dir rund <b>${esc(eur0(g.k))}</b> an Kosten verloren, beim <a href="${href(t.f.isin)}">${esc(kn(t.f))}</a> rund <b>${esc(eur0(t.k))}</b>. Das sind <b class="vdplus">${esc(eur0(t.k - g.k))}</b> Unterschied.` : 'Die Kosten sind bei allen Fonds fast gleich.'}</p>
-      <ol class="vdbars vdk">${ko.map(({f, i, k}) => `<li class="${FARBEN[i]}"><span class="vdn"><i class="key ${FARBEN[i]}"></i>${esc(kn(f))}</span><span class="vdt" role="img" aria-label="${esc(`${kn(f)}: ${eur0(k)} Kosten in 10 Jahren`)}"><i class="vdc" style="width:${Math.max(0.8, k / km * 100).toFixed(2)}%"></i></span><span class="vdv"><b>${esc(eur0(k))}</b><small>${esc(pz(f.ter))} pro Jahr${f.aa > 0 ? ' + ' + esc(pz(f.aa, f.aa % 1 ? 2 : 0)) + ' Aufschlag' : ''}</small></span></li>`).join('')}</ol>`;
+      <ol class="vdbars vdk">${ko.map(({f, k}) => `<li class="${vFarbe(f)}"><span class="vdn"><i class="key ${vFarbe(f)}"></i>${esc(kn(f))}</span><span class="vdt" role="img" aria-label="${esc(`${kn(f)}: ${eur0(k)} Kosten in 10 Jahren`)}"><i class="vdc" style="width:${Math.max(0.8, k / km * 100).toFixed(2)}%"></i></span><span class="vdv"><b>${esc(eur0(k))}</b><small>${esc(pz(f.ter))} pro Jahr${f.aa > 0 ? ' + ' + esc(pz(f.aa, f.aa % 1 ? 2 : 0)) + ' Aufschlag' : ''}</small></span></li>`).join('')}</ol>`;
   }
-  box.innerHTML = `<p class="vdkopf">${kopf}</p>
-    <ol class="vdbars">${balken}</ol>
-    <ul class="legend vdleg"><li><i class="key grau"></i>Dein Einsatz</li><li><i class="key vdgk" style="background:${gewinnKey(mit.filter(r => r.end >= A).map(r => FARBEN[r.i]))}"></i>Gewinn</li>${mit.some(r => r.end < A) ? '<li><i class="key vdlk"></i>Verlust</li>' : ''}</ul>
+  $('vderg').innerHTML = `<p class="vdkopf">${kopf}</p>
     ${kText}
-    <p class="cnote">Gerechnet mit der tatsächlichen Wertentwicklung ${P[4]}, Ausschüttungen wieder angelegt. Die laufenden Kosten sind darin schon abgezogen, ein Ausgabeaufschlag nicht. Die Kosten für die nächsten 10 Jahre sind mit 5 % Rendite pro Jahr geschätzt. Vergangene Wertentwicklung sagt nichts über die Zukunft.</p>`;
-  if (bewegt()) box.querySelectorAll('.vdt i').forEach((el, n) => el.animate([{transform: 'scaleX(0)'}, {transform: 'scaleX(1)'}], {duration: 620, delay: 40 * n, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards'}));
-  vTabelle(fs);
+    <p class="cnote">Gerechnet mit der tatsächlichen Wertentwicklung ${letzte}, vor Steuern, Ausschüttungen wieder angelegt. Die laufenden Kosten sind darin schon abgezogen, ein Ausgabeaufschlag nicht. Die Kosten für die nächsten 10 Jahre sind mit 5 % Rendite pro Jahr geschätzt. Vergangene Wertentwicklung sagt nichts über die Zukunft.</p>`;
 }
-function vTabelle(fs) {
+function vTabelle(fs, A) {
   const box = $('vtab');
   if (!box) return;
-  const A = S.vu.betrag;
   const best = (vals, hoch) => { const v = vals.filter(ok); if (v.length < 2 || v.every(x => x === v[0])) return null; return hoch ? Math.max(...v) : Math.min(...v); };
   const G = [
     ['Rendite', [
-      ['Wertentwicklung 1 Jahr', f => f.perf?.y1, v => pct(v), true],
-      ['Wertentwicklung 3 Jahre', f => f.perf?.y3, v => pct(v), true],
-      ['Wertentwicklung 5 Jahre', f => f.perf?.y5, v => pct(v), true],
-      ['Pro Jahr seit 5 Jahren', f => f.pa?.y5, v => pct(v), true]]],
+      ['Wertentwicklung 1 Jahr', f => perfVon(f, 'y1'), v => pct(v), true],
+      ['Wertentwicklung 3 Jahre', f => perfVon(f, 'y3'), v => pct(v), true],
+      ['Wertentwicklung 5 Jahre', f => perfVon(f, 'y5'), v => pct(v), true],
+      ['Pro Jahr seit 5 Jahren', f => zuAlt(f.stand) ? null : f.pa?.y5, v => pct(v), true]]],
     ['Kosten', [
       ['Laufende Kosten', f => f.ter, v => pz(v), false],
       ['Ausgabeaufschlag', f => f.aa ?? (f.typ === 'ETF' ? 0 : null), v => v ? pz(v, v % 1 ? 2 : 0) : 'keiner', false],
@@ -1144,7 +1086,7 @@ function vTabelle(fs) {
     }).join('');
     return zeilen ? `<tbody><tr class="vgh"><th scope="colgroup" colspan="${n + 1}">${esc(titel)}</th></tr>${zeilen}</tbody>` : '';
   }).join('');
-  box.innerHTML = `<div class="tscroll"><table class="vtab"><thead><tr><th scope="col"><span class="sr">Kennzahl</span></th>${fs.map((f, i) => `<th scope="col"><span class="vth"><i class="key ${FARBEN[i]}"></i>${esc(kn(f))}</span></th>`).join('')}</tr></thead>${gruppen}</table></div>
+  box.innerHTML = `<div class="tscroll"><table class="vtab"><thead><tr><th scope="col"><span class="sr">Kennzahl</span></th>${fs.map(f => `<th scope="col"><span class="vth"><i class="key ${vFarbe(f)}"></i>${esc(kn(f))}</span></th>`).join('')}</tr></thead>${gruppen}</table></div>
     ${n > 1 ? `<p class="cnote"><span class="vbw mini">${chk}</span> markiert den besten Wert je Zeile. Kosten in 10 Jahren bei 5 % Rendite pro Jahr, mit Ausgabeaufschlag.</p>` : ''}`;
 }
 async function vChart(fs) {
@@ -1158,7 +1100,7 @@ async function vChart(fs) {
     const s = ausschnitt(reihe(ks[i]), per);
     if (!s) return null;
     const b = s[0][1];
-    return {name: kn(f), cls: FARBEN[i], pts: s.map(([t, v]) => [t, (v / b - 1) * 100])};
+    return {name: kn(f), cls: vFarbe(f), pts: s.map(([t, v]) => [t, (v / b - 1) * 100])};
   });
   if (reihen.every(r => !r)) {
     vSaeulen(box, fs, per);
@@ -1172,19 +1114,12 @@ async function vChart(fs) {
   $('vcnote').textContent = 'Alle Linien starten bei 0 %, so ist die Wertentwicklung direkt vergleichbar.' + (aus.length && per !== 'd1' ? ` ${aus.length === 1 ? aus[0] + ' schüttet aus; seine Linie zeigt' : 'Die ausschüttenden Fonds zeigen'} den Kurs ohne Ausschüttungen.` : '') + (fehlt.length ? ` Für ${fehlt.join(', ')} fehlen Kurse in diesem Zeitraum.` : '');
 }
 function vSaeulen(box, fs, per) {
-  const rows = fs.map((f, i) => [kn(f), perfVon(f, per), FARBEN[i]]).filter(r => ok(r[1]));
+  const rows = fs.map(f => [kn(f), perfVon(f, per), vFarbe(f)]).filter(r => ok(r[1]));
   if (!rows.length) { box.innerHTML = '<p class="leer">Für diesen Zeitraum gibt es keine Werte.</p>'; return; }
   const m = Math.max(...rows.map(r => Math.abs(r[1])), 1e-9);
   box.removeAttribute('tabindex');
   box.innerHTML = `<ol class="bars dbars">${rows.map(([n, v, c]) => `<li><span class="bn">${esc(n)}</span><span class="bt${v < 0 ? ' neg' : ''}"><i class="${c}" style="width:${Math.max(0.8, Math.abs(v) / m * 100).toFixed(2)}%"></i></span><b class="${perfKlasse(v)}">${esc(pct(v, 1))}</b></li>`).join('')}</ol>`;
 }
-function vorschlaege(q) {
-  const w = norm(q).split(' ').filter(Boolean);
-  if (!w.length) return [];
-  return [...S.fonds.values()].filter(x => !S.cmp.includes(x.isin) && w.every(t => norm([x.kurz, x.name, x.isin, x.wkn, x.kvg].join(' ')).includes(t)))
-    .sort((a, b) => nz(b.vol, 0) - nz(a.vol, 0)).slice(0, 8);
-}
-
 /* ---------- ISIN-Prüfung und Wunschliste ---------- */
 function isinOk(s) {
   if (!/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(s)) return false;
@@ -1220,10 +1155,11 @@ function binden() {
   $('fliste').addEventListener('change', e => {
     const c = e.target.closest('input[data-cmp]');
     if (!c) return;
-    if (!cmpSetzen(c.dataset.cmp, c.checked)) c.checked = false;
+    const isin = c.dataset.cmp;
+    if (!VGL().setzen({key: vglKey(isin), name: S.fonds.get(isin)?.name}, c.checked)) c.checked = false;
   });
   $('fwunsch').addEventListener('submit', wunsch);
-  $('cmpclear').addEventListener('click', () => { S.cmp = []; merke('fondsVergleich', []); cmpLeiste(); document.querySelectorAll('input[data-cmp]').forEach(c => { c.checked = false; }); const b = $('dcmp'); if (b) { b.className = 'pill'; b.textContent = 'Zum Vergleich hinzufügen'; b.setAttribute('aria-pressed', 'false'); } });
+  document.addEventListener('anlage-vergleich', haekchen);
   $('mprev').addEventListener('click', () => blaettern(-1));
   $('mnext').addEventListener('click', () => blaettern(1));
   $('mnews').addEventListener('scroll', () => requestAnimationFrame(pfeile), {passive: true});
@@ -1232,11 +1168,7 @@ function binden() {
   const db = $('dbody');
   db.addEventListener('click', async e => {
     const c = e.target.closest('[data-copy]');
-    if (c) { try { await navigator.clipboard.writeText(c.dataset.copy); c.textContent = 'Kopiert ✓'; } catch { c.textContent = c.dataset.copy; } setTimeout(() => { c.textContent = 'ISIN kopieren'; }, 2000); return; }
-    if (e.target.closest('#dcmp')) {
-      const b = $('dcmp'), an = !S.cmp.includes(dIsin);
-      if (cmpSetzen(dIsin, an)) { b.className = 'pill' + (an ? ' ghost' : ''); b.textContent = an ? 'Im Vergleich ✓' : 'Zum Vergleich hinzufügen'; b.setAttribute('aria-pressed', String(an)); }
-    }
+    if (c) { try { await navigator.clipboard.writeText(c.dataset.copy); c.textContent = 'Kopiert ✓'; } catch { c.textContent = c.dataset.copy; } setTimeout(() => { c.textContent = 'ISIN kopieren'; }, 2000); }
   });
   db.addEventListener('change', e => {
     const f = S.fonds.get(dIsin);
@@ -1273,41 +1205,7 @@ function binden() {
     else if (e.target.id === 'srate') e.target.value = nf(0).format(S.spar.rate);
   });
   db.addEventListener('submit', e => e.preventDefault());
-  const vb = $('vbody');
-  vb.addEventListener('click', e => {
-    const w = e.target.closest('[data-weg]');
-    if (w) { cmpSetzen(w.dataset.weg, false); vNeu(); return; }
-    const a = e.target.closest('[data-add]');
-    if (a && cmpSetzen(a.dataset.add, true)) vNeu();
-  });
-  vb.addEventListener('input', e => {
-    if (e.target.id !== 'vq') return;
-    const l = vorschlaege(e.target.value), u = $('vsug');
-    u.hidden = !l.length;
-    u.innerHTML = l.map(f => `<li><button type="button" data-add="${esc(f.isin)}">${esc(kn(f))} <span>${esc(f.isin)} · ${esc(typText(f))} · ${esc(f.kvg)}</span></button></li>`).join('');
-  });
-  vb.addEventListener('change', e => {
-    if (e.target.name === 'vper') { S.vper = e.target.value; vChart(ids()); }
-    else if (e.target.name === 'vuper') { S.vu.per = e.target.value; merke('fondsUnterschied', S.vu); vUnterschied(ids()); }
-  });
-  vb.addEventListener('input', e => {
-    if (e.target.id !== 'vbetrag') return;
-    const v = +String(e.target.value).replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '');
-    if (!(v > 0 && v <= 1e9)) return;
-    S.vu.betrag = v; merke('fondsUnterschied', S.vu);
-    clearTimeout(vbT); vbT = setTimeout(() => vUnterschied(ids()), 120);
-  });
-  let vbT = 0;
-  vb.addEventListener('focusout', e => { if (e.target.id === 'vbetrag') e.target.value = nf(0).format(S.vu.betrag); });
-  vb.addEventListener('submit', e => e.preventDefault());
-  const ids = () => S.cmp.map(i => S.fonds.get(i)).filter(Boolean);
-  function vNeu() {
-    const h = S.cmp.length ? '#vergleich-' + S.cmp.map(x => x.toLowerCase()).join('-') : '#vergleich';
-    S.ziel = window.anlageZiel = {v: 'vergleich', isins: S.cmp.slice(), k: 'vergleich'};
-    vergleich(S.cmp);
-    $('vq')?.focus();
-    location.replace(h);
-  }
+  $('vfonds').addEventListener('change', e => { if (e.target.name === 'vper') { S.vper = e.target.value; vChart(vFonds()); } });
   let rz = 0, lastW = innerWidth;
   addEventListener('resize', () => {
     pfeile();
@@ -1318,9 +1216,53 @@ function binden() {
       const z = S.ziel || {};
       const f = S.fonds.get(dIsin);
       if (z.v === 'detail' && f) { zeichneKurs(f); risiko(f); }
-      if (z.v === 'vergleich') vChart(ids());
+      if (z.v === 'vergleich' && vKey) vChart(vFonds());
     }, 200);
   });
+}
+/* ---------- Fakten für den Vergleich über alle Anlagearten (vergleich.js) ---------- */
+// Was den Preis bewegt, je Fondsart; zugesagt ist bei Fonds nichts
+const BEWEGT = {aktien: 'Der Kurs schwankt mit der Börse. Am Ende kannst du mehr oder weniger haben, als du eingezahlt hast.', anleihen: 'Steigen die Zinsen oder zahlt ein Schuldner nicht, fällt der Kurs.',
+  misch: 'Der Fonds mischt mehrere Anlagen. Sein Kurs kann steigen und fallen.', geldmarkt: 'Der Fonds legt sehr kurzfristig an. Der Kurs schwankt deshalb kaum, der Ertrag folgt den aktuellen Zinsen.',
+  rohstoffe: 'Der Kurs folgt den Rohstoffpreisen und kann stark steigen und fallen.', offen: 'Der Preis hängt an den Mieten und am Wert der Gebäude. Werden sie niedriger bewertet, fällt er.',
+  sonst: 'Der Preis hängt am Wert der Immobilien und Fonds, in die er anlegt.'};
+// undefined: lädt noch, null: gibt es nicht mehr
+function vglFakten(isin, {A, J}) {
+  const V = VGL(), f = S.fonds.get(isin);
+  if (!f) return S.da ? null : undefined;
+  const a = immoArt(f), stopp = rueckgabe(f), alt = zuAlt(f.stand), tf = teilfrei(f), v = Math.round(tf * 100), etf = f.typ === 'ETF';
+  const p = perfVon(f, 'y' + J), lang = [J, 5, 3, 1].find(j => j <= J && ok(perfVon(f, 'y' + j)) && ok(f.pa?.['y' + j]));
+  const zeit = j => j === 1 ? 'im letzten Jahr' : `in den letzten ${j} Jahren`;
+  const dd = ok(f.risk?.dd5) ? [f.risk.dd5, 'in den letzten 5 Jahren'] : [f.risk?.ddmax, 'seit dem Start'];
+  const fremd = f.kurswhg && f.kurswhg !== 'EUR' ? {USD: 'US-Dollar', CHF: 'Schweizer Franken', GBP: 'britischen Pfund'}[f.kurswhg] || f.kurswhg : '';
+  const frist = a === 'offen' && f.isin.startsWith('DE') ? 'Anteile musst du mindestens 24 Monate halten und die Rückgabe 12 Monate vorher ankündigen.' : '';
+  const agio = f.aa > 0 ? 'bis zu ' + pz(f.aa, f.aa % 1 ? 2 : 0) : '';
+  const jung = typeof f.auflage === 'string' && tag(f.auflage) > Date.now() - J * 365.25 * 864e5;
+  return {
+    name: f.kurz2 || f.kurz || f.name, kurz: V.kuerze(kn(f), 60), art: [typText(f), artKurz(f), ['offen', 'sonst'].includes(a) ? '' : REGION[f.region]].filter(Boolean).join(' · '), logo: cls => logo(f, cls),
+    zeig: () => { location.hash = href(isin); },
+    zahl: lang ? {v: pct(f.pa['y' + lang]), t: lang === 1 ? 'im letzten Jahr' : `im Jahr, letzte ${lang} Jahre`} : {v: pz(f.ter), t: 'laufende Kosten im Jahr'},
+    ertrag: ok(p) ? {summe: A * p / 100, jahre: J, art: 'rueck', wie: `${pct(p)} ${zeit(J)}${fremd ? `, gerechnet in ${fremd}` : ''}${agio ? `. Der Ausgabeaufschlag von ${agio} beim Kauf ist nicht abgezogen` : ''}`, steuer: {teilfrei: tf}} : null,
+    warum: alt ? `Die Zahlen dieses Fonds sind vom ${dmy(f.stand)} und damit zu alt für einen Vergleich.`
+      : `Es gibt noch keine Zahlen für ${J === 1 ? 'ein Jahr' : J + ' Jahre'}${jung ? `: Der Fonds ist erst seit dem ${dmy(f.auflage)} am Markt` : ''}.`,
+    warn: [stopp ? `${stopp.text.replace(/\.$/, '')} (Stand ${stopp.stand}).` : '', fremd && ok(p) ? `Die Wertentwicklung ist in ${fremd} gerechnet. In Euro kann sie anders ausfallen.` : ''].filter(Boolean),
+    fragen: {
+      zusage: ['Nichts', `Weder Ertrag noch Rückzahlung sind zugesagt. ${BEWEGT[a && a !== 'aktien' ? a : a ? 'aktien' : f.klasse] || BEWEGT.misch}`],
+      sicher: ['Sondervermögen, aber Kursrisiko', `Dein Anteil bleibt deiner, auch wenn die Fondsgesellschaft pleitegeht (Sondervermögen). Vor Kursverlusten schützt das nicht.`
+        + (f.sri ? ` Risikoklasse ${f.sri} von 7: ${SRI_TXT[f.sri]} Risiko.` : '') + (ok(dd[0]) && rund(dd[0], 1) < 0 && !alt ? ` Stärkster Rückgang ${dd[1]}: ${pct(dd[0], 1)}.` : '')],
+      frei: stopp ? [stopp.kurz, stopp.text + (stopp.art === 'teil' ? ` Außerdem gilt: ${frist}` : ' Vielleicht findest du an der Börse einen Käufer, dort oft nur mit Abschlag.')]
+        : frist ? ['Erst nach 24 Monaten', `${frist} Ein Verkauf an der Börse kann früher möglich sein, dann zum Kurs des Tages.`]
+        : a === 'offen' || a === 'sonst' ? ['Mit Fristen', 'Wie oft und mit welcher Frist du Anteile zurückgeben kannst, steht im Verkaufsprospekt.']
+        : ['Jeden Börsentag', etf ? 'Du kannst an jedem Handelstag an der Börse verkaufen, zum Kurs des Tages.' : 'Du kannst Anteile in der Regel an jedem Börsentag zurückgeben, zum Preis des Tages.'],
+      kosten: [`${pz(f.ter)} im Jahr${agio ? `, ${agio} beim Kauf` : ''}`, `Laufende Kosten: bei ${eur0(A)} rund ${eur0(A * nz(f.ter, 0) / 100)} im Jahr. Sie sind in der Wertentwicklung schon abgezogen.`
+        + (agio ? ` Beim Kauf kommt ein Ausgabeaufschlag von ${agio} dazu, oft mit Rabatt.` : etf || f.aa === 0 ? '' : ' Ob ein Ausgabeaufschlag dazukommt, steht im Basisinformationsblatt.')
+        + (f.rn > 0 ? ` Bei der Rückgabe kostet es ${pz(f.rn)}.` : '') + ' Ordergebühren und Depotkosten hängen von deiner Bank ab.'],
+      steuer: [v ? `${v}${NB}% des Gewinns steuerfrei` : 'Abgeltungsteuer auf den Gewinn', (v ? `Diese Teilfreistellung gilt für ${f.klasse === 'immobilien' ? 'offene Immobilienfonds' : v === 30 ? 'Aktienfonds' : 'Mischfonds, die laut Anlagebedingungen mindestens 25 % in Aktien anlegen'}. Auf den Rest fällt Abgeltungsteuer an.`
+        : 'Gewinne und Ausschüttungen sind Kapitalerträge.' + (a ? ' Ob ein Teil steuerfrei bleibt (Teilfreistellung), steht im Verkaufsprospekt.' : '')) + ' Schon vor dem Verkauf zahlst du Steuer auf Ausschüttungen oder die Vorabpauschale; sie wird beim Verkauf angerechnet.'],
+    },
+    daten: [['ISIN', f.isin], ['Fondsgesellschaft', f.kvg], ['Vergleichsindex', indexName(f)], ['Fondsvolumen', ok(f.vol) ? gross(f.vol) : ''], ['Erträge', ertragText(f)], ['Aufgelegt', dmy(f.auflage)], ['Zahlen vom', dmy(f.stand)]]
+      .filter(z => z[1]).map(([k, x]) => [k, V.kuerze(x, 200)]),
+  };
 }
 /* ---------- Für die Startseite: Anlage-Finder und Suche ---------- */
 window.anlage = window.anlage || {};
@@ -1344,6 +1286,7 @@ Object.assign(window.anlage, {
     filterNeu();
     location.hash = 'fonds';
   },
+  fondsTeil, fdVgl: vglFakten,
 });
 addEventListener('ansicht', e => { S.ziel = e.detail; if (e.detail.v !== 'detail') dIsin = null; if (e.detail.v !== 'vergleich') vKey = ''; zeige(); if (e.detail.v === 'fonds') requestAnimationFrame(pfeile); });
 addEventListener('claude:export', e => {

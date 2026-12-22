@@ -196,7 +196,47 @@ const FLAGGE = {
   UY: '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0038a8" d="M11 2.222h19v2.222H11zM11 6.667h19v2.222H11zM0 11.111h30v2.222H0zM0 15.556h30v2.222H0z"/><circle cx="5.5" cy="5.5" r="2.7" fill="#fcd116" stroke="#7b3f00" stroke-width=".35"/>',
   MX: senk('#006847', '#fff', '#ce1126') + '<path fill="none" stroke="#6b4a1e" stroke-width="1.1" stroke-linecap="round" d="M12.9 9.2c.6-1.6 3.2-1.9 4.2-.2M13 11.4c1.2 1.5 3 1.5 4.2 0"/>',
 };
-const flagge = (code, cls = 'fl') => (FLAGGE[code] ? `<svg class="${cls}" viewBox="0 0 30 20" aria-hidden="true" focusable="false">${FLAGGE[code]}</svg>` : '');
+// Weitere Länder, die nur in den Fonds-Positionen vorkommen. Eine eigene Liste, weil FLAGGE auch die Suchwörter für unsere Staatsanleihen bestimmt.
+const BRITISCH = '<path fill="#012169" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="M0 0l30 20M30 0L0 20"/><path fill="#c8102e" d="M0 0l15 10h-2.4L0 1.6zM0 20l15-10v1.6L2.4 20zM30 0L15 10V8.4L27.6 0zM30 20L15 10h2.4L30 18.4z"/>'
+  + '<path fill="#fff" d="M11.667 0h6.666v20h-6.666zM0 6.667h30v6.666H0z"/><path fill="#c8102e" d="M13 0h4v20h-4zM0 8h30v4H0z"/>';
+const FLAGGE_FERN = {
+  US: '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#b22234" d="M0 0h30v1.538H0zM0 3.077h30v1.538H0zM0 6.154h30v1.538H0zM0 9.231h30v1.538H0zM0 12.308h30v1.538H0zM0 15.385h30v1.538H0zM0 18.462h30V20H0z"/><path fill="#3c3b6e" d="M0 0h12v10.769H0z"/>'
+    + `<path fill="#fff" d="${Array.from({length: 9}, (_, i) => Array.from({length: i % 2 ? 5 : 6}, (_, j) => `M${j * 2 + (i % 2 ? 1.65 : 0.65)} ${(1.077 * (i + 1) - 0.35).toFixed(2)}h.7v.7h-.7z`).join('')).join('')}"/>`,
+  GB: BRITISCH,
+  JP: '<path fill="#fff" d="M0 0h30v20H0z"/><circle cx="15" cy="10" r="6" fill="#bc002d"/>',
+  CN: `<path fill="#ee1c25" d="M0 0h30v20H0z"/><path fill="#ff0" d="${stern(5, 5, 3)}${stern(10, 2, 1)}${stern(12, 4, 1)}${stern(12, 7, 1)}${stern(10, 9, 1)}"/>`,
+  NO: '<path fill="#ba0c2f" d="M0 0h30v20H0z"/><path fill="#fff" d="M8.2 0h5.4v20H8.2zM0 7.5h30v5H0z"/><path fill="#00205b" d="M9.55 0h2.7v20h-2.7zM0 8.75h30v2.5H0z"/>',
+  SE: '<path fill="#006aa7" d="M0 0h30v20H0z"/><path fill="#fecc02" d="M9.4 0h3.7v20H9.4zM0 8h30v4H0z"/>',
+  DK: '<path fill="#c8102e" d="M0 0h30v20H0z"/><path fill="#fff" d="M9.7 0H13v20H9.7zM0 8.6h30v2.8H0z"/>',
+  CH: '<path fill="#da291c" d="M0 0h30v20H0z"/><path fill="#fff" d="M13.2 4.2h3.6v4h4v3.6h-4v4h-3.6v-4h-4V8.2h4z"/>',
+  CA: '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#d80621" d="M0 0h7.5v20H0zM22.5 0H30v20h-7.5zM15 2.6l-1.1 2.1-1.4-.7.7 3.6L11.5 6l-.4.9-1.9-.4.7 2.1-.9.5 3.4 2.8-.4 1.4 2.7-.4-.1 3.7h.8l-.1-3.7 2.7.4-.4-1.4L21 9.1l-.9-.5.7-2.1-1.9.4-.4-.9-1.7 1.6.7-3.6-1.4.7z"/>',
+  AU: `<path fill="#012169" d="M0 0h30v20H0z"/><g transform="scale(.5)">${BRITISCH}</g><path fill="#fff" d="${stern(7.5, 15, 2.4)}${stern(22.5, 16.4, 1.4)}${stern(18.8, 8.8, 1.4)}${stern(22.5, 3.8, 1.4)}${stern(25.9, 7.4, 1.4)}${stern(24, 10.9, 0.8)}"/>`,
+  NZ: `<path fill="#012169" d="M0 0h30v20H0z"/><g transform="scale(.5)">${BRITISCH}</g><path fill="#c8102e" stroke="#fff" stroke-width=".5" d="${stern(22.5, 4, 1.4)}${stern(19.3, 8.2, 1.4)}${stern(25.7, 7.6, 1.3)}${stern(22.5, 15.4, 1.7)}"/>`,
+  ZA: '<path fill="#e03c31" d="M0 0h30v10H0z"/><path fill="#001489" d="M0 10h30v10H0z"/><path fill="none" stroke="#fff" stroke-width="6.667" d="M-1-.667L15 10-1 20.667M15 10h16"/><path fill="none" stroke="#007749" stroke-width="4" d="M-1-.667L15 10-1 20.667M15 10h16"/>'
+    + '<path fill="#ffb81c" d="M0 3.2L10.2 10 0 16.8z"/><path fill="#000" d="M0 4.9L7.6 10 0 15.1z"/>',
+  TR: `<path fill="#e30a17" d="M0 0h30v20H0z"/><circle cx="10.5" cy="10" r="5" fill="#fff"/><circle cx="11.75" cy="10" r="4" fill="#e30a17"/><path fill="#fff" d="${stern(16.8, 10, 2.5)}"/>`,
+  BR: '<path fill="#009739" d="M0 0h30v20H0z"/><path fill="#fedd00" d="M15 1.7L27.4 10 15 18.3 2.6 10z"/><circle cx="15" cy="10" r="4.4" fill="#012169"/><path fill="none" stroke="#fff" stroke-width=".8" d="M10.8 9c3-.6 6 .2 8.1 2.5"/>',
+  UA: '<path fill="#0057b7" d="M0 0h30v20H0z"/><path fill="#ffd700" d="M0 10h30v10H0z"/>',
+  ID: '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#ce1126" d="M0 0h30v10H0z"/>',
+  PE: senk('#d91023', '#fff', '#d91023'),
+  CO: '<path fill="#fcd116" d="M0 0h30v20H0z"/><path fill="#003893" d="M0 10h30v10H0z"/><path fill="#ce1126" d="M0 15h30v5H0z"/>',
+  CI: senk('#f77f00', '#fff', '#009e60'),
+};
+const flagge = (code, cls = 'fl') => { const f = FLAGGE[code] || FLAGGE_FERN[code]; return f ? `<svg class="${cls}" viewBox="0 0 30 20" aria-hidden="true" focusable="false">${f}</svg>` : ''; };
+// So heißen Staaten in den Fonds-Positionen: „Germany (Federal Republic Of) 0.5%“, „France(Govt Of)“, „US Treasury Note 1.25%“, „Republic Of Turkey“
+const STAAT = {germany: 'DE', france: 'FR', italy: 'IT', spain: 'ES', netherlands: 'NL', belgium: 'BE', austria: 'AT', finland: 'FI', ireland: 'IE', portugal: 'PT', luxembourg: 'LU', greece: 'GR', slovak: 'SK', slovakia: 'SK', latvia: 'LV', estonia: 'EE', cyprus: 'CY',
+  malta: 'MT', lithuania: 'LT', croatia: 'HR', slovenia: 'SI', bulgaria: 'BG', romania: 'RO', poland: 'PL', hungary: 'HU', czech: 'CZ', israel: 'IL', chile: 'CL', argentina: 'AR', uruguay: 'UY', mexico: 'MX', 'united kingdom': 'GB', japan: 'JP', china: 'CN',
+  norway: 'NO', sweden: 'SE', denmark: 'DK', switzerland: 'CH', canada: 'CA', australia: 'AU', 'new zealand': 'NZ', 'south africa': 'ZA', turkey: 'TR', brazil: 'BR', ukraine: 'UA', indonesia: 'ID', peru: 'PE', colombia: 'CO', 'ivory coast': 'CI'};
+const STAAT_GANZ = {'european union': 'EU', 'united kingdom of great britain and northern ireland': 'GB', 'republica oriental del uruguay': 'UY', 'secretaria do tesouro nacional': 'BR'};
+function staatVon(name) {
+  const s = String(name ?? '').toLowerCase().replace(/\s*\d+([.,]\d+)?\s?%.*$/, '').trim();
+  if (/^(us|united states) treasury\b/.test(s)) return 'US';
+  if (Object.hasOwn(STAAT_GANZ, s)) return STAAT_GANZ[s];
+  const n = (/^([a-z ]+?) ?\([^)]*\b(republic|rep|kingdom|government|govt|commonwealth|states?|duchy)\b[^)]*\)$/.exec(s) || /^republic of ([a-z ]+)$/.exec(s))?.[1];
+  return n && Object.hasOwn(STAAT, n) ? STAAT[n] : '';
+}
+// Flagge zu einer Fonds-Position, oder '' wenn der Name kein bekannter Staat ist
+const staatZeichen = (name, cls) => { const c = staatVon(name); return c ? `<span class="logo flagge ${esc(cls)}" data-land="${c}" aria-hidden="true">${flagge(c)}</span>` : ''; };
 const flaggeVon = a => (a.gruppe === 'bund' ? 'DE' : a.gruppe === 'staat' ? a.land : a.ek === 'eu' ? 'EU' : null);
 const logo = (a, cls) => {
   const f = flaggeVon(a);
@@ -1021,7 +1061,7 @@ function suche(tok) {
   if (T.length > 4) items.push({mehr: true, html: 'Alle Anleihen ›', go: () => { location.hash = 'anleihen'; }});
   return items;
 }
-Object.assign(D(), {anSuche: suche, anZeige: zeige, anBund: j => (S.doc ? bundBei(j) : null),
+Object.assign(D(), {anSuche: suche, anZeige: zeige, staatZeichen, anBund: j => (S.doc ? bundBei(j) : null),
   // Flagge, Logo oder Buchstaben zu einer Anleihe, für „Meine Anlagen“
   anLogo: (isin, cls) => { const a = S.doc?.L.find(x => x.isin === isin); return a ? logo(a, cls) : ''; }});
 

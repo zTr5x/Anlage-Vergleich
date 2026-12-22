@@ -1,11 +1,12 @@
-Lizenzen der Firmenlogos (Dateien fa-*.webp)
+Lizenzen der Firmenlogos (Dateien firmen-*.css)
 
-Die Logos werden bei Wikimedia Commons als gemeinfrei geführt. Ausnahme: fa-nvidia.webp (Apache License 2.0, Text unten).
+Die Logos werden bei Wikimedia Commons als gemeinfrei oder CC0 geführt. Ausnahme: fa-nvidia (Apache License 2.0, Text unten).
 Manche Dateien zeigen nur das Zeichen oder eine andere Anordnung des Logos.
 Alle Namen und Logos sind Marken ihrer Inhaber.
 
-Die Zeichnungen stammen aus den Paketen @thesvg/icons (MIT License), brands-logo (MIT License)
-und @iconify-json/logos (CC0 1.0). Sie wurden verkleinert und als Bilddatei gespeichert.
+Die meisten Bilder sind verkleinerte Vorschaubilder von Wikimedia Commons (https://commons.wikimedia.org).
+Die übrigen Zeichnungen stammen aus den Paketen @thesvg/icons (MIT License), brands-logo (MIT License)
+und @iconify-json/logos (CC0 1.0). Sie wurden verkleinert und als Bild gespeichert.
 
 ========================================================================
 @thesvg/icons 4.1.8
@@ -76,7 +77,7 @@ using any logo, make sure your use complies with the owner's brand guidelines
 and applicable trademark law.
 
 ========================================================================
-NVIDIA-Logo (fa-nvidia.webp)
+NVIDIA-Logo (fa-nvidia)
 ========================================================================
 
                                  Apache License

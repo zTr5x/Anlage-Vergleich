@@ -61,21 +61,26 @@ class BauenTest(unittest.TestCase):
 
     def test_logo_lizenzen(self):
         # Firmenlogos: Lizenztexte liegen bei, Fußzeile und Impressum verweisen darauf (Nvidia: Apache-Lizenz, Zeichnungen: MIT)
-        firmen = {p.name for p in (self.aus / "logos").glob("fa-*.webp")}
-        self.assertGreaterEqual(len(firmen), 140)
+        # Die Firmenlogos stehen zu je sechs in einer CSS-Datei; einzelne Dateien fa-*.webp gibt es nicht mehr
+        pakete = [p.read_text(encoding="utf-8") for p in (self.aus / "logos").glob("firmen-*.css")]
+        firmen = re.findall(r"^\.(fa-[a-z0-9]+)\{background-image:url\(data:image/webp;base64,", "\n".join(pakete), re.M)
+        self.assertGreaterEqual(len(firmen), 1100)
+        self.assertEqual(len(firmen), len(set(firmen)))
+        self.assertEqual(list((self.aus / "logos").glob("fa-*")), [])
         text = (self.aus / "logos" / "LIZENZEN.txt").read_text(encoding="utf-8")
-        for wort in ("Apache License", "MIT License", "thesvg.org", "Leonel Ngoya", "fa-nvidia.webp"):
+        for wort in ("Apache License", "MIT License", "thesvg.org", "Leonel Ngoya", "fa-nvidia"):
             self.assertIn(wort, text)
         self.assertIn("Apache-Lizenz 2.0", self.index)
         self.assertIn('href="/logos/LIZENZEN.txt"', self.index)
         self.assertIn('href="/logos/LIZENZEN.txt"', (self.aus / "impressum.html").read_text(encoding="utf-8"))
-        # jede Datei steht mit Quelle in der Liste, und nichts darüber hinaus; dazu, ob sie das ganze Logo zeigt
+        # jedes Logo steht mit Quelle in der Liste, und nichts darüber hinaus; dazu, ob sie das ganze Logo zeigt und woher die Bilddatei stammt
         quellen = (REPO / "docs" / "logos-quellen.md").read_text(encoding="utf-8")
-        liste = re.findall(r"^\| (fa-[\w-]+\.webp) \| [^|]+ \| (ganzes Logo|Teil oder andere Anordnung) \| [^|]+ \| (?:gemeinfrei|CC0|Apache License 2\.0) \|$", quellen, re.M)
-        self.assertEqual(sorted(d for d, _ in liste), sorted(firmen))
-        self.assertEqual({z for _, z in liste}, {"ganzes Logo", "Teil oder andere Anordnung"})
+        liste = re.findall(r"^\| (fa-[a-z0-9]+) \| [^|]+ \| (ganzes Logo|Teil oder andere Anordnung) \| (Commons|Paket) \| [^|]+ \| (?:gemeinfrei|CC0|Apache License 2\.0) \|$", quellen, re.M)
+        self.assertEqual(sorted(d for d, _, _ in liste), sorted(firmen))
+        self.assertEqual({z for _, z, _ in liste}, {"ganzes Logo", "Teil oder andere Anordnung"})
+        self.assertEqual({q for _, _, q in liste}, {"Commons", "Paket"})   # direkt von Wikimedia oder als Zeichnung aus einem npm-Paket
         self.assertIn("Seitenverhältnis", quellen)       # so wurde verglichen
-        self.assertNotIn("fa-hpe.webp", firmen)          # allein nur ein leerer Rahmen, sieht aus wie ein fehlendes Bild
+        self.assertNotIn("fa-hpe", firmen)          # allein nur ein leerer Rahmen, sieht aus wie ein fehlendes Bild
 
     def test_manifest_deckt_skripte(self):
         quelle = (REPO / "index.html").read_text(encoding="utf-8")

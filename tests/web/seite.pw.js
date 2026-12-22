@@ -59,6 +59,18 @@ const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgel
       return schlecht.length ? schlecht.join(' | ') : true;
     });
 
+    // Firmenlogos kommen als Hintergrundbild aus einem Paket (logos/firmen-N.css): Das muss auch mit der strengen CSP der Website gehen
+    await pruefe('firmenlogos', async () => {
+      await p.evaluate(() => { const k = document.createElement('div'); k.id = 't-fa'; k.innerHTML = window.anlage.firma({name: 'SAP SE'}, 'lg-row') + window.anlage.firma({name: 'Commerzbank AG'}, 'lg-row'); document.body.append(k); });
+      const da = await warte(p, () => {
+        const i = document.querySelector('#t-fa i'), b = document.querySelector('#t-fa img');
+        return !!i && !!b && /^url\("data:image\/webp;base64,/.test(getComputedStyle(i).backgroundImage) && i.getBoundingClientRect().height > 20;
+      });
+      const r = await p.evaluate(async () => { const b = new Image(); b.src = getComputedStyle(document.querySelector('#t-fa i') || document.body).backgroundImage.slice(5, -2); await b.decode().catch(() => {}); return b.naturalWidth; });
+      await p.evaluate(() => document.getElementById('t-fa').remove());
+      return (da && r > 40) || `Logo nicht da (Breite ${r})`;
+    });
+
     await pruefe('claude_teile_versteckt', async () => {
       const r = await p.evaluate(() => ['section[aria-labelledby=ekh]', '#pruefbox', '#pruefen', 'section.snews', 'section[aria-labelledby=mnh]']
         .map(sel => { const l = document.querySelectorAll(sel); return [sel, l.length, l.length ? getComputedStyle(l[0]).display : '-']; }));

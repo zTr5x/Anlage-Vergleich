@@ -853,10 +853,11 @@ function infoZeigen(f, info) {
     $('dkarte').innerHTML = `<p class="leer">${info ? 'Für diesen Fonds gibt es keine Länderaufteilung.' : 'Länderdaten folgen.'}</p>`;
     $('dlaender').innerHTML = '';
   }
-  const top = Array.isArray(info?.top10) ? info.top10.filter(t => t && typeof t.n === 'string' && ok(t.w)) : [];
-  // Logos nur, wenn mehrere bekannte Firmen dabei sind: neben Staatsanleihen oder anderen Fonds wären Buchstaben ohne Nutzen
-  const F = window.anlage, mitLogo = top.filter(t => F.firma?.({name: t.n}, 'lg-pos')).length >= 3;
-  $('dtop').innerHTML = top.length ? balken(top.map(t => [t.n, t.w]), v => pz(v, 1), null, mitLogo ? n => F.firmaZeichen({name: n}, 'lg-pos') : null)
+  // Papiere ohne Zins heißen in der Quelle manchmal „… 366%“: eine dreistellige Zahl ist dort nie ein Zinssatz und fällt deshalb weg
+  const top = Array.isArray(info?.top10) ? info.top10.filter(t => t && typeof t.n === 'string' && ok(t.w)).map(t => ({...t, n: t.n.replace(/ \d{3,}%$/, '')})) : [];
+  // Logos und Flaggen nur, wenn mehrere bekannte Firmen oder Staaten dabei sind: neben anderen Fonds wären Buchstaben ohne Nutzen
+  const F = window.anlage, zeichen = n => F.staatZeichen?.(n, 'lg-pos') || F.firma?.({name: n}, 'lg-pos') || '', mitLogo = top.filter(t => zeichen(t.n)).length >= 3;
+  $('dtop').innerHTML = top.length ? balken(top.map(t => [t.n, t.w]), v => pz(v, 1), null, mitLogo ? n => zeichen(n) || F.firmaZeichen({name: n}, 'lg-pos') : null)
     : `<p class="leer">${ok(f.top10) && f.top10 > 0 ? `Die zehn größten Positionen machen ${esc(pz(f.top10, 1))} des Fonds aus. Die Namen folgen mit der nächsten Aktualisierung.` : 'Noch keine Angaben.'}</p>`;
   const sek = (info?.sektoren || []).filter(r => ok(r[1]));
   $('dsek').innerHTML = sek.length ? balken(sek, v => pz(v, 1)) : '<p class="leer">Keine Branchenaufteilung vorhanden.</p>';

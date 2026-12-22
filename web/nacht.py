@@ -369,8 +369,12 @@ def teil_bauspar(lauf: Lauf, t: Teil):
     geaendert = [x for x in j.get("geaendert") or [] if isinstance(x, dict)]
     neu = [x for x in j.get("neu") or [] if isinstance(x, dict)]
     weg = [u for u in j.get("weg") or [] if isinstance(u, str)]
-    t.hinweise = ([eintrag(x, "Tarifblatt geändert") for x in geaendert] + [eintrag(x, "Neues Tarifblatt") for x in neu]
-                  + [eintrag({"url": u}, "Nicht mehr auf der Tarifseite verlinkt") for u in weg])
+    offen = [(x, int(x.get("anzahl") or 1)) for x in j.get("offen") or [] if isinstance(x, dict)]
+    t.hinweise = ([eintrag(x, x.get("grund") or "Tarifblatt geändert") for x in geaendert]
+                  + [eintrag(x, "Neues Tarifblatt") for x in neu]
+                  + [eintrag(x, x.get("grund")) for x in j.get("hinweise") or [] if isinstance(x, dict)]
+                  + [eintrag({"url": u}, "Nicht mehr auf der Tarifseite verlinkt") for u in weg]
+                  + [eintrag(x, f"{n} Seite{' war' if n == 1 else 'n waren'} nicht prüfbar") for x, n in offen])
     if fehlerliste(j):
         raise TeilFehler("Prüfung der Tarifblätter unvollständig, Daten nicht aktualisiert")
     if geaendert or neu:

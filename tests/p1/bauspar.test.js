@@ -16,6 +16,9 @@ const text = (p, id) => p.evaluate(id => {
   const d = document.getElementById('bsd-' + id);
   return d ? {text: d.innerText, links: [...d.querySelectorAll('.bsn a')].map(a => a.href), steuer: !!d.querySelector('[id^=stx-bs-]')} : null;
 }, id);
+// Tarife der Landesbausparkassen mit Riester-Variante (neu nur bis 31.12.2026)
+const LBS_R = ['lbs-ht-home-l', 'lbs-ht-home-m', 'lbs-ht-home-xl', 'lbs-nw-fin-10v1', 'lbs-nw-fin-10v2', 'lbs-nw-fin-15v1', 'lbs-nw-fin-15v2', 'lbs-nw-fin-spezial',
+  'lbs-nw-mod-ecoflex', 'lbs-nw-mod-flex', 'lbs-saar-klimafit', 'lbs-saar-toprate', 'lbs-saar-topzins', 'lbs-sued-sprinter'];
 const summe = async (p, v) => { await p.fill('#bsum', String(v)); await p.waitForTimeout(500); };
 (async () => {
   {
@@ -23,7 +26,7 @@ const summe = async (p, v) => { await p.fill('#bsum', String(v)); await p.waitFo
     const p = s.page;
     await tag(s, '2026-12-22T10:00:00+01:00');
     const a = await lage(p);
-    ok('laedt_alle_kassen', /^4[0-9] Tarife von 8 Bausparkassen/.test(a.stand) && a.ids.length > 30, JSON.stringify([a.stand, a.zahl]));
+    ok('laedt_alle_kassen', /^79 Tarife von 13 Bausparkassen/.test(a.stand) && a.ids.length > 30, JSON.stringify([a.stand, a.zahl]));
     // Wüstenrot Premium: ab genau 100.000 € gilt der niedrigere Zins
     await summe(p, 99900);
     const u = (await lage(p)).ids.filter(i => i.startsWith('wue-premium')).sort();
@@ -43,14 +46,14 @@ const summe = async (p, v) => { await p.fill('#bsum', String(v)); await p.waitFo
     await p.click('label[for=bz-riester]');
     await p.waitForTimeout(400);
     const r = await lage(p);
-    ok('riester_filter', r.riester && r.ids.slice().sort().join() === 'bhw-wr1,sh-xl,sh-xp,sh-xs,wue-premium-a1,wue-premium-b1', JSON.stringify(r.ids));
+    ok('riester_filter', r.riester && r.ids.slice().sort().join() === ['bhw-wr1', ...LBS_R, 'sh-xl', 'sh-xp', 'sh-xs', 'wue-premium-a1', 'wue-premium-b1'].join(), JSON.stringify(r.ids));
     // der letzte Tag der Frist zählt noch
     await tag(s, '2026-12-23T12:00:00+01:00');
     ok('frist_letzter_tag', (await lage(p)).ids.includes('sh-xp'), JSON.stringify((await lage(p)).ids));
     // am 24.12. ist die Frist von Schwäbisch Hall vorbei, die der anderen noch nicht
     await tag(s, '2026-12-24T10:00:00+01:00');
     const w = await lage(p);
-    ok('frist_schwaebisch_hall', w.ids.slice().sort().join() === 'bhw-wr1,wue-premium-a1,wue-premium-b1', JSON.stringify(w.ids));
+    ok('frist_schwaebisch_hall', w.ids.slice().sort().join() === ['bhw-wr1', ...LBS_R, 'wue-premium-a1', 'wue-premium-b1'].join(), JSON.stringify(w.ids));
     // im neuen Jahr: kein Riester mehr, auch der gespeicherte Filter löst sich
     await tag(s, '2027-01-01T10:00:00+01:00');  // der Testbrowser rechnet in UTC
     const n = await lage(p), x2 = await text(p, 'sh-xp');
@@ -63,7 +66,7 @@ const summe = async (p, v) => { await p.fill('#bsum', String(v)); await p.waitFo
     await s.page.evaluate(() => { location.hash = 'bausparen'; });
     await s.page.waitForTimeout(1800);
     const n = await s.page.evaluate(() => document.querySelectorAll('#bskasse option').length);
-    ok('kassen_auswahl_von_start', n === 9, String(n));
+    ok('kassen_auswahl_von_start', n === 15, String(n));  // Alle, Alle LBS und 13 Bausparkassen
     await s.zu('start');
   }
   for (const [name, w] of [['iphone', 320], ['handy', 390]]) {

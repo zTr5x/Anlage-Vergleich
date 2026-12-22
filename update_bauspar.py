@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Aktualisierung des Bauspar-Vergleichs (Datenbank des Artifacts "Anlage-Vergleich").
 
-Quelle sind die Tarifübersichten des Verbands der Privaten Bausparkassen (PDF auf bausparkassen.de):
-die Gesamtübersicht "Bauspartarife_JJJJ.pdf" und einzelne Tarifblätter (z. B. BHW, Wüstenrot).
-Alle PDFs sind auf der Tarifseite des Verbands verlinkt (TARIFSEITE unten).
+Quellen sind die Tarifübersichten des Verbands der Privaten Bausparkassen (PDF auf bausparkassen.de):
+die Gesamtübersicht "Bauspartarife_JJJJ.pdf" und einzelne Tarifblätter (z. B. BHW, Wüstenrot), und für die
+fünf Landesbausparkassen (LBS) die Tarifseiten und Allgemeinen Bausparbedingungen auf www.lbs.de.
+Alle PDFs des Verbands sind auf seiner Tarifseite verlinkt (TARIFSEITE unten).
 Die Tabellen in diesen PDFs sind zu unregelmäßig für ein automatisches Auslesen. Deshalb prüft
 dieses Werkzeug nur, ob sich ein PDF geändert hat oder ein neues dazugekommen ist; geänderte Werte
 werden dann von Hand in eine Tarifdatei übertragen (Felder siehe unten) und mit "plan" in die
@@ -21,8 +22,11 @@ Aufrufe:
         TARIFE: Tarifdatei oder Export der Sammlung bauspar; META: Export von meta/bauspar.
         Lädt die Quellen der Daten und alle PDFs der Tarifseite, vergleicht die Prüfsummen mit
         meta/bauspar und legt für geänderte und neue PDFs DIR/NAME.txt an (pdftotext -layout).
-        Ausgabe: JSON mit "geaendert" und "neu" (je name/url/datum/text), "weg" (Quellen, die nicht
-        mehr verlinkt sind), "fehler", sowie "quellen" und "bekannt" für "plan".
+        LBS: vergleicht die Tabellen der Tarifseiten (Feld url) mit den Werten der Tarife und die
+        Prüfsummen der Bedingungen; was sich nicht prüfen ließ, steht in "offen" und ist kein Fehler.
+        Ausgabe: JSON mit "geaendert" und "neu" (je name/url/datum/text, bei LBS-Seiten mit grund), "weg"
+        (Quellen und Tarife, die nicht mehr verlinkt sind), "fehler", "offen" (je name/anzahl/url/fehler),
+        "hinweise" (neue LBS-Tarife: name/url/grund), sowie "quellen" und "bekannt" für "plan".
   python3 -I update_bauspar.py tarife --export EXPORT [--meta META] > TARIFE.json
         schreibt den gespeicherten Stand als bearbeitbare Tarifdatei ({"quellen": [...], "tarife": [...]}).
   python3 -I update_bauspar.py plan --tarife TARIFE --ops-dir OPS [--alt EXPORT] [--meta META] [--quellen Q.json]
@@ -46,6 +50,15 @@ Felder eines Tarifs (Einheiten wie in den Tarifübersichten):
   bonus, info, ztbText, szText, gzText: Texte; stand: "JJJJ-MM", wenn älter als die Übersicht
   bis: letzter Tag für neue Verträge (JJJJ-MM-TT, danach zeigt die Seite den Tarif nicht mehr)
   riester: Name der Riester-Variante, riesterBis: letzter Tag dafür (danach fällt nur dieser Hinweis weg)
+Zusätzlich bei der LBS (Regeln aus den Allgemeinen Bausparbedingungen):
+  laender  Bundesländer, für die diese Bausparkasse zuständig ist; url: Tarifseite auf www.lbs.de
+  zf, bz, bzTeil  Zinsfaktor, Mindestbewertungszahl und Teiler in ‰ der Bausparsumme. Zuteilungsreif, sobald
+           (Guthaben samt Zinsen + Zinsen * zf) / (Bausparsumme * bzTeil / 1000) >= bz
+  warte    Monate vom Bewertungsstichtag bis zum Zuteilungstermin
+  gebuehrProT, gebuehrMax  Jahresentgelt je volle 1.000 € Bausparsumme und Höchstbetrag in €
+  gzPlusAb, gzPlusBis  Zinsbonus erst ab so vielen Monaten Laufzeit (ohne Angabe 60) und höchstens so lange
+  bonusEin Bonus in % der Einzahlungen, höchstens auf 12 Regelsparbeiträge im Jahr, bis zur Zuteilungsreife
+  Mit zf liegt der Bonus auf einem eigenen Konto: Er kommt zum Guthaben dazu und mindert das Darlehen nicht.
 
 meta/bauspar: quellen (Quellen der Daten, die erste ist die Gesamtübersicht: ihr Datum zeigt die Seite
 als Tarifstand), bekannt ({url: sha256} aller PDFs der Tarifseite), anzahl, kassen, geprueft (JJJJ-MM-TT).
@@ -60,15 +73,47 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.parse
 from datetime import date, datetime
+from html import unescape
+from html.parser import HTMLParser
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Europe/Berlin")
 UA = "Mozilla/5.0 (compatible; Anlage-Vergleich/1.0)"
 TARIFSEITE = "https://www.bausparkassen.de/service/bauspartarife/"
 PDF_LINK = re.compile(r'href="(https://www\.bausparkassen\.de/wp-content/uploads/[A-Za-z0-9_./-]+\.pdf)"', re.I)
+LBS = "https://www.lbs.de/"
+LBS_URL = re.compile(r"https://www\.lbs\.de/[A-Za-z0-9/_.-]+")
+# Seiten, auf denen die LBS ihre Bedingungen (ABB) verlinken
+LBS_ABB = {"LBS Süd": LBS + "service/abb/sued-abb", "LBS NordWest": LBS + "service/abb/nordwest-abb",
+           "LBS NordOst": LBS + "service/abb/nordost-abb", "LBS Hessen-Thüringen": LBS + "service/abb/ht-abb",
+           "LBS Saar": LBS + "service/abb/saar-abb"}
+# Übersichten, auf denen jede LBS ihre Tarife verlinkt
+LBS_TARIFE = {k: LBS + "unternehmen/bausparkassen/" + v for k, v in (
+    ("LBS Süd", "lbs-sued/tarife"), ("LBS NordWest", "lbs-nordwest/tarife"), ("LBS NordOst", "lbs-nordost/tarife"),
+    ("LBS Hessen-Thüringen", "lbs-ht/tarife"), ("LBS Saar", "lbs-saar/tarife-saar"))}
+LBS_TARIF_LINK = re.compile(r"(?:https://www\.lbs\.de)?(/unternehmen/bausparkassen/lbs-[a-z]+/tarife(?:-[a-z]+)?/([A-Za-z0-9_.-]+))")
+# Zeilen der LBS-Tarifseiten: Wert, Bezeichnung, Name für Hinweise
+LBS_ZEILEN = (
+    ("gz", r"(?:Guthaben|Spar)zins", "Guthabenzins"), ("bonus", r"(?:Zinsb|B)onus|.*\+ Bonus", "Bonus"),
+    ("spar", r".*(?:Regelsparbei?trag|optimaler Sparbeitrag)", "Regelsparbeitrag"),
+    ("mg", r"Mindest(?:ansparung|sparguthaben)", "Mindestsparguthaben"),
+    ("minBS", r"(?:Mindestb|B)ausparsumme in Tsd", "Mindestbausparsumme"),
+    ("maxBS", r"(?:Maximale )?Bausparsumme in Tsd", "Höchstbausparsumme"),
+    ("ag", r"Abschlussgebühr", "Abschlussgebühr"), ("entgelt", r"Jahresentgelt", "Jahresentgelt"),
+    ("sz", r"Fester Sollzins", "Sollzins"), ("eff", r"Effektiver Jahreszins", "Effektivzins"),
+    ("ztb", r"Zins- und Tilgungsbeitrag", "Zins- und Tilgungsbeitrag"), ("agio", r"Agio", "Agio"))
+LBS_KERN = ("gz", "spar", "mg", "ag", "sz", "eff", "ztb")  # ohne diese Zeilen gilt eine Seite als nicht lesbar
+PAUSE = 0.3  # Sekunden zwischen zwei Abrufen bei www.lbs.de
+LAENDER = ("Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg", "Hessen", "Mecklenburg-Vorpommern",
+           "Niedersachsen", "Nordrhein-Westfalen", "Rheinland-Pfalz", "Saarland", "Sachsen", "Sachsen-Anhalt",
+           "Schleswig-Holstein", "Thüringen")
 ARTEN = {"darlehen", "sparen", "energie", "sofort", "riester"}
-ZAHLEN = ("ag", "vp", "gebuehr", "spar", "gz", "gzPlus", "mg", "msz", "k", "sz", "agio", "ztb", "ztbDarl",
+BEWERTUNG = ("zf", "bz", "bzTeil")
+ZAHLEN = ("ag", "vp", "gebuehr", "gebuehrProT", "gebuehrMax", "spar", "gz", "gzPlus", "gzPlusAb", "gzPlusBis", "bonusEin",
+          "mg", "msz", "k", *BEWERTUNG, "warte", "sz", "agio", "ztb", "ztbDarl",
           "minBS", "maxBS", "tilg", "zutRegel", "zutSofort")
 TEXTE = ("bonus", "info", "ztbText", "szText", "gzText", "stand", "riester")
 TAGE = ("bis", "riesterBis")
@@ -203,6 +248,8 @@ def pruefe_tarif(t):
         raise ValueError(f"{tid}: Mindestsparguthaben {out['mg']}")
     if "ztb" not in out and "ztbDarl" not in out:
         raise ValueError(f"{tid}: ztb oder ztbDarl fehlt")
+    if any(k in out for k in BEWERTUNG) and not all(out.get(k) for k in BEWERTUNG):
+        raise ValueError(f"{tid}: zf, bz und bzTeil gehören zusammen")
     e = t.get("eff")
     if e is not None:
         if not (isinstance(e, list) and len(e) == 2 and all(isinstance(x, (int, float)) for x in e) and 0 < e[0] <= e[1] < 15):
@@ -224,10 +271,21 @@ def pruefe_tarif(t):
         except (TypeError, ValueError):
             raise ValueError(f"{tid}: {k} = {v!r} (JJJJ-MM-TT)") from None
         out[k] = v
+    v = t.get("laender")
+    if v is not None:
+        if not isinstance(v, list) or not v or len(set(map(str, v))) != len(v) or any(x not in LAENDER for x in v):
+            raise ValueError(f"{tid}: laender {v!r}")
+        out["laender"] = v
+    v = t.get("url")
+    if v is not None:
+        if not isinstance(v, str) or not LBS_URL.fullmatch(v):
+            raise ValueError(f"{tid}: url {v!r}")
+        out["url"] = v
     return out
 
 
 def holen(url, ziel):
+    url = urllib.parse.quote(url, safe="%/:?=&+,;@()")  # die LBS verlinkt Dateinamen mit Leerzeichen und Umlauten
     r = subprocess.run(["curl", "-sSL", "--fail", "--max-time", "60", "-A", UA, "-o", ziel, url],
                        capture_output=True, text=True)
     if r.returncode != 0:
@@ -267,7 +325,7 @@ def seite_links():
 
 def pdf_holen(url, ordner, fehler):
     """Lädt ein PDF -> (datei, sha256, datum, bytes) oder None (der Grund steht dann in fehler)."""
-    datei = os.path.join(ordner, re.sub(r"[^A-Za-z0-9_.-]", "_", os.path.basename(url)) or "quelle.pdf")
+    datei = os.path.join(ordner, re.sub(r"[^A-Za-z0-9_.-]", "_", os.path.basename(url.split("?")[0])) or "quelle.pdf")
     try:
         holen(url, datei)
     except RuntimeError as e:
@@ -287,8 +345,143 @@ def als_text(datei):
     return txt if os.path.exists(txt) else None
 
 
+class Tabellen(HTMLParser):
+    """Sammelt alle Tabellenzeilen einer Seite als Listen von Zellen."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.zeilen, self.offen = [], False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self.zeilen.append([])
+        elif tag in ("td", "th") and self.zeilen:
+            self.zeilen[-1].append("")
+            self.offen = True
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th"):
+            self.offen = False
+
+    def handle_data(self, data):
+        if self.offen:
+            self.zeilen[-1][-1] += data
+
+
+def lbs_werte(html):
+    """Werte aus den Tabellen einer LBS-Tarifseite; die erste passende Zeile zählt."""
+    p = Tabellen()
+    p.feed(html)
+    werte = {}
+    for z in p.zeilen:
+        if len(z) != 2:
+            continue
+        name = " ".join(z[0].split())
+        zahlen = [float(x.replace(".", "").replace(",", ".")) for x in re.findall(r"\d+(?:\.\d{3})*(?:,\d+)?", z[1])]
+        for k, muster, _ in LBS_ZEILEN:
+            if k in werte or not zahlen or not re.match(muster, name):
+                continue
+            if k == "maxBS" and len(zahlen) < 2 and not name.startswith("Maximale"):
+                continue
+            # "0,60 + 6*" und "min. 10, max. 50" stehen in einer Zeile: hinten Bonus und Höchstbetrag
+            werte[k] = zahlen[-1 if k in ("bonus", "maxBS") else 0] * (1000 if k in ("minBS", "maxBS") else 1)
+    return werte
+
+
+def lbs_abweichung(t, werte):
+    """Unterschiede zwischen Tarif und Tarifseite als Text ("" = gleich)."""
+    ist = {**t, "bonus": t.get("gzPlus") or t.get("bonusEin"), "entgelt": t.get("gebuehr") or t.get("gebuehrProT"),
+           "eff": (t.get("eff") or [None])[0]}
+    zahl = lambda x: "keine Angabe" if x is None else f"{x:,.6f}".rstrip("0").rstrip(".").translate(str.maketrans(",.", ".,"))  # noqa: E731
+    return "; ".join(f"{name} bisher {zahl(ist.get(k))}, jetzt {zahl(werte[k])}" for k, _, name in LBS_ZEILEN
+                     if k in werte and abs((ist.get(k) or 0) - werte[k]) > 1e-9)
+
+
+def pruefe_lbs(tarife, urls, alt, bekannt, ordner, res):
+    """Vergleicht die LBS-Tarife mit ihren Tarifseiten und die Bedingungen mit ihren Prüfsummen. Ein Ausfall von
+    www.lbs.de steht nur in res["offen"]: Er hält die Tarife der anderen Bausparkassen nicht auf."""
+    offen, folge = {}, [0]
+
+    def abruf(url, wer):
+        """Inhalt der Seite oder None; nach drei Fehlschlägen in Folge wird nicht weiter probiert."""
+        fehler = "nicht erreichbar"
+        if folge[0] < 3:
+            time.sleep(PAUSE)
+            try:
+                with tempfile.TemporaryDirectory() as tmp:
+                    ziel = os.path.join(tmp, "seite")
+                    holen(url, ziel)
+                    with open(ziel, "rb") as f:
+                        folge[0] = 0
+                        return f.read()
+            except RuntimeError as e:
+                folge[0] += 1
+                fehler = str(e)
+        nicht_pruefbar(wer, url, fehler)
+        return None
+
+    def nicht_pruefbar(wer, url, fehler):
+        e = offen.setdefault(wer, {"name": wer, "anzahl": 0, "url": url, "fehler": fehler})
+        e["anzahl"] += 1
+
+    for t in tarife:
+        if not LBS_URL.fullmatch(str(t.get("url") or "")):
+            continue
+        inhalt = abruf(t["url"], t["kasse"])
+        if inhalt is None:
+            continue
+        werte = lbs_werte(inhalt.decode("utf-8", "replace"))
+        if any(k not in werte for k in LBS_KERN):
+            nicht_pruefbar(t["kasse"], t["url"], "Tabelle nicht lesbar")
+            continue
+        anders = lbs_abweichung(t, werte)
+        if anders:
+            res["geaendert"].append({"name": f"{t['kasse']} {t['tarif']}", "url": t["url"], "grund": "Tarifseite geändert: " + anders})
+    # neue und nicht mehr angebotene Tarife: verglichen wird der Name am Ende der Adresse, die Ordner davor wechseln
+    for kasse, uebersicht in LBS_TARIFE.items():
+        da = {t["url"].rsplit("/", 1)[-1]: t["url"] for t in tarife if t.get("kasse") == kasse and LBS_URL.fullmatch(str(t.get("url") or ""))}
+        inhalt = abruf(uebersicht, kasse) if da else None
+        if inhalt is None:
+            continue
+        dort = {m[2]: m[1] for m in (LBS_TARIF_LINK.match(unescape(u)) for u in re.findall(r'href="([^"]+)"', inhalt.decode("utf-8", "replace"))) if m}
+        if not da.keys() & dort.keys():
+            nicht_pruefbar(kasse, uebersicht, "keine Tarife gefunden")
+            continue
+        res["weg"] += [u for n, u in da.items() if n not in dort]
+        # Seiten „wohn-riester-…“ sind die Riester-Varianten vorhandener Tarife (Feld riester)
+        res["hinweise"] += [{"name": f"{kasse}: {n.replace('-', ' ')}", "url": LBS.rstrip("/") + u, "grund": "Neuer Tarif, hier noch nicht dabei"}
+                            for n, u in dort.items() if n not in da and not n.startswith("wohn-riester")]
+    links = {}
+    for url, q in urls.items():
+        if not url.startswith(LBS):
+            continue
+        name = q.get("name") or os.path.basename(url)
+        inhalt = abruf(url, name)
+        if inhalt is None:
+            continue
+        if not inhalt.startswith(b"%PDF"):
+            nicht_pruefbar(name, url, "kein PDF")
+            continue
+        datei = os.path.join(ordner, re.sub(r"[^A-Za-z0-9_.-]", "_", os.path.basename(url.split("?")[0])) or "quelle.pdf")
+        with open(datei, "wb") as f:
+            f.write(inhalt)
+        bekannt[url] = hashlib.sha256(inhalt).hexdigest()
+        eintrag = {"name": name, "url": url, "sha256": bekannt[url], "datum": pdf_datum(datei) or q.get("datum")}
+        res["quellen"].append({**eintrag, "bytes": len(inhalt)})
+        if alt.get(url) != bekannt[url]:
+            res["geaendert"].append({**eintrag, "text": als_text(datei)})
+        seite = LBS_ABB.get(name.split(":")[0])
+        if seite:
+            if seite not in links:
+                h = abruf(seite, name.split(":")[0])
+                links[seite] = [unescape(u) for u in re.findall(r'href="([^"]+)"', h.decode("utf-8", "replace"))] if h else []
+            if links[seite] and url not in links[seite]:
+                res["weg"].append(url)
+    res["offen"] = list(offen.values())
+
+
 def pruefen(a):
-    _, quellen = lade_tarife(a.tarife)
+    tarife, quellen = lade_tarife(a.tarife)
     meta, _ = meta_lesen(a.meta)
     # Quellen der Daten: aus der Tarifdatei, dazu (bei einem Export der Sammlung nur) die aus meta/bauspar
     urls = {}
@@ -308,8 +501,8 @@ def pruefen(a):
         bekannt_alt = datei
     ordner = os.path.abspath(a.ordner or tempfile.mkdtemp(prefix="bauspar-"))
     os.makedirs(ordner, exist_ok=True)
-    res = {"ordner": ordner, "seite": TARIFSEITE, "geaendert": [], "neu": [], "weg": [], "fehler": [],
-           "quellen": [], "bekannt": {}}
+    res = {"ordner": ordner, "seite": TARIFSEITE, "geaendert": [], "neu": [], "weg": [], "fehler": [], "offen": [],
+           "hinweise": [], "quellen": [], "bekannt": {}}
     try:
         links = seite_links()
         if not links:
@@ -319,6 +512,8 @@ def pruefen(a):
         res["fehler"].append({"url": TARIFSEITE, "fehler": str(e)})
     bekannt = dict(alt)
     for url in list(urls) + [u for u in links if u not in urls]:
+        if url.startswith(LBS):
+            continue
         if not url.startswith("https://www.bausparkassen.de/"):
             res["fehler"].append({"url": url, "fehler": "nur PDFs von www.bausparkassen.de"})
             continue
@@ -344,7 +539,8 @@ def pruefen(a):
         for u in list(bekannt):
             if u not in links and u not in urls:
                 del bekannt[u]
-        res["weg"] = [u for u in urls if u not in links]
+        res["weg"] = [u for u in urls if u not in links and not u.startswith(LBS)]
+    pruefe_lbs(tarife, urls, alt, bekannt, ordner, res)
     res["bekannt"] = bekannt
     print(json.dumps(res, ensure_ascii=False, indent=1))
 

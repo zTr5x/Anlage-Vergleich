@@ -1,6 +1,7 @@
 /* Anlage-Vergleich: Bauspar-Vergleich (#bausparen).
    Tarife aus der Sammlung „bauspar“, Quellen in meta/bauspar. Rechnet für jede Bausparsumme und Sparrate
-   Zuteilung, Guthaben, Darlehen, Rückzahlung und Tilgungsdauer. Alle Werte sind Näherungen. */
+   Zuteilung, Guthaben, Darlehen, Rückzahlung und Tilgungsdauer. Alle Werte sind Näherungen.
+   Die Landesbausparkassen (LBS) gibt es nur in ihren Bundesländern (Feld laender). */
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -23,9 +24,10 @@ const KURZ = {'Alte Leipziger': 'AL', 'Bausparkasse Mainz': 'BKM', 'Schwäbisch 
 const ART_TAG = {sparen: 'Spartarif', sofort: 'Sofortfinanzierung', riester: 'Wohn-Riester', energie: 'nur energetisch'};
 const ZIELE = [['', 'Alle'], ['darlehen', 'Günstiges Darlehen'], ['sparen', 'Sparen mit Bonus'], ['riester', 'Wohn-Riester'], ['sofort', 'Sofortfinanzierung']];
 const SORT = [['sz', 'Niedrigster Darlehenszins'], ['eff', 'Niedrigster Effektivzins'], ['zut', 'Schnellste Zuteilung'], ['gz', 'Höchster Guthabenzins'], ['rp', 'Niedrigste Rückzahlung im Jahr'], ['kasse', 'Bausparkasse (A–Z)']];
+const LAENDER = ['Baden-Württemberg', 'Bayern', 'Berlin', 'Brandenburg', 'Bremen', 'Hamburg', 'Hessen', 'Mecklenburg-Vorpommern', 'Niedersachsen', 'Nordrhein-Westfalen', 'Rheinland-Pfalz', 'Saarland', 'Sachsen', 'Sachsen-Anhalt', 'Schleswig-Holstein', 'Thüringen'];
 const SKEY = 'bausparRechner';
 
-const S = {tarife: new Map(), meta: null, da: false, fehler: '', bs: 50000, rate: null, ein: 0, ziel: '', kasse: '', sort: 'sz', offen: new Set(), gebaut: false};
+const S = {tarife: new Map(), meta: null, da: false, fehler: '', bs: 50000, rate: null, ein: 0, ziel: '', land: '', kasse: '', sort: 'sz', offen: new Set(), gebaut: false};
 try {
   const x = JSON.parse(localStorage.getItem(SKEY) || 'null');
   if (x && typeof x === 'object') {
@@ -33,11 +35,12 @@ try {
     if (ok(x.rate) || x.rate === null) S.rate = x.rate;
     if (ok(x.ein)) S.ein = x.ein;
     if (ZIELE.some(z => z[0] === x.ziel)) S.ziel = x.ziel;
+    if (LAENDER.includes(x.land)) S.land = x.land;
     if (typeof x.kasse === 'string') S.kasse = x.kasse;
     if (SORT.some(z => z[0] === x.sort)) S.sort = x.sort;
   }
 } catch {}
-const speichern = () => { try { localStorage.setItem(SKEY, JSON.stringify({bs: S.bs, rate: S.rate, ein: S.ein, ziel: S.ziel, kasse: S.kasse, sort: S.sort})); } catch {} };
+const speichern = () => { try { localStorage.setItem(SKEY, JSON.stringify({bs: S.bs, rate: S.rate, ein: S.ein, ziel: S.ziel, land: S.land, kasse: S.kasse, sort: S.sort})); } catch {} };
 
 /* ---------- Texte ---------- */
 const plural = (n, a, b) => n + NB + (n === 1 ? a : b);
@@ -70,14 +73,23 @@ const name = t => t.kasse + ' ' + tname(t);
 const effText = t => !Array.isArray(t.eff) ? '' : t.eff[0] === t.eff[1] ? pz(t.eff[0]) : `${nf(2).format(t.eff[0])} bis ${pz(t.eff[1])}`;
 const effMin = t => Array.isArray(t.eff) ? t.eff[0] : 99;
 const waehlbar = t => /wählbar/.test(t.ztbText || '');
+const istLbs = k => /^LBS /.test(k);
+const dabei = t => !S.land || !t.laender || t.laender.includes(S.land);  // im gewählten Bundesland zu haben (ohne Wahl: irgendwo)
+const sicher = t => !t.laender || (!!S.land && t.laender.includes(S.land));  // auch ohne Wahl des Bundeslands zu haben
+const passtKasse = t => !S.kasse || t.kasse === S.kasse || (S.kasse === 'LBS' && istLbs(t.kasse));
+const und = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1];
+const eurG = v => Number.isInteger(v) ? eur0(v) : nf(2).format(v) + NB + '€';
 function logo(t, cls) {
-  const k = t.kasse, txt = KURZ[k] || k;
+  const k = t.kasse, txt = istLbs(k) ? 'LBS' : KURZ[k] || k;
   return `<span class="logo mono kvg ${cls}${txt.length > 7 ? ' lang' : ''}" style="--h:${hue(k)}" aria-hidden="true">${esc(txt)}</span>`;
 }
 
 /* ---------- Rechnung ---------- */
 /* Sparphase Monat für Monat: Zuteilung, wenn das Mindestsparguthaben erreicht, die Mindestsparzeit um und die
-   Summe der Monatsguthaben (Grundlage der Bewertungszahl) groß genug ist. Zinsen werden jährlich gutgeschrieben. */
+   Bewertungszahl groß genug ist. Bei den Tarifen des Verbands steckt sie in k (Summe der Monatsguthaben), bei den LBS
+   gilt (Guthaben + Zinsen × zf) / (bzTeil ‰ der Bausparsumme) ≥ bz, ausgezahlt wird „warte“ Monate später.
+   Zinsen werden jährlich gutgeschrieben. Der Bonus der LBS liegt auf einem Sonderkonto, er zählt nicht zum Guthaben. */
+const entgelt = (t, bs) => ok(t.gebuehrProT) ? Math.min(t.gebuehrMax || Infinity, Math.round(t.gebuehrProT * Math.floor(bs / 1000) * 100) / 100) : t.gebuehr || 0;
 function rechne(t, bs, rateIn, ein) {
   const r = {t, bs, ein};
   if (ok(t.minBS) && bs < t.minBS) { r.weg = 'ab ' + eur0(t.minBS); return r; }
@@ -85,23 +97,35 @@ function rechne(t, bs, rateIn, ein) {
   r.regel = t.spar / 1000 * bs;
   r.rate = rateIn != null ? rateIn : r.regel;
   r.gebuehr = (t.ag + (t.vp || 0)) / 100 * bs;
+  r.entgelt = entgelt(t, bs);
   r.mgEur = ok(t.mg) ? t.mg / 100 * bs : null;
   if (r.mgEur != null) {
-    const kziel = ok(t.k) ? t.k * bs : 0, kosten = (t.gebuehr || 0) / 12;
-    let bal = ein - r.gebuehr, sald = 0, offen = 0, zinsen = 0;
+    const lbs = ok(t.zf), kziel = ok(t.k) ? t.k * bs : 0, bziel = lbs ? t.bz * t.bzTeil / 1000 * bs : 0;
+    let bal = ein - r.gebuehr, sald = 0, offen = 0, zinsen = 0, reif = 0, plus = 0, einBonus = 0, jahr = ein, mj = 0;
     for (let m = 1; m <= 600; m++) {
-      bal += r.rate - kosten;
-      if (bal > 0) { offen += bal * t.gz / 1200; sald += bal; }
+      bal += r.rate - r.entgelt / 12;
+      if (bal > 0) {
+        offen += bal * t.gz / 1200; sald += bal;
+        if (t.gzPlus && m <= (t.gzPlusBis || 600)) plus += bal * t.gzPlus / 1200;
+      }
       if (m % 12 === 0) { bal += offen; zinsen += offen; offen = 0; }
-      if (m >= (t.msz || 0) && bal + offen >= r.mgEur && sald >= kziel) {
+      if (!reif) {
+        if (m >= (t.msz || 0) && bal + offen >= r.mgEur && sald >= kziel && bal + offen + (lbs ? (zinsen + offen) * t.zf : 0) >= bziel) reif = m;
+        // Bonus auf Einzahlungen: höchstens auf die Regelsparbeiträge des Jahres, nur bis zur Zuteilungsreife
+        jahr += r.rate; mj++;
+        if (t.bonusEin && (reif || m % 12 === 0)) { einBonus += Math.min(jahr, mj * r.regel) * t.bonusEin / 100; jahr = mj = 0; }
+      }
+      if (reif && m >= reif + (t.warte || 0)) {
         bal += offen; zinsen += offen;
         r.zut = m;
-        if (t.gzPlus && m >= 60) { r.bonus = sald / 12 * t.gzPlus / 100; bal += r.bonus; }
+        r.extra = lbs;
+        r.bonus = (t.gzPlus && m >= plusAb(t) ? plus : 0) + einBonus;
+        if (!lbs) bal += r.bonus;
         r.zinsen = zinsen;
         r.eingezahlt = ein + r.rate * m;
         r.guthaben = Math.min(bal, bs);
         r.darlehen = Math.max(0, bs - bal);
-        r.frueh = !ok(t.k);
+        r.frueh = !lbs && !ok(t.k);
         break;
       }
     }
@@ -111,18 +135,18 @@ function rechne(t, bs, rateIn, ein) {
   if (Dl === 0) { r.rateD = 0; r.jahr = 0; return r; }
   r.rateD = ok(t.ztb) ? t.ztb / 1000 * bs : ok(t.ztbDarl) && ok(Dl) ? t.ztbDarl / 100 * Dl : null;
   if (ok(r.rateD)) r.jahr = r.rateD * 12;
-  if (Dl > 0 && ok(t.sz) && r.rateD > 0) {
-    const i = t.sz / 1200;
-    if (r.rateD > Dl * i) {
-      r.tilg = i > 0 ? Math.ceil(-Math.log(1 - Dl * i / r.rateD) / Math.log(1 + i)) : Math.ceil(Dl / r.rateD);
-      r.zinsD = Math.max(0, r.rateD * r.tilg - Dl);
-    }
-  }
   if (t.agio && Dl > 0) r.agio = t.agio / 100 * Dl;
+  if (Dl > 0 && ok(t.sz) && r.rateD > 0) {
+    // Darlehen Monat für Monat; die Darlehensgebühr wird mitfinanziert, die letzte Rate ist kleiner
+    let rest = Dl + (r.agio || 0), z = 0, n = 0;
+    while (rest > 0.005 && n < 1200) { const zi = rest * t.sz / 1200; z += zi; rest = Math.max(0, rest + zi - r.rateD); n++; }
+    if (rest <= 0.005) { r.tilg = n; r.zinsD = z; }
+  }
   return r;
 }
+const plusAb = t => t.gzPlusAb ?? 60;  // ab so vielen Monaten gibt es den Zinsbonus
 const sparBonus = t => !!t.gzPlus || t.art === 'sparen' || /Sparzahlungen|Einzahlungen|Zinsplus/.test(t.bonus || '');
-const gzWert = r => r.t.gz + (r.t.gzPlus && r.zut >= 60 ? r.t.gzPlus : 0);
+const gzWert = r => r.t.gz + (r.t.gzPlus && r.zut >= plusAb(r.t) ? r.t.gzPlus : 0);
 
 /* ---------- Oberfläche ---------- */
 function geld(el) {
@@ -152,9 +176,11 @@ function bauen() {
         <div class="chips" id="bsziel">${ZIELE.map(([v, t]) => `<input type="radio" name="bsziel" id="bz-${v || 'alle'}" value="${v}"${v === S.ziel ? ' checked' : ''}><label for="bz-${v || 'alle'}">${esc(t)}</label>`).join('')}</div>
       </fieldset>
       <div class="fgrid">
+        <div class="ctl"><label for="bsland">Bundesland</label><select id="bsland" aria-describedby="bslhint"><option value="">Alle Bundesländer</option>${LAENDER.map(l => `<option${l === S.land ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
         <div class="ctl"><label for="bskasse">Bausparkasse</label><select id="bskasse"><option value="">Alle Bausparkassen</option></select></div>
         <div class="ctl"><label for="bssort">Sortieren nach</label><select id="bssort">${SORT.map(([v, t]) => `<option value="${v}"${v === S.sort ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
       </div>
+      <p class="bshint" id="bslhint"></p>
     </div>
     <p class="fcount" id="bscount" aria-live="polite"></p>
     <ol class="bsl" id="bsl"><li class="leer">Bauspartarife werden geladen …</li></ol>
@@ -182,6 +208,7 @@ function bauen() {
   form.addEventListener('input', () => { lesen(); planen(); });
   form.addEventListener('focusout', e => { if (e.target.matches('input')) { const v = geld(e.target); e.target.value = fmt(v); } });
   $('bsziel').addEventListener('change', e => { S.ziel = e.target.value; speichern(); liste(); });
+  $('bsland').addEventListener('change', e => { S.land = e.target.value; kassenListe(); speichern(); liste(); kachel(); });
   $('bskasse').addEventListener('change', e => { S.kasse = e.target.value; speichern(); liste(); });
   $('bssort').addEventListener('change', e => { S.sort = e.target.value; speichern(); liste(); });
   $('bsl').addEventListener('click', e => {
@@ -204,13 +231,26 @@ function lesen() {
 let planT = 0;
 const planen = () => { clearTimeout(planT); planT = setTimeout(liste, 120); };
 
+// Zur Wahl stehen nur Bausparkassen, die es im gewählten Bundesland gibt
 function kassenListe() {
   const sel = $('bskasse');
-  if (!sel) return;
-  const k = [...new Set([...S.tarife.values()].map(t => t.kasse))].sort((a, b) => a.localeCompare(b, 'de'));
-  if (S.kasse && !k.includes(S.kasse)) S.kasse = '';
-  sel.innerHTML = '<option value="">Alle Bausparkassen</option>' + k.map(x => `<option${x === S.kasse ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  if (!sel || !S.tarife.size) return;
+  const k = [...new Set([...S.tarife.values()].filter(dabei).map(t => t.kasse))].sort((a, b) => a.localeCompare(b, 'de'));
+  const lbs = k.filter(istLbs);
+  if (S.kasse === 'LBS' && lbs.length < 2) S.kasse = lbs[0] || '';
+  if (S.kasse && S.kasse !== 'LBS' && !k.includes(S.kasse)) S.kasse = '';
+  sel.innerHTML = '<option value="">Alle Bausparkassen</option>'
+    + (lbs.length > 1 ? `<option value="LBS"${S.kasse === 'LBS' ? ' selected' : ''}>Alle Landesbausparkassen (LBS)</option>` : '')
+    + k.map(x => `<option${x === S.kasse ? ' selected' : ''}>${esc(x)}</option>`).join('');
 }
+function landHinweis() {
+  const el = $('bslhint');
+  if (!el) return;
+  const k = S.land && [...S.tarife.values()].find(t => t.laender?.includes(S.land))?.kasse;
+  el.textContent = k ? `${S.land === 'Saarland' ? 'Im' : 'In'} ${S.land} ist die ${k} zuständig. Die anderen Landesbausparkassen sind ausgeblendet.`
+    : 'Jede Landesbausparkasse (LBS) ist nur für ihre Bundesländer zuständig. Wähl dein Bundesland, dann siehst du nur Tarife, die es bei dir gibt.';
+}
+function alleLaender() { S.land = ''; const el = $('bsland'); if (el) el.value = ''; }
 // „Wohn-Riester“ steht nur zur Wahl, solange ein Tarif das noch anbietet
 function zielListe() {
   if (!S.tarife.size) return;
@@ -238,7 +278,7 @@ function alleRechnen(bs, rate, ein) {
 function fk(cls, b, s) { return `<span class="fk ${cls}"><b>${b}</b><span>${s}</span></span>`; }
 function zeile(r) {
   const t = r.t, id = t.id, auf = S.offen.has(id);
-  const sub = [t.kasse, ART_TAG[t.art]].filter(Boolean).join(' · ');
+  const sub = [t.kasse, ART_TAG[t.art], t.laender && !S.land ? 'regional' : ''].filter(Boolean).join(' · ');
   const k1 = S.sort === 'eff' && Array.isArray(t.eff) ? fk('k1', (t.eff[0] === t.eff[1] ? '' : 'ab ') + esc(pz(t.eff[0])), 'Darlehen effektiv')
     : ok(t.sz) ? fk('k1', esc(pz(t.sz)), 'Darlehenszins') : fk('k1', 'variabel', 'Darlehenszins');
   const k2 = fk('k2', esc(pz(t.gz)), sparBonus(t) ? 'Guthabenzins + Bonus' : 'Guthabenzins');
@@ -261,15 +301,16 @@ function details(r) {
   const spar = [
     ['Bausparsumme', eur0(bs)],
     ['Abschlussgebühr', gebuehr],
-    t.gebuehr ? ['Kontogebühr', eur0(t.gebuehr) + ' im Jahr'] : null,
+    r.entgelt ? ['Kontogebühr', eurG(r.entgelt) + ' im Jahr'] : null,
     ['Monatliche Sparrate', rateText],
     r.ein > 0 ? ['Einmalzahlung', eur0(r.ein)] : null,
-    ['Guthabenzins', pz(t.gz) + (t.gzPlus ? ` + ${pz(t.gzPlus)} Zinsplus` : '')],
+    ['Guthabenzins', pz(t.gz) + (t.gzPlus ? ` + ${pz(t.gzPlus)} ${istLbs(t.kasse) ? 'Bonus' : 'Zinsplus'}` : '')],
     ['Mindestsparguthaben', ok(t.mg) ? `${pz0(t.mg)} = ${eur0(r.mgEur)}` : 'keines'],
     t.msz ? ['Mindestsparzeit', dauerLang(t.msz)] : null,
     ['Zuteilung', zut],
     r.zut ? ['Eingezahlt bis dahin', eur0(r.eingezahlt)] : null,
-    r.zut ? ['Zinsen' + (r.bonus ? ' und Zinsplus' : ''), eur0(r.zinsen + (r.bonus || 0))] : null,
+    r.zut ? ['Zinsen' + (r.bonus && !r.extra ? ' und Zinsplus' : ''), eur0(r.zinsen + (r.extra ? 0 : r.bonus || 0))] : null,
+    r.extra && (t.gzPlus || t.bonusEin) ? ['Bonus', r.bonus ? eur0(r.bonus) + ', kommt extra dazu' : `keiner, den gibt es erst nach ${dauerLang(plusAb(t), true)}`] : null,
     r.zut ? ['Guthaben bei Zuteilung', eur0(r.guthaben)] : null,
   ].filter(Boolean);
   const Dl = r.darlehen;
@@ -283,7 +324,9 @@ function details(r) {
     r.tilg ? ['Abbezahlt nach', 'ca. ' + dauerLang(r.tilg)] : null,
     r.zinsD ? ['Zinsen fürs Darlehen', 'ca. ' + eur0(r.zinsD)] : null,
   ].filter(Boolean);
+  const stand = String(t.stand || S.meta?.quellen?.[0]?.datum || '').slice(0, 7);  // ohne eigenen Stand: aus der Übersicht des Verbands
   const hin = [
+    t.laender ? `Die ${t.kasse} ist zuständig für ${und(t.laender.map(l => l === 'Saarland' ? 'das Saarland' : l))}.` : '',
     t.ztbText ? 'Rate: ' + t.ztbText + '.' : '',
     t.gzText ? 'Guthabenzins: ' + t.gzText + '.' : '',
     t.bonus ? 'Bonus: ' + t.bonus + '.' : '',
@@ -292,7 +335,7 @@ function details(r) {
     t.riester && riester(t) ? `Auch als Wohn-Riester (${t.riester}), neu nur noch bis ${tagKurz(t.riesterBis)}.` : '',
     r.frueh ? 'Die Bewertungszahl dieses Tarifs ist nicht veröffentlicht. Angegeben ist der früheste Termin nach Mindestsparguthaben und Mindestsparzeit; die Zuteilung kann später kommen.' : '',
     r.zut && r.rate < r.regel - 0.5 ? `Deine Sparrate liegt unter dem Regelsparbeitrag von ${eur0(r.regel)}. Frag die Bausparkasse, ob das geht.` : '',
-    t.stand ? `Stand der Tarifdaten: ${datumText(t.stand)}.` : '',
+    stand ? `Stand der Tarifdaten: ${datumText(stand)}.` : '',
   ].filter(Boolean);
   const zins = r.zut ? r.zinsen + (r.bonus || 0) : 0;
   // Riester-Verträge werden nicht laufend besteuert: Der Rechner für die Abgeltungsteuer passt hier nicht
@@ -301,12 +344,12 @@ function details(r) {
   return `<div class="bsg"><div class="bsb"><h4>Sparphase</h4><dl>${zeilen(spar)}</dl></div><div class="bsb"><h4>Darlehensphase</h4><dl>${zeilen(darl)}</dl></div></div>`
     + stx + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}${t.art === 'riester' ? '<li>Steuern: Bei Riester versteuerst du die Leistungen erst im Ruhestand (<a href="https://www.finanztip.de/riester/wohn-riester/wohnfoerderkonto/" target="_blank" rel="noopener">Finanztip</a>).</li>' : ''}</ul>` : '') + links(r);
 }
-// „Zu meinen Anlagen“, siehe meine.js
+// „Zu meinen Anlagen“ (siehe meine.js) und die Tarifseite der Bausparkasse
 function links(r) {
-  const M = window.anlageMeine, t = r.t;
-  if (!M) return '';
-  return '<p class="fglinks">'
-    + M.merkKnopf({art: 'bauspar', key: 'bs:' + t.id, name: name(t), anbieter: t.kasse, zins: ok(t.gz) ? t.gz : null, rate: r.rate, betrag: r.bs, route: '#bausparen'}) + '</p>';
+  const M = window.anlageMeine, t = r.t, L = [];
+  if (M) L.push(M.merkKnopf({art: 'bauspar', key: 'bs:' + t.id, name: name(t), anbieter: t.kasse, zins: ok(t.gz) ? t.gz : null, rate: r.rate, betrag: r.bs, route: '#bausparen'}));
+  if (/^https:\/\/www\.lbs\.de\//.test(t.url || '')) L.push(`<a href="${esc(t.url)}" target="_blank" rel="noopener">Tarifseite der ${esc(t.kasse)} ›</a>`);
+  return L.length ? `<p class="fglinks">${L.join('')}</p>` : '';
 }
 function bsWert() {
   const bs = Math.min(Math.max(S.bs || 0, 0), 2e6);
@@ -316,7 +359,7 @@ function liste() {
   bauen();
   const ul = $('bsl');
   if (!ul) return;
-  stand();
+  stand(); landHinweis();
   if (!S.tarife.size) {
     ul.innerHTML = `<li class="leer">${esc(S.fehler || 'Bauspartarife werden geladen …')}</li>`;
     $('bscount').textContent = ''; $('bsweg').textContent = '';
@@ -328,7 +371,7 @@ function liste() {
     $('bscount').textContent = ''; $('bsweg').textContent = '';
     return;
   }
-  const alle = alleRechnen(bs, S.rate, S.ein).filter(r => passtZiel(r.t, S.ziel) && (!S.kasse || r.t.kasse === S.kasse));
+  const alle = alleRechnen(bs, S.rate, S.ein).filter(r => dabei(r.t) && passtZiel(r.t, S.ziel) && passtKasse(r.t));
   const L = sortiere(alle.filter(r => !r.weg), S.sort), weg = alle.filter(r => r.weg);
   ul.innerHTML = L.length ? L.map(zeile).join('') : '<li class="leer">Kein Tarif passt zu dieser Auswahl.</li>';
   const kassen = new Set(L.map(r => r.t.kasse)).size;
@@ -341,13 +384,13 @@ function stand() {
   if (!el) return;
   if (!S.tarife.size) { el.textContent = S.fehler || 'Bauspartarife werden geladen …'; return; }
   const n = S.tarife.size, k = new Set([...S.tarife.values()].map(t => t.kasse)).size;
-  const q = S.meta?.quellen?.[0], g = S.meta?.geprueft;
-  el.textContent = [`${n} Tarife von ${k} Bausparkassen`, q?.datum ? 'Tarifstand ' + datumText(String(q.datum).slice(0, 7)) : '', g ? 'geprüft am ' + datumText(g) : ''].filter(Boolean).join(' · ');
+  const g = S.meta?.geprueft;
+  el.textContent = [`${n} Tarife von ${k} Bausparkassen`, g ? 'geprüft am ' + datumText(g) : ''].filter(Boolean).join(' · ');
 }
 function kachel() {
   const el = $('t-bsv-live');
   if (!el) return;
-  const T = [...S.tarife.values()].filter(t => Array.isArray(t.eff));
+  const T = [...S.tarife.values()].filter(t => Array.isArray(t.eff) && sicher(t));
   if (!T.length) { el.textContent = ''; return; }
   const min = Math.min(...T.map(t => t.eff[0]));
   el.innerHTML = `Darlehen effektiv ab <b>${esc(pz(min))}</b> · ${S.tarife.size} Tarife`;
@@ -361,7 +404,7 @@ function beste(e, ein, mon, n = 3) {
   const bs = Math.min(500000, Math.max(10000, Math.round(roh / 5000) * 5000));
   const out = [];
   if (!(mon > 0) && ein < 4600) { out.hinweis = 'Mit diesem Betrag allein wird kein Bausparvertrag zuteilungsreif. Mit einer monatlichen Sparrate geht es.'; return out; }
-  const L = [...S.tarife.values()].filter(t => t.art === 'darlehen' && ok(t.sz) && Array.isArray(t.eff))
+  const L = [...S.tarife.values()].filter(t => t.art === 'darlehen' && ok(t.sz) && Array.isArray(t.eff) && sicher(t))
     .map(t => rechne(t, bs, mon > 0 ? mon : 0, ein)).filter(r => !r.weg && r.zut);
   let pool = L.filter(r => r.zut <= J * 12 * 1.15);
   if (!pool.length) pool = L.sort((a, b) => a.zut - b.zut).slice(0, 6);
@@ -394,7 +437,9 @@ function zeigeTarif(id, p) {
   const t = S.tarife.get(id);
   if (t) {
     if (!passtZiel(t, S.ziel)) { S.ziel = ''; const r = $('bz-alle'); if (r) r.checked = true; }
-    if (S.kasse && S.kasse !== t.kasse) { S.kasse = ''; $('bskasse').value = ''; }
+    if (!dabei(t)) alleLaender();
+    if (!passtKasse(t)) S.kasse = '';
+    kassenListe();
     S.offen.add(id);
   }
   speichern();
@@ -412,9 +457,10 @@ function suche(tok) {
   const start = (s, w) => s.startsWith(w) || s.includes(' ' + w);
   const T = [];
   for (const t of S.tarife.values()) {
-    const s = norm(`${t.kasse} ${t.tarif} ${ART_TAG[t.art] || ''} bausparen bausparvertrag bauspartarif`);
-    if (!tok.every(w => s.includes(w))) continue;
-    T.push([(!/^bauspar/.test(tok[0]) && start(norm(t.kasse), tok[0]) ? 100 : 0) - (ok(t.sz) ? t.sz : 9), t]);
+    const s = norm(`${t.kasse} ${t.tarif} ${ART_TAG[t.art] || ''} ${t.laender ? 'landesbausparkasse' : ''} bausparen bausparvertrag bauspartarif`);
+    const l = t.laender ? norm(t.laender.join(' ')) : '';  // das Bundesland allein genügt nicht: „Berlin“ meint meist etwas anderes
+    if (!tok.every(w => s.includes(w) || l.includes(w)) || !tok.some(w => s.includes(w))) continue;
+    T.push([(!/^bauspar/.test(tok[0]) && start(norm(t.kasse), tok[0]) ? 100 : 0) + (t.laender && sicher(t) ? 50 : 0) - (ok(t.sz) ? t.sz : 9), t]);
   }
   if (!T.length) return [];
   T.sort((a, b) => b[0] - a[0]);
@@ -422,10 +468,12 @@ function suche(tok) {
     html: `${logo(t, 'lg-opt')}<span class="ot"><span class="sr">Bausparen: </span><b>${esc(name(t))}</b><small>${esc(['Bausparen', 'Guthabenzins ' + pz(t.gz)].join(' · '))}</small></span><span class="ow">${esc(ok(t.sz) ? pz(t.sz) : 'variabel')}<small>Darlehenszins</small></span>`,
     go: () => zeigeTarif(t.id, null)}));
   if (T.length > 4) {
-    const kassen = new Set(T.map(([, t]) => t.kasse));
-    const k = kassen.size === 1 ? [...kassen][0] : '';
-    items.push({mehr: true, html: `Alle ${T.length} Bauspartarife${k ? ' von ' + esc(k) : ''} ›`, go: () => {
-      bauen(); S.kasse = k; S.ziel = ''; const r = $('bz-alle'); if (r) r.checked = true; kassenListe(); speichern(); liste();
+    const kassen = [...new Set(T.map(([, t]) => t.kasse))], k = kassen.length === 1 ? kassen[0] : kassen.every(istLbs) ? 'LBS' : '';
+    const n = [...S.tarife.values()].filter(t => k === 'LBS' ? istLbs(t.kasse) : t.kasse === k).length;
+    items.push({mehr: true, html: k ? `Alle ${n} Bauspartarife ${k === 'LBS' ? 'der LBS' : 'von ' + esc(k)} ›` : 'Alle Bauspartarife ›', go: () => {
+      bauen(); S.kasse = k; S.ziel = ''; const r = $('bz-alle'); if (r) r.checked = true;
+      if (k === 'LBS' || (k && !dabei(T[0][1]))) alleLaender();
+      kassenListe(); speichern(); liste();
       location.hash = 'bausparen';
     }});
   }
@@ -457,7 +505,7 @@ async function verbinde() {
   }, () => { clearTimeout(timer); S.fehler = 'Die Bauspartarife konnten nicht geladen werden.'; liste(); });
   try {
     const d = await db.doc('meta/bauspar').get();
-    if (d.exists) { S.meta = d.data(); stand(); }
+    if (d.exists) { S.meta = d.data(); liste(); }
   } catch {}
 }
 addEventListener('ansicht', e => { if (e.detail?.v === 'bauspar') liste(); });

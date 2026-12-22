@@ -279,7 +279,9 @@ class NachtHolenTest(unittest.TestCase):
     def test_bauspar_aenderung_nur_hinweis(self):
         self.aendere("update_bauspar.py pruefen", ausgabe={
             "geaendert": [{"name": "BHW Tarifblatt", "url": "https://www.bausparkassen.de/bhw.pdf", "sha256": "1",
-                           "datum": "2026-12-01", "text": "sehr langer Text"}],
+                           "datum": "2026-12-01", "text": "sehr langer Text"},
+                          {"name": "LBS Süd Sprinter", "url": "https://www.lbs.de/s",
+                           "grund": "Tarifseite geändert: Sollzins bisher 2,69, jetzt 2,79"}],
             "neu": [{"name": "neu.pdf", "url": "https://www.bausparkassen.de/neu.pdf", "sha256": "2", "text": "Text"}],
             "weg": [], "fehler": [], "quellen": [], "bekannt": {}})
         _, b = self.holen(heute=SONNTAG)
@@ -287,18 +289,34 @@ class NachtHolenTest(unittest.TestCase):
         self.assertFalse((self.stand / "bauspar" / "t1.json").exists())
         self.assertEqual(b["hinweise"]["bauspar"], [
             {"name": "BHW Tarifblatt", "grund": "Tarifblatt geändert", "quelle": "https://www.bausparkassen.de/bhw.pdf"},
+            {"name": "LBS Süd Sprinter", "grund": "Tarifseite geändert: Sollzins bisher 2,69, jetzt 2,79",
+             "quelle": "https://www.lbs.de/s"},
             {"name": "neu.pdf", "grund": "Neues Tarifblatt", "quelle": "https://www.bausparkassen.de/neu.pdf"}])
         self.assertIs(b["teile"]["bauspar"]["ok"], True)
         self.assertEqual(b["teile"]["bauspar"]["ops"], 0)
-        # nur nicht mehr verlinkte Quellen: Hinweis, die Daten werden trotzdem aktualisiert
+        # Seiten, die sich gerade nicht prüfen ließen: Hinweis, die Daten werden trotzdem aktualisiert
+        (self.skripte / "aufrufe.jsonl").unlink()
+        self.aendere("update_bauspar.py pruefen", ausgabe={
+            "geaendert": [], "neu": [], "weg": [], "fehler": [], "quellen": [], "bekannt": {}, "offen": [
+                {"name": "LBS Süd", "anzahl": 6, "url": "https://www.lbs.de/a", "fehler": "503"},
+                {"name": "LBS Saar", "anzahl": 1, "url": "https://www.lbs.de/b", "fehler": "503"}]})
+        _, b = self.holen(heute=SONNTAG)
+        self.assertTrue(self.aufgerufen("update_bauspar.py", "plan"))
+        self.assertEqual(b["hinweise"]["bauspar"], [
+            {"name": "LBS Süd", "grund": "6 Seiten waren nicht prüfbar", "quelle": "https://www.lbs.de/a"},
+            {"name": "LBS Saar", "grund": "1 Seite war nicht prüfbar", "quelle": "https://www.lbs.de/b"}])
+        self.assertIs(b["teile"]["bauspar"]["ok"], True)
+        # nur neue LBS-Tarife oder nicht mehr verlinkte Quellen: Hinweis, die Daten werden trotzdem aktualisiert
         (self.skripte / "aufrufe.jsonl").unlink()
         self.aendere("update_bauspar.py pruefen", ausgabe={
             "geaendert": [], "neu": [], "weg": ["https://www.bausparkassen.de/alt.pdf"], "fehler": [],
+            "hinweise": [{"name": "LBS Süd: sprinter 2027", "url": "https://www.lbs.de/n", "grund": "Neuer Tarif, hier noch nicht dabei"}],
             "quellen": [], "bekannt": {}})
         _, b = self.holen(heute=SONNTAG)
         self.assertTrue(self.aufgerufen("update_bauspar.py", "plan"))
-        self.assertEqual(b["hinweise"]["bauspar"], [{"name": "alt.pdf", "grund": "Nicht mehr auf der Tarifseite verlinkt",
-                                                     "quelle": "https://www.bausparkassen.de/alt.pdf"}])
+        self.assertEqual(b["hinweise"]["bauspar"], [
+            {"name": "LBS Süd: sprinter 2027", "grund": "Neuer Tarif, hier noch nicht dabei", "quelle": "https://www.lbs.de/n"},
+            {"name": "alt.pdf", "grund": "Nicht mehr auf der Tarifseite verlinkt", "quelle": "https://www.bausparkassen.de/alt.pdf"}])
 
     def test_bauspar_tarifdatei(self):
         # feste Tarifdatei neben den Skripten: sie ist die Quelle, verglichen wird mit dem Datenstand

@@ -267,8 +267,8 @@ function stand() {
   if (!el) return;
   if (!S.liste.length) { el.textContent = S.fehler || 'Aktienanleihen werden geladen …'; return; }
   const d = new Date(S.stand);
-  const zeit = isNaN(d) ? '' : `Stand ${d.toLocaleDateString('de-DE', {day: 'numeric', month: 'long', year: 'numeric'})}, ${d.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'})} Uhr`;
-  el.textContent = [`Die ${S.liste.length} meistgehandelten Aktienanleihen bei comdirect`, zeit].filter(Boolean).join(' · ');
+  const zeit = isNaN(d) ? '' : `Stand ${d.toLocaleDateString('de-DE', {day: 'numeric', month: 'long', year: 'numeric'})}, ${d.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'})} Uhr`.replace(/ /g, '\u00a0');
+  el.textContent = [`Die ${S.liste.length} meistgehandelten Aktienanleihen bei comdirect`, zeit].filter(Boolean).join('\u00a0· ');
 }
 function kachel() {
   const z = $('t-aa-zins'), t = $('t-aa-live');

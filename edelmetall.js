@@ -577,9 +577,9 @@ function stand() {
   if (!el) return;
   if (!S.doc) { el.textContent = S.fehler || 'Edelmetallpreise werden geladen …'; return; }
   const t = [`${produkte().length} Wertpapiere auf Gold, Silber, Platin und Palladium`];
-  if (S.doc.spotZeit) t.push('Preise vom ' + zeitText(S.doc.spotZeit));
-  else { const d = produkte().map(p => p.kurs?.datum).filter(Boolean).sort().pop(); if (d) t.push('Kurse vom ' + dmy(d)); }
-  el.textContent = t.join(' · ');
+  if (S.doc.spotZeit) t.push('Preise\u00a0vom\u00a0' + zeitText(S.doc.spotZeit));
+  else { const d = produkte().map(p => p.kurs?.datum).filter(Boolean).sort().pop(); if (d) t.push('Kurse\u00a0vom\u00a0' + dmy(d)); }
+  el.textContent = t.join('\u00a0· ');
 }
 function kachel() {
   const z = $('t-em-zins'), l = $('t-em-live');

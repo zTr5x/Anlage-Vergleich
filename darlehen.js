@@ -930,7 +930,7 @@ function stand() {
   const el = $('dlstand');
   if (!el) return;
   if (!S.doc) { el.textContent = S.fehler || 'Kredite werden geladen …'; return; }
-  el.textContent = [`${raten().length} Ratenkredite und ${bau().length} Baufinanzierungen`, S.doc.stand ? 'Stand ' + datumText(S.doc.stand) : ''].filter(Boolean).join(' · ');
+  el.textContent = [`${raten().length} Ratenkredite und ${bau().length}\u00a0Baufinanzierungen`, S.doc.stand ? ('Stand ' + datumText(S.doc.stand)).replace(/ /g, '\u00a0') : ''].filter(Boolean).join('\u00a0· ');
 }
 function kachel() {
   const z = $('t-dl-zins'), l = $('t-dl-live');

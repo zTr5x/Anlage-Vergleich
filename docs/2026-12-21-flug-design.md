@@ -2,6 +2,9 @@
 
 Stand 21.12.2026, vom Nutzer so freigegeben („Bau sie direkt ein, ich vertrau dir“).
 
+> **Geändert am 22.12.2026:** Das Banner über den Vergleichen gibt es nicht mehr. Dasselbe Bild ist jetzt der ruhige Hintergrund
+> der Seite, und der Flug endet damit, dass es dorthin zurücksinkt: siehe `2026-12-22-hintergrund-design.md`.
+
 ## Warum
 Die Website soll schöner aussehen und sich beim Wechseln in einen Vergleich anfühlen, als fliege man in die Seite hinein
 (Wunsch: „wenn man im Homescreen auf z. B. Fonds klickt, dass man praktisch in einen Chart reinfliegt … für alle Vergleiche“).

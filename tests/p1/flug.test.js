@@ -1,4 +1,5 @@
-// Bilder in den Kacheln und Bannern, Flug von der Kachel in den Vergleich, kurze Version für alle anderen Wege.
+// Bilder in den Kacheln, Flug von der Kachel in den Vergleich, kurze Version für alle anderen Wege.
+// (Das Bild als Hintergrund der Vergleiche prüft hintergrund.test.js.)
 // TEIL=1|2|3 führt nur einen Teil aus (1 Bilder, 2 Flug, 3 kurze Version), ohne TEIL alles.
 const {seite, ok, ende} = require('./hilfe');
 const SEK = [
@@ -52,13 +53,6 @@ const zurStart = async p => { await p.evaluate(() => { location.hash = '#start';
     const schlecht = k.filter(x => x.n !== 1 || !x.klasse || !x.ebenen || !x.still || !(x.fx > 0) || !(x.fy > 0) || !x.gross);
     ok('bilder_kacheln', schlecht.length === 0, JSON.stringify(schlecht));
     ok('keine_alte_deko', await p.evaluate(() => document.querySelectorAll('svg.tdeko').length) === 0, 'svg.tdeko noch da');
-    const b = await p.evaluate(L => L.map(({sek, view}) => {
-      const h = document.querySelector(`#v-${view} header.hero`);
-      const ban = h?.firstElementChild;
-      return {sek, banner: !!ban?.classList.contains('banner'), still: ban?.getAttribute('aria-hidden') === 'true', bild: !!ban?.querySelector(`svg.bild.b-${sek}`)};
-    }), SEK);
-    const bs = b.filter(x => !x.banner || !x.still || !x.bild);
-    ok('banner', bs.length === 0, JSON.stringify(bs));
     const ids = await p.evaluate(() => {
       const c = {};
       for (const el of document.querySelectorAll('[id]')) c[el.id] = (c[el.id] || 0) + 1;
@@ -66,27 +60,11 @@ const zurStart = async p => { await p.evaluate(() => { location.hash = '#start';
     });
     ok('ids_eindeutig', ids.length === 0, ids.join(', '));
     await s.zu('teil1');
-    // Banner-Höhe und kein waagerechter Überlauf an Handy und Computer
+    // kein waagerechter Überlauf der Übersicht
     for (const w of [320, 375, 1280]) {
       const s2 = await seite({w, h: 800}, AUS);
-      const p2 = s2.page;
-      const fehl = [];
-      for (const x of SEK) {
-        await p2.evaluate(h => { location.hash = h; }, x.hash);
-        await p2.waitForTimeout(120);
-        const m = await p2.evaluate(v => {
-          const ban = document.querySelector(`#v-${v} .banner`);
-          const r = ban?.getBoundingClientRect();
-          return {hoch: r ? Math.round(r.height) : 0, breit: r ? Math.round(r.width) : 0, links: r ? Math.round(r.left) : 0,
-            rechts: r ? Math.round(r.right) : 0, sw: document.documentElement.scrollWidth, iw: innerWidth};
-        }, x.view);
-        if (!(m.hoch >= 96 && m.hoch <= 220) || m.sw > m.iw || m.rechts > m.iw || m.links < 0 || m.breit < 200) fehl.push(x.sek + ' ' + JSON.stringify(m));
-      }
-      await p2.evaluate(() => { location.hash = '#start'; });
-      await p2.waitForTimeout(150);
-      const ms = await p2.evaluate(() => ({sw: document.documentElement.scrollWidth, iw: innerWidth}));
-      if (ms.sw > ms.iw) fehl.push('start ' + JSON.stringify(ms));
-      ok('banner_masse_' + w, fehl.length === 0, fehl.join(' | '));
+      const ms = await s2.page.evaluate(() => ({sw: document.documentElement.scrollWidth, iw: innerWidth}));
+      ok('kacheln_ohne_ueberlauf_' + w, ms.sw <= ms.iw, JSON.stringify(ms));
       await s2.zu('masse_' + w);
     }
   }
@@ -204,13 +182,13 @@ const zurStart = async p => { await p.evaluate(() => { location.hash = '#start';
   }
 
   if (teil(3)) {
-    // Seitenleiste: kein Flug, aber die Seite kommt aus der Tiefe und das Banner-Bild setzt sich
+    // Seitenleiste: kein Flug, aber die Seite kommt aus der Tiefe und das Bild setzt sich in den Hintergrund
     const anim = p => p.evaluate(v => {
       const el = document.getElementById('v-' + v);
       const L = document.getAnimations().filter(a => a.constructor.name === 'Animation' && a.effect?.target);
       return {seite: L.some(a => a.effect.target === el && a.playState === 'running'),
-        banner: L.some(a => el.querySelector('.banner')?.contains(a.effect.target) && a.playState === 'running'),
-        laufen: L.filter(a => a.playState === 'running' && (a.effect.target === el || el.contains(a.effect.target))).length};
+        bild: L.some(a => a.effect.target.closest('#hg') && a.playState === 'running'),
+        laufen: L.filter(a => a.playState === 'running' && (a.effect.target === el || el.contains(a.effect.target) || a.effect.target.closest('#hg'))).length};
     }, 'anleihen');
     {
       const s = await seite();
@@ -222,7 +200,7 @@ const zurStart = async p => { await p.evaluate(() => { location.hash = '#start';
       await p.waitForTimeout(1200);
       const b = await anim(p);
       const w = await werte(p);
-      ok('kurz_seitenleiste', w.max === 0 && a.seite && a.banner && b.laufen === 0 && w.sichtbar.join() === 'v-anleihen', JSON.stringify({a, b, w}));
+      ok('kurz_seitenleiste', w.max === 0 && a.seite && a.bild && b.laufen === 0 && w.sichtbar.join() === 'v-anleihen', JSON.stringify({a, b, w}));
       await s.zu('kurz');
     }
     {
@@ -231,9 +209,27 @@ const zurStart = async p => { await p.evaluate(() => { location.hash = '#start';
       await p.click('#sb a[data-nav=anleihen]');
       await p.waitForTimeout(80);
       const a = await anim(p);
-      ok('kurz_aus', !a.seite && !a.banner && a.laufen === 0, JSON.stringify(a));
+      ok('kurz_aus', !a.seite && !a.bild && a.laufen === 0, JSON.stringify(a));
       await s.zu('kurz_aus');
     }
+    // Zeichnet der Browser nicht weiter (anderer Tab gleich nach dem Tippen), kommt man trotzdem ans Ziel, und die Ebene bleibt nicht stehen:
+    // einmal wird die Kachel nie fertig, einmal kommt nach dem Wechsel kein neues Bild mehr
+    await Promise.all(['kachel', 'bild'].map(async art => {
+      const s = await seite();
+      const p = s.page;
+      await p.locator('.t-em a.tcl').scrollIntoViewIfNeeded();
+      await p.waitForTimeout(400);
+      await p.evaluate(art => {
+        if (art === 'bild') { addEventListener('hashchange', () => { window.requestAnimationFrame = () => 0; }, {once: true, capture: true}); return; }
+        Object.defineProperty(Animation.prototype, 'playState', {get: () => 'running'});
+        Object.defineProperty(Animation.prototype, 'finished', {get: () => new Promise(() => {})});
+      }, art);
+      await p.click('.t-em a.tcl');
+      await p.waitForTimeout(3700);
+      const w = await p.evaluate(() => ({h: location.hash, flug: document.querySelectorAll('.flug').length, sichtbar: [...document.querySelectorAll('.view')].filter(v => !v.hidden).map(v => v.id).join()}));
+      ok('ziel_auch_ohne_' + art, w.h === '#edelmetalle' && !w.flug && w.sichtbar === 'v-edelmetalle', JSON.stringify(w));
+      await s.zu('ohne_' + art);
+    }));
   }
   ende();
 })();

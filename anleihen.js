@@ -800,7 +800,7 @@ function stand() {
   for (const a of S.doc.L) n.set(a.gruppe, (n.get(a.gruppe) || 0) + 1);
   const d = S.doc.L.map(a => a.datum).filter(Boolean).sort().pop();
   const von = [['bund', 'vom Bund'], ['staat', 'von Staaten'], ['land', 'von Bundesländern und Städten'], ['foerder', 'von EU und Förderbanken'], ['bank', 'von Banken'], ['firma', 'von Unternehmen']];
-  el.textContent = `${nf(0).format(S.doc.L.length)} Anleihen: ${von.filter(([g]) => n.has(g)).map(([g, t]) => nf(0).format(n.get(g)) + ' ' + t).join(', ')}${d ? ' · Kurse vom ' + datum(d) : ''} · Quelle: comdirect`;
+  el.textContent = `${nf(0).format(S.doc.L.length)} Anleihen: ${von.filter(([g]) => n.has(g)).map(([g, t]) => nf(0).format(n.get(g)) + '\u00a0' + t).join(', ')}${d ? '\u00a0· Kurse\u00a0vom\u00a0' + datum(d) : ''}\u00a0· Quelle: comdirect`;
 }
 
 /* ---------- Zinskurve ---------- */

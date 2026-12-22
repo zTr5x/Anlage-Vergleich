@@ -385,7 +385,7 @@ function stand() {
   if (!S.tarife.size) { el.textContent = S.fehler || 'Bauspartarife werden geladen …'; return; }
   const n = S.tarife.size, k = new Set([...S.tarife.values()].map(t => t.kasse)).size;
   const g = S.meta?.geprueft;
-  el.textContent = [`${n} Tarife von ${k} Bausparkassen`, g ? 'geprüft am ' + datumText(g) : ''].filter(Boolean).join(' · ');
+  el.textContent = [`${n} Tarife von ${k} Bausparkassen`, g ? ('geprüft am ' + datumText(g)).replace(/ /g, '\u00a0') : ''].filter(Boolean).join('\u00a0· ');
 }
 function kachel() {
   const el = $('t-bsv-live');

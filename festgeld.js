@@ -451,7 +451,7 @@ function stand() {
   if (!S.doc) { el.textContent = S.fehler || 'Festgeld-Angebote werden geladen …'; return; }
   const L = angebote(), b = new Set(L.map(a => a.bank)).size, h = L.filter(a => Array.isArray(a.orte)).length;
   el.textContent = [`${nf(0).format(L.length)} Angebote von ${nf(0).format(b)} Banken, ${nf(0).format(h)} davon von Hausbanken in Bayern`,
-    S.doc.stand ? 'Stand ' + datumText(S.doc.stand) : ''].filter(Boolean).join(' · ');
+    S.doc.stand ? ('Stand ' + datumText(S.doc.stand)).replace(/ /g, '\u00a0') : ''].filter(Boolean).join('\u00a0· ');
 }
 function kachel() {
   const z = $('t-fg-zins'), l = $('t-fg-live');

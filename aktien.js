@@ -224,7 +224,7 @@ function kopf() {
   if (!el) return;
   if (!S.doc) { el.textContent = S.fehler || 'Kurse werden geladen …'; return; }
   const z = S.doc.indizes.map(stand).filter(Boolean).sort().pop();
-  el.textContent = `${S.doc.indizes.length} Indizes${z ? ' · letzter Handelstag ' + datum(z) : ''} · Quelle: comdirect`;
+  el.textContent = `${S.doc.indizes.length} Indizes${z ? '\u00a0· letzter Handelstag\u00a0' + datum(z) : ''}\u00a0· Quelle: comdirect`;
 }
 function zeigen() {
   bauen();

@@ -229,7 +229,7 @@ function standZeile() {
   const el = $('fstand');
   if (!el) return;
   if (!S.fonds.size) { el.textContent = S.fehler || 'Fonds werden geladen …'; return; }
-  el.textContent = `${nf(0).format(S.fonds.size)} Fonds und ETFs · Kurse vom ${dmy(S.neust)} · täglich aktualisiert`;
+  el.textContent = `${nf(0).format(S.fonds.size)} Fonds und ETFs\u00a0· Kurse\u00a0vom\u00a0${dmy(S.neust)}\u00a0· täglich aktualisiert`;
 }
 
 /* ---------- Startseite ---------- */

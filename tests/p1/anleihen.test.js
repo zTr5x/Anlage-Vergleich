@@ -63,7 +63,7 @@ const zeilen = p => p.evaluate(() => [...document.querySelectorAll('#anl li.bsr'
     ok('kurve_bis_30_jahre', lang > 0 && k30.punkte === kurz && k30.note.includes(`${lang} Anleihen mit mehr als 30 Jahren Restlaufzeit`),
       `lang=${lang} kurz=${kurz} ` + JSON.stringify(k30));
     const stand = await p.$eval('#anstand0', e => e.textContent).catch(() => '');
-    ok('stand', /^[\d.]+ Anleihen: \d+ vom Bund, \d+ von Staaten, \d+ von Bundesländern und Städten, \d+ von EU und Förderbanken, \d+ von Banken, \d+ von Unternehmen/.test(stand), stand);
+    ok('stand', /^[\d.]+ Anleihen: \d+\svom Bund, \d+\svon Staaten, \d+\svon Bundesländern und Städten, \d+\svon EU und Förderbanken, \d+\svon Banken, \d+\svon Unternehmen/.test(stand), stand);
     // Suche nach einem Land
     const su = await p.evaluate(() => (window.anlage.anSuche(['frankreich']) || []).map(x => x.html || ''));
     ok('suche_land', su.some(h => h.includes('Frankreich') && h.includes('flagge')), JSON.stringify(su).slice(0, 300));
@@ -262,7 +262,7 @@ const zeilen = p => p.evaluate(() => [...document.querySelectorAll('#anl li.bsr'
     await s.page.waitForTimeout(2500);
     const r = await s.page.evaluate(() => ({bund: document.getElementById('angr-bund')?.checked, aus: ['staat', 'land', 'foerder', 'bank'].filter(g => document.getElementById('angr-' + g)?.disabled),
       zeilen: document.querySelectorAll('#anl li.bsr').length, stand: document.getElementById('anstand0').textContent}));
-    ok('alte_daten', r.bund && r.aus.join() === 'staat,land,foerder,bank' && r.zeilen > 0 && !/ 0 von/.test(r.stand), JSON.stringify(r));
+    ok('alte_daten', r.bund && r.aus.join() === 'staat,land,foerder,bank' && r.zeilen > 0 && !/\s0\sv/.test(r.stand), JSON.stringify(r));
     await s.zu('alte_daten');
   }
   ende();

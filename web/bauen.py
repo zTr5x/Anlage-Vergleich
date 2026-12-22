@@ -25,7 +25,7 @@ from zoneinfo import ZoneInfo
 
 REPO = Path(__file__).resolve().parents[1]
 SEITE = ["index.html", "aa.js", "aktien.js", "anleihen.js", "bauspar.js", "darlehen.js", "edelmetall.js",
-         "festgeld.js", "flug.js", "fonds.js", "meine.js", "rahmen.js", "start.js", "steuer.js"]
+         "festgeld.js", "firmen.js", "flug.js", "fonds.js", "meine.js", "rahmen.js", "start.js", "steuer.js"]
 ORDNER = ("logos", "karte")
 # Dateien der öffentlichen Seite: (Pfad unter web/, Pfad in PUBLIC)
 WEB = [("robots.txt", "robots.txt"), ("daten.js", "daten.js"), ("404.html", "404.html"),

@@ -42,6 +42,8 @@ function kurzLogo(a) {
   return t.length <= 11 ? t : w[0].slice(0, 2).toUpperCase();
 }
 function logo(a, cls) {
+  const f = !a.idx && D().firma?.({name: a.bw}, cls);
+  if (f) return f;
   const t = kurzLogo(a);
   return `<span class="logo mono kvg ${cls}${t.length > 7 ? ' lang' : ''}" style="--h:${hue(a.bw)}" aria-hidden="true">${esc(t)}</span>`;
 }

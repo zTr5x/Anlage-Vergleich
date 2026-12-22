@@ -238,6 +238,11 @@ function logo(it) {
   if (['tagesgeld', 'festgeld', 'kredit', 'bauspar'].includes(it.art) && D().tgLogo && it.anbieter) {
     try { return D().tgLogo({id: it.tgid || '', bank: it.anbieter}, 'lg-row'); } catch {}
   }
+  // Fonds, Anleihen und Aktienanleihen: dasselbe Zeichen wie in ihren Listen, bei Aktienanleihen das der Aktie
+  const L = D(), z = it.art === 'fonds' ? it.anbieter && L.fondsLogo?.({kvg: it.anbieter}, 'lg-row')
+    : it.art === 'anleihe' ? L.anLogo?.(it.isin, 'lg-row') || L.firma?.({name: it.anbieter}, 'lg-row')
+    : it.art === 'aktienanleihe' ? L.firma?.({name: it.name.replace(/\s+[\d.,]+\s*%$/, '')}, 'lg-row') : '';
+  if (z) return z;
   const t = it.anbieter || it.name;
   const metall = it.art === 'edelmetall' && !it.anbieter ? [['gold', 'Au'], ['silber', 'Ag'], ['platin', 'Pt'], ['palladium', 'Pd']].find(([w]) => it.name.toLowerCase().includes(w)) : null;
   return `<span class="logo mono lg-row" style="--h:${hue(t)}" aria-hidden="true">${esc(metall ? metall[1] : kuerzel(t))}</span>`;

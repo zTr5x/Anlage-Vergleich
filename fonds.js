@@ -549,9 +549,10 @@ function saeulen(box, f) {
   box.setAttribute('aria-label', 'Wertentwicklung: ' + per.map(k => `${PERL[k][2]} ${pct(f.perf[k], 1)}`).join(', '));
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${s}</svg>`;
 }
-function balken(rows, fmt, max) {
+// zeichen: Funktion, die zu einem Namen ein kleines Logo liefert (nur bei den größten Positionen)
+function balken(rows, fmt, max, zeichen) {
   const m = max ?? Math.max(...rows.map(r => r[1]), 1e-9);
-  return `<ol class="bars">${rows.map(([n, v]) => `<li><span class="bn">${esc(n)}</span><span class="bt"><i style="width:${Math.max(0.6, Math.min(100, v / m * 100)).toFixed(2)}%"></i></span><b>${esc(fmt(v))}</b></li>`).join('')}</ol>`;
+  return `<ol class="bars${zeichen ? ' mitlogo' : ''}">${rows.map(([n, v]) => `<li>${zeichen ? zeichen(n) : ''}<span class="bn">${esc(n)}</span><span class="bt"><i style="width:${Math.max(0.6, Math.min(100, v / m * 100)).toFixed(2)}%"></i></span><b>${esc(fmt(v))}</b></li>`).join('')}</ol>`;
 }
 function segbar(rows) {
   const sum = rows.reduce((a, r) => a + r[1], 0) || 1;
@@ -853,7 +854,9 @@ function infoZeigen(f, info) {
     $('dlaender').innerHTML = '';
   }
   const top = Array.isArray(info?.top10) ? info.top10.filter(t => t && typeof t.n === 'string' && ok(t.w)) : [];
-  $('dtop').innerHTML = top.length ? balken(top.map(t => [t.n, t.w]), v => pz(v, 1))
+  // Logos nur, wenn mehrere bekannte Firmen dabei sind: neben Staatsanleihen oder anderen Fonds wären Buchstaben ohne Nutzen
+  const F = window.anlage, mitLogo = top.filter(t => F.firma?.({name: t.n}, 'lg-pos')).length >= 3;
+  $('dtop').innerHTML = top.length ? balken(top.map(t => [t.n, t.w]), v => pz(v, 1), null, mitLogo ? n => F.firmaZeichen({name: n}, 'lg-pos') : null)
     : `<p class="leer">${ok(f.top10) && f.top10 > 0 ? `Die zehn größten Positionen machen ${esc(pz(f.top10, 1))} des Fonds aus. Die Namen folgen mit der nächsten Aktualisierung.` : 'Noch keine Angaben.'}</p>`;
   const sek = (info?.sektoren || []).filter(r => ok(r[1]));
   $('dsek').innerHTML = sek.length ? balken(sek, v => pz(v, 1)) : '<p class="leer">Keine Branchenaufteilung vorhanden.</p>';

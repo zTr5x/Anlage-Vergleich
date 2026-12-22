@@ -176,7 +176,7 @@ function zeile(r, i, art, x, max) {
   const k = r.isin || r.n, auf = S.offen.has(k), id = `${x.id}-${art}-${i}`;
   const w = max > 0 ? Math.max(4, Math.abs(r.pz) / max * 100) : 4;
   return `<li class="akr${auf ? ' auf' : ''}"><button type="button" class="akk" data-k="${esc(k)}" aria-expanded="${auf}" aria-controls="akd-${esc(id)}">`
-    + `<span class="akn" aria-hidden="true">${i + 1}</span>`
+    + `<span class="akn" aria-hidden="true">${i + 1}</span>${D().firmaZeichen?.({isin: r.isin, name: r.n}, 'lg-ak') || ''}`
     + `<span class="akm"><b>${esc(r.n)}</b><small>${esc(r.br || '')}</small><i class="akbar ${art === 'g' ? 'up' : 'down'}" style="--w:${w.toFixed(1)}%" aria-hidden="true"></i></span>`
     + `<span class="akw"><b class="${klasse(r.pz)}">${esc(spz(r.pz))}</b><small>${esc(kurs(r.kurs, x.whg))}</small></span>${CHEV}</button>`
     + `<div class="akd" id="akd-${esc(id)}"${auf ? '' : ' hidden'}>${auf ? details(r, x) : ''}</div></li>`;
@@ -290,7 +290,7 @@ function suche(tok) {
         if (!tok.every(w => (nm + ' ' + norm(r.isin || '')).includes(w))) continue;
         gesehen.add(k);
         T.push([(nm.startsWith(tok[0]) ? 520 : 380) + Math.abs(r.pz), {
-          html: `<span class="logo mono lg-opt akico ${art === 'Gewinner' ? 'up' : 'down'}" aria-hidden="true">${art === 'Gewinner' ? AUF : AB}</span><span class="ot"><span class="sr">Aktie: </span><b>${esc(r.n)}</b><small>${esc([`${art} im ${n}`, r.br].filter(Boolean).join(' · '))}</small></span><span class="ow ${klasse(r.pz)}">${esc(spz(r.pz))}<small>${esc(r.zeit ? 'am ' + datum(r.zeit).replace(/\d{4}$/, '') : 'Tag')}</small></span>`,
+          html: `${D().firma?.({isin: r.isin, name: r.n}, 'lg-opt') || `<span class="logo mono lg-opt akico ${art === 'Gewinner' ? 'up' : 'down'}" aria-hidden="true">${art === 'Gewinner' ? AUF : AB}</span>`}<span class="ot"><span class="sr">Aktie: </span><b>${esc(r.n)}</b><small>${esc([`${art} im ${n}`, r.br].filter(Boolean).join(' · '))}</small></span><span class="ow ${klasse(r.pz)}">${esc(spz(r.pz))}<small>${esc(r.zeit ? 'am ' + datum(r.zeit).replace(/\d{4}$/, '') : 'Tag')}</small></span>`,
           go: () => zeige({ix: id, k})}]);
       }
     }

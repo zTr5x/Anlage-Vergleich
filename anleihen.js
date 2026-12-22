@@ -201,7 +201,7 @@ const flaggeVon = a => (a.gruppe === 'bund' ? 'DE' : a.gruppe === 'staat' ? a.la
 const logo = (a, cls) => {
   const f = flaggeVon(a);
   if (FLAGGE[f]) return `<span class="logo flagge ${cls}" aria-hidden="true">${flagge(f)}</span>`;
-  return `<span class="logo mono ${cls}" style="--h:${farbe(a.ek)}" aria-hidden="true">${esc(kuerzel(a))}</span>`;
+  return (a.gruppe !== 'land' && D().firma?.({name: a.e}, cls)) || `<span class="logo mono ${cls}" style="--h:${farbe(a.ek)}" aria-hidden="true">${esc(kuerzel(a))}</span>`;
 };
 
 /* ---------- Zustand ---------- */
@@ -1021,7 +1021,9 @@ function suche(tok) {
   if (T.length > 4) items.push({mehr: true, html: 'Alle Anleihen ›', go: () => { location.hash = 'anleihen'; }});
   return items;
 }
-Object.assign(D(), {anSuche: suche, anZeige: zeige, anBund: j => (S.doc ? bundBei(j) : null)});
+Object.assign(D(), {anSuche: suche, anZeige: zeige, anBund: j => (S.doc ? bundBei(j) : null),
+  // Flagge, Logo oder Buchstaben zu einer Anleihe, für „Meine Anlagen“
+  anLogo: (isin, cls) => { const a = S.doc?.L.find(x => x.isin === isin); return a ? logo(a, cls) : ''; }});
 
 /* ---------- Datenbank ---------- */
 const ISIN_RE = /^[A-Z]{2}[A-Z0-9]{9}\d$/;

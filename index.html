@@ -650,7 +650,10 @@ body:has(.cmpbar:not([hidden])) .foot .wrap{padding-bottom:110px}
 .bt.neg{direction:rtl}
 .bt.neg i{border-radius:4px 0 0 4px}
 .bars b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
-@media(max-width:600px){.bars li{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.bt{grid-column:1/-1;grid-row:2}.bn{white-space:normal}}
+.bars.mitlogo li{grid-template-columns:auto minmax(0,12em) minmax(0,1fr) auto}
+.lg-pos{--lw:46px;--lh:30px;--lp:4px 5px;--lr:7px;--lf:12px}
+@media(max-width:600px){.bars li{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.bt{grid-column:1/-1;grid-row:2}.bn{white-space:normal}
+  .bars.mitlogo li{grid-template-columns:auto minmax(0,1fr) auto}.bars.mitlogo .logo{grid-row:1/3}.bars.mitlogo .bt{grid-column:2/-1}}
 .cbars,.dbars{margin-top:6px}
 .segbar{display:flex;gap:2px;height:28px;border-radius:8px;overflow:hidden}
 .segbar i{display:flex;align-items:center;justify-content:center;min-width:3px;background:var(--c);color:var(--ct,#fff);font-size:13px;font-style:normal;font-weight:600}
@@ -1023,7 +1026,7 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .akl{list-style:none;margin:0;padding:0}
 .akr{border-top:1px solid var(--line)}
 .akr:first-child{border-top-color:transparent}
-.akk{display:grid;grid-template-columns:1.4em minmax(0,1fr) auto 20px;align-items:center;gap:6px 12px;width:100%;min-height:64px;padding:10px 6px;border:0;border-radius:14px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.akk{display:grid;grid-template-columns:1.4em auto minmax(0,1fr) auto 20px;align-items:center;gap:6px 12px;width:100%;min-height:64px;padding:10px 6px;border:0;border-radius:14px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .akk:hover{background:var(--field)}
 .akk:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .akr.auf .bsch{transform:rotate(180deg)}
@@ -1039,7 +1042,8 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .akw{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums;white-space:nowrap}
 .akw b{font-size:17px;font-weight:600}
 .akw small{font-size:13px;color:var(--mut)}
-.akd{padding:2px 6px 16px calc(1.4em + 18px)}
+.akd{padding:2px 6px 16px calc(1.4em + 86px)}
+.lg-ak{--lw:56px;--lh:36px;--lp:5px 6px;--lr:9px;--lf:14px}
 .akd dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0;font-size:15px}
 .akd dt{color:var(--mut)}
 .akd dd{margin:0;text-align:right;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -1059,6 +1063,10 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
   .akbi small{font-size:12px}
   .akm b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:1.25}
   .akd{padding-left:6px;padding-right:6px}
+  /* wenig Platz: statt der Nummer steht das Logo vorn, die Reihenfolge zeigt die Liste selbst */
+  .akk{grid-template-columns:auto minmax(0,1fr) auto 16px;column-gap:10px;padding-left:2px;padding-right:2px}
+  .akn{display:none}
+  .lg-ak{--lw:48px;--lh:32px;--lp:4px 5px;--lr:8px;--lf:13px}
 }
 .logo.akico{background:var(--seg);box-shadow:none;color:var(--blue)}
 .logo.akico.up{color:var(--up);background:color-mix(in srgb,var(--up) 13%,var(--card))}
@@ -2191,7 +2199,7 @@ em.up,em.down{font-style:normal;font-weight:600}
     <div data-fuer="aktien start">
       <h2>Quellen zu den Aktien</h2>
       <p>Gewinner und Verlierer aus den <a href="https://www.comdirect.de/inf/aktien/topflop/topflop.html" target="_blank" rel="noopener">Top/Flop-Listen von comdirect.de</a>, jeden Abend neu geladen. Läuft der Handel beim Abruf noch, steht das dabei.</p>
-      <p>Angaben ohne Gewähr, keine Anlageberatung. Eine starke Bewegung an einem Tag ist kein Kauf- oder Verkaufssignal. Die Namen der Unternehmen und Indizes sind Marken ihrer Inhaber.</p>
+      <p>Angaben ohne Gewähr, keine Anlageberatung. Eine starke Bewegung an einem Tag ist kein Kauf- oder Verkaufssignal. Die Namen und Logos der Unternehmen und Indizes sind Marken ihrer Inhaber.</p>
     </div>
     <div data-fuer="anleihen">
       <h2>So wird gerechnet</h2>
@@ -2201,7 +2209,7 @@ em.up,em.down{font-style:normal;font-weight:600}
     <div data-fuer="anleihen start">
       <h2>Quellen zu den Anleihen</h2>
       <p>Kurse, Renditen und Stammdaten aus dem <a href="https://www.comdirect.de/inf/anleihen/finder.html" target="_blank" rel="noopener">Anleihen-Finder von comdirect.de</a>, jeden Abend neu geladen: alle Bundeswertpapiere und dazu Euro-Anleihen von Staaten, Bundesländern, EU und Förderbanken, Banken und Unternehmen mit festem Zins, die an deutschen Börsen gehandelt werden und ab höchstens 1.000 € Nennwert zu kaufen sind. Von Banken, Förderbanken und Unternehmen sind nur Anleihen dabei, die im Direkthandel stehen oder in 30 Tagen für mindestens 5.000 € gehandelt wurden. Ratings von den Seiten der Emittenten und der Finanzagentur des Bundes; die Links stehen im Bereich Anleihen bei jedem Rating. Die Flaggen sind eigene, vereinfachte Zeichnungen. Steuern nach Haufe: <a href="https://www.haufe.de/id/beitrag/kapitalanlagen-abc-anleihen-HI7376181.html" target="_blank" rel="noopener">Anleihen</a> und <a href="https://www.haufe.de/id/beitrag/kapitalanlagen-abc-stueckzinsen-HI7376290.html" target="_blank" rel="noopener">Stückzinsen</a>.</p>
-      <p>Angaben ohne Gewähr, keine Anlageberatung. Anleihen sind keine Bankeinlagen und nicht durch die Einlagensicherung geschützt; zahlt der Emittent nicht, kann Geld verloren gehen. Kurse können sich seit dem Abruf geändert haben. Die Namen der Emittenten sind Marken ihrer Inhaber.</p>
+      <p>Angaben ohne Gewähr, keine Anlageberatung. Anleihen sind keine Bankeinlagen und nicht durch die Einlagensicherung geschützt; zahlt der Emittent nicht, kann Geld verloren gehen. Kurse können sich seit dem Abruf geändert haben. Die Namen und Logos der Emittenten sind Marken ihrer Inhaber.</p>
     </div>
     <div data-fuer="edelmetalle">
       <h2>So wird gerechnet</h2>
@@ -2227,6 +2235,10 @@ em.up,em.down{font-style:normal;font-weight:600}
       <h2>Quellen zu den Krediten</h2>
       <p>Konditionen aus dem <a href="https://www.biallo.de/kredit/" target="_blank" rel="noopener">Kreditvergleich</a> und dem <a href="https://www.biallo.de/baufinanzierung/" target="_blank" rel="noopener">Baufinanzierungsvergleich von biallo.de</a>, jeden Abend neu geladen. Regionale Banken bei der Baufinanzierung für München (80331) und Nürnberg (90402).</p>
       <p>Angaben ohne Gewähr, keine Finanzierungsberatung. Der Zins hängt von deiner Bonität und der Immobilie ab; verbindlich ist erst das Angebot der Bank. Die Namen und Logos sind Marken der jeweiligen Banken.</p>
+    </div>
+    <div data-fuer="fonds aa aktien anleihen meine start">
+      <h2>Firmenlogos</h2>
+      <p>Gezeigt werden Logos, die bei <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a> als gemeinfrei geführt werden; das Logo von Nvidia steht unter der <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache-Lizenz 2.0</a>. Alle Namen und Logos sind Marken ihrer Inhaber. Fehlt ein Logo, stehen dort Buchstaben.<span class="nur-web"> <a href="/logos/LIZENZEN.txt">Lizenztexte</a></span></p>
     </div>
     <p class="fussweb" id="fusstext" hidden></p>
     <p class="nur-web fussweb"><a href="/impressum.html">Impressum</a> · <a href="/datenschutz.html">Datenschutz</a></p>
@@ -3193,6 +3205,7 @@ renderNews();
 start();
 }
 </script>
+<script src="firmen.js"></script>
 <script src="fonds.js"></script>
 <script src="aa.js"></script>
 <script src="bauspar.js"></script>

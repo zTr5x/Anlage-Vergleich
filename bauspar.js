@@ -344,10 +344,10 @@ function details(r) {
   return `<div class="bsg"><div class="bsb"><h4>Sparphase</h4><dl>${zeilen(spar)}</dl></div><div class="bsb"><h4>Darlehensphase</h4><dl>${zeilen(darl)}</dl></div></div>`
     + stx + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}${t.art === 'riester' ? '<li>Steuern: Bei Riester versteuerst du die Leistungen erst im Ruhestand (<a href="https://www.finanztip.de/riester/wohn-riester/wohnfoerderkonto/" target="_blank" rel="noopener">Finanztip</a>).</li>' : ''}</ul>` : '') + links(r);
 }
-// „Zu meinen Anlagen“ (siehe meine.js) und die Tarifseite der Bausparkasse
+// „Vergleichen“ und die Tarifseite der Bausparkasse
 function links(r) {
-  const M = window.anlageMeine, t = r.t, L = [];
-  if (M) L.push(M.merkKnopf({art: 'bauspar', key: 'bs:' + t.id, name: name(t), anbieter: t.kasse, zins: ok(t.gz) ? t.gz : null, rate: r.rate, betrag: r.bs, route: '#bausparen'}));
+  const t = r.t, L = [];
+  if (window.anlageVergleich) L.push(window.anlageVergleich.knopf({key: 'bs:' + t.id, name: name(t)}));
   if (/^https:\/\/www\.lbs\.de\//.test(t.url || '')) L.push(`<a href="${esc(t.url)}" target="_blank" rel="noopener">Tarifseite der ${esc(t.kasse)} ›</a>`);
   return L.length ? `<p class="fglinks">${L.join('')}</p>` : '';
 }

@@ -454,7 +454,7 @@ function details(w) {
     const ph = PHYS[w.metall];
     h += `<div class="bsb"><h4>Steuer und Kosten</h4>${dl([['Steuer nach 1 Jahr', 'steuerfrei'], ['Verkauf innerhalb eines Jahres', 'persönlicher Steuersatz, wenn alle privaten Verkaufsgewinne im Jahr 1.000 € erreichen'], ['Umsatzsteuer', ph.ustText], ['Laufende Kosten', 'keine, aber Lagerung (z. B. Schließfach) zahlst du selbst'], ['Kauf und Verkauf', 'Der Händler verkauft teurer, als er zurückkauft. Je kleiner der Barren, desto größer meist der Abstand.']])}</div>`;
     h += '</div>';
-    h += `<div class="fglinks">${merk(w)}</div>`;
+    h += `<div class="fglinks">${vglKnopf(w)}</div>`;
     h += `<ul class="bsn emq">${quellen(ph.q)}</ul>`;
     return h;
   }
@@ -470,18 +470,13 @@ function details(w) {
     ['5 Jahre pro Jahr', ok(pa.y5) ? spz(pa.y5, 1) : null], ['10 Jahre pro Jahr', ok(pa.y10) ? spz(pa.y10, 1) : null], ['Schwankung 1 Jahr', ok(rk.v1) ? pz(rk.v1, 1) : null], ['Größter Rückgang 1 Jahr', ok(rk.dd1) ? pz(rk.dd1, 1) : null]])}</div>`;
   h += '</div>';
   const kid = okUrl(p.dok?.kid), fs = okUrl(p.dok?.factsheet);
-  h += `<div class="fglinks"><button type="button" class="linkbtn" data-chart="${esc(p.isin)}">Im Chart zeigen</button>${merk(w)}${kid ? `<a href="${esc(kid)}" target="_blank" rel="noopener">Basisinformationsblatt (PDF)</a>` : ''}${fs ? `<a href="${esc(fs)}" target="_blank" rel="noopener">Factsheet (PDF)</a>` : ''}</div>`;
+  h += `<div class="fglinks"><button type="button" class="linkbtn" data-chart="${esc(p.isin)}">Im Chart zeigen</button>${vglKnopf(w)}${kid ? `<a href="${esc(kid)}" target="_blank" rel="noopener">Basisinformationsblatt (PDF)</a>` : ''}${fs ? `<a href="${esc(fs)}" target="_blank" rel="noopener">Factsheet (PDF)</a>` : ''}</div>`;
   if (f.q) h += `<ul class="bsn emq">${quellen(f.q)}</ul>`;
   return h;
 }
-// „Zu meinen Anlagen“ (meine.js): der Wert von heute kommt aus der Kursreihe emkurse/ISIN, bei Barren aus dem Vergleichswertpapier des Metalls
-function merk(w) {
-  const M = window.anlageMeine;
-  if (!M || !w) return '';
-  const p = w.p, isin = w.phys ? REF[w.metall] : p?.isin;
-  if (!isin) return '';
-  return M.merkKnopf({art: 'edelmetall', key: 'em:' + (w.phys ? w.id : isin), name: w.name, anbieter: w.phys ? '' : (MARKE[p.emittent] || FAKT[w.id]?.firma || p.emittent || ''),
-    isin, betrag: ok(S.betrag) && S.betrag > 0 ? S.betrag : null, route: '#' + w.metall});
+function vglKnopf(w) {
+  const id = w && (w.phys ? w.id : w.p?.isin);
+  return id ? window.anlageVergleich?.knopf({key: 'em:' + id, name: w.name}) || '' : '';
 }
 
 /* ---------- Rechner ---------- */

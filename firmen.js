@@ -1,4 +1,4 @@
-/* Anlage-Vergleich: Firmenlogos. Eine Tabelle für Top Movers, Aktienanleihen, Anleihen, Fonds-Positionen und „Meine Anlagen“.
+/* Anlage-Vergleich: Firmenlogos. Eine Tabelle für Top Movers, Aktienanleihen, Anleihen und Fonds-Positionen.
    Aufgenommen sind nur geprüfte, frei nutzbare Logos (Quellen: docs/logos-quellen.md) und die Bank-Logos, die es auf der Seite schon gibt.
    Wer hier fehlt, bekommt weiter seine Buchstaben. */
 (() => {

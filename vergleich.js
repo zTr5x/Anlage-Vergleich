@@ -1,8 +1,8 @@
 /* Anlage-Vergleich: Vergleich über alle Anlagearten.
 
    Teil 1: Eine gemeinsame Liste mit höchstens fünf Anlagen (localStorage anlageVergleich) für den Knopf „Vergleichen“
-   (button[data-vgl], von knopf(); meine.js setzt ihn neben „Zu meinen Anlagen“), die Häkchen der Fondsliste, den Balken
-   unten und die Zahl in der Seitenleiste. Ein Eintrag ist {key, name, f}: Der Anfang der Kennung nennt den Bereich
+   (button[data-vgl], von knopf(), in allen Detailansichten), die Häkchen der Fondsliste, den Balken unten und die Zahl in
+   der Seitenleiste. Ein Eintrag ist {key, name, f}: Der Anfang der Kennung nennt den Bereich
    (tg, fg, bs, fd, ak, an, aa, em), f ist die Farbe 0 bis 4 und bleibt, wenn andere Einträge gehen.
 
    Teil 2: Die Seite #vergleich mit Suche, Karten, „Was bringt es?“ in Euro, Fragen und Eckdaten. Was sie zeigt, liefert jeder
@@ -56,7 +56,7 @@ function setzen(p, an) {
   if (!KENNUNG.test(key)) return false;
   if (hat(key) === an) return true;
   if (an && L.length >= MAX) {
-    window.anlageMeine?.toast('Höchstens fünf Anlagen lassen sich gleichzeitig vergleichen.', {text: 'Zum Vergleich', fn: () => { location.hash = 'vergleich'; }});
+    hinweis('Höchstens fünf Anlagen lassen sich gleichzeitig vergleichen.', {text: 'Zum Vergleich', fn: () => { location.hash = 'vergleich'; }});
     return false;
   }
   L = an ? sauber(L.concat({key, name: p?.name || NAMEN.get(key), f: freieFarbe(L)})) : L.filter(e => e.key !== key);
@@ -64,6 +64,18 @@ function setzen(p, an) {
   return true;
 }
 function geaendert(alsBeispiel = false) { frisch = true; S.beispiel = alsBeispiel; schreiben(); zeigen(); }
+
+// kurzer Hinweis unten, verschwindet nach sechs Sekunden; aktion {text, fn} ergibt einen Knopf dazu
+let hinweisT = 0;
+function hinweis(text, aktion) {
+  let t = $('hinweis');
+  if (!t) { t = document.createElement('div'); t.id = 'hinweis'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+  t.innerHTML = `<span>${esc(text)}</span>` + (aktion ? `<button type="button">${esc(aktion.text)}</button>` : '');
+  if (aktion) t.querySelector('button').onclick = () => { t.hidden = true; aktion.fn(); };
+  t.hidden = false;
+  clearTimeout(hinweisT);
+  hinweisT = setTimeout(() => { t.hidden = true; }, 6000);
+}
 
 /* ---------- Knopf „Vergleichen“ ---------- */
 const NAMEN = new Map();  // Kennung → Name aus dem Bereich, für den Klick auf den Knopf
@@ -76,7 +88,7 @@ function knopf(p, opt = {}) {
   NAMEN.set(key, String(p.name || ''));
   if (NAMEN.size > 500) NAMEN.delete(NAMEN.keys().next().value);
   const an = hat(key);
-  return `<button type="button" class="${opt.pill ? 'pill' + (an ? ' ghost' : '') : 'linkbtn'} merk" data-vgl="${esc(key)}" aria-pressed="${an}">${inhalt(an)}</button>`;
+  return `<button type="button" class="${opt.pill ? 'pill' + (an ? ' ghost' : '') : 'linkbtn'} vglb" data-vgl="${esc(key)}" aria-pressed="${an}">${inhalt(an)}</button>`;
 }
 function knoepfe() {
   for (const b of document.querySelectorAll('button[data-vgl]')) {
@@ -95,7 +107,7 @@ document.addEventListener('click', e => {
 }, true);
 
 /* ---------- Balken unten und Zahl in der Seitenleiste ---------- */
-const OHNE_BALKEN = new Set(['start', 'meine', 'vergleich']);
+const OHNE_BALKEN = new Set(['start', 'vergleich']);
 function balken() {
   const v = window.anlageZiel?.v || 'start', n = L.length;
   $('cmpbar').hidden = !n || OHNE_BALKEN.has(v) || !(frisch || v === 'fonds' || v === 'detail');
@@ -340,7 +352,7 @@ function beispiel() {
   if (b) P.push('an:' + b.isin);
   if (w) P.push('fd:' + w.isin);
   if (fakten('em:phys-gold')) P.push('em:phys-gold');
-  if (P.length < 3) { window.anlageMeine?.toast('Die Daten laden noch. Versuch es gleich noch einmal.'); return; }
+  if (P.length < 3) { hinweis('Die Daten laden noch. Versuch es gleich noch einmal.'); return; }
   L = sauber(P.map(key => ({key})));
   geaendert(true);
   zurUeberschrift();
@@ -377,7 +389,7 @@ $('vfragen').addEventListener('click', e => {
   seite();
 });
 function dazu(p) {
-  if (hat(p.key)) { window.anlageMeine?.toast('Schon im Vergleich.'); return; }
+  if (hat(p.key)) { hinweis('Schon im Vergleich.'); return; }
   setzen(p, true);
   if (L.length >= MAX) zurUeberschrift();  // das Suchfeld ist jetzt weg
 }

@@ -67,19 +67,6 @@ const zeilen = p => p.evaluate(() => [...document.querySelectorAll('#anl li.bsr'
     // Suche nach einem Land
     const su = await p.evaluate(() => (window.anlage.anSuche(['frankreich']) || []).map(x => x.html || ''));
     ok('suche_land', su.some(h => h.includes('Frankreich') && h.includes('flagge')), JSON.stringify(su).slice(0, 300));
-    // In meine Anlagen: Kurs von heute kommt aus maerkte/staaten
-    const merk = await p.$('#anl li.bsr .bsd button[data-merk]');
-    let meine = 'kein Merk-Knopf';
-    if (merk) {
-      await merk.click();
-      await p.waitForFunction(() => document.getElementById('merkdlg')?.open, null, {timeout: 5000});
-      await p.click('#merkok');
-      await p.waitForFunction(() => !document.getElementById('merkdlg')?.open, null, {timeout: 5000});
-      await p.evaluate(() => { location.hash = '#meine-anlagen'; });
-      await p.waitForTimeout(1500);
-      meine = await p.$eval('#v-meine', e => e.textContent);
-    }
-    ok('meine_kurs', /Kurs heute/.test(meine) && Object.values(LAND).some(n => meine.includes(n)), meine.slice(0, 300));
     // Bund mit deutscher Flagge statt Schriftzug
     await p.evaluate(() => { location.hash = '#anleihen'; });
     await p.waitForTimeout(900);
@@ -211,19 +198,6 @@ const zeilen = p => p.evaluate(() => [...document.querySelectorAll('#anl li.bsr'
       JSON.stringify([ohnePf, mitPf, w1, w2, w3]).slice(0, 700));
     await p.click('label[for=anpf-ohne]');
     await p.waitForTimeout(400);
-    // In meine Anlagen: Kurs von heute kommt auch aus maerkte/banken
-    await p.click('#anl li.bsr button.bsk');
-    await p.waitForTimeout(500);
-    await p.click('#anl li.bsr .bsd button[data-merk]');
-    await p.waitForFunction(() => document.getElementById('merkdlg')?.open, null, {timeout: 5000});
-    await p.click('#merkok');
-    await p.waitForFunction(() => !document.getElementById('merkdlg')?.open, null, {timeout: 5000});
-    await p.evaluate(() => { location.hash = '#meine-anlagen'; });
-    await p.waitForTimeout(1500);
-    const mb = await p.$eval('#v-meine', e => e.textContent);
-    ok('meine_kurs_bank', /Kurs heute/.test(mb), mb.slice(0, 300));
-    await p.evaluate(() => { location.hash = '#anleihen'; });
-    await p.waitForTimeout(700);
     // Unternehmen: keine Banken und keine öffentlichen Herausgeber mehr
     await gruppe(p, 'firma');
     await p.click('label[for=anrt-alle]');

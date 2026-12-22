@@ -315,18 +315,15 @@ function held(r, n) {
   const fakten = [ART_NAME[a.art], `Zinszahlung ${zahlungKurz(a, r.m)}`, a.ident ? `Kontoeröffnung per ${a.ident}-Ident` : '',
     a.abzug === true ? 'Steuer wird abgeführt' : a.abzug === false ? 'Steuer nicht automatisch' : '', ok(a.min) && a.min > 1 ? 'ab ' + eur0(a.min) : ''].filter(Boolean);
   const w = web(a), t = testLink(a);
-  $('fginfo').innerHTML = `<p>${esc(fakten.join(' · '))}</p><div class="links">${bankLink(a, w)}${merk(r)}`
+  $('fginfo').innerHTML = `<p>${esc(fakten.join(' · '))}</p><div class="links">${bankLink(a, w)}${vglKnopf(r)}`
     + `<button type="button" class="linkbtn" data-zeige="${esc(a.id)}">Alle Bedingungen ›</button>${t ? `<a href="${esc(t)}" target="_blank" rel="noopener">Test bei biallo.de ›</a>` : ''}</div>`;
 }
 
-// Knopf zur Bank und „Zu meinen Anlagen“
+// Knopf zur Bank und „Vergleichen“
 function bankLink(a, w) {
   return w ? `<a href="${esc(w)}" target="_blank" rel="noopener">Zur Website der Bank ›</a>` : '';
 }
-function merk(r) {
-  const M = window.anlageMeine, a = r.a;
-  return M ? M.merkKnopf({art: 'festgeld', key: 'fg:' + a.id + ':' + r.m, name: a.bank, anbieter: a.bank, tgid: tgId(a), zins: r.p, monate: r.m, betrag: r.A, route: '#festgeld'}) : '';
-}
+const vglKnopf = r => window.anlageVergleich?.knopf({key: 'fg:' + r.a.id + ':' + r.m, name: r.a.bank}) || '';
 
 function vergleich(R) {
   const box = $('fgcmp');
@@ -395,7 +392,7 @@ function details(r) {
   const st = ST() && !r.weg ? ST().markup('stx-' + did(a.id), steuerOpt(r)) : '';
   const hin = [a.sicherung, a.info, ...(Array.isArray(a.hinweise) ? a.hinweise : [])].filter(x => typeof x === 'string' && x);
   const w = web(a), t = testLink(a);
-  const links = [bankLink(a, w), merk(r), t && `<a href="${esc(t)}" target="_blank" rel="noopener">Test und Bedingungen bei biallo.de ›</a>`].filter(Boolean);
+  const links = [bankLink(a, w), vglKnopf(r), t && `<a href="${esc(t)}" target="_blank" rel="noopener">Test und Bedingungen bei biallo.de ›</a>`].filter(Boolean);
   return `<div class="bsg"><div class="bsb"><h4>Für dich</h4><dl>${dl(fuer)}</dl></div><div class="bsb"><h4>Bedingungen</h4><dl>${dl(bed)}</dl></div>${zinsen}</div>`
     + st + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : '')
     + (links.length ? `<p class="fglinks">${links.join('')}</p>` : '');

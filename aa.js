@@ -242,16 +242,11 @@ function details(a) {
   const stx = ok(ertrag) && window.anlageSteuer ? window.anlageSteuer.markup('stx-aa-' + a.isin, {ertrag: Math.round(ertrag * 100) / 100, was: 'Ertrag', wann: 'bis ' + monatKurz(a.fael),
     hinweis: 'Gerechnet für den besten Fall: Zins und Kursgewinn sind Kapitalerträge. Wird in Aktien zurückgezahlt, übernehmen die Aktien in der Regel den Kaufpreis der Anleihe; der Verlust zählt steuerlich erst beim Verkauf der Aktien. ' + window.anlageSteuer.AKTIENVERLUST.text}) : '';
   return `<div class="bsg"><div class="bsb"><h4>Das Papier</h4><dl>${zeilen(daten)}</dl></div>`
-    + `<div class="bsb"><h4>Was am Ende passiert</h4><p class="aatx">${esc(ende)}</p>${lage ? `<p class="aatx">${esc(lage)}</p>` : ''}${mein}<p class="aalinks">${links}${merk(a)}</p></div></div>`
+    + `<div class="bsb"><h4>Was am Ende passiert</h4><p class="aatx">${esc(ende)}</p>${lage ? `<p class="aatx">${esc(lage)}</p>` : ''}${mein}<p class="aalinks">${links}${vglKnopf(a)}</p></div></div>`
     + stx
     + `<ul class="bsn"><li>Der Zins ist auf den Nennwert bezogen. Kaufst du über oder unter 100 %, ändert sich deine Rendite. Kosten der Bank sind nicht eingerechnet.</li></ul>`;
 }
-// „Zu meinen Anlagen“ (meine.js): der Wert von heute kommt aus dem Briefkurs in aktienanleihen/liste
-function merk(a) {
-  const M = window.anlageMeine;
-  return M ? M.merkKnopf({art: 'aktienanleihe', key: 'aa:' + a.isin, name: a.name + (ok(a.kup) ? ' ' + pz(a.kup) : ''), anbieter: a.em || '', isin: a.isin,
-    kupon: ok(a.kup) ? a.kup : null, ende: String(a.fael || '').slice(0, 10), kurs: ok(a.brief) ? a.brief : null, betrag: ok(S.betrag) && S.betrag > 0 ? S.betrag : null, route: '#aktienanleihen'}) : '';
-}
+const vglKnopf = a => window.anlageVergleich?.knopf({key: 'aa:' + a.isin, name: a.name + (ok(a.kup) ? ' ' + pz(a.kup) : '')}) || '';
 function liste() {
   bauen();
   const ul = $('aal');

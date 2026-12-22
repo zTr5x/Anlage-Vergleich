@@ -1,5 +1,5 @@
 // Öffentliche Seite (gebaut aus der Fixture): Daten kommen aus /daten/…, Claude-Teile sind versteckt,
-// Meine Anlagen bleiben im Browser, Schreiben wird abgelehnt. Keine Seitenfehler, keine CSP-Verstöße, nur eigene Anfragen.
+// die Auswahl für den Vergleich bleibt im Browser, Schreiben wird abgelehnt. Keine Seitenfehler, keine CSP-Verstöße, nur eigene Anfragen.
 const {bauen, starten, oeffnen, pruefe, melde, ende, basisUrl, STAND} = require('./hilfe');
 const fs = require('fs'), path = require('path'), {pathToFileURL} = require('url');
 
@@ -33,7 +33,7 @@ async function tgSpuren(p, id, bank, produkt) {
 
 // Ansicht → Adresse (wie ziel() in index.html sie versteht)
 const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgeld', bauspar: '#bausparen', fonds: '#fonds',
-  aktien: '#aktien', anleihen: '#anleihen', aa: '#aktienanleihen', edelmetalle: '#edelmetalle', darlehen: '#darlehen', meine: '#meine'};
+  aktien: '#aktien', anleihen: '#anleihen', aa: '#aktienanleihen', edelmetalle: '#edelmetalle', darlehen: '#darlehen'};
 
 (async () => {
   await starten(bauen());
@@ -52,7 +52,7 @@ const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgel
           if (!st) return true;
           const t = st.textContent.trim();
           if (!t || /geladen/i.test(t)) return false;
-          return v === 'meine' || /\d/.test(t);  // Meine Anlagen: ein Hinweis ohne Zahl
+          return /\d/.test(t);
         }, v, {timeout: 10000}).then(() => true, () => false);
         if (!fertig) schlecht.push(v + ': ' + await p.evaluate(v => document.querySelector('#v-' + v + ' .stand')?.textContent.trim() ?? '(keine Ansicht)', v));
       }
@@ -132,21 +132,18 @@ const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgel
   {
     const s = await oeffnen({pfad: '/#tagesgeld'});
     const p = s.page;
-    await pruefe('meine_anlagen_lokal', async () => {
-      await p.waitForSelector('#info button[data-merk]', {timeout: 10000});
+    await pruefe('vergleich_lokal', async () => {
+      await p.waitForSelector('#info button[data-vgl]', {timeout: 10000});
       const bank = await p.$eval('#rBank', e => (e.firstChild?.textContent || e.textContent).trim());
-      await p.click('#info button[data-merk]');
-      await p.waitForFunction(() => document.getElementById('merkdlg')?.open, null, {timeout: 5000});
-      await p.click('#merkok');
-      await p.waitForFunction(() => !document.getElementById('merkdlg')?.open, null, {timeout: 5000});
-      await p.evaluate(() => { location.hash = '#meine'; });
-      const gelistet = () => p.waitForFunction(b => (document.getElementById('ma-inhalt')?.innerText || '').includes(b), bank, {timeout: 8000}).then(() => true, () => false);
-      if (!await gelistet()) return `nach dem Merken nicht in Meine Anlagen: ${bank}`;
+      await p.click('#info button[data-vgl]');
+      await p.evaluate(() => { location.hash = '#vergleich'; });
+      const gelistet = () => warte(p, b => (document.getElementById('vkarten')?.innerText || '').includes(b), bank, 8000);
+      if (!await gelistet()) return `nach dem Klick auf „Vergleichen“ nicht im Vergleich: ${bank}`;
       await p.reload({waitUntil: 'load'});
-      if (!await gelistet()) return `nach dem Neuladen nicht mehr in Meine Anlagen: ${bank}`;
+      if (!await gelistet()) return `nach dem Neuladen nicht mehr im Vergleich: ${bank}`;
       return true;
     });
-    await s.zu('meine');
+    await s.zu('vergleich');
   }
 
   // ---------- Vorgaben aus dem Admin (Task 5) ----------
@@ -341,22 +338,20 @@ const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgel
     await keineVorgaben();
     const s = await oeffnen({pfad: '/#tagesgeld'});
     const p = s.page;
-    await pruefe('ausgeblendet_in_meine_anlagen', async () => {
-      await p.waitForSelector('#info button[data-merk]', {timeout: 10000});
-      const id = (await p.$eval('#info button[data-merk]', b => b.dataset.merk)).replace(/^tg:/, '');
+    await pruefe('ausgeblendet_im_vergleich', async () => {
+      await p.waitForSelector('#info button[data-vgl]', {timeout: 10000});
+      const id = (await p.$eval('#info button[data-vgl]', b => b.dataset.vgl)).replace(/^tg:/, '');
       const bank = await p.$eval('#rBank', e => (e.firstChild?.textContent || '').trim());
-      await p.click('#info button[data-merk]');
-      await warte(p, () => document.getElementById('merkdlg')?.open, null, 5000);
-      await p.click('#merkok');
-      await warte(p, () => !document.getElementById('merkdlg')?.open, null, 5000);
+      await p.click('#info button[data-vgl]');
       await vorgaben({steuerung: {tagesgeld: {[id]: {weg: true}}}});
-      await p.goto(basisUrl() + '/#meine', {waitUntil: 'load'});
+      await p.goto(basisUrl() + '/#vergleich', {waitUntil: 'load'});
       await p.reload({waitUntil: 'load'});
-      const da = await warte(p, b => (document.getElementById('ma-inhalt')?.innerText || '').includes(b), bank, 8000);
+      // die Karte bleibt mit dem Namen stehen und sagt, dass es das Konto hier nicht mehr gibt
+      const da = await warte(p, b => { const k = document.querySelector('#vkarten li.fort'); return !!k && k.innerText.includes(b) && /gibt es hier nicht mehr/.test(k.innerText); }, bank, 8000);
       const weg = await p.evaluate(() => window.anlageVorgabenWert && Object.keys(window.anlageVorgabenWert.steuerung.tagesgeld));
-      return (da && Array.isArray(weg) && weg.includes(id)) || `gemerkt ${id} (${bank}); in Meine Anlagen: ${da}; Vorgaben: ${JSON.stringify(weg)}`;
+      return (da && Array.isArray(weg) && weg.includes(id)) || `ausgewählt ${id} (${bank}); Karte: ${da}; Vorgaben: ${JSON.stringify(weg)}`;
     });
-    await s.zu('meine_versteckt');
+    await s.zu('vergleich_versteckt');
   }
   await keineVorgaben();
 

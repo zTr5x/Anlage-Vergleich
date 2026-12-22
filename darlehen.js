@@ -70,16 +70,6 @@ function zurBank(a) {
 function bankLink(a, w) {
   return w ? `<a href="${esc(w)}" target="_blank" rel="noopener">Zur Website der Bank ›</a>` : '';
 }
-// „Zu meinen Anlagen“: Kredite stehen dort mit Restschuld
-function merkRk(r) {
-  const M = window.anlageMeine, a = r.a;
-  return M && !r.weg ? M.merkKnopf({art: 'kredit', key: 'rk:' + a.id + ':' + r.n, name: a.bank + ' Ratenkredit', anbieter: a.bank, tgid: tgId(a), zins: r.soll, monate: r.n, rate: r.rate, betrag: r.B, route: '#ratenkredit'}) : '';
-}
-function merkBf(r) {
-  const M = window.anlageMeine, a = r.a;
-  return M ? M.merkKnopf({art: 'kredit', key: 'bf:' + a.id + ':' + r.j + ':' + r.bel, name: a.bank + ' Baufinanzierung', anbieter: a.bank, tgid: tgId(a), zins: r.soll,
-    monate: isFinite(r.voll) && r.voll > 0 ? Math.min(600, Math.ceil(r.voll)) : 600, rate: r.rate, betrag: r.d, route: '#baufinanzierung'}) : '';
-}
 const testLink = a => typeof a.testLink === 'string' && /^https:\/\/www\.biallo\.de\/[^\s"'<>]*$/.test(a.testLink) ? a.testLink : null;
 function logo(a, cls) {
   if (D().tgLogo) return D().tgLogo({id: tgId(a), bank: a.bank}, cls);
@@ -580,7 +570,7 @@ function rkHeld(r, n) {
   const fakten = [a.ratenpause ? 'Ratenpause ' + pauseText(a) : '', sonderFrei(a) ? 'kostenlos sondertilgen' : a.sondertilgung ? 'Sondertilgung möglich' : '',
     ok(a.min) && ok(a.max) ? `${eur0(a.min)} bis ${eur0(a.max)}` : '', ok(a.lzMin) && ok(a.lzMax) ? `${a.lzMin} bis ${a.lzMax} Monate` : ''].filter(Boolean);
   const w = web(a), t = testLink(a);
-  $('rkinfo').innerHTML = `<p>${esc(gross(fakten.join(' · ')))}</p>${a.voraus ? `<p>Voraussetzungen: ${esc(a.voraus)}</p>` : ''}<div class="links">${bankLink(a, w)}${merkRk(r)}`
+  $('rkinfo').innerHTML = `<p>${esc(gross(fakten.join(' · ')))}</p>${a.voraus ? `<p>Voraussetzungen: ${esc(a.voraus)}</p>` : ''}<div class="links">${bankLink(a, w)}`
     + `<button type="button" class="linkbtn" data-zeige="${esc(a.id)}">Alle Bedingungen ›</button>${t ? `<a href="${esc(t)}" target="_blank" rel="noopener">Test bei biallo.de ›</a>` : ''}</div>`;
 }
 // Spanne der Zinskosten je nach Bonität, mit Punkt für die gewählte Bonität
@@ -638,7 +628,7 @@ function rkDetails(r) {
   } else if (lz.length) zinsen = `<div class="bsb"><h4>Zins je Laufzeit</h4><p class="dlgleich">Gleicher Zins für alle Laufzeiten von ${esc(dauer(lz[0]))} bis ${esc(dauer(lz[lz.length - 1]))}.</p></div>`;
   const hin = [a.voraus ? 'Voraussetzungen: ' + a.voraus : '', a.info || ''].filter(Boolean);
   const w = web(a), tl = testLink(a);
-  const links = [bankLink(a, w), merkRk(r), tl && `<a href="${esc(tl)}" target="_blank" rel="noopener">Test und Bedingungen bei biallo.de ›</a>`].filter(Boolean);
+  const links = [bankLink(a, w), tl && `<a href="${esc(tl)}" target="_blank" rel="noopener">Test und Bedingungen bei biallo.de ›</a>`].filter(Boolean);
   return `<div class="bsg"><div class="bsb"><h4>Für dich</h4><dl>${dl(fuer)}</dl></div><div class="bsb"><h4>Bonität</h4><dl>${dl(bon)}</dl></div><div class="bsb"><h4>Flexibilität</h4><dl>${dl(flex)}</dl></div>${zinsen}</div>`
     + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : '')
     + (links.length ? `<p class="fglinks">${links.join('')}</p>` : '');
@@ -697,7 +687,7 @@ function bfHeld(r, n, x) {
   stats($('bfstats'), [[r.rest, `Restschuld nach ${jahre(r.j, true)}`, eur0], [r.zinsen, `Zinsen in ${jahre(r.j, true)}`, eur0], [frei, 'bis schuldenfrei, wenn der Zins bleibt']]);
   const fakten = [GRUPPE[gruppe(a)], kurzSonder(a.sonder) || (bfSonderFrei(a) ? 'kostenlos sondertilgen' : ''), bfWechselFrei(a) ? 'Tilgung kostenlos änderbar' : '', kurzBereit(a.bereit)].filter(Boolean);
   const w = web(a), t = testLink(a);
-  $('bfinfo').innerHTML = `<p>${esc(fakten.join(' · '))}</p><div class="links">${bankLink(a, w)}${merkBf(r)}`
+  $('bfinfo').innerHTML = `<p>${esc(fakten.join(' · '))}</p><div class="links">${bankLink(a, w)}`
     + `<button type="button" class="linkbtn" data-zeige="${esc(a.id)}">Alle Bedingungen ›</button>${t ? `<a href="${esc(t)}" target="_blank" rel="noopener">Test bei biallo.de ›</a>` : ''}</div>`;
 }
 function bfVergleich(alle, x) {
@@ -743,7 +733,7 @@ function bfDetails(r) {
     + '</tbody></table></div>';
   const hin = (a.merkmale || []).filter(m => !/bereitstellungszins|sondertilgung/i.test(m));
   const w = web(a), tl = testLink(a);
-  const links = [bankLink(a, w), merkBf(r), tl && `<a href="${esc(tl)}" target="_blank" rel="noopener">Test und Bedingungen bei biallo.de ›</a>`].filter(Boolean);
+  const links = [bankLink(a, w), tl && `<a href="${esc(tl)}" target="_blank" rel="noopener">Test und Bedingungen bei biallo.de ›</a>`].filter(Boolean);
   return `<div class="bsg"><div class="bsb"><h4>Für dich</h4><dl>${dl(fuer)}</dl></div><div class="bsb"><h4>Bedingungen</h4><dl>${dl(bed)}</dl></div>${tab}</div>`
     + (hin.length ? `<ul class="bsn"><li>${esc(hin.join(' · '))}</li></ul>` : '')
     + (links.length ? `<p class="fglinks">${links.join('')}</p>` : '');

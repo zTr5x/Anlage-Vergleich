@@ -13,7 +13,7 @@ const geh = async (p, h, ms = 500) => { await p.evaluate(h => { location.hash = 
 const knopf = (p, anfang) => p.evaluate(a => {
   const L = [...document.querySelectorAll(`button[data-vgl^="${a}"]`)].filter(b => b.offsetParent);
   const b = L[0];
-  return {n: L.length, key: b?.dataset.vgl || '', text: b?.textContent.trim() || '', an: b?.getAttribute('aria-pressed') || '', merk: !!b?.parentElement.querySelector('[data-merk]')};
+  return {n: L.length, key: b?.dataset.vgl || '', text: b?.textContent.trim() || '', an: b?.getAttribute('aria-pressed') || ''};
 }, anfang);
 const druecke = async (p, key) => {
   await p.evaluate(k => { const b = [...document.querySelectorAll(`button[data-vgl="${CSS.escape(k)}"]`)].find(b => b.offsetParent); b?.scrollIntoView({block: 'center'}); b?.click(); }, key);
@@ -29,7 +29,7 @@ const setze = (p, k, v) => p.evaluate(([k, v]) => { if (v === null) localStorage
     /* ---------- Eintrag links ---------- */
     const nav = await p.$$eval('.sbnav a', L => L.map(a => [a.dataset.nav, a.getAttribute('href'), a.childNodes[1]?.textContent?.trim() || '']));
     const i = nav.findIndex(x => x[0] === 'vergleich');
-    ok('eintrag_unter_meine_anlagen', i > 0 && nav[i - 1][0] === 'meine' && nav[i][1] === '#vergleich' && nav[i][2] === 'Vergleich' && await zahl(p) === '', JSON.stringify(nav.slice(0, 4)) + ' Zahl=' + await zahl(p));
+    ok('eintrag_unter_uebersicht', i > 0 && nav[i - 1][0] === 'start' && nav[i][1] === '#vergleich' && nav[i][2] === 'Vergleich' && await zahl(p) === '', JSON.stringify(nav.slice(0, 4)) + ' Zahl=' + await zahl(p));
     await p.evaluate(() => document.querySelector('.sbnav a[data-nav="vergleich"]')?.click());
     await p.waitForTimeout(700);
     const v = await p.evaluate(() => ({sicht: [...document.querySelectorAll('.view')].filter(v => !v.hidden).map(v => v.id).join(), h1: document.querySelector('#v-vergleich h1')?.textContent, nav: [...document.querySelectorAll('.sbnav a[aria-current]')].map(a => a.dataset.nav).join()}));
@@ -38,10 +38,12 @@ const setze = (p, k, v) => p.evaluate(([k, v]) => { if (v === null) localStorage
     /* ---------- Knopf in allen acht Bereichen ---------- */
     const auf = (sel) => p.evaluate(sel => { const b = document.querySelector(sel); b?.scrollIntoView({block: 'center'}); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); return !!b; }, sel);
     const WEGE = [
-      ['Tagesgeld', 'tagesgeld', null, 'tg:', true], ['Festgeld', 'festgeld', '#fgl button.bsk', 'fg:', true], ['Bausparen', 'bausparen', '#bsl button.bsk', 'bs:', true],
-      ['Fonds', 'fonds-' + WELT.toLowerCase(), null, 'fd:', true], ['Aktien', 'aktien', '#ak-inhalt button.akk', 'ak:', false], ['Anleihen', 'bundesanleihen', '#anl button.bsk', 'an:', true],
-      ['Aktienanleihen', 'aktienanleihen', '#aal button.bsk', 'aa:', true], ['Edelmetalle', 'gold', '#eml-phys button.bsk', 'em:', true]];
-    for (const [name, hash, oeffne, pre, mitMerk] of WEGE) {
+      ['Tagesgeld', 'tagesgeld', null, 'tg:'], ['Festgeld', 'festgeld', '#fgl button.bsk', 'fg:'], ['Bausparen', 'bausparen', '#bsl button.bsk', 'bs:'],
+      ['Fonds', 'fonds-' + WELT.toLowerCase(), null, 'fd:'], ['Aktien', 'aktien', '#ak-inhalt button.akk', 'ak:'], ['Anleihen', 'bundesanleihen', '#anl button.bsk', 'an:'],
+      ['Aktienanleihen', 'aktienanleihen', '#aal button.bsk', 'aa:'], ['Edelmetalle', 'gold', '#eml-phys button.bsk', 'em:']];
+    const MA = 'Meine Anlagen|meinen Anlagen|data-merk', spuren = [];  // den Bereich „Meine Anlagen“ gibt es nicht mehr
+    const maSpur = async wo => { if (await p.evaluate(m => new RegExp(m, 'i').test(document.querySelector('.app').outerHTML), MA)) spuren.push(wo); };
+    for (const [name, hash, oeffne, pre] of WEGE) {
       await geh(p, hash, 900);
       if (oeffne) { await auf(oeffne); await p.waitForTimeout(300); }
       const k0 = await knopf(p, pre);
@@ -50,20 +52,26 @@ const setze = (p, k, v) => p.evaluate(([k, v]) => { if (v === null) localStorage
       await druecke(p, k0.key);
       const k2 = await knopf(p, k0.key), L2 = await gespeichert(p), z2 = await zahl(p);
       const e = (L1 || [])[0] || {};
-      ok('knopf_' + name.toLowerCase(), k0.n >= 1 && k0.text === 'Vergleichen' && k0.an === 'false' && k0.merk === mitMerk && k1.text === 'Im Vergleich' && k1.an === 'true' && L1?.length === 1 && e.key === k0.key && !!e.name && z1 === '1'
+      ok('knopf_' + name.toLowerCase(), k0.n >= 1 && k0.text === 'Vergleichen' && k0.an === 'false' && k1.text === 'Im Vergleich' && k1.an === 'true' && L1?.length === 1 && e.key === k0.key && !!e.name && z1 === '1'
         && k2.text === 'Vergleichen' && k2.an === 'false' && L2?.length === 0 && z2 === '', `${JSON.stringify(k0)} → ${JSON.stringify(k1)} ${JSON.stringify(L1)} Zahl=${z1} → ${JSON.stringify(k2)} ${JSON.stringify(L2)}`);
       // dieselbe Anlage kann oben als bestes Angebot und in der Liste stehen: je Stelle ein Knopf, alle im selben Zustand
       await druecke(p, k0.key);
       const stellen = await p.evaluate(k => { const B = [...document.querySelectorAll('button[data-vgl]')].filter(b => b.dataset.vgl === k); return {n: B.length, orte: new Set(B.map(b => b.parentElement)).size, an: B.filter(b => b.getAttribute('aria-pressed') === 'true' && b.textContent.trim() === 'Im Vergleich').length}; }, k0.key);
       await druecke(p, k0.key);
+      await maSpur(name);
       ok('knopf_' + name.toLowerCase() + '_gleichstand', stellen.n >= 1 && stellen.orte === stellen.n && stellen.an === stellen.n, JSON.stringify(stellen));
     }
-    // Kredite sind keine Anlage: gemerkt werden können sie, verglichen nicht
+    // Kredite sind keine Anlage: Sie lassen sich hier nicht vergleichen
     await geh(p, 'ratenkredit', 900);
     await p.evaluate(() => { const b = [...document.querySelectorAll('#v-darlehen button.bsk')].find(b => b.offsetParent); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); });
     await p.waitForTimeout(300);
-    const kr = await p.evaluate(() => ({merk: [...document.querySelectorAll('#v-darlehen [data-merk]')].filter(b => b.offsetParent).length, vgl: document.querySelectorAll('#v-darlehen [data-vgl]').length}));
-    ok('kein_kredit', kr.merk >= 1 && kr.vgl === 0, JSON.stringify(kr));
+    const kr = await p.evaluate(() => ({offen: !![...document.querySelectorAll('#v-darlehen button.bsk[aria-expanded=true]')].find(b => b.offsetParent), vgl: document.querySelectorAll('#v-darlehen [data-vgl]').length}));
+    await maSpur('Kredite');
+    ok('kein_kredit', kr.offen && kr.vgl === 0, JSON.stringify(kr));
+    // alte Adressen von „Meine Anlagen“ führen auf die Übersicht
+    const alt = {};
+    for (const h of ['meine-anlagen', 'meine', 'anlagen']) { await geh(p, 'gold', 400); await geh(p, h, 700); alt[h] = await p.evaluate(() => [...document.querySelectorAll('.view')].filter(v => !v.hidden).map(v => v.id).join()); }
+    ok('kein_meine_anlagen', !spuren.length && Object.values(alt).every(v => v === 'v-start') && await p.evaluate(() => !window.anlageMeine && !document.querySelector('script[src*="meine"]')), JSON.stringify({spuren, alt}));
     await s.zu('knoepfe');
   }
 
@@ -80,10 +88,10 @@ const setze = (p, k, v) => p.evaluate(([k, v]) => { if (v === null) localStorage
     await geh(p, 'fonds-' + isins[0].toLowerCase(), 700);
     const kd = await knopf(p, 'fd:' + isins[0]);
     ok('haekchen_und_knopf_eine_liste', kd.n === 1 && kd.text === 'Im Vergleich' && kd.an === 'true', JSON.stringify(kd));
-    // der Balken begleitet durch alle Bereiche, nur nicht auf Übersicht, Meine Anlagen und dem Vergleich selbst
+    // der Balken begleitet durch alle Bereiche, nur nicht auf der Übersicht und dem Vergleich selbst
     const wo = {};
-    for (const h of ['aktienanleihen', 'gold', 'festgeld', 'start', 'meine-anlagen', 'vergleich']) { await geh(p, h, 450); wo[h] = (await balken(p)).da; }
-    ok('balken_wo', wo.aktienanleihen && wo.gold && wo.festgeld && !wo.start && !wo['meine-anlagen'] && !wo.vergleich, JSON.stringify(wo));
+    for (const h of ['aktienanleihen', 'gold', 'festgeld', 'start', 'vergleich']) { await geh(p, h, 450); wo[h] = (await balken(p)).da; }
+    ok('balken_wo', wo.aktienanleihen && wo.gold && wo.festgeld && !wo.start && !wo.vergleich, JSON.stringify(wo));
     // fünf gehen, die sechste nicht
     await geh(p, 'fonds', 500);
     for (const x of isins.slice(2, 5)) await haken(x);

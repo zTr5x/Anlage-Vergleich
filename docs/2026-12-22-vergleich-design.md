@@ -10,8 +10,8 @@ Beratungsgesprächen: Tagesgeld, Festgeld, Anleihe, Fonds und Gold nebeneinander
 Auf einen Blick soll man sehen: Was bringt es? Wie sicher ist es? Wann komme ich an mein Geld? Was kostet es?
 
 ## Was gebaut wird
-- **Seitenleiste:** Eintrag „Vergleich“ direkt unter „Meine Anlagen“, immer erreichbar, mit der Anzahl der ausgewählten Anlagen.
-- **Auswählen:** In jeder Detailansicht steht neben „Zu meinen Anlagen“ der Knopf „Vergleichen“ (danach „Im Vergleich ✓“).
+- **Seitenleiste:** Eintrag „Vergleich“ direkt unter „Übersicht“, immer erreichbar, mit der Anzahl der ausgewählten Anlagen.
+- **Auswählen:** In jeder Detailansicht steht der Knopf „Vergleichen“ (danach „Im Vergleich ✓“).
   Alle Anlagearten sind möglich: Tagesgeld, Festgeld, Bausparen, Fonds und ETFs, Aktien (aus den Top Movers), Anleihen,
   Aktienanleihen, Edelmetalle. Höchstens fünf auf einmal. Die Häkchen in der Fondsliste bleiben.
 - **Seite „Vergleich“:** Betrag und Dauer (1, 3, 5, 10 Jahre) gelten für alles.
@@ -44,7 +44,7 @@ Auf einen Blick soll man sehen: Was bringt es? Wie sicher ist es? Wann komme ich
 - Neu `vergleich.js`: Liste (localStorage `anlageVergleich`), Knopf, Seite, Balken, Fragen. Kennt die Bereiche nicht im Einzelnen.
 - Jeder Bereich liefert über `window.anlage` eine Funktion `…Vgl(rest, {A, J})` mit den Fakten eines Produkts:
   Name, Art, Logo, Ziel, Zins oder Rendite pro Jahr, Summe mit Zeitraum, Art der Zusage, Steuer-Angaben, Texte zu den Fragen.
-- `meine.js`: `merkKnopf` hängt den Knopf „Vergleichen“ an, so haben ihn alle Detailansichten ohne eigene Änderung.
+- Jeder Bereich setzt den Knopf mit `anlageVergleich.knopf({key, name})` in seine Detailansicht.
 - `start.js`: Die Suche liefert zu einzelnen Produkten auch den Eintrag für den Vergleich; das Suchfeld wird wiederverwendet.
 - `fonds.js`: Der bisherige Fondsvergleich zeichnet nur noch seinen eigenen Teil und benutzt die gemeinsame Liste.
 
@@ -66,7 +66,7 @@ Diese Angaben kommen aus Artikeln, nicht aus den nächtlichen Daten. Sie tragen 
 - **Gewählt:** eigene Seite mit gemeinsamer Liste; jeder Bereich liefert seine Fakten.
 - Verworfen: den Fondsvergleich um andere Produkte erweitern. Seine Kennzahlen (Schwankung, Volumen, Sharpe) gibt es bei
   Zinsprodukten nicht, die Tabelle bestünde aus Strichen.
-- Verworfen: der Vergleich in „Meine Anlagen“. Dort stehen eigene Anlagen, hier geht es um Angebote, zwischen denen man wählt.
+- Den Bereich „Meine Anlagen“ (`meine.js`, Liste der eigenen Anlagen) gibt es seit dem 22.12.2026 nicht mehr. Der letzte Stand damit ist Commit 0a6a05b1; alte Links wie `#meine-anlagen` führen auf die Übersicht.
 
 ## Später denkbar
 Link zum Verschicken eines gemischten Vergleichs, Druckansicht für das Beratungsgespräch.

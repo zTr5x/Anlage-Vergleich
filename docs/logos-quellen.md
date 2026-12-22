@@ -1,6 +1,6 @@
 # Firmenlogos: Quellen und Lizenzen
 
-Die Logos von Unternehmen stehen neben ihrem Namen (Top Movers, Anleihen, Aktienanleihen, Fonds-Positionen, „Meine Anlagen“). Welches Unternehmen welches Logo bekommt, legt die Tabelle in `firmen.js` fest.
+Die Logos von Unternehmen stehen neben ihrem Namen (Top Movers, Anleihen, Aktienanleihen, Fonds-Positionen, Vergleich). Welches Unternehmen welches Logo bekommt, legt die Tabelle in `firmen.js` fest.
 
 - Die Bilder stehen zu je sechs in den Paketen `logos/firmen-1.css`, `logos/firmen-2.css` und so weiter, denn eine Fassung des Artifacts darf höchstens 512 Dateien haben. Die Seite holt ein Paket erst, wenn sie ein Logo daraus zeigt. In einem Paket steht pro Logo eine Zeile: `.fa-kürzel{background-image:url(data:image/webp;base64,…)}`.
 - Neues Logo: als WebP (höchstens 320 × 128 Pixel, weißer Grund, ohne Rand) in ein neues Paket schreiben oder in eines mit weniger als sechs Logos, in `firmen.js` unter dieser Paketnummer eintragen und hier eine Zeile ergänzen. Was zusammen gezeigt wird, gehört in dasselbe Paket.

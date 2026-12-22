@@ -12,7 +12,6 @@ const SEK = [
   {sek: 'bauspar', kachel: '.t-bsv', view: 'bauspar', hash: '#bausparen'},
   {sek: 'darlehen', kachel: '.t-dl', view: 'darlehen', hash: '#darlehen'},
 ];
-const MEINE = {sek: 'meine', view: 'meine', hash: '#meine-anlagen'};
 const TEIL = process.env.TEIL || '';
 const teil = n => !TEIL || TEIL === String(n);
 const AUS = {lokal: {v: 2, bewegung: false, t: 5}};
@@ -57,7 +56,7 @@ const zurStart = async p => { await p.evaluate(() => { location.hash = '#start';
       const h = document.querySelector(`#v-${view} header.hero`);
       const ban = h?.firstElementChild;
       return {sek, banner: !!ban?.classList.contains('banner'), still: ban?.getAttribute('aria-hidden') === 'true', bild: !!ban?.querySelector(`svg.bild.b-${sek}`)};
-    }), [...SEK, MEINE]);
+    }), SEK);
     const bs = b.filter(x => !x.banner || !x.still || !x.bild);
     ok('banner', bs.length === 0, JSON.stringify(bs));
     const ids = await p.evaluate(() => {
@@ -72,7 +71,7 @@ const zurStart = async p => { await p.evaluate(() => { location.hash = '#start';
       const s2 = await seite({w, h: 800}, AUS);
       const p2 = s2.page;
       const fehl = [];
-      for (const x of [...SEK, MEINE]) {
+      for (const x of SEK) {
         await p2.evaluate(h => { location.hash = h; }, x.hash);
         await p2.waitForTimeout(120);
         const m = await p2.evaluate(v => {

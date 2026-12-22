@@ -14,7 +14,6 @@ const SEK = {
   aa: {kachel: 't-aa', view: 'aa'},
   bauspar: {kachel: 't-bsv', view: 'bauspar'},
   darlehen: {kachel: 't-dl', view: 'darlehen'},
-  meine: {kachel: '', view: 'meine'},
 };
 
 /* ---------- Zeichenhilfen ---------- */
@@ -352,34 +351,6 @@ const ZEICHNE = {
         `<circle cx="${ox + 332}" cy="80" r="16" fill="none" stroke="currentColor" stroke-opacity=".8" stroke-width="3.2"/>` +
         `<path d="M${ox + 178} 113.5H${ox + 238}" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>`,
       zf: funkeln(ox + 258, 70, 5.5) + funkeln(ox + 350, 130, 3.6, .7) + funkeln(ox + 222, 92, 3, .55),
-    };
-  },
-  meine(W, g) { // Ringdiagramm in den Farben des Themas, daneben Konten-Kärtchen
-    const ox = W - 360, z = zufall(7), cx = ox + 292, cy = 112;
-    let ring = '', off = 0;
-    [38, 26, 20, 16].forEach((t, i) => {
-      ring += `<circle cx="${cx}" cy="${cy}" r="52" fill="none" stroke-width="22" pathLength="100" stroke-dasharray="${R(t - 1.4)} ${R(101.4 - t)}" stroke-dashoffset="${-off}" transform="rotate(-90 ${cx} ${cy})" style="stroke:var(--s${i + 1})"/>`;
-      off += t;
-    });
-    let karten = '';
-    for (let i = 0; i < 3; i++) {
-      const y = 66 + i * 36;
-      karten += `<rect x="${ox + 150}" y="${y}" width="84" height="28" rx="7" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-opacity=".3" stroke-width="1.2"/>` +
-        `<circle cx="${ox + 164}" cy="${y + 14}" r="5" style="fill:var(--s${i + 1})"/><rect x="${ox + 176}" y="${y + 9}" width="${44 - i * 8}" height="4.5" rx="2.2" fill="currentColor" fill-opacity=".5"/>` +
-        `<rect x="${ox + 176}" y="${y + 17}" width="30" height="3.5" rx="1.7" fill="currentColor" fill-opacity=".25"/>`;
-    }
-    let links = '';
-    for (let x = ox + 110, i = 0; ox > 0 && x > -30; x -= 64, i++) {
-      let s = '';
-      for (let j = 0; j < 4; j++) { const h = R(14 + z() * 40); s += `<rect x="${x + j * 11}" y="${R(204 - h)}" width="8" height="${h}" rx="2" style="fill:var(--s${j + 1})"/>`; }
-      links += `<g opacity="${R(deckung(x, ox, i) * .7)}">${s}</g>`;
-    }
-    return {fx: cx, fy: cy,
-      defs: glanz(g, 'currentColor', .4),
-      zb: `<path d="M0 206H${W}" stroke="currentColor" stroke-opacity=".22"/>` + links + leuchten(g, cx, cy, 92) + schatten(cx, 200, 62, 5, .15),
-      zm: karten + `<circle cx="${cx}" cy="${cy}" r="28" fill="currentColor" fill-opacity=".06"/>` + ring +
-        `<path d="M${cx - 10} ${cy + 5}l10-10l10 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
-      zf: funkeln(cx + 50, cy - 58, 5.5) + funkeln(cx - 62, cy - 44, 3, .6) + funkeln(cx + 66, cy + 20, 3.2, .7),
     };
   },
 };

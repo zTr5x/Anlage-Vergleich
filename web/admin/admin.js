@@ -4,7 +4,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const API = '/api/admin/einstellungen';
-  const BEREICHE = [['start', 'Startseite'], ['meine', 'Meine Anlagen'], ['tagesgeld', 'Tagesgeld'], ['festgeld', 'Festgeld'],
+  const BEREICHE = [['start', 'Startseite'], ['tagesgeld', 'Tagesgeld'], ['festgeld', 'Festgeld'],
     ['bauspar', 'Bausparen'], ['fonds', 'Fonds und ETFs'], ['aktien', 'Aktien'], ['anleihen', 'Anleihen'], ['aa', 'Aktienanleihen'],
     ['edelmetalle', 'Edelmetalle'], ['darlehen', 'Darlehen']];
   const BEREICH_NAME = Object.fromEntries(BEREICHE);

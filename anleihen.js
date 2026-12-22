@@ -665,16 +665,13 @@ function held(a, n, ab) {
   const ri = risiko(a.auf);
   if (a.gruppe !== 'bund' && ri && ri.i >= 3) warn.push(`Hoher Risikoaufschlag von ${pkt(a.auf)}: Der Markt sieht ein deutlich höheres Ausfallrisiko als bei sicheren Emittenten.`);
   $('aninfo').innerHTML = `<p>${esc(fakten.join(' · '))}</p>${warn.map(w => `<p class="warn">${esc(w)}</p>`).join('')}<div class="links">`
-    + `${merk(a, r)}<button type="button" class="linkbtn" data-zeige="${esc(a.isin)}">Alle Details zur Anleihe ›</button>`
+    + `${vglKnopf(a)}<button type="button" class="linkbtn" data-zeige="${esc(a.isin)}">Alle Details zur Anleihe ›</button>`
     + `<a href="https://www.comdirect.de/inf/anleihen/${esc(a.isin)}" target="_blank" rel="noopener">Kurs und Chart bei comdirect ›</a></div>`;
 }
-// „Zu meinen Anlagen“ (meine.js): gespeichert werden Nennwert, Kupon und Fälligkeit, der Wert von heute kommt aus dem Börsenkurs
-function merk(a, r) {
-  const M = window.anlageMeine;
-  if (!M) return '';
+// mit Zins und Jahr der Rückzahlung; beim Bund steht beides schon im Namen
+function vglKnopf(a) {
   const name = a.gruppe !== 'bund' && a.kupon !== null ? `${a.e} ${kp(a.kupon)} ${a.faellig.slice(0, 4)}` : a.name;
-  return M.merkKnopf({art: 'anleihe', key: 'an:' + a.isin, name, anbieter: a.e || '', isin: a.isin, kupon: a.kupon, ende: a.faellig, nominal: r.N, kurs: a.kurs,
-    betrag: Math.round(r.gesamt * 100) / 100, route: '#anleihen-' + a.isin.toLowerCase()});
+  return window.anlageVergleich?.knopf({key: 'an:' + a.isin, name}) || '';
 }
 
 /* ---------- Liste ---------- */
@@ -742,7 +739,7 @@ function details(a) {
   return `<div class="bsg"><div class="bsb anfuer"><h4>Für ${esc(eur0(S.betrag))}</h4><dl>${dl(fuer)}</dl></div><div class="bsb"><h4>Anleihe</h4><dl>${dl(anl)}</dl></div>`
     + `<div class="bsb anrisk"><h4>Risiko</h4>${risk}</div>${pfadBox}</div>${stx}`
     + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : '')
-    + `<p class="fglinks">${merk(a, r)}<a href="https://www.comdirect.de/inf/anleihen/${esc(a.isin)}" target="_blank" rel="noopener">Kurs und Chart bei comdirect ›</a></p>`;
+    + `<p class="fglinks">${vglKnopf(a)}<a href="https://www.comdirect.de/inf/anleihen/${esc(a.isin)}" target="_blank" rel="noopener">Kurs und Chart bei comdirect ›</a></p>`;
 }
 // Kursverlauf bis zur Fälligkeit bei gleichbleibender Rendite
 function pfad(isin) {
@@ -1137,9 +1134,7 @@ function vglFakten(isin, {A}) {
 }
 // Bundeswertpapier mit festem Zins, dessen Restlaufzeit j Jahren am nächsten kommt (Beispiel auf der Seite „Vergleich“)
 const bundNah = j => (S.doc?.L || []).filter(a => a.gruppe === 'bund' && a.kupon > 0 && !a.gruen).sort((x, y) => Math.abs(x.jahre - j) - Math.abs(y.jahre - j))[0] || null;
-Object.assign(D(), {anSuche: suche, anZeige: zeige, anVgl: vglFakten, anBundNah: bundNah, staatZeichen, anBund: j => (S.doc ? bundBei(j) : null),
-  // Flagge, Logo oder Buchstaben zu einer Anleihe, für „Meine Anlagen“
-  anLogo: (isin, cls) => { const a = S.doc?.L.find(x => x.isin === isin); return a ? logo(a, cls) : ''; }});
+Object.assign(D(), {anSuche: suche, anZeige: zeige, anVgl: vglFakten, anBundNah: bundNah, staatZeichen, anBund: j => (S.doc ? bundBei(j) : null)});
 
 /* ---------- Datenbank ---------- */
 const ISIN_RE = /^[A-Z]{2}[A-Z0-9]{9}\d$/;

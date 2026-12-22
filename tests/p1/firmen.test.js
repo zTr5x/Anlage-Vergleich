@@ -1,4 +1,4 @@
-// Firmenlogos: eine gemeinsame Tabelle (firmen.js) für Top Movers, Aktienanleihen, Anleihen, Fonds-Positionen und „Meine Anlagen“.
+// Firmenlogos: eine gemeinsame Tabelle (firmen.js) für Top Movers, Aktienanleihen, Anleihen und Fonds-Positionen.
 // Wer kein geprüftes Logo hat, behält die Buchstaben; ähnliche Namen anderer Firmen dürfen nie ein fremdes Logo bekommen.
 process.env.EXPORT = process.env.EXPORT_ANL || 'live-export-anl';
 const fs = require('fs'), path = require('path');
@@ -199,34 +199,6 @@ const nachIsin = new Map(T.flatMap(z => (z[1] || '').split(' ').filter(Boolean).
     }
     const bund = await gruppe('bund');
     ok('flaggen_bleiben', bund.length > 0 && bund.every(a => a.flagge && !a.bild), JSON.stringify(bund.slice(0, 2)));
-
-    /* ---------- Meine Anlagen: dieselben Zeichen wie in den Listen ---------- */
-    const merke = async (hash, isin, art) => {
-      await p.evaluate(h => { location.hash = h; }, hash);
-      await p.waitForTimeout(700);
-      if (art) await p.evaluate(({isin, art}) => window.anlage[art](art === 'aaZeige' ? isin : {isin}), {isin, art});
-      await p.waitForTimeout(900);
-      const b = await p.evaluateHandle(isin => [...document.querySelectorAll('button[data-merk]')].find(b => b.dataset.merk.endsWith(isin) && b.offsetParent), isin);
-      if (!b.asElement()) return false;
-      await b.asElement().click();
-      await p.waitForFunction(() => document.getElementById('merkdlg')?.open, null, {timeout: 5000});
-      if (!await p.inputValue('#merkbetrag')) await p.fill('#merkbetrag', '1000');
-      await p.click('#merkok');
-      await p.waitForFunction(() => !document.getElementById('merkdlg')?.open, null, {timeout: 5000});
-      return true;
-    };
-    const telekom = maerkte.anleihen.firmen.find(x => x.ek === 'telekom'), staat = maerkte.staaten.staaten.find(x => x.land === 'FR');
-    const sap = items.find(x => x.bw === 'SAP SE'), index = items.find(x => x.idx);
-    const fonds = docs('fonds').map(x => x.data).find(f => f.kvg === 'Union Investment' && f.isin);
-    const M = {[telekom.isin]: await merke('#anleihen', telekom.isin, 'anZeige'), [staat.isin]: await merke('#anleihen', staat.isin, 'anZeige'), [sap.isin]: await merke('#aktienanleihen', sap.isin, 'aaZeige'),
-      [index.isin]: await merke('#aktienanleihen', index.isin, 'aaZeige'), [fonds.isin]: await merke('#fonds-' + fonds.isin.toLowerCase(), fonds.isin)};
-    await p.evaluate(() => { location.hash = '#meine-anlagen'; });
-    await p.waitForTimeout(1500);
-    const karten = () => p.$$eval('#v-meine li.mak', L => L.map(li => ({name: li.querySelector('.makt b').textContent, bild: li.querySelector('.logo :is(img, i)')?.outerHTML || '', flagge: !!li.querySelector('.logo.flagge svg'), text: li.querySelector('.logo')?.textContent.trim() || ''})));
-    const K = await karten();
-    const karte = t => K.find(k => k.name.toLowerCase().startsWith(t.toLowerCase())) || {};
-    ok('meine_logos', Object.values(M).every(Boolean) && K.length === 5 && datei(karte('Deutsche Telekom').bild) === 'fa-telekom' && datei(karte('SAP').bild) === 'fa-sap'
-      && datei(karte(fonds.name.slice(0, 12)).bild) === 'kvg-union-investment' && K.filter(k => k.flagge).length === 1 && K.some(k => !k.bild && !k.flagge && k.text), JSON.stringify(M) + ' ' + JSON.stringify(K));
     await s.zu('desktop');
   }
 

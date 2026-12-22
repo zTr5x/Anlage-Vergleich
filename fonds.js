@@ -671,8 +671,6 @@ function beschreibung(f, info) {
   if (ok(f.top10) && f.top10 > 0) s += ` Die zehn größten Positionen machen ${pz(f.top10, 1)} aus.`;
   return s;
 }
-// „Zu meinen Anlagen“ (meine.js): der Wert von heute kommt dort aus der Kursreihe kurse/ISIN
-const merk = f => window.anlageMeine ? window.anlageMeine.merkKnopf({art: 'fonds', key: 'fd:' + f.isin, name: f.name, anbieter: f.kvg || '', isin: f.isin, route: '#fonds-' + f.isin.toLowerCase()}, {pill: true}) : '';
 function detail(isin) {
   const body = $('dbody');
   if (!body) return;
@@ -694,7 +692,7 @@ function detail(isin) {
     <h1 tabindex="-1">${esc(f.name)}</h1>
     <p class="dids"><span>ISIN ${esc(f.isin)}</span>${f.wkn ? `<span>WKN ${esc(f.wkn)}</span>` : ''}<button type="button" class="linkbtn copy" data-copy="${esc(f.isin)}">ISIN kopieren</button></p>
   </div></header>
-  <div class="dact">${merk(f)}<span id="ddok"></span></div>
+  <div class="dact">${VGL().knopf({key: vglKey(f.isin), name: f.name}, {pill: true})}<span id="ddok"></span></div>
   ${stopp ? `<div class="note fstopp" role="note"><b>${stopp.art === 'teil' ? 'Rückgabe ist begrenzt' : 'Rückgabe ist gestoppt'}</b><p>${esc(stopp.text)}</p><p class="fsq">Stand ${esc(stopp.stand)}, Quelle: <a href="${esc(stopp.url)}" target="_blank" rel="noopener">${esc(stopp.quelle)}</a>. Ob das noch gilt, sagt dir die Fondsgesellschaft oder deine Bank.</p></div>` : ''}
   <section class="box dkurs" aria-labelledby="dkh">
     <h2 id="dkh" class="sr">Kurs und Kursverlauf</h2>

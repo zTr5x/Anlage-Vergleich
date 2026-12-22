@@ -3,7 +3,7 @@
      /daten/<sammlung>.json       {"docs": [{"id", "data"}]}   für db.collection(name)
      /daten/<sammlung>/<id>.json  die Daten eines Dokuments    für db.doc('sammlung/id')
    Nur lesen: set, update und delete werden mit code 'permission-denied' abgelehnt. Die Seite speichert Eigenes
-   (Einstellungen, Meine Anlagen) dann wie für Besucher ohne Konto im Browser.
+   (Einstellungen, Auswahl für den Vergleich) dann wie für Besucher ohne Konto im Browser.
    Dazu die Vorgaben aus dem Admin (/api/einstellungen): Meldung, Texte, Aussehen und die Steuerung der Angebote
    (ausblenden, anheften, hervorheben) als window.anlageVorgaben, window.anlageVorgabenWert, window.anlageSteuerung
    und das Ereignis 'anlage-vorgaben'. Ausgeblendete Angebote fehlen schon in den Daten, also überall auf der Seite.
@@ -15,7 +15,7 @@
 
   /* ---------- Vorgaben aus dem Admin ---------- */
   const MODI = ['auto', 'hell', 'dunkel'], THEMEN = ['blau', 'gruen', 'orange', 'tuerkis', 'violett', 'pink'];
-  const BEREICHE = ['start', 'meine', 'tagesgeld', 'festgeld', 'bauspar', 'fonds', 'aktien', 'anleihen', 'aa', 'edelmetalle', 'darlehen'];
+  const BEREICHE = ['start', 'tagesgeld', 'festgeld', 'bauspar', 'fonds', 'aktien', 'anleihen', 'aa', 'edelmetalle', 'darlehen'];
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
   const str = (x, max) => (typeof x === 'string' ? x.slice(0, max) : '');
   // der Server prüft streng; hier nur, dass die Seite sicher damit rechnen kann (Typen, Längen)

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--web:kopf-->
 <title>Anlage-Vergleich</title>
-<meta name="claude:search" content="Persönlicher Anlage-Vergleich mit Seitenleiste (am Computer schmal, klappt beim Überfahren oder Wischen aus, lässt sich mit dem Pfeil fixieren, mit eigener Suche) für Fonds und ETFs, Aktien (Top Movers: Gewinner und Verlierer des letzten Handelstags in DAX, MDAX, SDAX, Euro Stoxx 50, Dow Jones, Nasdaq 100 und S&amp;P 500), Tagesgeld, Festgeld, Anleihen (Bundeswertpapiere, Staatsanleihen der Euro-Staaten mit Flaggen, Förderbanken und Unternehmensanleihen aus dem Euroraum mit Kurs, Rendite, Rating, Risikoaufschlag und Zinskurve), Aktienanleihen, Edelmetalle (Gold, Silber, Platin, Palladium; Barren und Münzen getrennt von Wertpapieren, Materialwert je Größe von 1 g bis 1 kg, mit Steuervergleich), Bausparverträge und Darlehen (Ratenkredite und Baufinanzierungen mit Darlehensfinder). Die Startseite hat einen einklappbaren Anlage-Finder, eine Suche über alle Produkte und kompakte Markt-News; ganz oben steht eine Zeile mit der wichtigsten Meldung, etwa zum EZB-Leitzins. Fondsseiten zeigen Chart, Weltkarte, Kosten und Risiko, bis zu vier Fonds stehen nebeneinander. Ein einblendbarer Steuerrechner in jedem Bereich teilt Abgeltungsteuer, Soli und Kirchensteuer auf, mit Freibetrag und Teilfreistellung. In den Einstellungen gibt es Konto, Hell/Dunkel und sechs Farbthemen für die ganze Seite (Blau, Grün, Orange, Türkis, Violett, Pink); Beträge lassen sich mit Schieberegler und Schnellwahl eingeben; sanfte 3D-Übergänge. Schlichtes Design im Apple-Stil.">
+<meta name="claude:search" content="Persönlicher Anlage-Vergleich mit Seitenleiste (am Computer schmal, klappt beim Überfahren oder Wischen aus, lässt sich mit dem Pfeil fixieren, mit eigener Suche) für über 800 Fonds und ETFs, Aktien (Top Movers: Gewinner und Verlierer des letzten Handelstags in DAX, MDAX, SDAX, Euro Stoxx 50, Dow Jones, Nasdaq 100 und S&amp;P 500), Tagesgeld, Festgeld, rund 2.300 Anleihen (Bundeswertpapiere, Staatsanleihen mit Flaggen, Bundesländer, EU und Förderbanken, Banken mit Pfandbriefen und Unternehmen, mit Kurs, Rendite, Rating, Risikoaufschlag und Zinskurve), Aktienanleihen, Edelmetalle (Gold, Silber, Platin, Palladium; Barren und Münzen getrennt von Wertpapieren, Materialwert je Größe von 1 g bis 1 kg, mit Steuervergleich), Bausparverträge und Darlehen (Ratenkredite und Baufinanzierungen mit Darlehensfinder). Die Startseite hat einen einklappbaren Anlage-Finder, eine Suche über alle Produkte und kompakte Markt-News; ganz oben steht eine Zeile mit der wichtigsten Meldung, etwa zum EZB-Leitzins. Fondsseiten zeigen Chart, Weltkarte, Kosten und Risiko, bis zu vier Fonds stehen nebeneinander. Ein einblendbarer Steuerrechner in jedem Bereich teilt Abgeltungsteuer, Soli und Kirchensteuer auf, mit Freibetrag und Teilfreistellung. In den Einstellungen gibt es Konto, Hell/Dunkel und sechs Farbthemen für die ganze Seite (Blau, Grün, Orange, Türkis, Violett, Pink); Beträge lassen sich mit Schieberegler und Schnellwahl eingeben; sanfte 3D-Übergänge. Schlichtes Design im Apple-Stil.">
 <script>try{const j=k=>{try{const x=JSON.parse(localStorage.getItem(k)||'null');return x&&typeof x==='object'?x:{}}catch(e){return{}}},o=j('anlageEinst'),r=document.documentElement,v2=o.v===2,a=typeof o.t==='number'&&o.t>0?{}:j('anlageVorgaben'),m=['auto','hell','dunkel'].includes(a.modus)?(a.modus==='auto'?'':a.modus):o.modus==='hell'||o.modus==='dunkel'?o.modus:v2&&o.modus==='auto'?'':'dunkel',t=['blau','gruen','orange','tuerkis','violett','pink'].includes(a.thema)?a.thema:v2?o.thema:{tuerkis:'tuerkis',beere:'pink'}[o.palette];if(m)r.dataset.modus=m;if(['gruen','orange','tuerkis','violett','pink'].includes(t))r.dataset.thema=t;if(o.leiste==='fest')r.dataset.leiste='fest';if(o.bewegung===false)r.dataset.bewegung='aus'}catch(e){document.documentElement.dataset.modus='dunkel'}</script>
 <script>
 /* Absturz-Protokoll (nur zur Fehlersuche): merkt sich im Browser die letzten Schritte, also welcher Bereich
@@ -437,7 +437,7 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
   .fip .pw small{display:inline}
 }
 #pruefen{margin-top:18px}
-.s1{--c:var(--s1)}.s2{--c:var(--s2)}.s3{--c:var(--s3)}.s4{--c:var(--s4)}.rot{--c:var(--red)}.grau{--c:var(--hb)}
+.s1{--c:var(--s1)}.s2{--c:var(--s2)}.s3{--c:var(--s3)}.s4{--c:var(--s4)}.s5{--c:var(--s5)}.rot{--c:var(--red)}.grau{--c:var(--hb)}
 .a1{--c:var(--s1)}.a2{--c:var(--s2)}.a3{--c:var(--s3)}.a4{--c:var(--hb)}.a5{--c:var(--s4)}.a6{--c:var(--s5)}
 .up{color:var(--up)}.down{color:var(--down)}
 .leer{color:var(--mut);font-size:15px;padding:14px 0}
@@ -1090,8 +1090,14 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .antt{font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .anl .bsz{grid-template-columns:6.4em 6.8em 7.4em 5.4em}
 @media(min-width:901px){.anl.anst .bsz{grid-template-columns:6.4em 6.8em 7.4em 8em}}
-.angr label{white-space:nowrap}
-@media(max-width:520px){.seg.angr{display:grid;grid-template-columns:1fr 1fr}}
+.angrctl{grid-column:1/-1}
+.seg.angr label{flex:1 1 auto;white-space:nowrap;padding-inline:10px}
+@media(max-width:760px){.seg.angr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.seg.angr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:430px){.seg.anlz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:350px){.seg.angr{grid-template-columns:minmax(0,.8fr) minmax(0,1fr)}.seg.angr label{padding-inline:0;font-size:13px}}
+@media(min-width:561px){#anstats{flex-wrap:nowrap}#anstats .stat{min-width:0;padding-inline:clamp(10px,2vw,26px);text-align:center}#anstats .stat b{font-size:clamp(22px,2.9vw,34px);white-space:nowrap}}
+@media(min-width:860px){.controls.anform{grid-template-columns:minmax(0,1fr) minmax(0,2.4fr)}.anform .anlzctl{grid-column:auto}}
 .logo.flagge{background:var(--seg);box-shadow:none}
 .logo.flagge .fl{display:block;flex:none;height:100%;width:auto;max-width:100%;border-radius:3px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent)}
 .lg-hero.flagge .fl{border-radius:5px}
@@ -1188,7 +1194,7 @@ button.anemc:hover{background:color-mix(in srgb,var(--blue) 9%,var(--field))}
 :root[data-modus=dunkel]{color-scheme:dark!important}
 :root[data-bewegung=aus]{scroll-behavior:auto}
 :root[data-bewegung=aus] *,:root[data-bewegung=aus] *::before,:root[data-bewegung=aus] *::after{transition:none!important;animation:none!important}
-.s1{--ct:var(--s1t)}.s2{--ct:var(--s2t)}.s3{--ct:var(--s3t)}.s4{--ct:var(--s4t)}
+.s1{--ct:var(--s1t)}.s2{--ct:var(--s2t)}.s3{--ct:var(--s3t)}.s4{--ct:var(--s4t)}.s5{--ct:var(--s5t)}
 .a1{--ct:var(--s1t)}.a2{--ct:var(--s2t)}.a3{--ct:var(--s3t)}.a5{--ct:var(--s4t)}.a6{--ct:var(--s5t)}
 
 /* ---------- Rahmen: Aufbau mit Seitenleiste ---------- */
@@ -1725,7 +1731,7 @@ em.up,em.down{font-style:normal;font-weight:600}
       <li class="tile t-an">
         <p class="tk">Anleihen-Vergleich</p>
         <h3><a class="tcl" href="#anleihen">Anleihen</a></h3>
-        <p class="tx">Bund, Euro-Staaten und Unternehmen: Kurs, Rendite, Rating und die Zinskurve.</p>
+        <p class="tx">Bund, Staaten, Bundesländer, Banken und Unternehmen: Kurs, Rendite, Rating und die Zinskurve.</p>
         <p class="tbig" id="t-an-zins" aria-hidden="true"></p>
         <p class="tlive" id="t-an-live"></p>
         <span class="tgo" aria-hidden="true">Anleihen vergleichen ›</span>
@@ -2063,7 +2069,7 @@ em.up,em.down{font-style:normal;font-weight:600}
 <div class="view" id="v-anleihen" hidden>
   <header class="wrap hero">
     <h1 tabindex="-1">Anleihen</h1>
-    <p class="lead">Bundeswertpapiere, Staatsanleihen aus dem Euroraum, Förderbanken und Unternehmen: Kurs an der Börse, Rendite, Rating und Risiko im Vergleich.</p>
+    <p class="lead">Bund, Staaten, Bundesländer, EU und Förderbanken, Banken und Unternehmen: Kurs an der Börse, Rendite, Rating und Risiko im Vergleich.</p>
     <p class="stand" id="anstand0">Kurse werden geladen …</p>
   </header>
   <div id="an-inhalt"></div>
@@ -2194,7 +2200,7 @@ em.up,em.down{font-style:normal;font-weight:600}
     </div>
     <div data-fuer="anleihen start">
       <h2>Quellen zu den Anleihen</h2>
-      <p>Kurse, Renditen und Stammdaten aus dem <a href="https://www.comdirect.de/inf/anleihen/finder.html" target="_blank" rel="noopener">Anleihen-Finder von comdirect.de</a>, jeden Abend neu geladen: Bundeswertpapiere und Anleihen der Förderbanken sowie Euro-Anleihen von Staaten und Unternehmen aus dem Euroraum mit festem Zins, die an deutschen Börsen gehandelt werden und ab höchstens 1.000 € Nennwert zu kaufen sind. Ratings von den Seiten der Emittenten und der Finanzagentur des Bundes; die Links stehen im Bereich Anleihen bei jedem Rating. Die Flaggen sind eigene, vereinfachte Zeichnungen. Steuern nach Haufe: <a href="https://www.haufe.de/id/beitrag/kapitalanlagen-abc-anleihen-HI7376181.html" target="_blank" rel="noopener">Anleihen</a> und <a href="https://www.haufe.de/id/beitrag/kapitalanlagen-abc-stueckzinsen-HI7376290.html" target="_blank" rel="noopener">Stückzinsen</a>.</p>
+      <p>Kurse, Renditen und Stammdaten aus dem <a href="https://www.comdirect.de/inf/anleihen/finder.html" target="_blank" rel="noopener">Anleihen-Finder von comdirect.de</a>, jeden Abend neu geladen: alle Bundeswertpapiere und dazu Euro-Anleihen von Staaten, Bundesländern, EU und Förderbanken, Banken und Unternehmen mit festem Zins, die an deutschen Börsen gehandelt werden und ab höchstens 1.000 € Nennwert zu kaufen sind. Von Banken, Förderbanken und Unternehmen sind nur Anleihen dabei, die im Direkthandel stehen oder in 30 Tagen für mindestens 5.000 € gehandelt wurden. Ratings von den Seiten der Emittenten und der Finanzagentur des Bundes; die Links stehen im Bereich Anleihen bei jedem Rating. Die Flaggen sind eigene, vereinfachte Zeichnungen. Steuern nach Haufe: <a href="https://www.haufe.de/id/beitrag/kapitalanlagen-abc-anleihen-HI7376181.html" target="_blank" rel="noopener">Anleihen</a> und <a href="https://www.haufe.de/id/beitrag/kapitalanlagen-abc-stueckzinsen-HI7376290.html" target="_blank" rel="noopener">Stückzinsen</a>.</p>
       <p>Angaben ohne Gewähr, keine Anlageberatung. Anleihen sind keine Bankeinlagen und nicht durch die Einlagensicherung geschützt; zahlt der Emittent nicht, kann Geld verloren gehen. Kurse können sich seit dem Abruf geändert haben. Die Namen der Emittenten sind Marken ihrer Inhaber.</p>
     </div>
     <div data-fuer="edelmetalle">
@@ -2290,8 +2296,12 @@ function ziel() {
   if ((m = /^aktien-(dax|mdax|sdax|estx|dow|ndx|spx)$/.exec(h))) return {v: 'aktien', k: 'aktien', ix: m[1]};
   if (h === 'anleihen' || h === 'anleihe' || h === 'bonds') return {v: 'anleihen', k: 'anleihen'};
   if (h === 'zinskurve') return {v: 'anleihen', k: 'anleihen', teil: 'kurve'};
-  if (h === 'bundesanleihen' || h === 'bundeswertpapiere' || h === 'staatsanleihen') return {v: 'anleihen', k: 'anleihen', gr: 'bund'};
+  if (h === 'bundesanleihen' || h === 'bundeswertpapiere') return {v: 'anleihen', k: 'anleihen', gr: 'bund'};
+  if (h === 'staatsanleihen') return {v: 'anleihen', k: 'anleihen', gr: 'staat'};
+  if (h === 'laenderanleihen' || h === 'länderanleihen' || h === 'landesanleihen') return {v: 'anleihen', k: 'anleihen', gr: 'land'};
   if (h === 'foerderbanken' || h === 'förderbanken') return {v: 'anleihen', k: 'anleihen', gr: 'foerder'};
+  if (h === 'bankanleihen') return {v: 'anleihen', k: 'anleihen', gr: 'bank'};
+  if (h === 'pfandbriefe') return {v: 'anleihen', k: 'anleihen', gr: 'bank', pf: 'pfand'};
   if (h === 'unternehmensanleihen' || h === 'firmenanleihen') return {v: 'anleihen', k: 'anleihen', gr: 'firma'};
   if ((m = RA.exec(h))) return {v: 'anleihen', k: 'anleihen', isin: m[1].toUpperCase()};
   if (h === 'ratenkredit' || h === 'baufinanzierung') return {v: 'darlehen', k: 'darlehen', tab: h === 'ratenkredit' ? 'rk' : 'bf'};

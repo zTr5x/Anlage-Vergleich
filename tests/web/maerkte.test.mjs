@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const HEUTE = new Date().toISOString().slice(0, 10);
@@ -22,11 +23,11 @@ const staaten = n => Array.from({length: n}, (_, i) => i % 2
   ? zeile(400 + i, 'FRANKREICH EO-OAT 2020(30)', {land: 'FR', isin: 'FR' + String(1000000000 + i)})
   : zeile(400 + i, 'ITALIEN, REPUBLIK EO-B.T.P. 2019(27)', {land: 'IT', isin: 'IT' + String(1000000000 + i)}));
 
-function plan(anleihen) {
+function plan(anleihen, mehr = []) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'maerkte-'));
   const roh = path.join(dir, 'roh.json');
   fs.writeFileSync(roh, JSON.stringify({zeit: new Date().toISOString(), fehler: [], anleihen}));
-  const out = execFileSync('node', [path.join(REPO, 'update_maerkte.js'), 'plan', '--roh', roh, '--ops-dir', path.join(dir, 'ops')], {encoding: 'utf8'});
+  const out = execFileSync('node', [path.join(REPO, 'update_maerkte.js'), 'plan', '--roh', roh, '--ops-dir', path.join(dir, 'ops'), ...mehr], {encoding: 'utf8'});
   const res = JSON.parse(out);
   const docs = {};
   for (const e of (res.dateien || []).flat()) docs[e.path] = JSON.parse(fs.readFileSync(e.file_path, 'utf8'));
@@ -115,4 +116,212 @@ test('Kurs unter 40 %: lange Anleihen mit kleinem Kupon bleiben, Pleitekandidate
   assert.ok(docs['maerkte/staaten'].staaten.some(x => x.isin === 'FR0013480613'), 'Frankreich 2072 fehlt');
   const f = new Set(docs['maerkte/anleihen'].firmen.map(x => x.isin));
   for (const i of ['NO0013256834', 'XS3000000001', 'DE000A3E5000']) assert.ok(!f.has(i), i + ' sollte draußen bleiben');
+});
+
+/* ---------- Herausgeber-Gruppen: Bundesländer, EU und Förderbanken, Banken ---------- */
+const land = n => Array.from({length: n}, (_, i) => zeile(700 + i, `BERLIN, LAND LANDESSCH.V.20${10 + (i % 15)}(2030)AUSG.${i}`, {emittent: 'Berlin, Land', land: 'DE'}));
+const foerder = n => Array.from({length: n}, (_, i) => zeile(800 + i, `EUROPAEISCHE UNION EO-MEDIUM-TERM NOTES 20${10 + (i % 15)}(30)`, {emittent: 'Europäische Union', land: null}));
+const banken = n => Array.from({length: n}, (_, i) => zeile(900 + i, `DEUTSCHE BANK AG FESTZINSANL. V.2025(2028/20${30 + (i % 20)})`, {emittent: 'Deutsche Bank AG', land: 'DE'}));
+const alleGruppen = () => ({bund: bund(30), firmen: [...firmen(30), ...foerder(30), ...banken(30)], staaten: [...staaten(30), ...land(30)]});
+const nach = (d, isin) => Object.values(d).filter(Array.isArray).flat().find(x => x.isin === isin);
+
+test('Bundesländer, EU und Förderbanken und Banken stehen je in einem eigenen Dokument', () => {
+  const a = alleGruppen();
+  const f = [
+    zeile(1000, 'NORDRHEIN-WESTFALEN, LAND MTN LSA V.18(28) REIHE 1456', {emittent: 'Nordrhein-Westfalen, Land', land: 'DE', isin: 'DE000NRW0K11'}),
+    zeile(1001, 'SCHLESWIG-HOLSTEIN, LAND LANDESSCHATZANW.V.23(33) A.1', {emittent: '--', land: 'DE', isin: 'DE000SHFM8G9'.slice(0, 11) + '9'}),
+    zeile(1002, 'SAARLAND, LAND LANDESSCHATZ R.1 V.2023(2030)', {emittent: 'Saarland', land: 'DE', isin: 'DE000A351QX5'}),
+    zeile(1003, 'KONSORTIUM MV,RP,SH LAENDERSCH.NR.68 V.2026(2031)', {emittent: 'Emissionskonsortium der gemeinsamen Länderschatzanweisungen bestehend aus de', land: null, isin: 'DE000A3512L8'}),
+    zeile(1004, 'LANDESHAUPTSTADT MUENCHEN INH.-SCHV. V.2026 (2036)', {emittent: 'Landeshauptstadt München', land: 'DE', isin: 'DE000A4DE9X7'}),
+    zeile(1005, 'DORTMUND, STADT INH.-SCHULDV.V. 2026(2035)', {emittent: 'Dortmund, Stadt', land: 'DE', isin: 'DE000A4DFWZ3'}),
+    zeile(1010, 'KREDITANST.F.WIEDERAUFBAU MED.TERM NTS. V.25(30)', {emittent: 'Kreditanstalt für Wiederaufbau', land: 'DE', isin: 'DE000A382475'}),
+    zeile(1011, 'NRW.BANK MTN-IHS AUSG. 0AR V.22(32)', {emittent: '--', land: 'DE', isin: 'DE000NWB0AR8'}),
+    zeile(1012, 'EUROPEAN INVESTMENT BANK EO-MEDIUM-TERM NOTES 2023(30)', {emittent: 'European Investment Bank (EIB)', land: null, isin: 'XS2587298204'}),
+    zeile(1013, 'EFSF EO-MEDIUM-TERM NOTES 2020(27)', {emittent: 'European Financial Stability Facility [EFSF]', land: 'LU', isin: 'EU000A2SCAC2'}),
+    zeile(1014, 'INTERNATIONAL BK REC. DEV. EO-MED.-TERM NTS 2020(30)', {emittent: 'International Bank for Reconstruction and Development', land: null, isin: 'XS2122895506'}),
+    zeile(1015, 'LANDESKREDITBANK BAD.WUERTT.-FOERDERBANK MTN 23(30)', {emittent: 'Landeskreditbank Baden-Württemberg - Förderbank', land: 'DE', isin: 'DE000A30V2V0'}),
+    zeile(1016, 'BAYERISCHE LANDESBODENKREDIT. IHS V.2024(2034)', {emittent: 'Bayerische Landesbodenkreditanstalt', land: 'DE', isin: 'DE000A0Z1UQ7'}),
+    zeile(1017, 'INSTITUTO DE CREDITO OFICIAL EO-MED.-TERM NOTES 2024(30)', {emittent: 'Instituto de Credito Oficial', land: 'ES', isin: 'XS2793252060'}),
+    zeile(1018, 'RABOBANK NEDERLAND EO-MED.-TERM NOTES 2010(30)', {emittent: 'Coöperatieve Rabobank U.A.', land: 'NL', isin: 'XS0557252417'}),
+    zeile(1020, 'LANDESBANK BADEN-WUERTTEMBERG FESTZINS-ANLEIHE 26(29)', {emittent: '--', land: 'DE', isin: 'DE000LB5ZWA1'}),
+    zeile(1021, 'DZ HYP AG MTN-HYP.PFBR.1254 23(32)', {emittent: 'DZ HYP AG', land: 'DE', isin: 'DE000A351XK8'}),
+    zeile(1022, 'SPARKASSE HANNOVER OEFF.PFDBR.R.3 23(28)', {emittent: 'Sparkasse Hannover', land: 'DE', isin: 'DE000A351Y11'}),
+    zeile(1023, '4.875% RCI BANQUE SA BDS 21.09.28 SEN(121770399)', {emittent: '--', land: 'FR', isin: 'FR001400F0U6'}),
+    zeile(1024, 'GOLDMAN SACHS GROUP INC., THE EO-NOTES 2016(28)', {emittent: 'The Goldman Sachs Group Inc.', land: 'US', isin: 'XS1362373224'}),
+    zeile(1025, 'DEUTSCHE PFANDBRIEFBANK AG MTN R.35438 V.26(29)', {emittent: 'Deutsche Pfandbriefbank AG', land: 'DE', isin: 'DE000A382616'}),
+    zeile(1026, 'NORDDEUTSCHE LANDESBANK -GZ- MTN-PFBR.V.26(2033)', {emittent: '--', land: 'DE', isin: 'DE000NLB5AA1'})];
+  a.firmen.push(...f);
+  const {res, docs} = plan(a);
+  const L = docs['maerkte/laender'], F = docs['maerkte/foerder'], B = docs['maerkte/banken'], U = docs['maerkte/anleihen'];
+  assert.ok(L && F && B && U, 'Dokumente fehlen: ' + JSON.stringify(res));
+  assert.equal(L.laender.length, 36);
+  assert.equal(F.foerder.length, 38);
+  assert.equal(B.banken.length, 38);
+  assert.equal(U.firmen.length, 30, 'nur Unternehmen im Dokument anleihen');
+  const e = (d, i) => { const x = nach(d, i); return x ? [x.ek, x.e] : null; };
+  assert.deepEqual(e(L, 'DE000NRW0K11'), ['landnw', 'Nordrhein-Westfalen']);
+  assert.deepEqual(e(L, f[1].isin), ['landsh', 'Schleswig-Holstein']);
+  assert.deepEqual(e(L, 'DE000A351QX5'), ['landsl', 'Saarland']);
+  assert.deepEqual(e(L, 'DE000A3512L8'), ['landgemeinsam', 'Mehrere Bundesländer']);
+  assert.deepEqual(e(L, 'DE000A4DE9X7'), ['stadtmuenchen', 'Stadt München']);
+  assert.deepEqual(e(L, 'DE000A4DFWZ3'), ['stadtdortmund', 'Stadt Dortmund']);
+  assert.deepEqual(e(F, 'DE000A382475'), ['kfw', 'KfW']);
+  assert.deepEqual(e(F, 'DE000A0Z1UQ7'), ['bayernlabo', 'BayernLabo']);
+  assert.deepEqual(e(F, 'XS2793252060'), ['ico', 'ICO Spanien']);
+  assert.deepEqual(e(B, 'XS0557252417'), ['rabobank', 'Rabobank']);
+  assert.deepEqual(e(F, 'DE000NWB0AR8'), ['nrwbank', 'NRW.BANK']);
+  assert.deepEqual(e(F, 'XS2587298204'), ['eib', 'Europäische Investitionsbank']);
+  assert.deepEqual(e(F, 'EU000A2SCAC2'), ['efsf', 'EFSF']);
+  assert.deepEqual(e(F, 'XS2122895506'), ['weltbank', 'Weltbank']);
+  assert.deepEqual(e(F, 'DE000A30V2V0'), ['lbank', 'L-Bank']);
+  assert.deepEqual(e(B, 'DE000LB5ZWA1'), ['lbbw', 'LBBW']);
+  assert.deepEqual(e(B, 'XS1362373224'), ['goldman', 'Goldman Sachs']);
+  assert.deepEqual(e(B, 'FR001400F0U6'), ['rci', 'RCI Banque']);
+  assert.equal(nach(B, 'DE000A351XK8').pfand, 'h', 'Hypothekenpfandbrief');
+  assert.equal(nach(B, 'DE000A351Y11').pfand, 'o', 'öffentlicher Pfandbrief');
+  assert.equal(nach(B, 'DE000NLB5AA1').pfand, true, 'Pfandbrief ohne nähere Angabe');
+  for (const i of ['DE000LB5ZWA1', 'DE000A382616']) assert.ok(!('pfand' in nach(B, i)), i + ' ist kein Pfandbrief');
+  assert.equal(nach(B, 'XS1362373224').land, 'US');
+  assert.deepEqual(res.anleihen, {bund: 30, firmen: 30, staaten: 30, laender: 36, foerder: 38, banken: 38});
+});
+
+test('Staaten außerhalb des Euroraums sind dabei, auch wenn der Finder sie als Unternehmen führt', () => {
+  const a = alleGruppen();
+  a.staaten.push(zeile(1100, 'POLEN, REPUBLIK EO-MEDIUM-TERM NOTES 2024(34)', {emittent: 'Polen, Republik', land: 'PL', isin: 'XS2746102479'}),
+    zeile(1101, 'ISRAEL EO-MEDIUM-TERM NOTES 2023(26/27)', {emittent: 'Israel, Staat', land: 'IL', isin: 'XS1936100483'}),
+    zeile(1102, 'UNBEKANNTES LAND EO-NOTES 2023(30)', {emittent: 'Unbekannt, Republik', land: null, isin: 'XS1936100491'}));
+  a.firmen.push(zeile(1103, 'RUMAENIEN EO-MED.-TERM NTS 2019(49)REG.S', {emittent: 'Rumänien, Republik', land: 'RO', isin: 'XS1968706876'}),
+    zeile(1104, 'BUNDESREP.DEUTSCHLAND ANL.V.2020 (2035)', {emittent: 'Deutschland, Bundesrepublik', land: 'DE', isin: 'DE0001102515'}),
+    zeile(1105, a.bund[0].name, {emittent: 'Deutschland, Bundesrepublik', land: 'DE', isin: a.bund[0].isin}),
+    zeile(1106, 'BUNDESREP.DEUTSCHLAND KUPONS PER 4.1.2037', {emittent: 'Deutschland, Bundesrepublik', land: 'DE', isin: 'DE0001142347'}));
+  const {docs} = plan(a);
+  const st = docs['maerkte/staaten'];
+  assert.equal(nach(st, 'XS2746102479')?.land, 'PL');
+  assert.equal(nach(st, 'XS1936100483')?.land, 'IL');
+  assert.equal(nach(st, 'XS1968706876')?.land, 'RO');
+  assert.ok(!nach(st, 'XS1936100491'), 'Staat ohne bekanntes Land bleibt draußen');
+  const bu = docs['maerkte/anleihen'].bund;
+  assert.ok(bu.some(x => x.isin === 'DE0001102515' && x.art === 'anl'), 'Bundesanleihe aus einer anderen Abfrage fehlt');
+  assert.equal(bu.length, 31, 'dieselbe ISIN zählt nur einmal, abgetrennte Kupons gar nicht');
+});
+
+test('Regionen und Städte anderer Länder kommen in keine Gruppe, jede ISIN nur in eine', () => {
+  const a = alleGruppen();
+  a.firmen.push(zeile(1200, 'COMUNIDAD AUTÓNOMA DE MADRID EO-OBL. 2023(33)', {emittent: 'Comunidad Autónoma de Madrid', land: 'ES', isin: 'ES00001010M4'}),
+    zeile(1201, 'JUNTA DE ANDALUCÍA EO-OBL. 2026(36)', {emittent: 'Junta de Andalucía', land: 'ES', isin: 'ES0000090981'}),
+    zeile(1202, 'MAILAND, STADT EO-ANL. 2005(35)', {emittent: 'Mailand, Stadt', land: 'IT', isin: 'IT0003853021'}),
+    zeile(1203, 'BERLIN, LAND LANDESSCH.V.2019(2029)AUSG.509', {emittent: 'Berlin, Land', land: 'DE', isin: 'DE000A2NB9P4'}));
+  a.staaten.push(zeile(1204, 'BERLIN, LAND LANDESSCH.V.2019(2029)AUSG.509', {emittent: 'Berlin, Land', land: 'DE', isin: 'DE000A2NB9P4'}));
+  const {docs} = plan(a);
+  for (const i of ['ES00001010M4', 'ES0000090981', 'IT0003853021']) assert.ok(!Object.values(docs).some(d => nach(d, i)), i);
+  const alle = Object.values(docs).flatMap(d => Object.values(d).filter(Array.isArray).flat()).map(x => x.isin);
+  assert.equal(alle.filter(i => i === 'DE000A2NB9P4').length, 1);
+  assert.equal(new Set(alle).size, alle.length);
+});
+
+test('Finanztöchter stehen unter dem Namen des Unternehmens, Rechtsformen fallen weg', () => {
+  const a = alleGruppen();
+  const N = [['BMW Finance N.V.', 'BMW'], ['BMW US Capital LLC', 'BMW'], ['Mercedes-Benz International Finance B.V.', 'Mercedes-Benz'], ['Mercedes-Benz Group AG', 'Mercedes-Benz'],
+    ['Nestlé Finance International Ltd.', 'Nestlé'], ['Siemens Financieringsmaatschappij N.V.', 'Siemens'], ['EnBW International Finance B.V.', 'EnBW'], ['Grenke Finance PLC', 'Grenke'],
+    ['E.ON International Finance B.V.', 'E.ON'], ['Alerion Cleanpower S.p.A.', 'Alerion Cleanpower'], ['Eleving Group', 'Eleving Group'], ['PROKON Regenerative Energien eG', 'PROKON Regenerative Energien'],
+    ['Deutsche Effecten- und Wechsel-Beteiligungsgesellschaft AG', 'Deutsche Effecten- und Wechsel-Beteiligungsgesellschaft'],
+    ['Toyota Motor Finance [Netherlands] B.V.', 'Toyota'], ['Homann Holzwerkstoffe GmbH', 'Homann Holzwerkstoffe'], ['SANHA GmbH & Co. KG', 'SANHA'], ['The Platform Group SE & Co. KGaA', 'The Platform Group']];
+  N.forEach(([em], i) => a.firmen.push(zeile(1300 + i, em.toUpperCase() + ' EO-NOTES 2024(30)', {emittent: em, land: 'DE', isin: 'XS' + String(3000000000 + i)})));
+  const {docs} = plan(a);
+  assert.deepEqual(N.map((_, i) => nach(docs['maerkte/anleihen'], 'XS' + String(3000000000 + i))?.e), N.map(x => x[1]));
+});
+
+test('zu großes Dokument: die am wenigsten gehandelten Anleihen fallen weg, geschrieben wird trotzdem', () => {
+  const a = alleGruppen();
+  a.firmen.push(...Array.from({length: 1200}, (_, i) => zeile(2000 + i, `DEUTSCHE BANK AG FESTZINSANL. V.2025(2028/2030) ${i}`, {emittent: 'Deutsche Bank AG', land: 'DE',
+    isin: 'DE' + String(2000000000 + i), v30: 1000 + i * 10})));
+  const {res, docs} = plan(a);
+  const B = docs['maerkte/banken'];
+  assert.ok(B, JSON.stringify(res.fehler));
+  assert.ok(Buffer.byteLength(JSON.stringify(B)) <= 250000);
+  assert.ok(B.banken.length > 500 && B.banken.length < 1230, String(B.banken.length));
+  const v = B.banken.map(x => x.v30);
+  assert.ok(Math.min(...v) > 1000, 'die mit dem kleinsten Handelsvolumen fehlen');
+  assert.ok(v.includes(1000 + 1199 * 10), 'die am meisten gehandelte ist dabei');
+});
+
+test('halb leerer Lauf: ein Dokument mit doppelt so vielen Anleihen wird nicht überschrieben', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'maerkte-alt-'));
+  const schreib = (id, data) => fs.writeFileSync(path.join(dir, id + '.json'), JSON.stringify({id, version: 3, data}));
+  const viele = (n, i0) => Array.from({length: n}, (_, i) => ({id: String(i0 + i), isin: 'DE' + String(4000000000 + i0 + i)}));
+  schreib('banken', {stand: '2026-12-20T00:00:00Z', banken: viele(200, 0)});
+  schreib('laender', {stand: '2026-12-20T00:00:00Z', laender: viele(50, 500)});
+  const {res, docs} = plan(alleGruppen(), ['--alt', dir]);
+  assert.ok(!docs['maerkte/banken'], 'banken darf nicht überschrieben werden');
+  assert.ok(docs['maerkte/laender'], 'laender ist vollständig genug');
+  assert.ok(res.fehler.some(f => /banken.*30.*200/.test(f)), JSON.stringify(res.fehler));
+});
+
+test('Dokumente ohne leere Felder', () => {
+  const {docs} = plan(alleGruppen());
+  for (const d of Object.values(docs)) for (const L of Object.values(d).filter(Array.isArray)) for (const x of L)
+    assert.ok(!Object.values(x).some(v => v === null || v === undefined), JSON.stringify(x));
+});
+
+/* ---------- holen: Listen und Detailseiten, mit einer nachgemachten Seite statt Netz ---------- */
+const {holeAnleihen} = createRequire(import.meta.url)(path.join(REPO, 'update_maerkte.js'));
+
+function finder(antwort, details = {}) {
+  let url = '';
+  const log = {seiten: [], details: [], gleichzeitig: 0, hoechst: 0};
+  const page = {
+    goto: async u => { url = u; log.seiten.push(u); return {status: () => 200}; },
+    waitForSelector: async () => {}, waitForTimeout: async () => {},
+    evaluate: async () => { const q = new URL(url).searchParams; return antwort(q, Number(q.get('OFFSET') || 0)); },
+    request: {get: async u => {
+      const id = new URL(u).searchParams.get('ID_NOTATION');
+      log.details.push(id); log.hoechst = Math.max(log.hoechst, ++log.gleichzeitig);
+      await new Promise(r => setTimeout(r, 5));
+      log.gleichzeitig--;
+      const d = details[id] || {isin: 'DE' + String(1000000000 + Number(id))};
+      return {url: () => u, text: async () => `<table><tr><th>ISIN</th><td>${d.isin}</td></tr><tr><th>WKN</th><td>${d.wkn || 'A1B2C3'}</td></tr><tr><th>Ausgabedatum</th><td>15.01.2020</td></tr></table>`};
+    }},
+  };
+  return {page, log};
+}
+const fz = (idn, name, x = {}) => { const o = {idn: String(idn)}; for (const [k, v] of Object.entries({name, aktuell: '99,50', datum: '21.12.', rendite: '3,100 %', 'fälligkeit': '15.05.30', nominale: '2,50 %',
+  emittent: 'Beispiel AG', sitzdesemittenten: 'Deutschland', handelsvolumen30tage: '1 Mio.', ...x})) o[k] = {t: v, ti: ''}; return o; };
+const seitenVon = (L, n) => ({treffer: L.length, zeilen: L.slice(n * 20, n * 20 + 20)});
+
+test('holen: nach Handelsvolumen nur so weit blättern, wie wirklich gehandelt wird', async () => {
+  const L = Array.from({length: 200}, (_, i) => fz(5000 + i, `FIRMA ${i} EO-NOTES 2020(30)`, {handelsvolumen30tage: i < 50 ? '20.000' : '1.000'}));
+  const {page, log} = finder((q, n) => (q.get('SORT') === 'VOLUME_4_WEEKS' ? seitenVon(L, n) : {treffer: 0, zeilen: []}));
+  const erg = await holeAnleihen(page, {alt: {}, detailzeit: 60});
+  assert.equal(erg.firmen.length, 50, 'nur Anleihen mit genug Umsatz');
+  assert.equal(log.seiten.filter(u => u.includes('SORT=VOLUME_4_WEEKS')).length, 3, 'nach der dritten Seite ist Schluss');
+  assert.ok(log.seiten.filter(u => u.includes('SORT=VOLUME_4_WEEKS')).every(u => u.includes('SORTDIR=DESCENDING')));
+});
+
+test('holen: was schon bei Bund oder Staaten steht, kommt nicht noch einmal, bekannte ISINs werden nicht nachgeschlagen', async () => {
+  const st = [fz(6000, 'POLEN, REPUBLIK EO-NOTES 2024(34)', {emittent: 'Polen, Republik', sitzdesemittenten: 'Polen'}),
+    fz(6001, 'NORDRHEIN-WESTFALEN, LAND MTN LSA V.18(28)', {emittent: 'Nordrhein-Westfalen, Land'})];
+  const vol = [st[0], fz(6002, 'KREDITANST.F.WIEDERAUFBAU MED.TERM NTS. V.25(30)', {emittent: 'Kreditanstalt für Wiederaufbau'}), fz(6003, 'BNG BANK N.V. EO-NOTES 2024(30)', {emittent: 'BNG Bank N.V.', sitzdesemittenten: 'Niederlande'})];
+  const {page, log} = finder((q, n) => (q.get('SORT') === 'VOLUME_4_WEEKS' ? seitenVon(vol, n) : q.get('ISSUER_TYPE') === 'STAATSANLEIHEN' && !q.get('SEARCH_VALUE') ? seitenVon(st, n) : {treffer: 0, zeilen: []}));
+  const alt = {foerder: {data: {foerder: [{id: '6002', isin: 'DE000A382475', wkn: 'A38247', ausgabe: '2025-01-15'}]}}, banken: {data: {banken: [{id: '6003', isin: 'XS2500000001'}]}}};
+  const erg = await holeAnleihen(page, {alt, detailzeit: 60});
+  assert.deepEqual(erg.staaten.map(x => [x.id, x.land]), [['6000', 'PL'], ['6001', 'DE']]);
+  assert.deepEqual(erg.firmen.map(x => x.id), ['6002', '6003']);
+  assert.equal(erg.firmen[0].isin, 'DE000A382475');
+  assert.equal(erg.firmen[0].wkn, 'A38247');
+  assert.equal(erg.firmen[1].isin, 'XS2500000001');
+  assert.deepEqual(log.details.sort(), ['6000', '6001'], 'nur unbekannte werden nachgeschlagen');
+});
+
+test('holen: Detailseiten laufen zu dritt und hören auf, wenn die Zeit um ist', async () => {
+  const L = Array.from({length: 40}, (_, i) => fz(7000 + i, `FIRMA ${i} EO-NOTES 2020(30)`));
+  const antwort = (q, n) => (q.get('SORT') === 'VOLUME_4_WEEKS' ? seitenVon(L, n) : {treffer: 0, zeilen: []});
+  const a = finder(antwort);
+  const erg = await holeAnleihen(a.page, {alt: {}, detailzeit: 60});
+  assert.equal(a.log.details.length, 40);
+  assert.equal(a.log.hoechst, 3);
+  assert.ok(erg.firmen.every(x => /^DE\d{10}$/.test(x.isin) && x.wkn === 'A1B2C3' && x.ausgabe === '2020-01-15'));
+  const b = finder(antwort);
+  const erg2 = await holeAnleihen(b.page, {alt: {}, detailzeit: 0});
+  assert.equal(b.log.details.length, 0);
+  assert.equal(erg2.spaeter_firmen, 40);
 });

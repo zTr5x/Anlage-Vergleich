@@ -329,7 +329,7 @@ function treffer(q) {
   };
   vor(/^(kredit|ratenkredit|privatkredit|sofortkredit|autokredit|darlehen|baufi|hypothek|immobilienkredit|finanzier)/, 'Kredite');
   vor(/^(gold|silber|platin|palladium|edelmetall|xetra|euwax|barren|muenze|munze)/, 'Edelmetalle');
-  vor(/^(anleihe|bundesanl|bundesobl|bundesschatz|bundeswert|bubill|staatsanl|unternehmensanl|firmenanl|foerderbank|forderbank|kfw|rentenbank|zinskurve|rating|bond)/, 'Anleihen');
+  vor(/^(anleihe|bundesanl|bundesobl|bundesschatz|bundeswert|bubill|staatsanl|unternehmensanl|firmenanl|bankanl|landesanl|landeranl|laenderanl|pfandbrief|foerderbank|forderbank|kfw|rentenbank|zinskurve|rating|bond)/, 'Anleihen');
   vor(/^(aktie|top|mover|gewinner|verlierer|flop|dax|mdax|sdax|stoxx|eurostoxx|dow|nasdaq|s&p|sp500)/, 'Aktien');
   return gruppen;
 }

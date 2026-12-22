@@ -9,6 +9,10 @@ dieses Werkzeug nur, ob sich ein PDF geändert hat oder ein neues dazugekommen i
 werden dann von Hand in eine Tarifdatei übertragen (Felder siehe unten) und mit "plan" in die
 Datenbank geschrieben.
 
+Die feste Tarifdatei des Repos ist bauspar-tarife.json: {"quellen": [...], "bekannt": {url: sha256}, "tarife": [...]}.
+Ihre Prüfsummen sagen, aus welchem Stand der PDFs die Werte stammen. Nach einer Änderung also die Werte UND die neue
+Prüfsumme eintragen (neue PDFs, die keine Quelle sind, unter "bekannt"); dann übernimmt der nächste Lauf den Stand.
+
 Exporte (EXPORT): Datei von db_get/db_list mit as_file (JSONL mit id, data, version) oder ein Ordner
 mit einer JSON-Datei je Dokument. Für META genügt der Export der ganzen Sammlung meta.
 
@@ -40,6 +44,8 @@ Felder eines Tarifs (Einheiten wie in den Tarifübersichten):
   ztb  Zins- und Tilgungsbeitrag in ‰ der Bausparsumme pro Monat, oder ztbDarl in % des Darlehens
   minBS, maxBS, tilg (Tilgungsdauer laut Tarifblatt in Monaten), zutRegel, zutSofort (Monate laut Tarifblatt)
   bonus, info, ztbText, szText, gzText: Texte; stand: "JJJJ-MM", wenn älter als die Übersicht
+  bis: letzter Tag für neue Verträge (JJJJ-MM-TT, danach zeigt die Seite den Tarif nicht mehr)
+  riester: Name der Riester-Variante, riesterBis: letzter Tag dafür (danach fällt nur dieser Hinweis weg)
 
 meta/bauspar: quellen (Quellen der Daten, die erste ist die Gesamtübersicht: ihr Datum zeigt die Seite
 als Tarifstand), bekannt ({url: sha256} aller PDFs der Tarifseite), anzahl, kassen, geprueft (JJJJ-MM-TT).
@@ -54,7 +60,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from datetime import datetime
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Europe/Berlin")
@@ -64,7 +70,8 @@ PDF_LINK = re.compile(r'href="(https://www\.bausparkassen\.de/wp-content/uploads
 ARTEN = {"darlehen", "sparen", "energie", "sofort", "riester"}
 ZAHLEN = ("ag", "vp", "gebuehr", "spar", "gz", "gzPlus", "mg", "msz", "k", "sz", "agio", "ztb", "ztbDarl",
           "minBS", "maxBS", "tilg", "zutRegel", "zutSofort")
-TEXTE = ("bonus", "info", "ztbText", "szText", "gzText", "stand")
+TEXTE = ("bonus", "info", "ztbText", "szText", "gzText", "stand", "riester")
+TAGE = ("bis", "riesterBis")
 
 
 def lade_docs(pfad):
@@ -147,6 +154,24 @@ def lade_tarife(pfad):
     return tarife, []
 
 
+def datei_bekannt(pfad):
+    """Prüfsummen aus einer Tarifdatei: "bekannt" und die der Quellen -> {url: sha256}; {} bei einem Export."""
+    if not os.path.isfile(pfad):
+        return {}
+    with open(pfad, encoding="utf-8") as f:
+        try:
+            d = json.load(f)
+        except json.JSONDecodeError:
+            return {}
+    if not isinstance(d, dict) or not isinstance(d.get("tarife"), list):
+        return {}
+    out = {u: h for u, h in (d.get("bekannt") or {}).items() if isinstance(h, str)}
+    for q in d.get("quellen") or []:
+        if isinstance(q, dict) and q.get("url") and q.get("sha256"):
+            out[q["url"]] = q["sha256"]
+    return out
+
+
 def pruefe_tarif(t):
     """Gibt einen bereinigten Tarif zurück oder wirft ValueError."""
     if not isinstance(t, dict):
@@ -189,6 +214,16 @@ def pruefe_tarif(t):
         v = t.get(k)
         if isinstance(v, str) and v.strip():
             out[k] = v.strip()[:400]
+    for k in TAGE:
+        v = t.get(k)
+        if v is None:
+            continue
+        try:
+            if date.fromisoformat(v).isoformat() != v:
+                raise ValueError
+        except (TypeError, ValueError):
+            raise ValueError(f"{tid}: {k} = {v!r} (JJJJ-MM-TT)") from None
+        out[k] = v
     return out
 
 
@@ -266,6 +301,11 @@ def pruefen(a):
     for q in meta.get("quellen") or []:
         if isinstance(q, dict) and q.get("url") and q.get("sha256"):
             alt[q["url"]] = q["sha256"]
+    # die Tarifdatei zählt mehr: Ihre Prüfsummen gehören zu ihren Werten
+    datei = datei_bekannt(a.tarife)
+    alt.update(datei)
+    if bekannt_alt is None and datei:
+        bekannt_alt = datei
     ordner = os.path.abspath(a.ordner or tempfile.mkdtemp(prefix="bauspar-"))
     os.makedirs(ordner, exist_ok=True)
     res = {"ordner": ordner, "seite": TARIFSEITE, "geaendert": [], "neu": [], "weg": [], "fehler": [],
@@ -318,7 +358,9 @@ def tarife(a):
         quellen = [{k: q.get(k) for k in ("name", "url", "sha256", "datum") if q.get(k)}
                    for q in meta.get("quellen") or [] if isinstance(q, dict)]
     roh.sort(key=lambda t: (str(t.get("kasse")), str(t.get("id"))))
-    print(json.dumps({"quellen": quellen, "tarife": roh}, ensure_ascii=False, indent=1))
+    meta, _ = meta_lesen(a.meta)
+    bekannt = meta.get("bekannt") if isinstance(meta.get("bekannt"), dict) else {}
+    print(json.dumps({"quellen": quellen, "bekannt": bekannt, "tarife": roh}, ensure_ascii=False, indent=1))
 
 
 def quellen_mischen(basis, pruef):
@@ -371,8 +413,10 @@ def plan(a):
     basis = quellen or meta_alt.get("quellen") or []
     meta = {"quellen": quellen_mischen(basis, pruef), "anzahl": len(tarife),
             "kassen": len({t["kasse"] for t in tarife}), "geprueft": jetzt[:10]}
-    bekannt = pruef.get("bekannt") or meta_alt.get("bekannt")
-    if isinstance(bekannt, dict) and bekannt:
+    bekannt = pruef.get("bekannt")
+    if not isinstance(bekannt, dict) or not bekannt:
+        bekannt = {**(meta_alt.get("bekannt") or {}), **datei_bekannt(a.tarife)}
+    if bekannt:
         meta["bekannt"] = bekannt
     ops.append({"path": "meta/bauspar", "data": meta, "vorhanden": bool(meta_alt), "version": meta_version})
     ordner = os.path.abspath(a.ops_dir)

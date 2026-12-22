@@ -60,6 +60,11 @@ function datumText(iso) {
   if (!m) return '';
   return m[3] ? `${+m[3]}. ${MONATE[+m[2] - 1]} ${m[1]}` : `${MONATE[+m[2] - 1]} ${m[1]}`;
 }
+const heute = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
+const gilt = tag => !tag || String(tag) >= heute();  // Frist JJJJ-MM-TT, der Tag selbst zählt noch
+const tagKurz = iso => String(iso).split('-').reverse().join('.');
+// neuer Riester-Vertrag möglich? Eigener Riester-Tarif oder Variante, deren Frist noch läuft
+const riester = t => t.art === 'riester' || (!!t.riester && gilt(t.riesterBis));
 const tname = t => String(t.tarif).replace(/ %/g, NB + '%');
 const name = t => t.kasse + ' ' + tname(t);
 const effText = t => !Array.isArray(t.eff) ? '' : t.eff[0] === t.eff[1] ? pz(t.eff[0]) : `${nf(2).format(t.eff[0])} bis ${pz(t.eff[1])}`;
@@ -167,9 +172,9 @@ function bauen() {
       <ul>
         <li><b>Wohnungsbauprämie:</b> 10 % auf bis zu 700 € Einzahlungen im Jahr (Paare 1.400 €), wenn dein zu versteuerndes Einkommen höchstens 35.000 € beträgt (Paare 70.000 €).</li>
         <li><b>Arbeitnehmersparzulage:</b> 9 % auf bis zu 470 € vermögenswirksame Leistungen im Jahr, bis 40.000 € zu versteuerndem Einkommen (Paare 80.000 €).</li>
-        <li><b>Wohn-Riester:</b> Einige Tarife gibt es auch als Riester-Vertrag mit staatlichen Zulagen.</li>
+        <li><b>Wohn-Riester:</b> Neue Verträge mit der alten Förderung gibt es nur bis 31. Dezember 2026, bestehende laufen weiter (<a href="https://www.bundesfinanzministerium.de/Content/DE/FAQ/reform-der-privaten-altersvorsorge.html" target="_blank" rel="noopener">Bundesfinanzministerium</a>). Ab 2027 heißt der Nachfolger Eigenheimrente (<a href="https://www.schwaebisch-hall.de/foerderungen/altersvorsorgereformgesetz/eigenheimrente.html" target="_blank" rel="noopener">Schwäbisch Hall</a>).</li>
       </ul>
-      <p class="cnote">Die Förderung muss das Geld meist für Wohnzwecke verwenden. Die genauen Bedingungen nennt die Bausparkasse.</p>
+      <p class="cnote">Damit du die Förderung behältst, musst du das Geld meist fürs Wohnen verwenden. Die genauen Bedingungen nennt die Bausparkasse.</p>
     </div>
   </section>`;
   const form = $('bsform');
@@ -206,8 +211,15 @@ function kassenListe() {
   if (S.kasse && !k.includes(S.kasse)) S.kasse = '';
   sel.innerHTML = '<option value="">Alle Bausparkassen</option>' + k.map(x => `<option${x === S.kasse ? ' selected' : ''}>${esc(x)}</option>`).join('');
 }
+// „Wohn-Riester“ steht nur zur Wahl, solange ein Tarif das noch anbietet
+function zielListe() {
+  if (!S.tarife.size) return;
+  const da = [...S.tarife.values()].some(riester);
+  for (const el of [$('bz-riester'), document.querySelector('label[for=bz-riester]')]) if (el) el.hidden = !da;
+  if (!da && S.ziel === 'riester') { S.ziel = ''; const r = $('bz-alle'); if (r) r.checked = true; speichern(); }
+}
 const passtZiel = (t, z) => !z || (z === 'darlehen' ? ['darlehen', 'energie'].includes(t.art)
-  : z === 'riester' ? t.art === 'riester' || /Wohn-Riester/.test(t.info || '') : t.art === z);
+  : z === 'riester' ? riester(t) : t.art === z);
 function sortiere(L, s) {
   const n = v => ok(v) ? v : Infinity;
   const f = {
@@ -249,6 +261,7 @@ function details(r) {
   const spar = [
     ['Bausparsumme', eur0(bs)],
     ['Abschlussgebühr', gebuehr],
+    t.gebuehr ? ['Kontogebühr', eur0(t.gebuehr) + ' im Jahr'] : null,
     ['Monatliche Sparrate', rateText],
     r.ein > 0 ? ['Einmalzahlung', eur0(r.ein)] : null,
     ['Guthabenzins', pz(t.gz) + (t.gzPlus ? ` + ${pz(t.gzPlus)} Zinsplus` : '')],
@@ -275,15 +288,18 @@ function details(r) {
     t.gzText ? 'Guthabenzins: ' + t.gzText + '.' : '',
     t.bonus ? 'Bonus: ' + t.bonus + '.' : '',
     t.info || '',
+    t.bis ? `Neue Verträge gibt es nur noch bis ${tagKurz(t.bis)}.` : '',
+    t.riester && riester(t) ? `Auch als Wohn-Riester (${t.riester}), neu nur noch bis ${tagKurz(t.riesterBis)}.` : '',
     r.frueh ? 'Die Bewertungszahl dieses Tarifs ist nicht veröffentlicht. Angegeben ist der früheste Termin nach Mindestsparguthaben und Mindestsparzeit; die Zuteilung kann später kommen.' : '',
     r.zut && r.rate < r.regel - 0.5 ? `Deine Sparrate liegt unter dem Regelsparbeitrag von ${eur0(r.regel)}. Frag die Bausparkasse, ob das geht.` : '',
     t.stand ? `Stand der Tarifdaten: ${datumText(t.stand)}.` : '',
   ].filter(Boolean);
   const zins = r.zut ? r.zinsen + (r.bonus || 0) : 0;
-  const stx = zins > 0 && window.anlageSteuer ? window.anlageSteuer.markup('stx-bs-' + t.id, {ertrag: Math.round(zins * 100) / 100, was: 'Zinsen', wann: 'bis zur Zuteilung', freiJahre: r.zut / 12,
+  // Riester-Verträge werden nicht laufend besteuert: Der Rechner für die Abgeltungsteuer passt hier nicht
+  const stx = zins > 0 && t.art !== 'riester' && window.anlageSteuer ? window.anlageSteuer.markup('stx-bs-' + t.id, {ertrag: Math.round(zins * 100) / 100, was: 'Zinsen', wann: 'bis zur Zuteilung', freiJahre: r.zut / 12,
     hinweis: 'Guthabenzinsen und Bonuszinsen sind Kapitalerträge; die Bausparkasse zieht die Steuer bei der Gutschrift ab. Wohnungsbauprämie und Arbeitnehmersparzulage sind steuerfrei.'}) : '';
   return `<div class="bsg"><div class="bsb"><h4>Sparphase</h4><dl>${zeilen(spar)}</dl></div><div class="bsb"><h4>Darlehensphase</h4><dl>${zeilen(darl)}</dl></div></div>`
-    + stx + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : '') + links(r);
+    + stx + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}${t.art === 'riester' ? '<li>Steuern: Bei Riester versteuerst du die Leistungen erst im Ruhestand (<a href="https://www.finanztip.de/riester/wohn-riester/wohnfoerderkonto/" target="_blank" rel="noopener">Finanztip</a>).</li>' : ''}</ul>` : '') + links(r);
 }
 // „Zu meinen Anlagen“, siehe meine.js
 function links(r) {
@@ -431,12 +447,12 @@ async function verbinde() {
   if (!db) { clearTimeout(timer); S.fehler = 'Die Bauspartarife können hier gerade nicht geladen werden.'; liste(); return; }
   db.collection('bauspar').onSnapshot(snap => {
     const m = new Map();
-    for (const d of snap.docs) { const x = d.data(); if (gueltig(x)) m.set(x.id, x); }
+    for (const d of snap.docs) { const x = d.data(); if (gueltig(x) && gilt(x.bis)) m.set(x.id, x); }
     S.tarife = m;
     if (!snap.metadata?.fromCache) { S.da = true; clearTimeout(timer); }
     S.fehler = m.size ? '' : (S.da ? 'Gerade sind keine Bauspartarife gespeichert.' : '');
     D().bsv = m;
-    kassenListe(); liste(); kachel();
+    bauen(); kassenListe(); zielListe(); liste(); kachel();
     document.dispatchEvent(new CustomEvent('anlage-daten', {detail: 'bsv'}));
   }, () => { clearTimeout(timer); S.fehler = 'Die Bauspartarife konnten nicht geladen werden.'; liste(); });
   try {

@@ -11,18 +11,18 @@
           movers:    [{id, name, whg, gewinner: [...], verlierer: [...]}]  (je Index die 10 stärksten
                      und 10 schwächsten Aktien des letzten Handelstags, aus den Top/Flop-Listen)
           band:      [{id, name, wert, pz}]  (Indexstände aus der Kursleiste oben auf jeder Seite)
-          anleihen:  {bund: [...], firmen: [...], staaten: [...]}  (aus dem Anleihen-Finder: alle Bundeswertpapiere;
-                     Euro-Unternehmensanleihen von Emittenten aus dem Euroraum mit Festzins, höchstens 1.000 € Mindestanlage
-                     und Börsenhandel; Festzins-Staatsanleihen der anderen Euro-Staaten, nur der Zentralstaat ohne Regionen
-                     und Städte, ab 1.000 € an deutschen Börsen)
-          Mit --alt EXPORT (das alte Dokument maerkte/anleihen oder die Sammlung maerkte) werden bekannte ISINs nicht neu
-          nachgeschlagen. --detailzeit SEKUNDEN (Standard 540), gezählt ab Beginn des Anleihen-Abrufs: nur so lange werden
+          anleihen:  {bund: [...], staaten: [...], firmen: [...]}  (aus dem Anleihen-Finder: alle Bundeswertpapiere; alle
+                     Staatsanleihen in Euro, darunter die der Bundesländer; Anleihen aller übrigen Herausgeber, die im
+                     Direkthandel sind oder in 30 Tagen für mindestens V30_AB Euro gehandelt wurden; außer beim Bund nur
+                     Festzins, höchstens 1.000 € Mindestanlage und Handel an deutschen Börsen)
+          Mit --alt EXPORT (die Sammlung maerkte) werden bekannte ISINs nicht neu nachgeschlagen. --detailzeit SEKUNDEN (Standard 540), gezählt ab Beginn des Anleihen-Abrufs: nur so lange werden
           Detailseiten für neue Anleihen geholt; der Rest kommt beim nächsten Lauf. EXPORT: Datei von db_get/db_list mit as_file (JSON oder JSONL mit id, data, version) oder ein
           Ordner mit einer JSON-Datei je Dokument.
      node update_maerkte.js plan --roh ROH.json --ops-dir OPS [--alt EXPORT]
-          macht daraus die Dokumente maerkte/movers, maerkte/anleihen und maerkte/staaten und schreibt sie als Dateien für db_write_files
-          (EXPORT wie oben, am besten die ganze Sammlung maerkte, damit beide Versionen bekannt sind);
-          gibt {ops, unveraendert, movers, anleihen: {bund, firmen}, fehler, dateien: [[{op, path, collection, doc_id,
+          macht daraus die Dokumente maerkte/movers, maerkte/anleihen (Bund und Unternehmen), maerkte/staaten, maerkte/laender
+          (Bundesländer und Städte), maerkte/foerder (Förderbanken, EU und ihre Einrichtungen) und maerkte/banken und schreibt
+          sie als Dateien für db_write_files (EXPORT wie oben, damit die Versionen bekannt sind);
+          gibt {ops, unveraendert, movers, anleihen: {bund, firmen, staaten, laender, foerder, banken}, fehler, dateien: [[{op, path, collection, doc_id,
           file_path, vorhanden, ifVersion?}]]} aus. */
 'use strict';
 const fs = require('fs');
@@ -216,24 +216,29 @@ async function holeBand(page) {
 const AN_URL = 'https://www.comdirect.de/inf/anleihen/selector/trefferliste.html?';
 const AN_SPALTEN = ['PRICE', 'DATETIME_PRICE', 'YIELD_TO_MATURITY', 'RESIDUAL_TERM', 'DATE_MATURITY', 'COUPON', 'NAME_COUPON_PERIOD', 'DATE_NEXT_COUPON',
   'NAME_ISSUER', 'NAME_TYPE_COUPON', 'VOLUME_4_WEEKS', 'ACCRUED_INTEREST', 'MODIFY_DURATION', 'MINIMUM_ORDER_VOLUME', 'INCREMENT_ORDER_VOLUME',
-  'NAME_COUNTRY_ISSUER'];
-// Euro-Staaten außer Deutschland, deren Anleihen der Finder kennt (Litauen und Kroatien nimmt er nicht als Filter an, Slowenien hat keine)
-const STAAT_LAENDER = ['FR', 'IT', 'ES', 'NL', 'BE', 'AT', 'FI', 'IE', 'PT', 'LU', 'GR', 'SK', 'LV', 'EE', 'CY', 'MT'];
+  'NAME_COUNTRY_ISSUER', 'NAME_TYPE_ISSUER'];
 // "Sitz des Emittenten" -> Ländercode
 const LAND_CODE = {deutschland: 'DE', frankreich: 'FR', italien: 'IT', spanien: 'ES', niederlande: 'NL', belgien: 'BE', 'österreich': 'AT',
   finnland: 'FI', irland: 'IE', portugal: 'PT', luxemburg: 'LU', griechenland: 'GR', slowakei: 'SK', slowenien: 'SI', litauen: 'LT',
-  lettland: 'LV', estland: 'EE', kroatien: 'HR', zypern: 'CY', malta: 'MT'};
+  lettland: 'LV', estland: 'EE', kroatien: 'HR', zypern: 'CY', malta: 'MT', 'slowakische republik': 'SK', bulgarien: 'BG', 'rumänien': 'RO',
+  polen: 'PL', ungarn: 'HU', tschechien: 'CZ', 'tschechische republik': 'CZ', schweden: 'SE', 'dänemark': 'DK', norwegen: 'NO', island: 'IS',
+  schweiz: 'CH', liechtenstein: 'LI', 'großbritannien': 'GB', usa: 'US', kanada: 'CA', japan: 'JP', australien: 'AU', israel: 'IL',
+  chile: 'CL', argentinien: 'AR', uruguay: 'UY', mexiko: 'MX'};
+const STAATEN = new Set(Object.values(LAND_CODE).filter(c => c !== 'DE'));
 const KAUFBAR = '&MINIMUM_ORDER_VOLUME_MAX=1000&TRADABLE_AT_EXCHANGE=DEUTSCHE_BOERSEN';
-// je Teil: [[Land der Abfrage oder null, Abfrage], ...]
+const V30_AB = 5000;  // so viel Umsatz in 30 Tagen (€) muss eine Anleihe außerhalb des Direkthandels haben
+// je Teil die Abfragen {q, seiten (höchstens), sort, v30 (Mindestumsatz, nur nach Umsatz sortiert)}
 const AN_ABFRAGEN = {
   // Bundeswertpapiere: Staatsanleihen deutscher Emittenten in Euro, Name mit "BUNDESREP"
-  bund: [[null, 'ISSUER_TYPE=STAATSANLEIHEN&CURRENCY_TYPE=EURO&ISO_REGION_ISSUER=id_group_country_1&ISO_COUNTRY_ISSUER=iso_country_issuer_DE&SEARCH_VALUE=BUNDESREP']],
-  // Unternehmensanleihen von Emittenten aus dem Euroraum: Festzins, ab 1.000 € kaufbar, an deutschen Börsen und im Direkthandel
-  firmen: [[null, 'ISSUER_TYPE=UNTERNEHMENSANLEIHEN&CURRENCY_TYPE=EURO&ISO_REGION_ISSUER=id_group_country_1&TYPE_COUPON=FEST&LIVE_TRADING=true' + KAUFBAR]],
-  // Staatsanleihen der anderen Euro-Staaten mit Festzins, ab 1.000 € an deutschen Börsen (Direkthandel gibt es für viele nicht)
-  staaten: STAAT_LAENDER.map(l => [l, `ISSUER_TYPE=STAATSANLEIHEN&CURRENCY_TYPE=EURO&ISO_REGION_ISSUER=id_group_country_1&ISO_COUNTRY_ISSUER=iso_country_issuer_${l}&TYPE_COUPON=FEST` + KAUFBAR]),
+  bund: [{q: 'ISSUER_TYPE=STAATSANLEIHEN&CURRENCY_TYPE=EURO&ISO_REGION_ISSUER=id_group_country_1&ISO_COUNTRY_ISSUER=iso_country_issuer_DE&SEARCH_VALUE=BUNDESREP'}],
+  // alle Staatsanleihen in Euro mit Festzins, auch Bundesländer und Staaten außerhalb des Euroraums
+  staaten: [{q: 'ISSUER_TYPE=STAATSANLEIHEN&CURRENCY_TYPE=EURO&TYPE_COUPON=FEST' + KAUFBAR, seiten: 75}],
+  // Unternehmen im Direkthandel, dann alle Herausgeber nach dem Umsatz der letzten 30 Tage: Banken, Förderbanken, EU, Unternehmen
+  firmen: [{q: 'ISSUER_TYPE=UNTERNEHMENSANLEIHEN&CURRENCY_TYPE=EURO&TYPE_COUPON=FEST&LIVE_TRADING=true' + KAUFBAR, seiten: 30},
+    {q: 'CURRENCY_TYPE=EURO&TYPE_COUPON=FEST' + KAUFBAR, sort: 'VOLUME_4_WEEKS', seiten: 140, v30: V30_AB}],
 };
-const anUrl = (q, off) => AN_URL + q + '&SORT=DATE_MATURITY&SORTDIR=ASCENDING' + AN_SPALTEN.map(c => '&COLUMN=' + c).join('') + (off ? '&OFFSET=' + off : '');
+const anUrl = (a, off) => AN_URL + a.q + (a.sort ? `&SORT=${a.sort}&SORTDIR=DESCENDING` : '&SORT=DATE_MATURITY&SORTDIR=ASCENDING')
+  + AN_SPALTEN.map(c => '&COLUMN=' + c).join('') + (off ? '&OFFSET=' + off : '');
 async function anleihenSeite(page) {
   return page.evaluate(() => {
     const t = [...document.querySelectorAll('table')].find(x => /Rendite/.test(x.querySelector('thead')?.innerText || ''));
@@ -283,69 +288,163 @@ function stammdaten(h) {
 // Was nicht in den Vergleich kommt: Zins- und Kapital-Strips, inflationsindexierte Anleihen, Anleihen ohne Rendite
 // und solche, deren Kurs auf einen Zahlungsausfall hindeutet (Rendite über 25 % oder Kurs unter 40 %)
 const STAAT_RAUS = /INFL|INDEX|\bIDX\b|\bLKD\b|LINKED|STRIP|KUPONS PER|O\.\s?ZINSSCH|B\.?T\.?P\.?\s?ITALIA|\bOATE?I\b/i;
-// Bei den Euro-Staaten nur der Zentralstaat: Der Finder führt auch Regionen und Städte als Staatsanleihen.
+// Bei den Staaten nur der Zentralstaat: Der Finder führt auch Regionen und Städte als Staatsanleihen.
 // Mit Emittent muss er ein Staat sein ("Frankreich, Republik"), ohne Emittent ("--") muss der Name den Staat nennen.
 const STAAT_NAME = {FR: /FRANCE|FRANKREICH/, IT: /ITAL|\bB\.?T\.?P\b|BUONI/, ES: /SPAIN|SPANIEN|ESPA[ÑN]A/, NL: /NETHERLANDS|NEDERLAND|NIEDERLANDE/,
   BE: /BELGIQUE|BELGIUM|BELGIEN|\bOLO\b/, AT: /BUNDESANL|AUSTRIA|STERREICH/, FI: /FINLAND|FINNLAND/, IE: /IRELAND|IRLAND/, PT: /PORTUGAL/, LU: /LUXEMB/,
-  GR: /GREECE|GRIECHENLAND|HELLENIC/, SK: /SLOVAK|SLOWAK/, LV: /LATVIA|LETTLAND/, EE: /ESTONIA|ESTLAND/, CY: /CYPRUS|ZYPERN/, MT: /MALTA/};
+  GR: /GREECE|GRIECHENLAND|HELLENIC/, SK: /SLOVAK|SLOWAK/, LV: /LATVIA|LETTLAND/, EE: /ESTONIA|ESTLAND/, CY: /CYPRUS|ZYPERN/, MT: /MALTA/,
+  LT: /LITAUEN|LITHUANIA/, HR: /KROATIEN|CROATIA/, SI: /SLOWENIEN|SLOVENIA/, BG: /BULGARI/, RO: /RUM(Ä|AE)NIEN|ROMANIA/, PL: /POLEN|POLAND/,
+  HU: /UNGARN|HUNGARY/, CZ: /TSCHECH|CZECH/, IL: /ISRAEL/, CL: /CHILE/, AR: /ARGENTIN/, UY: /URUGUAY/, MX: /MEXI[KC]O/};
 const KEIN_STAAT = /COMUNIDAD|COMUN\.|JUNTA|GENERALITAT|XUNTA|DIPUTACI|AYUNTAMIENTO|REGION|PROVIN|STADT|CITY OF|COMUNE|MUNICIP|GEMEINDE|COMMUNAUT|VLAAMSE|FLEMISH|WALLON|BRUXELLES|BRUSSELS|CAISSE|CADES|UNEDIC|AGENCE|SNCF|ADIF|CASSA DEPOSITI/i;
+// Regionen und Städte anderer Länder kommen in keine Gruppe
+const REGION = /COMUNIDAD|COMUN\.|JUNTA DE|GENERALITAT|XUNTA|DIPUTACI|AYUNTAMIENTO|REGI[OÓ]N\b|PROVIN[CZ]|COMUNE DI|COMMUNAUT|VLAAMSE|FLEMISH|WALLON|,\s*STADT$/i;
+const emittentText = x => (x.emittent && !/^-+$/.test(x.emittent) ? x.emittent : '');
 function zentralstaat(x) {
-  const em = x.emittent && !/^-+$/.test(x.emittent) ? x.emittent : '';
+  const em = emittentText(x);
   if (KEIN_STAAT.test(x.name) || KEIN_STAAT.test(em)) return false;
-  if (em) return /(Republik|Königreich|Koenigreich|Großherzogtum|Grossherzogtum)/i.test(em);
+  if (em) return /(Republik|Königreich|Koenigreich|Großherzogtum|Grossherzogtum|,\s*Staat$)/i.test(em);
   return !!STAAT_NAME[x.land]?.test(String(x.name).toUpperCase());
 }
-function anleiheRaus(teil, x) {
+
+/* Herausgeber: Muster, Schlüssel (für Ratings und Filter auf der Seite) und kurzer Name */
+const schluessel = n => String(n).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFD').replace(/[^a-z0-9]+/g, '').slice(0, 20) || 'x';
+const BUNDESLAND = [[/^NORDRHEIN-WESTFALEN/i, 'nw', 'Nordrhein-Westfalen'], [/^BADEN-W(Ü|UE)RTTEMBERG/i, 'bw', 'Baden-Württemberg'], [/^BAYERN/i, 'by', 'Bayern'],
+  [/^BERLIN/i, 'be', 'Berlin'], [/^BRANDENBURG/i, 'bb', 'Brandenburg'], [/^BREMEN/i, 'hb', 'Bremen'], [/^HAMBURG/i, 'hh', 'Hamburg'], [/^HESSEN/i, 'he', 'Hessen'],
+  [/^MECKLENBURG/i, 'mv', 'Mecklenburg-Vorpommern'], [/^NIEDERSACHSEN/i, 'ni', 'Niedersachsen'], [/^RHEINLAND-PFALZ/i, 'rp', 'Rheinland-Pfalz'],
+  [/^SAARLAND/i, 'sl', 'Saarland'], [/^SACHSEN-ANHALT/i, 'st', 'Sachsen-Anhalt'], [/^SACHSEN/i, 'sn', 'Sachsen'], [/^SCHLESWIG-HOLSTEIN/i, 'sh', 'Schleswig-Holstein'],
+  [/^TH(Ü|UE)RINGEN/i, 'th', 'Thüringen']];
+// Förderbanken, die EU und Einrichtungen, die Staaten gemeinsam gehören
+const FOERDER = [
+  [/EUROP\S* BANK (FOR|F(Ü|UE)R) (RECONSTR|WIEDERAUF)|\bEBRD\b/i, 'ebrd', 'EBRD'], [/INTERNATIONAL (BANK|BK).*(REC|WIEDERAUF)|\bIBRD\b/i, 'weltbank', 'Weltbank'],
+  [/INTERNATIONAL DEVELOPMENT ASS|INTL? DEV\S* ASS/i, 'ida', 'IDA (Weltbankgruppe)'],
+  // vor der KfW: heißt auch "…kreditanstalt"
+  [/LANDESBODENKREDIT|BAYERNLABO/i, 'bayernlabo', 'BayernLabo'], [/INSTITUTO DE CR(É|E)DITO OFICIAL/i, 'ico', 'ICO Spanien'],
+  [/KREDITANST|WIEDERAUFBAU|\bKFW\b/i, 'kfw', 'KfW'], [/RENTENBANK/i, 'rentenbank', 'Rentenbank'], [/NRW\.?\s?BANK/i, 'nrwbank', 'NRW.BANK'],
+  [/\bLFA\b/i, 'lfa', 'LfA Förderbank Bayern'], [/LANDESKREDITBANK|\bL-BANK\b/i, 'lbank', 'L-Bank'],
+  [/EUROP(Ä|AE)ISCHE UNION|EUROPEAN UNION/i, 'eu', 'Europäische Union'], [/EUROP(EAN|(Ä|AE)ISCHE) INVEST(MENT|ITIONS)\s?BANK/i, 'eib', 'Europäische Investitionsbank'],
+  [/FINANCIAL STABILITY FACILITY|\bEFSF\b/i, 'efsf', 'EFSF'], [/STABILIT(Ä|AE)TS(MECHANISMUS|\.)|EUROPEAN STABILITY|\bESM\b/i, 'esm', 'ESM'],
+  [/COUNCIL OF EUROPE/i, 'ceb', 'Entwicklungsbank des Europarats'], [/ASIAN DEVELOPMENT/i, 'adb', 'Asiatische Entwicklungsbank'],
+  [/AFRICAN DEVELOPMENT/i, 'afdb', 'Afrikanische Entwicklungsbank'], [/NORDIC INVESTMENT/i, 'nib', 'Nordische Investitionsbank'],
+  [/ASIAN INFRASTRUCTURE/i, 'aiib', 'Asiatische Infrastrukturbank']];
+const FOERDER_ART = /F(Ö|OE)RDERBANK|INVESTITIONSBANK|AUFBAUBANK/i;
+const BANKEN = [
+  [/LANDESBANK BADEN-W|^LBBW\b/i, 'lbbw', 'LBBW'], [/^DEUTSCHE BANK\b/i, 'deutschebank', 'Deutsche Bank'], [/BAYERISCHE LANDESBANK|BAYERNLB/i, 'bayernlb', 'BayernLB'],
+  [/COMMERZBANK/i, 'commerzbank', 'Commerzbank'], [/HESSEN-TH(Ü|UE)RINGEN GIRO|HELABA/i, 'helaba', 'Helaba'], [/\bDZ HYP\b/i, 'dzhyp', 'DZ HYP'], [/\bDZ BANK\b/i, 'dzbank', 'DZ BANK'],
+  [/M(Ü|UE)NCHENER HYPOTHEKEN/i, 'muenchenerhyp', 'Münchener Hyp'], [/NORDDEUTSCHE LANDESBANK|NORD\/?LB\b/i, 'nordlb', 'Nord/LB'], [/DEUTSCHE PFANDBRIEFBANK/i, 'pbb', 'Deutsche Pfandbriefbank'],
+  [/BANK AUSTRIA/i, 'bankaustria', 'Bank Austria'], [/UNICREDIT BANK (AG|GMBH)|HYPOVEREINSBANK/i, 'hvb', 'HypoVereinsbank'], [/AAREAL/i, 'aareal', 'Aareal Bank'],
+  [/DEUTSCHE KREDITBANK/i, 'dkb', 'DKB'], [/HAMBURG COMMERCIAL/i, 'hcob', 'Hamburg Commercial Bank'], [/BERLIN HYP\b/i, 'berlinhyp', 'Berlin Hyp'],
+  [/DEUTSCHE HYPOTHEKENBANK/i, 'dthypo', 'Deutsche Hypo'], [/\bIKB\b/i, 'ikb', 'IKB'], [/GOLDMAN SACHS/i, 'goldman', 'Goldman Sachs'], [/\bRCI BANQUE\b/i, 'rci', 'RCI Banque'],
+  [/FINANCEMENT FONCIER/i, 'cff', 'Compagnie de Financement Foncier'], [/INTESA SANPAOLO/i, 'intesa', 'Intesa Sanpaolo'], [/RABOBANK/i, 'rabobank', 'Rabobank']];
+// Banken ohne eigenen Eintrag erkennt man am Namen
+const BANK_ART = /BANK\b|SPARKASSE|GIROZENTRALE|\bBANQUE\b|\bBANC[OA]\b|UNICREDIT|RAIFFEISEN|ERSTE GROUP|\bING GROEP|BNP PARIBAS|SOCI(É|E)T(É|E) G(É|E)N(É|E)RALE|CR(É|E)DIT AGRICOLE|SANTANDER|CAIXABANK|MORGAN STANLEY|J\.?P\.? ?MORGAN|CITIGROUP|BARCLAYS|\bHSBC\b|\bUBS\b/i;
+const EMITTENTEN = [
+  [/DEUTSCHE BAHN/i, 'db', 'Deutsche Bahn'], [/^E\.ON/i, 'eon', 'E.ON'], [/DEUTSCHE POST|\bDHL\b/i, 'dhl', 'DHL Group'],
+  [/FRESENIUS MEDICAL/i, 'fmc', 'Fresenius Medical Care'], [/FRESENIUS/i, 'fresenius', 'Fresenius'],
+  [/DEUTSCHE TELEKOM/i, 'telekom', 'Deutsche Telekom'], [/VOLKSW(AGEN|\.)? ?FINANCIAL/i, 'vwfs', 'VW Financial Services'],
+  [/VOLKSWAGEN LEASING/i, 'vwl', 'VW Leasing'], [/VOLKSWAGEN INTERNATIONAL/i, 'vw', 'Volkswagen'], [/CONTINENTAL/i, 'conti', 'Continental'], [/PORSCHE AUTOMOBIL/i, 'porsche', 'Porsche SE'],
+  [/^RWE\b/i, 'rwe', 'RWE'], [/FRAPORT/i, 'fraport', 'Fraport'], [/^BASF\b/i, 'basf', 'BASF'], [/LUFTHANSA/i, 'lufthansa', 'Lufthansa'],
+  [/HEIDELBERG MATERIALS/i, 'heidelberg', 'Heidelberg Materials'], [/SYMRISE/i, 'symrise', 'Symrise'], [/^METRO\b/i, 'metro', 'Metro'],
+  [/^BAYER AG/i, 'bayer', 'Bayer'], [/KNORR-BREMSE/i, 'knorr', 'Knorr-Bremse'], [/\bHELLA\b/i, 'hella', 'Hella'], [/LANXESS/i, 'lanxess', 'Lanxess'],
+  [/H(Ö|OE)RMANN/i, 'hoermann', 'Hörmann Industries'], [/KATJES INTERNATIONAL/i, 'katjes', 'Katjes International'], [/KARLSBERG/i, 'karlsberg', 'Karlsberg Brauerei'],
+  [/\bDEAG\b/i, 'deag', 'DEAG'], [/\bKION\b/i, 'kion', 'Kion Group'], [/COVESTRO/i, 'covestro', 'Covestro'],
+  [/MTU AERO/i, 'mtu', 'MTU Aero Engines'], [/HOMANN/i, 'homann', 'Homann Holzwerkstoffe'], [/PLATFORM GROUP/i, 'platform', 'The Platform Group'],
+  [/^BMW\b/i, 'bmw', 'BMW'], [/^MERCEDES-BENZ/i, 'mercedes', 'Mercedes-Benz'], [/^NESTL(É|E)/i, 'nestle', 'Nestlé'], [/^SIEMENS/i, 'siemens', 'Siemens'],
+  [/^ENBW\b/i, 'enbw', 'EnBW'], [/^GRENKE/i, 'grenke', 'Grenke'], [/^TOYOTA/i, 'toyota', 'Toyota'], [/^W(Ü|UE)RTH/i, 'wuerth', 'Würth'],
+  [/^S(Ü|UE)DZUCKER/i, 'suedzucker', 'Südzucker'], [/^LINDE\b/i, 'linde', 'Linde'], [/ANHEUSER-BUSCH/i, 'abinbev', 'AB InBev'], [/HOCHTIEF/i, 'hochtief', 'Hochtief'],
+  [/DEUTSCHE B(Ö|OE)RSE/i, 'dboerse', 'Deutsche Börse'], [/^TENNET/i, 'tennet', 'TenneT'], [/^SIXT\b/i, 'sixt', 'Sixt'], [/(Ö|OE)BB-/i, 'oebb', 'ÖBB-Infrastruktur'],
+  [/ELECTRICIT(É|E) DE FRANCE/i, 'edf', 'EDF'], [/^TELEF(Ó|O)NICA/i, 'telefonica', 'Telefónica'], [/TELECOM ITALIA/i, 'telecomitalia', 'Telecom Italia'],
+  [/^(GE CAPITAL|GE AEROSPACE|GENERAL ELECTRIC)/i, 'ge', 'General Electric'], [/SCHALKE 04/i, 'schalke', 'FC Schalke 04'], [/WERDER BREMEN/i, 'werder', 'SV Werder Bremen'],
+  [/PSA TRESORERIE/i, 'psa', 'PSA (Stellantis)'], [/WIENER ST(Ä|AE)DTISCHE/i, 'vig', 'Wiener Städtische'],
+];
+// "Homann Holzwerkstoffe GmbH" -> "Homann Holzwerkstoffe"
+const RECHTSFORM = /[\s,]+(?:&\s?Co\.?|AG|SE|GmbH|mbH|KGaA|KG|PLC|LLC|Corp\.?|Inc\.?|Ltd\.?|eG|AB|ASA|Oyj|S\.A\.(?:\/N\.V\.)?|N\.V\.|B\.V\.|S\.p\.A\.|S\.à\.?\s?r\.?\s?l\.?|L\.P\.|U\.A\.|e\.V\.)(?=[\s,]|$)/gi;
+function kurzerName(em, name) {
+  const roh = em || huebsch(String(name).replace(/^\d+([.,]\d+)?\s?%\s+/, '').split(/\s+(?:ANLEIHE|MTN|MEDIUM|MED\.|EO-|INH|IHS|BDS|V\.\s?\d|\d\d\.\d\d\.\d\d)/i)[0]);
+  const n = roh.replace(/\s*[[(][^\])]*[\])]/g, '').replace(RECHTSFORM, ' ').replace(/\s*-Girozentrale-|\s+Girozentrale\b/i, '').replace(/\s+/g, ' ').trim();
+  return (n || roh || String(name)).slice(0, 60).trim();
+}
+function bundesland(x) {
+  const em = emittentText(x), s = em || String(x.name);
+  if (x.land && x.land !== 'DE') return null;
+  if (/EMISSIONSKONSORTIUM/i.test(em) || /^(BUNDESLAENDER|KONSORTIUM)\b.*L(Ä|AE)NDERSCH/i.test(x.name)) return ['landgemeinsam', 'Mehrere Bundesländer'];
+  if (/,\s*(LAND|FREISTAAT|FREIE)\b/i.test(s) || /^SAARLAND$/i.test(s)) for (const [re, k, n] of BUNDESLAND) if (re.test(s)) return ['land' + k, n];
+  const stadt = /^LANDESHAUPTSTADT\s+(.+)$/i.exec(em) || /^(.+?),\s*(?:LANDESHAUPT)?STADT$/i.exec(em);
+  if (stadt) return [('stadt' + schluessel(stadt[1])).slice(0, 20), 'Stadt ' + stadt[1]];
+  if (/ST(Ä|AE)DTEANLEIHE/i.test(em)) { const n = em.replace(/\s+\d+$/, ''); return [schluessel(n), n]; }
+  return null;
+}
+// Gruppe und Herausgeber einer Anleihe: {g, ek, e} oder null, wenn sie in keine Gruppe gehört
+function einordnen(teil, x) {
+  const em = emittentText(x), name = String(x.name || '');
+  // einige Bundesanleihen stehen nur in den anderen Abfragen
+  if (teil === 'bund' || /^DEUTSCHLAND,\s*BUNDESREP/i.test(em)) return {g: 'bund'};
+  const aus = L => L.find(([re]) => re.test(em || name) || re.test(name));
+  const mit = (g, t) => (t ? {g, ek: t[1], e: t[2]} : (e => ({g, ek: schluessel(e), e}))(kurzerName(em, name)));
+  // ohne Emittent nur bei den Treffern der Staatsanleihen: "BANK OF IRELAND" ist nicht der Staat
+  if ((em || teil === 'staaten') && zentralstaat(x)) return STAATEN.has(x.land) ? {g: 'staaten'} : null;
+  const bl = bundesland(x);
+  if (bl) return {g: 'laender', ek: bl[0], e: bl[1]};
+  if (REGION.test(em || name)) return null;
+  const f = aus(FOERDER);
+  if (f || x.typ === 'supranational' || FOERDER_ART.test(em || name)) return mit('foerder', f);
+  if (teil === 'staaten') return null;
+  const b = aus(BANKEN);
+  if (b) return mit('banken', b);
+  const u = aus(EMITTENTEN);
+  return u || !BANK_ART.test(em || name) ? mit('firmen', u) : mit('banken', null);
+}
+// g: Gruppe aus einordnen()
+function anleiheRaus(g, x) {
   if (x.rendite === null || !(x.kurs > 0)) return true;
-  if (teil === 'bund') return /KUPONS PER|O\.\s?ZINSSCH|INFLATIONSINDEX/i.test(x.name);
-  if (teil === 'staaten' && (STAAT_RAUS.test(x.name) || !zentralstaat(x))) return true;
+  if (g === 'bund') return /KUPONS PER|O\.\s?ZINSSCH|INFLATIONSINDEX/i.test(x.name);
+  if ((g === 'staaten' || g === 'laender') && STAAT_RAUS.test(x.name)) return true;
   // sehr hohe Rendite oder ein Kurs unter 40 % ohne gewöhnliche Rendite deutet auf einen Zahlungsausfall hin; sehr lange
   // Anleihen mit kleinem Kupon (Bund 2052, Frankreich 2072) kosten auch ohne jedes Ausfallrisiko oft weniger als 40 %
   return x.rendite > 25 || (x.kurs < 40 && !(x.rendite < 8));
 }
-async function holeAnleihen(page) {
+const GLEICHZEITIG = 3;  // so viele Detailseiten auf einmal
+async function holeAnleihen(page, opt = {}) {
   const heute = new Date();
-  const alt = ladeExport(arg('alt'));
+  const alt = opt.alt || ladeExport(arg('alt'));
+  // bekannte Anleihen aus allen Listen aller alten Dokumente
   const cache = new Map();
-  for (const d of Object.values(alt)) for (const x of [...(d.data?.bund || []), ...(d.data?.firmen || []), ...(d.data?.staaten || [])]) if (x?.id && x?.isin) cache.set(String(x.id), x);
+  for (const d of Object.values(alt)) for (const L of Object.values(d.data || {})) if (Array.isArray(L)) for (const x of L) if (x?.id && x?.isin) cache.set(String(x.id), x);
   const out = {fehler: [], treffer: {}};
   // Detailseiten nur so lange, wie der Nachtlauf Zeit hat (--detailzeit Sekunden ab hier, also mit den Listen, Standard 9 Minuten):
   // was nicht mehr drankommt, fehlt diesmal und wird beim nächsten Lauf geholt, das schon Geholte steht dann im alten Dokument
-  const detailBis = Date.now() + Math.max(0, Number(arg('detailzeit', '540')) || 0) * 1000;
+  const detailBis = Date.now() + Math.max(0, Number(opt.detailzeit ?? arg('detailzeit', '540')) || 0) * 1000;
+  const gesehen = new Set();
   for (const [teil, abfragen] of Object.entries(AN_ABFRAGEN)) {
     const roh = new Map();
     out.treffer[teil] = 0;
-    for (const [land, q] of abfragen) {
+    for (const a of abfragen) {
       try {
-        // je Land: ohne Treffer gibt es keine Tabelle, deshalb nicht auf Zeilen warten
-        await laden(page, anUrl(q, 0), land ? null : 'table tbody tr');
+        await laden(page, anUrl(a, 0), 'table tbody tr');
         let s = await anleihenSeite(page);
-        if (land && s.treffer > 0 && !s.zeilen.length) { await page.waitForSelector('table tbody tr', {state: 'attached', timeout: 25000}); s = await anleihenSeite(page); }
-        // Ein Land, das der Finder nicht als Filter kennt, liefert alle Anleihen der Region: dann nichts davon nehmen
-        if (land && s.treffer >= 1000) { out.fehler.push(`${teil} ${land}: ${s.treffer} Treffer, Land wird nicht gefiltert`); continue; }
         out.treffer[teil] += s.treffer;
-        const seiten = Math.min(25, Math.ceil(s.treffer / 20));
+        const seiten = Math.min(a.seiten || 25, Math.ceil(s.treffer / 20));
+        const genug = z => !a.v30 || mengeAus(z.handelsvolumen30tage?.t) >= a.v30;
         for (let o = 0; ; ) {
-          for (const z of s.zeilen) if (z.idn && !roh.has(z.idn)) roh.set(z.idn, Object.assign(z, {abfrageLand: land}));
+          for (const z of s.zeilen) if (z.idn && genug(z) && !gesehen.has(z.idn) && !roh.has(z.idn)) roh.set(z.idn, z);
+          // nach Umsatz sortiert: ab hier wird zu wenig gehandelt
+          if (a.v30 && s.zeilen.length && !genug(s.zeilen[s.zeilen.length - 1])) break;
           if (++o >= seiten) break;
-          await laden(page, anUrl(q, o), 'table tbody tr');
+          await laden(page, anUrl(a, o), 'table tbody tr');
           s = await anleihenSeite(page);
         }
-      } catch (e) { out.fehler.push(`${teil}${land ? ' ' + land : ''}: ${String(e.message || e).slice(0, 160)}`); }
+      } catch (e) { out.fehler.push(`${teil}: ${String(e.message || e).slice(0, 160)}`); }
     }
     const liste = [];
     for (const z of roh.values()) {
+      gesehen.add(z.idn);
       const f = k => z[k] || {t: '', ti: ''};
       const voll = x => (!x.t || /\.\.$/.test(x.t) ? x.ti || x.t : x.t);
       const name = voll(f('name')).replace(/\s+/g, ' ').trim();
       const kurs = zahl(f('aktuell').t);
       if (!name || !(kurs > 0)) continue;
-      const sitz = LAND_CODE[f('sitzdesemittenten').t.trim().toLowerCase()] || null;
-      // eine Staatsanleihe gehört zum abgefragten Land; meldet der Finder ein anderes, bleibt sie draußen
-      if (z.abfrageLand && sitz && sitz !== z.abfrageLand) continue;
       const nom = f('nominale').t;
-      liste.push({land: sitz || z.abfrageLand || null,
-        id: z.idn, name, emittent: voll(f('emittent')) || null,
+      liste.push({land: LAND_CODE[f('sitzdesemittenten').t.trim().toLowerCase()] || null,
+        id: z.idn, name, emittent: voll(f('emittent')) || null, typ: f('emittentenkategorie').t || null,
         kurs, datum: tagAus(f('datum').t, heute), rendite: /%/.test(f('rendite').t) ? zahl(f('rendite').t) : null,
         faellig: tagAus(f('fälligkeit').t, heute), kupon: /%/.test(nom) ? zahl(nom) : null, kupontyp: f('kupontyp').t || null,
         zins: f('zinszahlungsintervall').t || null, naechster: tagAus(f('zinszahlungstermin').t, heute),
@@ -353,33 +452,42 @@ async function holeAnleihen(page) {
         min: zahl(f('mindestanlage').t), stk: zahl(f('stückelung').t)});
     }
     // Stammdaten von der Detailseite (steht schon im HTML): ISIN, WKN, genauer Kupon, Ausgabedatum, Volumen.
-    // Was im alten Dokument steht, wird nicht neu geholt; Strips, Inflationsanleihen und Anleihen ohne Rendite gar nicht.
+    // Was in den alten Dokumenten steht, wird nicht neu geholt; was in keine Gruppe gehört oder ausgeschlossen ist, gar nicht.
     let neu = 0, spaeter = 0;
+    const offen = [];
     for (const x of liste) {
       const c = cache.get(x.id);
-      if (c?.isin && 'wkn' in c) {
+      if (c) {
         Object.assign(x, {isin: c.isin, wkn: c.wkn ?? null, ausgabe: c.ausgabe ?? null, volumen: c.volumen ?? null});
         if (typeof c.kupon === 'number' && x.kupon !== null && Math.abs(c.kupon - x.kupon) < 0.01) x.kupon = c.kupon;
         continue;
       }
-      x.isin = c?.isin || null;
-      if (anleiheRaus(teil, x) || neu >= 450) continue;
-      if (Date.now() > detailBis) { spaeter++; continue; }
-      try {
-        const r = await page.request.get('https://www.comdirect.de/inf/anleihen/detail/uebersicht.html?ID_NOTATION=' + encodeURIComponent(x.id), {timeout: 30000});
-        const h = await r.text();
-        const sd = stammdaten(h);
-        x.isin = ISIN_GANZ.test(sd.ISIN || '') ? sd.ISIN : /\/inf\/anleihen\/([A-Z]{2}[A-Z0-9]{9}\d)\b/.exec(r.url())?.[1] || /<title>[^<]*?\b([A-Z]{2}[A-Z0-9]{9}\d)\b[^<]*<\/title>/.exec(h)?.[1] || x.isin;
-        x.wkn = /^[A-Z0-9]{6}$/.test(sd.WKN || '') ? sd.WKN : null;
-        const k = zahl(sd.Nominalzinssatz);
-        if (k !== null && x.kupon !== null && Math.abs(k - x.kupon) < 0.01) x.kupon = k;
-        const a = /^(\d\d)\.(\d\d)\.(\d{4})$/.exec(sd.Ausgabedatum || '');
-        x.ausgabe = a ? `${a[3]}-${a[2]}-${a[1]}` : null;
-        x.volumen = mengeAus(sd.Anleihevolumen || '');
-        neu++;
-        await page.waitForTimeout(200);
-      } catch (e) { if (out.fehler.length < 20) out.fehler.push(`${teil} Details ${x.id}: ${String(e.message || e).slice(0, 80)}`); }
+      x.isin = null;
+      const g = einordnen(teil, x);
+      if (g && !anleiheRaus(g.g, x)) offen.push(x);
     }
+    let i = 0;
+    const arbeiter = async () => {
+      while (i < offen.length) {
+        const x = offen[i++];
+        if (Date.now() >= detailBis) { spaeter++; continue; }
+        try {
+          const r = await page.request.get('https://www.comdirect.de/inf/anleihen/detail/uebersicht.html?ID_NOTATION=' + encodeURIComponent(x.id), {timeout: 30000});
+          const h = await r.text();
+          const sd = stammdaten(h);
+          x.isin = ISIN_GANZ.test(sd.ISIN || '') ? sd.ISIN : /\/inf\/anleihen\/([A-Z]{2}[A-Z0-9]{9}\d)\b/.exec(r.url())?.[1] || /<title>[^<]*?\b([A-Z]{2}[A-Z0-9]{9}\d)\b[^<]*<\/title>/.exec(h)?.[1] || x.isin;
+          x.wkn = /^[A-Z0-9]{6}$/.test(sd.WKN || '') ? sd.WKN : null;
+          const k = zahl(sd.Nominalzinssatz);
+          if (k !== null && x.kupon !== null && Math.abs(k - x.kupon) < 0.01) x.kupon = k;
+          const a = /^(\d\d)\.(\d\d)\.(\d{4})$/.exec(sd.Ausgabedatum || '');
+          x.ausgabe = a ? `${a[3]}-${a[2]}-${a[1]}` : null;
+          x.volumen = mengeAus(sd.Anleihevolumen || '');
+          neu++;
+          await page.waitForTimeout(200);
+        } catch (e) { if (out.fehler.length < 20) out.fehler.push(`${teil} Details ${x.id}: ${String(e.message || e).slice(0, 80)}`); }
+      }
+    };
+    await Promise.all(Array.from({length: GLEICHZEITIG}, arbeiter));
     out[teil] = liste;
     out['neu_' + teil] = neu;
     if (spaeter) out['spaeter_' + teil] = spaeter;
@@ -458,30 +566,6 @@ function ladeExport(p) {
 }
 const kurzZahl = (x, n = 2) => (typeof x === 'number' && isFinite(x) ? Math.round(x * 10 ** n) / 10 ** n : null);
 
-// Emittenten der Unternehmensanleihen: Schlüssel (für Ratings auf der Seite) und kurzer Name
-const EMITTENTEN = [
-  [/DEUTSCHE BAHN/i, 'db', 'Deutsche Bahn'], [/^E\.ON/i, 'eon', 'E.ON'], [/RENTENBANK/i, 'rentenbank', 'Rentenbank'],
-  [/KREDITANST|WIEDERAUFBAU|\bKFW\b/i, 'kfw', 'KfW'], [/DEUTSCHE POST|\bDHL\b/i, 'dhl', 'DHL Group'],
-  [/FRESENIUS MEDICAL/i, 'fmc', 'Fresenius Medical Care'], [/FRESENIUS/i, 'fresenius', 'Fresenius'],
-  [/DEUTSCHE TELEKOM/i, 'telekom', 'Deutsche Telekom'], [/VOLKSW(AGEN|\.)? ?FINANCIAL/i, 'vwfs', 'VW Financial Services'],
-  [/VOLKSWAGEN LEASING/i, 'vwl', 'VW Leasing'], [/CONTINENTAL/i, 'conti', 'Continental'], [/PORSCHE AUTOMOBIL/i, 'porsche', 'Porsche SE'],
-  [/^RWE\b/i, 'rwe', 'RWE'], [/FRAPORT/i, 'fraport', 'Fraport'], [/^BASF\b/i, 'basf', 'BASF'], [/LUFTHANSA/i, 'lufthansa', 'Lufthansa'],
-  [/HEIDELBERG MATERIALS/i, 'heidelberg', 'Heidelberg Materials'], [/SYMRISE/i, 'symrise', 'Symrise'], [/^METRO\b/i, 'metro', 'Metro'],
-  [/^BAYER AG/i, 'bayer', 'Bayer'], [/KNORR-BREMSE/i, 'knorr', 'Knorr-Bremse'], [/\bHELLA\b/i, 'hella', 'Hella'], [/LANXESS/i, 'lanxess', 'Lanxess'],
-  [/H(Ö|OE)RMANN/i, 'hoermann', 'Hörmann Industries'], [/KATJES/i, 'katjes', 'Katjes International'],
-  [/BAYERISCHE LANDESBANK|BAYERNLB/i, 'bayernlb', 'BayernLB'], [/KARLSBERG/i, 'karlsberg', 'Karlsberg Brauerei'], [/\bDEAG\b/i, 'deag', 'DEAG'],
-  [/\bKION\b/i, 'kion', 'Kion Group'], [/COVESTRO/i, 'covestro', 'Covestro'], [/NORDDEUTSCHE LANDESBANK|NORD\/?LB/i, 'nordlb', 'Nord/LB'],
-  [/MTU AERO/i, 'mtu', 'MTU Aero Engines'], [/HOMANN/i, 'homann', 'Homann Holzwerkstoffe'], [/PLATFORM GROUP/i, 'platform', 'The Platform Group'],
-];
-function emittentVon(x) {
-  const em = x.emittent && !/^-+$/.test(x.emittent) ? x.emittent : '';
-  const s = `${em} ${x.name}`.trim();
-  for (const [re, k, n] of EMITTENTEN) if (re.test(em || x.name) || re.test(x.name)) return [k, n];
-  // unbekannt: Emittent ohne Rechtsform, sonst der Anfang des Namens
-  const roh = em || huebsch(String(x.name).split(/\s+(?:ANLEIHE|MTN|MEDIUM|MED\.|EO-|INH|IHS|V\.\s?\d)/i)[0]);
-  const n = (roh.replace(/,?\s+(AG|SE|GmbH|mbH|KGaA|KG|& Co\.?|S\.A\.|N\.V\.)(?=\s|$)/gi, '').replace(/\s+/g, ' ').trim() || roh || s).slice(0, 40);
-  return [n.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20) || 'x', n];
-}
 const BUND_ART = [[/UNV\.?\s?SCHATZ/i, 'bubill'], [/BUNDESSCHATZ/i, 'schatz'], [/BUNDESOBL/i, 'obl']];
 const GRUEN_ISIN = new Set(['DE0001030708']); // Grüne Bundesanleihe 2020 (2030): steht bei comdirect ohne "GRUENE" im Namen
 // Teile des Rohlaufs als Listen für die Dokumente: ohne Ausschlüsse, je ISIN einmal, nach Fälligkeit sortiert
@@ -491,50 +575,57 @@ function faelligJahr(t, stand) {
   if (typeof t !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(t)) return t;
   return t < String(+stand.slice(0, 4) - 1) + stand.slice(4) ? String(+t.slice(0, 4) + 100) + t.slice(4) : t;
 }
-function anleihenListen(an, zeit, teile) {
+// Pfandbrief: 'h' durch Immobilienkredite gedeckt, 'o' durch Kredite an Staat und Gemeinden, true ohne nähere Angabe;
+// die Deutsche Pfandbriefbank gibt auch gewöhnliche Anleihen aus
+const pfandArt = n => (/\bOPF\b|\b(OE|Ö)FF\.?\s?PF/i.test(n) ? 'o' : /\bHPF\b|\bHYPF\b|YP\.?-?\s?PF/i.test(n) ? 'h' : /PFANDBR(?!IEFBANK)|PFD?BR/i.test(n) ? true : null);
+const GRUPPEN = ['bund', 'firmen', 'staaten', 'laender', 'foerder', 'banken'];
+// alle Teile des Rohlaufs als Listen je Gruppe: ohne Ausschlüsse, je ISIN einmal, nach Fälligkeit sortiert
+function anleihenListen(an, zeit) {
   const stand = String(zeit || new Date().toISOString()).slice(0, 10);
   const grenze = new Date(Date.parse(stand) - 7 * 864e5).toISOString().slice(0, 10);
   const doc = {raus: {}};
-  for (const teil of teile) {
-    doc.raus[teil] = 0;
-    const nachIsin = new Map();
-    for (const x of an[teil] || []) {
-      if (!x || !x.id || !x.name || anleiheRaus(teil, x) || !x.isin || !x.faellig) { doc.raus[teil]++; continue; }
-      if (teil === 'staaten' && !STAAT_LAENDER.includes(x.land)) { doc.raus[teil]++; continue; }
-      const r = {id: String(x.id), isin: x.isin, wkn: x.wkn ?? null, kupon: kurzZahl(x.kupon, 4), kurs: kurzZahl(x.kurs, 4), datum: x.datum || null,
-        rendite: kurzZahl(x.rendite, 3), faellig: faelligJahr(x.faellig, stand), naechster: x.naechster || null, zins: x.zins || null, stz: kurzZahl(x.stz, 4),
-        mdur: kurzZahl(x.mdur, 3), min: kurzZahl(x.min, 2), stk: kurzZahl(x.stk, 2), v30: kurzZahl(x.v30, 0), ausgabe: x.ausgabe ?? null,
-        volumen: kurzZahl(x.volumen, 0)};
-      if (r.datum && r.datum < grenze) r.alt = true;  // Kurs älter als eine Woche: nicht in Zinskurve und Aufschlag
-      if (teil === 'bund') {
-        r.art = (BUND_ART.find(([re]) => re.test(x.name)) || [null, 'anl'])[1];
-        const s = /SER\.?\s?(\d{2,4})/i.exec(x.name);
-        if (s && r.art === 'obl') r.serie = +s[1];
-        if (/GRUENE?\b/i.test(x.name) || GRUEN_ISIN.has(r.isin)) r.gruen = true;
-      } else if (teil === 'staaten') {
-        r.land = x.land;
-      } else {
-        [r.ek, r.e] = emittentVon(x);
-        if (x.land) r.land = x.land;
-        if (/\bHPF\b|PFANDBR/i.test(x.name)) r.pfand = true;
-        if (/NACHR|SUBORD/i.test(x.name)) r.nachrang = true;
-      }
-      // dieselbe ISIN an mehreren Handelsplätzen: die mit dem jüngsten Kurs
-      const vor = nachIsin.get(r.isin);
-      if (vor && (vor.datum || '') >= (r.datum || '')) continue;
-      nachIsin.set(r.isin, r);
+  const nachIsin = new Map();
+  for (const teil of ['bund', 'staaten', 'firmen']) for (const x of an[teil] || []) {
+    const wo = x && x.id && x.name ? einordnen(teil, x) : null, g = wo?.g || 'andere';
+    if (!wo || anleiheRaus(g, x) || !x.isin || !x.faellig) { doc.raus[g] = (doc.raus[g] || 0) + 1; continue; }
+    const r = {id: String(x.id), isin: x.isin, wkn: x.wkn, kupon: kurzZahl(x.kupon, 4), kurs: kurzZahl(x.kurs, 4), datum: x.datum,
+      rendite: kurzZahl(x.rendite, 3), faellig: faelligJahr(x.faellig, stand), zins: x.zins, stz: kurzZahl(x.stz, 4),
+      mdur: kurzZahl(x.mdur, 3), min: kurzZahl(x.min, 2), stk: kurzZahl(x.stk, 2), v30: kurzZahl(x.v30, 0), ausgabe: x.ausgabe,
+      volumen: kurzZahl(x.volumen, 0)};
+    if (r.datum && r.datum < grenze) r.alt = true;  // Kurs älter als eine Woche: nicht in Zinskurve und Aufschlag
+    if (g === 'bund') {
+      r.art = (BUND_ART.find(([re]) => re.test(x.name)) || [null, 'anl'])[1];
+      const s = /SER\.?\s?(\d{2,4})/i.exec(x.name);
+      if (s && r.art === 'obl') r.serie = +s[1];
+      if (/GRUENE?\b/i.test(x.name) || GRUEN_ISIN.has(r.isin)) r.gruen = true;
+    } else if (g === 'staaten') {
+      r.land = x.land;
+    } else {
+      r.ek = wo.ek; r.e = wo.e;
+      if (x.land && g !== 'laender') r.land = x.land;
+      const p = pfandArt(x.name);
+      if (p && (g === 'banken' || g === 'foerder')) r.pfand = p;
+      if (/NACHR|SUBORD/i.test(x.name)) r.nachrang = true;
     }
-    doc[teil] = [...nachIsin.values()].sort((a, b) => a.faellig.localeCompare(b.faellig) || (a.kupon ?? 0) - (b.kupon ?? 0));
+    for (const k of Object.keys(r)) if (r[k] === null || r[k] === undefined) delete r[k];
+    // dieselbe ISIN an mehreren Handelsplätzen: die mit dem jüngsten Kurs
+    const vor = nachIsin.get(r.isin);
+    if (vor && (vor.r.datum || '') >= (r.datum || '')) continue;
+    nachIsin.set(r.isin, {g, r});
   }
+  for (const g of GRUPPEN) doc[g] = [...nachIsin.values()].filter(z => z.g === g).map(z => z.r)
+    .sort((a, b) => a.faellig.localeCompare(b.faellig) || (a.kupon ?? 0) - (b.kupon ?? 0));
   return doc;
 }
-function anleihenDoc(an, zeit) {
-  const l = anleihenListen(an, zeit, ['bund', 'firmen']);
-  return {stand: zeit, bund: l.bund, firmen: l.firmen, raus: l.raus, quelle: 'comdirect Anleihen-Finder'};
-}
-function staatenDoc(an, zeit) {
-  const l = anleihenListen(an, zeit, ['staaten']);
-  return {stand: zeit, staaten: l.staaten, raus: l.raus, quelle: 'comdirect Anleihen-Finder'};
+// Ein Dokument darf höchstens 256 KiB groß sein: sonst fallen die am wenigsten gehandelten Anleihen weg
+const PLATZ = 240000;
+function passend(liste) {
+  const gross = x => Buffer.byteLength(JSON.stringify(x)) + 1;
+  let summe = liste.reduce((n, x) => n + gross(x), 0);
+  if (summe <= PLATZ) return liste;
+  const weg = new Set();
+  for (const x of [...liste].sort((a, b) => (a.v30 ?? 0) - (b.v30 ?? 0))) { if (summe <= PLATZ) break; weg.add(x); summe -= gross(x); }
+  return liste.filter(x => !weg.has(x));
 }
 
 function planen() {
@@ -568,17 +659,23 @@ function planen() {
     if (indizes.length) vormerken('maerkte', 'movers', {stand: roh.zeit, indizes, band, quelle: 'comdirect Informer, Top/Flop-Listen'});
   }
   if (roh.anleihen) {
-    const doc = anleihenDoc(roh.anleihen, roh.zeit);
-    res.anleihen = {bund: doc.bund.length, firmen: doc.firmen.length};
+    const l = anleihenListen(roh.anleihen, roh.zeit), quelle = 'comdirect Anleihen-Finder';
+    res.anleihen = {bund: l.bund.length, firmen: l.firmen.length};
     // nur vollständige Läufe schreiben: sonst bleibt das alte Dokument stehen
-    if (doc.bund.length >= 30 && doc.firmen.length >= 30) vormerken('maerkte', 'anleihen', doc);
-    else res.fehler.push(`anleihen: nur ${doc.bund.length} Bundeswertpapiere und ${doc.firmen.length} Unternehmensanleihen, nicht geschrieben`);
-    // Staatsanleihen der anderen Euro-Staaten: eigenes Dokument (ein älterer Rohlauf hat sie noch nicht)
-    if (Array.isArray(roh.anleihen.staaten)) {
-      const sd = staatenDoc(roh.anleihen, roh.zeit);
-      res.anleihen.staaten = sd.staaten.length;
-      if (sd.staaten.length >= 30) vormerken('maerkte', 'staaten', sd);
-      else res.fehler.push(`staaten: nur ${sd.staaten.length} Staatsanleihen, nicht geschrieben`);
+    const zuWenig = (id, g) => {
+      const n = l[g].length, m = Array.isArray(alt[id]?.data?.[g]) ? alt[id].data[g].length : 0;
+      return n < 30 ? `nur ${n}` : m >= 2 * n ? `nur ${n} statt ${m}` : '';
+    };
+    const w = [['Bundeswertpapiere', zuWenig('anleihen', 'bund')], ['Unternehmensanleihen', zuWenig('anleihen', 'firmen')]].filter(x => x[1]);
+    if (w.length) res.fehler.push(`anleihen: ${w.map(([t, z]) => `${z} ${t}`).join(' und ')}, nicht geschrieben`);
+    else vormerken('maerkte', 'anleihen', {stand: roh.zeit, bund: l.bund, firmen: passend(l.firmen), raus: l.raus, quelle});
+    // jede weitere Gruppe in einem eigenen Dokument (ein älterer Rohlauf hat sie noch nicht)
+    for (const g of ['staaten', 'laender', 'foerder', 'banken']) {
+      if (!l[g].length && !(g === 'staaten' && Array.isArray(roh.anleihen.staaten)) && !alt[g]) continue;
+      res.anleihen[g] = l[g].length;
+      const z = zuWenig(g, g);
+      if (z) res.fehler.push(`${g}: ${z} Anleihen, nicht geschrieben`);
+      else vormerken('maerkte', g, {stand: roh.zeit, [g]: passend(l[g]), raus: l.raus, quelle});
     }
   }
   res.ops = ops.length;
@@ -586,7 +683,9 @@ function planen() {
   console.log(JSON.stringify(res, null, 1));
 }
 
-const cmd = process.argv[2];
-if (cmd === 'holen') holen().catch(e => { console.error(e); process.exit(1); });
+module.exports = {holeAnleihen};
+const cmd = require.main === module ? process.argv[2] : null;
+if (require.main !== module) { /* als Modul geladen: nichts ausführen */ }
+else if (cmd === 'holen') holen().catch(e => { console.error(e); process.exit(1); });
 else if (cmd === 'plan') planen();
 else { console.error('Aufruf: node update_maerkte.js holen --aus ROH.json [--teile rohstoffe,movers,anleihen] | plan --roh ROH.json --ops-dir OPS [--alt EXPORT.json]'); process.exit(2); }

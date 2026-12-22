@@ -8,7 +8,8 @@ Aufrufe:
         aktienanleihen, fonds, bauspar), wendet ihre "dateien" auf STAND an (web/anwenden.py), kürzt log
         und news auf die 300 neuesten Dokumente und schreibt STAND/bericht.json. Druckt eine kurze
         Zusammenfassung (Markdown). Ein Teil, der scheitert, ändert nichts; die anderen laufen weiter.
-        Bausparen läuft sonntags (Europe/Berlin) oder wenn meta/bauspar.geprueft älter als 7 Tage ist.
+        Bausparen läuft sonntags (Europe/Berlin), wenn meta/bauspar.geprueft älter als 7 Tage ist oder wenn
+        bauspar-tarife.json (neben den Skripten) andere Tarife enthält als der Datenstand.
         Jeder Befehl darf 15 Minuten laufen (Fonds holen 25); --zeitlimit ersetzt beide Werte. Exit 0.
   python3 -I web/nacht.py pruefe --stand STAND [--jetzt ISO]
         Exit 1 mit einer Zeile je Problem: Daten älter als erlaubt, letzter Erfolg eines Teils älter als
@@ -337,10 +338,31 @@ def teil_fonds(lauf: Lauf, t: Teil):
     return lauf.befehl(t, "update_fonds.py", *args, plan=True)
 
 
+def bauspar_datei(lauf: Lauf):
+    """Feste Tarifdatei neben den Skripten (Werte aus den Tarifblättern) oder None."""
+    datei = lauf.skripte / "bauspar-tarife.json"
+    return datei if datei.is_file() else None
+
+
+def bauspar_abweichung(lauf: Lauf) -> bool:
+    """Steht in der Tarifdatei ein Tarif, der im Datenstand fehlt oder anders ist?"""
+    datei = bauspar_datei(lauf)
+    d = lies_dok(datei) if datei else None
+    voll = lambda x: {k: v for k, v in x.items() if v is not None and k != "aktualisiert"}  # noqa: E731
+    for t in (d.get("tarife") or []) if isinstance(d, dict) else []:
+        if not isinstance(t, dict) or not re.fullmatch(r"[a-z0-9-]{2,40}", str(t.get("id"))):
+            continue
+        ist = lies_dok(lauf.stand / "bauspar" / (t["id"] + ".json"))
+        if not isinstance(ist, dict) or voll(ist) != voll(t):
+            return True
+    return False
+
+
 def teil_bauspar(lauf: Lauf, t: Teil):
     pruef = t.datei("pruef.json")
     meta = ["--meta", lauf.s("meta")] if lauf.gibt("meta") else []
-    j = lauf.befehl(t, "update_bauspar.py", "pruefen", "--tarife", lauf.s("bauspar"), *meta,
+    tarife = str(bauspar_datei(lauf) or lauf.s("bauspar"))
+    j = lauf.befehl(t, "update_bauspar.py", "pruefen", "--tarife", tarife, *meta,
                     "--ordner", t.unter("pdf"), datei=pruef)
     eintrag = lambda x, grund: {"name": x.get("name") or os.path.basename(str(x.get("url"))), "grund": grund,  # noqa: E731
                                 "quelle": x.get("url")}
@@ -355,7 +377,7 @@ def teil_bauspar(lauf: Lauf, t: Teil):
         t.warnungen.append(f"{len(geaendert) + len(neu)} Tarifblätter geändert oder neu: Daten nicht aktualisiert, "
                            "siehe Hinweise")
         return None
-    return lauf.befehl(t, "update_bauspar.py", "plan", "--tarife", lauf.s("bauspar"), "--ops-dir", t.ops,
+    return lauf.befehl(t, "update_bauspar.py", "plan", "--tarife", tarife, "--ops-dir", t.ops,
                        "--alt", lauf.s("bauspar"), *meta, "--quellen", pruef, plan=True)
 
 
@@ -365,7 +387,7 @@ AUFGABEN = {"tagesgeld": teil_tagesgeld, "festgeld_darlehen": teil_festgeld_darl
 
 
 def bauspar_faellig(lauf: Lauf) -> bool:
-    if lauf.heute.weekday() == 6:
+    if lauf.heute.weekday() == 6 or bauspar_abweichung(lauf):
         return True
     meta = lies_dok(lauf.stand / "meta" / "bauspar.json")
     z = zeitpunkt(meta.get("geprueft")) if isinstance(meta, dict) else None

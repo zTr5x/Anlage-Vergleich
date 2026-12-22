@@ -333,11 +333,9 @@ async function verbinde() {
   let db = null;
   try { db = await C.use('db'); } catch {}
   if (!db) { clearTimeout(timer); S.fehler = 'Die Kurse können hier gerade nicht geladen werden.'; kopf(); listen(false); return; }
-  db.collection('maerkte').onSnapshot(snap => {
-    let doc = null;
-    for (const d of snap.docs) if (d.id === 'movers') doc = d.data();
-    const x = aufbereiten(doc);
-    if (!snap.metadata?.fromCache) { S.da = true; clearTimeout(timer); }
+  db.doc('maerkte/movers').onSnapshot(snap => {
+    const x = snap?.exists ? aufbereiten(snap.data()) : null;
+    if (!snap?.metadata?.fromCache) { S.da = true; clearTimeout(timer); }
     if (x) { S.doc = x; S.fehler = ''; }
     else if (S.da) { S.doc = null; S.fehler = 'Gerade sind keine Kurse gespeichert.'; }
     if (S.gebaut) alles();

@@ -513,6 +513,27 @@ MARKE = [  # Muster im Namen der Gesellschaft -> kurzer Name
     (r"^Templeton", "Franklin Templeton"), (r"^Vanguard", "Vanguard"), (r"^SPDR|^State Street", "SPDR"),
     (r"^Sauren", "Sauren"), (r"^Eyb\s*&\s*Wallwitz", "Eyb & Wallwitz"), (r"^M&G", "M&G"), (r"^Lingohr", "Lingohr"),
     (r"^Seilern", "Seilern"), (r"^DNCA", "DNCA"), (r"^DJE", "DJE"),
+    (r"^BNP Paribas", "BNP Paribas"), (r"^Schroder", "Schroders"), (r"^Goldman Sachs", "Goldman Sachs"),
+    (r"^Eurizon", "Eurizon"), (r"^Neuberger Berman", "Neuberger Berman"), (r"^BLI\b|Banque de Luxembourg", "BLI"),
+    (r"^Janus Henderson", "Janus Henderson"), (r"^ODDO BHF", "ODDO BHF"), (r"^Invesco", "Invesco"),
+    (r"^Raiffeisen", "Raiffeisen"), (r"^(LBBW|Landesbank Baden-Württemberg)", "LBBW"), (r"^Algebris", "Algebris"),
+    (r"^Swisscanto", "Swisscanto"), (r"^Feri\b", "FERI"), (r"^Lombard Odier", "Lombard Odier"),
+    (r"^Swiss Life", "Swiss Life"), (r"^BlueBay", "BlueBay"), (r"^KEPLER", "KEPLER-FONDS"), (r"^Amundi", "Amundi"),
+    (r"^Degroof", "Degroof Petercam"), (r"^Cr[eé]dit Mutuel", "Crédit Mutuel"), (r"^OFI\b", "Ofi Invest"),
+    (r"^LGT\b", "LGT"), (r"^Vontobel", "Vontobel"), (r"^First Eagle", "First Eagle"), (r"^MFS\b", "MFS"),
+    (r"^Capital (International|Group)", "Capital Group"), (r"^Eleva\b", "Eleva Capital"), (r"^LLB\b", "LLB"),
+    (r"^MEAG", "MEAG"), (r"^SIGNAL IDUNA", "SIGNAL IDUNA"), (r"^Pax-Bank", "Pax-Bank"), (r"^IntReal", "IntReal"),
+    (r"^KanAm Grund", "KanAm Grund"), (r"^Lazard", "Lazard"), (r"^Muzinich", "Muzinich"), (r"^Blackstone", "Blackstone"),
+    (r"^Baring", "Barings"), (r"^(Federated )?Hermes", "Federated Hermes"),
+    (r"^(Columbia )?Threadneedle", "Columbia Threadneedle"), (r"Julius B[aä]e?r", "Julius Bär"),
+    (r"^T\. ?Rowe", "T. Rowe Price"), (r"^Edmond de Rothschild", "Edmond de Rothschild"), (r"^Natixis", "Natixis"),
+    (r"^Quintet", "Quintet"), (r"^Evli", "Evli"), (r"^(AllianceBernstein|AB \()", "AllianceBernstein"),
+    (r"^Generali", "Generali"), (r"^3 Banken", "3 Banken-Generali"),
+    (r"^Kairos", "Kairos"), (r"^Axxion", "Axxion"), (r"^BNY Mellon", "BNY Mellon"), (r"^Nomura", "Nomura"),
+    (r"^Polar Capital", "Polar Capital"), (r"^Ruffer", "Ruffer"), (r"^Triodos", "Triodos"),
+    (r"^Global Evolution", "Global Evolution"), (r"^IPConcept", "IPConcept"), (r"^Clartan", "Clartan"),
+    (r"^DZ PRIVATBANK", "DZ PRIVATBANK"), (r"^ABN AMRO", "ABN AMRO"), (r"^ANTEA", "antea"),
+    (r"^Value Intelligence", "Value Intelligence"),
 ]
 REGION_DE = {"North America": "Nordamerika", "Europe": "Europa", "Asia": "Asien", "Australia": "Australien",
              "South America": "Südamerika", "Africa": "Afrika"}
@@ -558,7 +579,11 @@ def kurzname(name, brand):
             elif len(vorne.split()) <= 2 and not re.search(r"Fund|SICAV|ICAV|Solutions|Lux", vorne):
                 n = f"{vorne} {hinten}"
             else:
-                n = f"{brand} {hinten}"
+                # Fondshülle weg, aber Wörter behalten, ohne die der Name in die Irre führt
+                # ("UBS (Lux) Real Estate Funds Selection - Global" ist kein "UBS Global")
+                m = re.search(r"Real Estate|Strategy|Best Allocation", vorne)
+                wort = m.group(0) + " " if m and m.group(0).lower() not in hinten.lower() else ""
+                n = f"{brand} {wort}{hinten}"
     n = re.sub(r"\s*\((Acc|Dist|acc|dist)\)|\s+(Accumulating|Distributing|Acc|Dist)\b(?=\s*$|\s+EUR Hedged)", "", n)
     n = re.sub(r"\bUCITS ETF\b", "", n)
     n = re.sub(r"\b(ETF|UCITS)\b(?=\s*(\(|$))", "", n)

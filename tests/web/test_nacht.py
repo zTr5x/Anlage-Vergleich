@@ -300,6 +300,30 @@ class NachtHolenTest(unittest.TestCase):
         self.assertEqual(b["hinweise"]["bauspar"], [{"name": "alt.pdf", "grund": "Nicht mehr auf der Tarifseite verlinkt",
                                                      "quelle": "https://www.bausparkassen.de/alt.pdf"}])
 
+    def test_bauspar_tarifdatei(self):
+        # feste Tarifdatei neben den Skripten: sie ist die Quelle, verglichen wird mit dem Datenstand
+        tarif = {"id": "t1", "kasse": "K", "tarif": "T", "ag": 1.0, "k": None}
+        datei = self.skripte / "bauspar-tarife.json"
+        schreibe(datei, {"quellen": [], "tarife": [tarif]})
+        schreibe(self.stand / "bauspar" / "t1.json", {**tarif, "eff": None, "aktualisiert": "2026-12-19"})
+        self.holen(heute=SONNTAG)
+        for sub in ("pruefen", "plan"):
+            a = next(a for a in self.aufrufe() if a[:2] == ["update_bauspar.py", sub])
+            self.assertEqual(a[a.index("--tarife") + 1], str(datei.resolve()), sub)
+        self.assertEqual(a[a.index("--alt") + 1], str(self.stand / "bauspar"))
+        # werktags, gerade erst geprüft und nichts Neues in der Datei: nicht fällig
+        (self.skripte / "aufrufe.jsonl").unlink()
+        schreibe(self.stand / "bauspar" / "t1.json", {**tarif, "eff": None, "aktualisiert": "2026-12-19"})
+        self.holen(heute=MONTAG)
+        self.assertFalse(self.aufgerufen("update_bauspar.py", "plan"))
+        # geänderter oder neuer Tarif in der Datei: sofort fällig, nicht erst am Sonntag
+        for tarife in ([{**tarif, "ag": 1.6}], [tarif, {**tarif, "id": "t2"}]):
+            (self.skripte / "aufrufe.jsonl").unlink(missing_ok=True)
+            schreibe(self.stand / "bauspar" / "t1.json", {**tarif, "eff": None, "aktualisiert": "2026-12-19"})
+            schreibe(datei, {"quellen": [], "tarife": tarife})
+            self.holen(heute=MONTAG)
+            self.assertTrue(self.aufgerufen("update_bauspar.py", "plan"), tarife)
+
     def test_bauspar_pruefung_unvollstaendig(self):
         self.aendere("update_bauspar.py pruefen", ausgabe={
             "geaendert": [], "neu": [], "weg": [], "quellen": [], "bekannt": {},

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--web:kopf-->
 <title>Anlage-Vergleich</title>
-<meta name="claude:search" content="Persönlicher Anlage-Vergleich für über 800 Fonds und ETFs, Tagesgeld, Festgeld, rund 2.300 Anleihen, Aktienanleihen, Edelmetalle, Bausparverträge und Darlehen, dazu Top Movers am Aktienmarkt und Markt-News. Eine Vergleichsseite stellt bis zu fünf Anlagen verschiedener Art nebeneinander, mit Ertrag in Euro, Sicherheit, Verfügbarkeit, Kosten und Steuern. Mit Anlage-Finder, Suche über alle Produkte und Steuerrechner. Schlichtes Design im Apple-Stil, dunkel oder hell, mit Seitenleiste, sechs Farbthemen, sanften 3D-Übergängen und ruhig bewegten Bildern im Hintergrund.">
+<meta name="claude:search" content="Persönlicher Anlage-Vergleich für über 800 Fonds und ETFs, Tagesgeld, Festgeld, rund 2.300 Anleihen, Aktienanleihen, Edelmetalle, Bausparverträge und Darlehen, dazu Top Movers am Aktienmarkt und Markt-News. Ein Anlage-Finder gibt nach vier Fragen genau eine Empfehlung, Fonds lassen sich nach Risikoklasse filtern, eine Vergleichsseite stellt bis zu fünf Anlagen nebeneinander. Mit Suche über alle Produkte und Steuerrechner. Schlichtes Design im Apple-Stil, dunkel oder hell, mit Seitenleiste, sechs Farbthemen und ruhig bewegten Bildern im Hintergrund.">
 <script>try{const j=k=>{try{const x=JSON.parse(localStorage.getItem(k)||'null');return x&&typeof x==='object'?x:{}}catch(e){return{}}},o=j('anlageEinst'),r=document.documentElement,v2=o.v===2,a=typeof o.t==='number'&&o.t>0?{}:j('anlageVorgaben'),m=['auto','hell','dunkel'].includes(a.modus)?(a.modus==='auto'?'':a.modus):o.modus==='hell'||o.modus==='dunkel'?o.modus:v2&&o.modus==='auto'?'':'dunkel',t=['blau','gruen','orange','tuerkis','violett','pink'].includes(a.thema)?a.thema:v2?o.thema:{tuerkis:'tuerkis',beere:'pink'}[o.palette];if(m)r.dataset.modus=m;if(['gruen','orange','tuerkis','violett','pink'].includes(t))r.dataset.thema=t;if(o.leiste==='fest')r.dataset.leiste='fest';if(o.bewegung===false)r.dataset.bewegung='aus'}catch(e){document.documentElement.dataset.modus='dunkel'}</script>
 <script>
 /* Absturz-Protokoll (nur zur Fehlersuche): merkt sich im Browser die letzten Schritte, also welcher Bereich
@@ -189,12 +189,12 @@ input:focus-visible,select:focus-visible{outline:none;border-color:var(--blue);b
 .cmp{display:grid;gap:14px;margin-top:30px}
 .cr{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) auto;gap:16px;align-items:center;font-size:15px}
 .cr b{font-weight:600}
-.cr i{display:block;height:18px;border-radius:0 4px 4px 0;background:var(--blue)}
-.cr.hb i{background:var(--hb)}
+.cr>i{display:block;height:18px;border-radius:0 4px 4px 0;background:var(--blue)}
+.cr.hb>i{background:var(--hb)}
 .gain{margin-top:30px}
 .gnum{font-size:clamp(44px,7vw,72px);font-weight:700;letter-spacing:-.035em;line-height:1.05}
 .gain p+p{font-size:19px;color:var(--mut);margin-top:6px}
-@media(max-width:600px){.cr{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.cr span{grid-column:1/-1}.cr i{grid-column:1}}
+@media(max-width:600px){.cr{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.cr>span{grid-column:1/-1}.cr>i{grid-column:1}}
 
 .lhead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 20px}
 .lctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -343,7 +343,7 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 /* öffentliche Seite (data-ort="web", nur dort): Claude-Teile weg; Teile nur fürs Web sonst weg */
 :root[data-ort=web] .nur-claude{display:none!important}
 :root:not([data-ort=web]) .nur-web{display:none!important}
-@media(prefers-reduced-motion:no-preference){.cr i,.rb{transition:width .3s ease}}
+@media(prefers-reduced-motion:no-preference){.cr>i,.rb{transition:width .3s ease}}
 /* ---------- Anlage-Vergleich: Navigation, Startseite, Fonds ---------- */
 :root{--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);--red:light-dark(#ec4647,#eb6263);--grid:light-dark(#e7e7e7,#303030);--axis:light-dark(#c2c2c2,#474747);--up:light-dark(#006c10,#53c556);--down:light-dark(#c9241a,#ff6961);--k0:light-dark(#e3e3e8,#2c2c2e);--k1:light-dark(#b6d5f8,#0e3d7e);--k2:light-dark(#84b9f3,#1757ac);--k3:light-dark(#519ced,#2370cd);--k4:light-dark(#257de0,#338ced);--k5:light-dark(#1b64be,#6aabf1);--k6:light-dark(#0e3d7e,#b6d5f8);--tip:light-dark(#fff,#2c2c2e)}
 /* Suche über alle Produkte */
@@ -389,33 +389,33 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 .zk input:focus-visible+label{outline:2px solid var(--blue);outline-offset:2px}
 .fiseg label{hyphens:manual}
 .fihint{font-size:15px;color:var(--mut);margin-top:10px}
+.fihint:empty{display:none}
 .fibetr{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:560px}
 .fierg{margin-top:32px;padding-top:30px;border-top:1px solid var(--line)}
 .fierg:empty{display:none}
 .fiwait{font-size:17px;color:var(--mut)}
 .fierg h3{font-size:clamp(24px,3vw,30px);line-height:1.15;font-weight:700;letter-spacing:-.015em}
 .fisum{font-size:17px;line-height:1.4;color:var(--mut);margin-top:6px}
-.fibar{display:flex;gap:3px;height:44px;margin-top:18px;border-radius:12px;overflow:hidden}
-.fibar i{display:flex;align-items:center;justify-content:center;flex:var(--w) 1 0;min-width:4px;background:var(--c);color:var(--ct,#fff);font-style:normal;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden}
-.fibs{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:14px}
-.fib{background:var(--field);border-radius:20px;padding:clamp(16px,2.6vw,24px)}
-.fibk{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
-.fibk h4{display:flex;align-items:center;gap:10px;margin:0;font-size:19px;font-weight:600;line-height:1.3}
-.fibk h4::before{content:'';flex:none;width:12px;height:12px;border-radius:4px;background:var(--c)}
-.fiant{margin-left:auto;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
-.fiwarum{font-size:15px;line-height:1.45;color:var(--mut);margin-top:6px}
-.fip{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:2px}
-.fip a{display:flex;align-items:center;gap:12px;min-height:58px;margin:0 -10px;padding:7px 10px;border-radius:14px;color:var(--ink)}
+.fib{margin-top:18px;padding:clamp(18px,3vw,30px);border-radius:24px;background:var(--field)}
+.fib h4{display:flex;align-items:center;gap:10px;margin:0;font-size:17px;font-weight:600;line-height:1.3}
+.fib h4::before{content:'';flex:none;width:12px;height:12px;border-radius:4px;background:var(--c)}
+.fib .lg-opt{--lw:84px;--lh:50px;--lp:6px 9px;--lr:12px;--lf:16px}
+.fip{list-style:none;margin:10px 0 0;padding:0}
+.fip a{display:flex;align-items:center;gap:16px;min-height:72px;margin:0 -12px;padding:10px 12px;border-radius:16px;color:var(--ink)}
 .fip a:hover{background:var(--sel);text-decoration:none}
-.fip .pn{flex:1;min-width:0;font-size:15px;line-height:1.3}
-.fip .pn b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fip .pn small{display:block;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fip .pw{flex:none;text-align:right;font-size:19px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.fip .pw small{display:block;font-size:13px;font-weight:400;letter-spacing:0;color:var(--mut)}
+.fip .pn{flex:1;min-width:0;line-height:1.35}
+.fip .pn b{display:block;font-size:clamp(19px,2.2vw,22px);font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.fip .pn small{display:block;margin-top:3px;font-size:15px;color:var(--mut)}
+.fip .pw{flex:none;text-align:right;font-size:clamp(24px,2.8vw,28px);line-height:1.2;font-weight:700;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+.fip .pw small{display:block;margin-top:2px;font-size:13px;font-weight:400;letter-spacing:0;color:var(--mut)}
 .fip .pw.up{color:var(--up)}.fip .pw.down{color:var(--down)}
+.fiwarum{font-size:17px;line-height:1.5;color:var(--mut);margin-top:12px;max-width:44em}
+.fiwarum b{color:var(--ink);font-weight:600}
+.fiak{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;margin-top:16px}
+.fiak .pill:hover{text-decoration:none}
 .fileer{font-size:15px;color:var(--mut);margin-top:10px}
 .fialt{font-size:14px;line-height:1.45;color:var(--mut);margin-top:10px}
-.fiweiter{display:inline-flex;align-items:center;min-height:44px;margin-top:4px;font-size:15px;font-weight:500}
+.fiweiter{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:500}
 .firisk{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-top:14px;padding:18px 22px;border-radius:20px;background:var(--field)}
 .firisk b{font-size:clamp(28px,4vw,36px);font-weight:700;letter-spacing:-.02em;color:var(--down);font-variant-numeric:tabular-nums}
 .firisk b.null{color:var(--up)}
@@ -429,15 +429,14 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
   .fiseg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
   .fiseg label{grid-column:span 3;white-space:normal;padding:6px 4px}
   .fiseg.d5 label:nth-of-type(-n+3){grid-column:span 2}
-  .fibar{height:38px}.fibar i{font-size:13px}
-  .fibk{display:block}
-  .fiant{display:block;margin:2px 0 0 22px;font-size:15px}
-  .fip a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;align-items:start}
-  .fip a>.logo{grid-row:span 2}
-  .fip .pn b{white-space:normal}
-  .fip .pn small{white-space:normal}
-  .fip .pw{grid-column:2;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;text-align:left;font-size:17px}
-  .fip .pw small{display:inline}
+  .fib .lg-opt{--lw:64px;--lh:40px;--lp:5px 7px;--lr:10px;--lf:13px}
+  .fip a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;align-items:center}
+  .fip .pn{display:contents}
+  .fip .pn small,.fip .pw{grid-column:1/-1}
+  .fip .pn small{margin-top:4px}
+  .fip .pw{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;text-align:left}
+  .fip .pw small{margin-top:0}
+  .fiwarum{font-size:16px}
 }
 #pruefen{margin-top:18px}
 .s1{--c:var(--s1)}.s2{--c:var(--s2)}.s3{--c:var(--s3)}.s4{--c:var(--s4)}.s5{--c:var(--s5)}.rot{--c:var(--red)}.grau{--c:var(--hb)}
@@ -508,6 +507,10 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 .hg-satz.b-festgeld{--hgf:light-dark(#0b8080,#08827c);--hoch:44}
 .hg-satz.b-anleihen{--hgf:light-dark(#8b45c4,#7a35c0);--hoch:18}
 .hg-satz.b-edelmetalle{color:light-dark(#8a5e0a,#fff);--hgf:light-dark(#d9a520,#a87610);--hoch:74}
+.hg-satz[data-metall=silber]{color:light-dark(#5c6875,#fff);--hgf:light-dark(#8494a6,#5c6c7e)}
+.hg-satz[data-metall=platin]{color:light-dark(#36687a,#fff);--hgf:light-dark(#5b9bb0,#35718a)}
+.hg-satz[data-metall=palladium]{color:light-dark(#7f5d5a,#fff);--hgf:light-dark(#b8918a,#80605a)}
+.hg-satz.misch{mix-blend-mode:plus-lighter}
 .hg-satz.b-aa{--hgf:light-dark(#d1407f,#b82a68);--hoch:30}
 .hg-satz.b-bauspar{color:light-dark(#0b6a4f,#fff);--hgf:light-dark(#0b9a6e,#0d8a66);--hoch:35}
 .hg-satz.b-darlehen{--hgf:light-dark(#d9771c,#b85c12);--hoch:48}
@@ -597,6 +600,22 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 .fart input:checked+label .cnt{color:inherit;opacity:.75}
 .fart input:disabled+label{opacity:.4;cursor:default}
 @media(max-width:600px){.fart .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:-4px -22px;padding:4px 22px}.fart .chips::-webkit-scrollbar{display:none}}
+.fris{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"t t" "a s" ". e" "h h";gap:0 8px}
+.frisl{grid-area:t;margin-bottom:10px;font-size:14px;font-weight:600;color:var(--mut)}
+.frisl span{font-weight:400}
+.frall{grid-area:a;min-height:58px;padding:6px 18px;border:0;border-radius:12px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.frall[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
+.frsk{grid-area:s;position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.frsk input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.frsk label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;border-radius:12px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);line-height:1.2;cursor:pointer}
+.frsk b{font-size:18px;font-weight:600}
+.frsk .cnt{font-size:12px;font-weight:600;color:var(--mut);font-variant-numeric:tabular-nums}
+.frsk input:checked+label{background:var(--ink);color:var(--bg);box-shadow:none}
+.frsk input:checked+label .cnt{color:inherit;opacity:.75}
+.frsk input:focus-visible+label{outline:2px solid var(--blue);outline-offset:2px}
+.frise{grid-area:e;display:flex;justify-content:space-between;margin-top:7px;font-size:13px;color:var(--mut)}
+#frisn{grid-area:h}
+@media(max-width:600px){.fris{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t a" "s s" "e e" "h h";align-items:center}.frisl{margin:0}.frsk{gap:5px;margin-top:8px}.frall{min-height:40px;border-radius:980px}}
 .fgrp{display:flex;align-items:center;gap:12px;padding:22px 14px 8px;border-bottom:1px solid var(--line)}
 .lg-grp{--lw:60px;--lh:32px;--lp:3px 5px;--lr:8px;--lf:12px}
 .fgrp b{font-size:19px;font-weight:600;letter-spacing:-.01em}
@@ -1058,12 +1077,20 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .dfmehr{margin-top:16px}
 .t-dl .tbig{color:light-dark(#a4510b,#ffad5c)}
 /* Edelmetalle */
+/* Farben je Edelmetall. data-metall steht am Bereich, am Zeichen der Barren und am Bild im Hintergrund. --me: Schrift, Linie und Balken;
+   --m1 und --m2: Verlauf im Kurs von oben nach unten; --mg: Grund des Zeichens */
+[data-metall]{--me:light-dark(#8a6000,#f0c24b);--m1:light-dark(#a87600,#ffe08c);--m2:light-dark(#7a5400,#dba62e);--mg:light-dark(#fbf1d6,#3a2d0c)}
+[data-metall=silber]{--me:light-dark(#5c6875,#cbd4dd);--m1:light-dark(#7a8693,#fff);--m2:light-dark(#4a5561,#a3b0bd);--mg:light-dark(#e6ebef,#2d343b)}
+[data-metall=platin]{--me:light-dark(#36687a,#a3cbd9);--m1:light-dark(#4d8396,#e8f6fb);--m2:light-dark(#285362,#80b0c1);--mg:light-dark(#dfecf1,#1d333b)}
+[data-metall=palladium]{--me:light-dark(#7f5d5a,#dfc4bf);--m1:light-dark(#98726e,#fdeeea);--m2:light-dark(#614542,#c0a19b);--mg:light-dark(#f3e8e5,#372a28)}
 .emcard{text-align:center}
 .emmet{max-width:520px;margin:0 auto}
 .emhero{margin-top:clamp(22px,3.6vw,36px)}
 .emk{font-size:17px;font-weight:600;color:var(--mut)}
 .empreis{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 12px;margin-top:4px}
-.empreis b{font-size:clamp(52px,10vw,104px);font-weight:700;letter-spacing:-.045em;line-height:1.02;font-variant-numeric:tabular-nums;color:light-dark(#9a6b00,#f0c24b)}
+.empreis b{font-size:clamp(52px,10vw,104px);font-weight:700;letter-spacing:-.045em;line-height:1.02;font-variant-numeric:tabular-nums;color:var(--me);background:linear-gradient(180deg,var(--m1) 16%,var(--m2) 82%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding:0 .06em .1em 0;margin:0 -.06em -.1em 0}
+@media(forced-colors:active){.empreis b{background:none;-webkit-text-fill-color:currentColor}}
+#emchart{--s1:var(--me)}
 .empreis small{font-size:17px;font-weight:500;color:var(--mut)}
 .emsub{font-size:clamp(17px,2vw,21px);color:var(--mut);margin-top:10px;font-variant-numeric:tabular-nums}
 .emsub span{font-weight:600}
@@ -1074,6 +1101,7 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .emcard .chart,.emcard .cnote{text-align:left}
 .emstats{margin-top:clamp(18px,3vw,28px)}
 .emstats .stat b{font-size:clamp(24px,3.2vw,32px)}
+@media(min-width:561px){.emstats{flex-wrap:nowrap}.emstats .stat{flex:0 1 auto;min-width:0;padding-inline:clamp(10px,2vw,26px)}.emstats .stat b{font-size:clamp(20px,2.9vw,32px);white-space:nowrap}}
 .embd{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 7px;border-radius:980px;font-size:13px;font-weight:600;line-height:1.25;white-space:nowrap}
 .embd svg{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .embd.frei{background:color-mix(in srgb,var(--up) 14%,transparent);color:var(--up)}
@@ -1099,7 +1127,7 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .emgrn{display:grid;gap:10px;font-size:15px;line-height:1.5;color:var(--mut)}
 @media(max-width:900px){.eml .bsz{grid-template-columns:repeat(4,minmax(0,1fr))}.eml .fk.emst{grid-column:span 1}}
 @media(max-width:560px){.eml .bsz{grid-template-columns:repeat(2,minmax(0,1fr))}.eml .embd{white-space:normal}}
-.logo.embar{background:light-dark(#fbf1d6,#3a2d0c);box-shadow:none;color:light-dark(#9a6b00,#f0c24b)}
+.logo.embar{background:var(--mg);box-shadow:none;color:var(--me)}
 .logo.embar svg{width:60%;height:80%;fill:color-mix(in srgb,currentColor 22%,transparent);stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
 .emq{list-style:none;padding:0;margin-top:14px;display:flex;flex-wrap:wrap;gap:4px 20px}
 .emq li+li{margin-top:0}
@@ -1110,16 +1138,17 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 @media(max-width:700px){.emform{grid-template-columns:minmax(0,1fr)}}
 .emaus{margin-top:22px;padding:14px 18px;border-radius:16px;background:var(--sel);font-size:15px;line-height:1.45}
 .emcmp{margin-top:24px;gap:6px}
-.emcmp .cr{width:100%;padding:10px 12px;border:0;border-radius:16px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.emcmp .cr{grid-template-columns:minmax(0,20em) minmax(0,1fr) auto;width:100%;padding:10px 12px;border:0;border-radius:16px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .emcmp .cr:hover{background:var(--field)}
-.emcmp .cr.an{background:var(--field);box-shadow:inset 0 0 0 2px var(--blue)}
+.emcmp .cr.an{background:var(--field);box-shadow:inset 0 0 0 2px var(--me)}
+.emcmp .cr>span{display:flex;align-items:center;gap:12px;min-width:0}
 .emcmp .cr:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .emcmp .cr span b{display:block;font-weight:600}
 .emcmp .cr span small{display:block;font-size:13px;color:var(--mut);margin-top:2px}
 .emcmp .cr>b{font-size:17px;font-variant-numeric:tabular-nums;text-align:right;min-width:6.4em}
-.emcmp .cr i{background:color-mix(in srgb,var(--blue) 45%,transparent)}
-.emcmp .cr i.best{background:var(--blue)}
-@media(max-width:600px){.emcmp .cr{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.emcmp .cr span{grid-column:1/-1}}
+.emcmp .cr>i{background:color-mix(in srgb,var(--me) 45%,transparent)}
+.emcmp .cr>i.best{background:var(--me)}
+@media(max-width:600px){.emcmp .cr{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.emcmp .cr>span{grid-column:1/-1}}
 .emfazit{font-size:17px;line-height:1.45;margin-top:16px}
 .emfazit:empty{display:none}
 #stx-em{margin-top:18px}
@@ -1226,9 +1255,11 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .antt{font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .anl .bsz{grid-template-columns:6.4em 6.8em 7.4em 5.4em}
 @media(min-width:901px){.anl.anst .bsz{grid-template-columns:6.4em 6.8em 7.4em 8em}}
-.angrctl{grid-column:1/-1}
+.angrctl,.anbreit{grid-column:1/-1}
+.anzurp{margin-top:-6px;text-align:center}
+@media(max-width:600px){.anform .chips{--rand:clamp(20px,4.4vw,48px);margin-inline:calc(-1*var(--rand));padding-inline:var(--rand)}}
 .seg.angr label{flex:1 1 auto;white-space:nowrap;padding-inline:10px}
-@media(max-width:760px){.seg.angr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.seg.angr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.seg.angr label[for=angr-alle]{grid-column:1/-1}}
 @media(max-width:520px){.seg.angr{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:430px){.seg.anlz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:350px){.seg.angr{grid-template-columns:minmax(0,.8fr) minmax(0,1fr)}.seg.angr label{padding-inline:0;font-size:13px}}
@@ -1708,12 +1739,12 @@ a.eila:hover #eilkopf{text-decoration:underline}
       </div>
       <p class="fizus" id="fizus" hidden></p>
       <div id="fiinhalt" hidden>
-      <p class="filead">Vier Fragen, und du siehst, wie du dein Geld aufteilen könntest, mit den besten Angeboten aus diesem Vergleich.</p>
+      <p class="filead">Vier kurze Fragen, und du bekommst genau eine Empfehlung, die zu deinem Sparziel passt.</p>
       <form class="fiform" id="fiform" novalidate>
         <fieldset class="fiq"><legend><span class="fin" aria-hidden="true">1</span>Wofür legst du an?</legend>
           <div class="zk">
             <input type="radio" name="fziel" id="fz-notgroschen" value="notgroschen"><label for="fz-notgroschen"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3.5 5 7v6.5c0 5.4 3.8 9.6 9 11 5.2-1.4 9-5.6 9-11V7z"/><path d="m10 14 3 3 5.5-6"/></svg><b>Notgroschen</b><span>Rücklage, jederzeit verfügbar</span></label>
-            <input type="radio" name="fziel" id="fz-anschaffung" value="anschaffung"><label for="fz-anschaffung"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4.5 9.5h19l-1.6 13a2 2 0 0 1-2 1.8H8.1a2 2 0 0 1-2-1.8z"/><path d="M10 12.5V8a4 4 0 0 1 8 0v4.5"/></svg><b>Anschaffung</b><span>Auto, Reise, Ausbildung</span></label>
+            <input type="radio" name="fziel" id="fz-anschaffung" value="anschaffung"><label for="fz-anschaffung"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4.5 9.5h19l-1.6 13a2 2 0 0 1-2 1.8H8.1a2 2 0 0 1-2-1.8z"/><path d="M10 12.5V8a4 4 0 0 1 8 0v4.5"/></svg><b>Konsum</b><span>Auto, Reise, Anschaffungen</span></label>
             <input type="radio" name="fziel" id="fz-wohnen" value="wohnen"><label for="fz-wohnen"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 13 14 4.5 24 13"/><path d="M6.5 11v12.5h15V11"/><path d="M11.5 23.5v-6.5h5v6.5"/></svg><b>Wohneigentum</b><span>Kaufen, bauen, modernisieren</span></label>
             <input type="radio" name="fziel" id="fz-rente" value="rente"><label for="fz-rente"><svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="10"/><path d="M14 8v6.5l4 2.5"/></svg><b>Altersvorsorge</b><span>Geld für den Ruhestand</span></label>
             <input type="radio" name="fziel" id="fz-aufbau" value="aufbau"><label for="fz-aufbau"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 22 10.5 15l4.5 4 9-10"/><path d="M18 9h6v6"/></svg><b>Vermögen aufbauen</b><span>Langfristig mehr daraus machen</span></label>
@@ -1722,12 +1753,13 @@ a.eila:hover #eilkopf{text-decoration:underline}
         </fieldset>
         <fieldset class="fiq"><legend><span class="fin" aria-hidden="true">2</span>Wie lange kannst du das Geld liegen lassen?</legend>
           <div class="seg fiseg d5">
-            <input type="radio" name="fdauer" id="fd1" value="1"><label for="fd1">bis 1 Jahr</label>
-            <input type="radio" name="fdauer" id="fd2" value="2"><label for="fd2">1–3 Jahre</label>
-            <input type="radio" name="fdauer" id="fd3" value="3"><label for="fd3">3–5 Jahre</label>
-            <input type="radio" name="fdauer" id="fd4" value="4"><label for="fd4">5–10 Jahre</label>
-            <input type="radio" name="fdauer" id="fd5" value="5"><label for="fd5">über 10 Jahre</label>
+            <input type="radio" name="fdauer" id="fd1" value="1" aria-describedby="fdtext"><label for="fd1">bis 1 Jahr</label>
+            <input type="radio" name="fdauer" id="fd2" value="2" aria-describedby="fdtext"><label for="fd2">1–3 Jahre</label>
+            <input type="radio" name="fdauer" id="fd3" value="3" aria-describedby="fdtext"><label for="fd3">3–5 Jahre</label>
+            <input type="radio" name="fdauer" id="fd4" value="4" aria-describedby="fdtext"><label for="fd4">5–10 Jahre</label>
+            <input type="radio" name="fdauer" id="fd5" value="5" aria-describedby="fdtext"><label for="fd5">über 10 Jahre</label>
           </div>
+          <p class="fihint" id="fdtext"></p>
         </fieldset>
         <fieldset class="fiq"><legend><span class="fin" aria-hidden="true">3</span>Wie viel Risiko möchtest du eingehen?</legend>
           <div class="seg fiseg r4">
@@ -2063,6 +2095,21 @@ a.eila:hover #eilkopf{text-decoration:underline}
           <input type="radio" name="fklasse" id="fk-rohstoffe" value="rohstoffe"><label for="fk-rohstoffe">Rohstofffonds<span class="cnt"></span></label>
         </div>
       </fieldset>
+      <div class="ctl fris" role="group" aria-labelledby="frisl">
+        <p class="frisl" id="frisl">Risikoklasse <span>(mehrere möglich)</span></p>
+        <button type="button" class="frall" id="fr-alle" aria-pressed="true">Alle</button>
+        <div class="frsk" id="fsri">
+          <input type="checkbox" name="fsri" id="fr-1" value="1"><label for="fr-1"><span class="sr">Risikoklasse </span><b>1</b><span class="sr">, sehr niedriges Risiko, </span><span class="cnt"></span><span class="sr"> Fonds</span></label>
+          <input type="checkbox" name="fsri" id="fr-2" value="2"><label for="fr-2"><span class="sr">Risikoklasse </span><b>2</b><span class="sr">, niedriges Risiko, </span><span class="cnt"></span><span class="sr"> Fonds</span></label>
+          <input type="checkbox" name="fsri" id="fr-3" value="3"><label for="fr-3"><span class="sr">Risikoklasse </span><b>3</b><span class="sr">, eher niedriges Risiko, </span><span class="cnt"></span><span class="sr"> Fonds</span></label>
+          <input type="checkbox" name="fsri" id="fr-4" value="4"><label for="fr-4"><span class="sr">Risikoklasse </span><b>4</b><span class="sr">, mittleres Risiko, </span><span class="cnt"></span><span class="sr"> Fonds</span></label>
+          <input type="checkbox" name="fsri" id="fr-5" value="5"><label for="fr-5"><span class="sr">Risikoklasse </span><b>5</b><span class="sr">, eher hohes Risiko, </span><span class="cnt"></span><span class="sr"> Fonds</span></label>
+          <input type="checkbox" name="fsri" id="fr-6" value="6"><label for="fr-6"><span class="sr">Risikoklasse </span><b>6</b><span class="sr">, hohes Risiko, </span><span class="cnt"></span><span class="sr"> Fonds</span></label>
+          <input type="checkbox" name="fsri" id="fr-7" value="7"><label for="fr-7"><span class="sr">Risikoklasse </span><b>7</b><span class="sr">, sehr hohes Risiko, </span><span class="cnt"></span><span class="sr"> Fonds</span></label>
+        </div>
+        <p class="frise" aria-hidden="true"><span>niedriges Risiko</span><span>hohes Risiko</span></p>
+        <p class="hint" id="frisn" hidden></p>
+      </div>
       <fieldset class="ctl"><legend>Art</legend>
         <div class="seg" id="ftyp">
           <input type="radio" name="ftyp" id="ft-alle" value="" checked><label for="ft-alle">Alle</label>

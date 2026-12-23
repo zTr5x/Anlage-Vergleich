@@ -463,11 +463,12 @@ function kachel() {
 }
 
 /* ---------- Für Startseite und Suche ---------- */
-function beste(A, m, n = 3) {
+// ausgezahlt: nur Angebote, die ihre Zinsen laufend auszahlen (nicht ansammeln und nicht erst am Ende)
+function beste(A, m, n = 3, ausgezahlt = false) {
   if (!S.doc) return null;
   const lz = LZ.map(l => l[0]).reduce((x, y) => Math.abs(y - m) < Math.abs(x - m) ? y : x, 12);
   const out = [], seen = new Set();
-  for (const r of angebote().map(a => rechne(a, A, lz)).filter(r => r && !r.weg).sort(SORTF.eur)) {
+  for (const r of angebote().map(a => rechne(a, A, lz)).filter(r => r && !r.weg && (!ausgezahlt || (r.a.zahlung && !r.a.zz && !amEnde(r.a, lz)))).sort(SORTF.eur)) {
     if (seen.has(r.a.bank)) continue;
     seen.add(r.a.bank); out.push(r);
     if (out.length >= n) break;

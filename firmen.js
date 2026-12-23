@@ -47,7 +47,7 @@ amd|US0079031078|Advanced Micro Devices, AMD
 micron|US5951121038|Micron
 jpmorgan|US46625H1005|JPMorgan Chase, J.P. Morgan Chase, JPMorgan
 # 4
-deutscheboerse|DE0005810055|Deutsche Börse
+deutscheboerse|DE0005810055|Deutsche Börse, Deutsche Börse Commodities
 infineon|DE0006231004|Infineon, Infineon Technologies
 siemensenergy||Siemens Energy
 munichre|DE0008430026|Munich Re, Münchener Rück, Münchener Rückversicherungs-Gesellschaft, Munchener Ruckversicherungs-Gesellschaft, Munich Reinsurance
@@ -1384,6 +1384,7 @@ viridien||Viridien
 vwbank||Volkswagen Bank
 weltbank||Weltbank, IDA (Weltbankgruppe), International Bank for Reconstruction and Development, International Bank for Reconstruction & Development
 # 195
+boersestuttgart||Boerse Stuttgart, Boerse Stuttgart Commodities
 werderbremen||Werder Bremen
 zf||ZF, ZF Friedrichshafen, ZF Europe
 `;

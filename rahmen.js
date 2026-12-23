@@ -607,7 +607,7 @@ function finderEinrichten() {
     const r = $('fibox').getBoundingClientRect();
     if (r.top < 0) $('fibox').scrollIntoView({block: 'start', behavior: bewegung() ? 'smooth' : 'instant'});
   });
-  const ende = () => { $('fiende').hidden = !$('fierg').querySelector('.fibs'); };
+  const ende = () => { $('fiende').hidden = !$('fierg').querySelector('.fib'); };
   new MutationObserver(ende).observe($('fierg'), {childList: true});
   ende();
   finderZustand(false);

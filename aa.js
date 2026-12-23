@@ -13,7 +13,6 @@ const pz = (v, d = 2) => ok(v) ? zahl(v, d) + NB + '%' : '–';
 const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9&]+/g, ' ').trim();
 const hue = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) % 360; return h; };
 const D = () => window.anlage || (window.anlage = {});
-const DAUER_J = [1, 1, 2, 4, 7, 15];
 const MON = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const SKEY = 'aaVergleich';
@@ -278,19 +277,6 @@ function kachel() {
 }
 
 /* ---------- Für Startseite und Suche ---------- */
-function beste(e, betrag, n = 3) {
-  if (!S.liste.length) return S.da ? [] : null;
-  const J = DAUER_J[e?.dauer] || 2, min = e?.risiko >= 4 ? 20 : 30, max = e?.risiko >= 4 ? 2 : 1;
-  const L = S.liste.filter(a => a.puffer >= min && stufe(a) <= max && a.tage >= 180 && a.tage <= J * 366).sort((a, b) => b.kup - a.kup);
-  const out = [], seen = new Set();
-  for (const a of L) { if (seen.has(a.bw)) continue; seen.add(a.bw); out.push(a); if (out.length >= n) break; }
-  return out;
-}
-function zeileStart(a) {
-  return `<li><a href="#aktienanleihen" data-aa="${esc(a.isin)}">${logo(a, 'lg-opt')}`
-    + `<span class="pn"><b>${esc(a.name)}</b><small>${esc([a.em, 'Puffer ' + pufferText(a), 'bis ' + monatKurz(a.fael)].join(' · '))}</small></span>`
-    + `<span class="pw">${esc(pz(a.kup))}<small>Zins im Jahr</small></span></a></li>`;
-}
 function zeige(isin) {
   bauen();
   const a = S.liste.find(x => x.isin === isin);
@@ -360,7 +346,7 @@ function vglFakten(isin, {A}) {
       ['Barriere', ok(a.barr) ? preis(a, a.barr) : ''], ['Bewertungstag', am]].filter(z => z[1]).map(([k, v]) => [k, V.kuerze(v, 200)]),
   };
 }
-Object.assign(D(), {aaBeste: beste, aaZeile: zeileStart, aaZeige: zeige, aaSuche: suche, aaVgl: vglFakten});
+Object.assign(D(), {aaZeige: zeige, aaSuche: suche, aaVgl: vglFakten});
 
 /* ---------- Datenbank ---------- */
 function aufbereiten(x) {

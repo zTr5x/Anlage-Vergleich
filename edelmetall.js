@@ -127,11 +127,15 @@ function wege(m) {
   P.sort((a, b) => rang[a.art] - rang[b.art] || (b.p.vol || 0) - (a.p.vol || 0));
   return L.concat(P);
 }
+// Zeichen für Barren und Münzen in der Farbe des Metalls
+const barren = (m, cls) => `<span class="logo embar ${cls}" data-metall="${m}" aria-hidden="true">${BARREN}</span>`;
 function logo(w, cls) {
-  if (w.phys) return `<span class="logo embar ${cls}" aria-hidden="true">${BARREN}</span>`;
+  if (w.phys) return barren(w.metall, cls);
   const f = FAKT[w.id];
   const kvg = MARKE[w.p.emittent] || (f && f.firma) || w.p.emittent || '';
   if (D().fondsLogo && MARKE[w.p.emittent]) return D().fondsLogo({kvg}, cls);
+  const lg = D().firma?.({name: kvg}, cls);
+  if (lg) return lg;
   const t = kvg.split(/\s+/).filter(Boolean).map(x => x[0]).join('').slice(0, 3).toUpperCase() || 'ETC';
   let h = 7; for (const c of kvg) h = (h * 31 + c.codePointAt(0)) % 360;
   return `<span class="logo mono ${cls}" style="--h:${h}" aria-hidden="true">${esc(t)}</span>`;
@@ -256,12 +260,18 @@ function bauen() {
   $('eml').addEventListener('click', klickListe);
   $('eml-phys').addEventListener('click', klickListe);
 }
+// Das Metall steht am Bereich: danach richten sich die Farben von Kurs, Linie, Balken (index.html) und das Bild im Hintergrund (flug.js)
+function faerben() {
+  $('v-edelmetalle').dataset.metall = S.metall;
+  window.anlageFlug?.metall();
+}
 let planT = 0;
 function planen() { clearTimeout(planT); planT = setTimeout(rechner, 120); }
 function metallWahl(m) {
   if (!MNAME[m] || m === S.metall) return;
   S.metall = m; S.wahl = ''; speichern();
   const r = $('emm-' + m); if (r) r.checked = true;
+  faerben();
   alles(true);
 }
 
@@ -522,7 +532,7 @@ function rechner() {
     return t.join(' · ');
   };
   $('emres').innerHTML = R.map((r, i) => `<button type="button" class="cr emr${r.w.id === S.wahl ? ' an' : ''}" data-w="${esc(r.w.id)}" aria-pressed="${r.w.id === S.wahl}">`
-    + `<span><b>${esc(r.w.name)}</b><small>${esc(sub(r))}</small></span>`
+    + `<span>${logo(r.w, 'lg-opt')}<span><b>${esc(r.w.name)}</b><small>${esc(sub(r))}</small></span></span>`
     + `<i style="width:${Math.max(2, wert(r) / max * 100).toFixed(1)}%"${i === 0 ? ' class="best"' : ''}></i><b>${esc(eur0(wert(r)))}</b></button>`).join('');
   // Fazit: bester Weg gegen den schwächsten
   const f = $('emfazit');
@@ -595,6 +605,7 @@ function zeige(p) {
   bauen();
   if (p?.metall && MNAME[p.metall]) { if (p.metall !== S.metall) { S.metall = p.metall; S.wahl = ''; const r = $('emm-' + p.metall); if (r) r.checked = true; speichern(); } }
   if (p?.isin) { const x = produkt(p.isin); if (x) { if (x.metall !== S.metall) { S.metall = x.metall; const r = $('emm-' + x.metall); if (r) r.checked = true; } S.offen.add(p.isin); } }
+  faerben();
   const id = p?.isin || (p?.phys && MNAME[p.metall] ? 'phys-' + p.metall : '');  // phys: die Zeile mit Barren und Münzen aufklappen
   if (id) S.offen.add(id);
   if (S.doc) alles(false);
@@ -616,7 +627,7 @@ function suche(tok, _, v) {
     const x = S.doc.metalle?.[m];
     if (!x || !ok(x.eur)) continue;
     T.push([allg ? 300 - METALLE.findIndex(q => q[0] === m) : norm(n).startsWith(tok[0]) ? 400 : 250, {
-      html: `<span class="logo embar lg-opt" aria-hidden="true">${BARREN}</span><span class="ot"><span class="sr">Edelmetall: </span><b>${esc(v ? PHYS[m].name : n + 'preis')}</b><small>${esc((v ? 'zum Anfassen, ' : '') + eur2(x.eurG))} je Gramm</small></span><span class="ow">${esc(eur2(x.eur))}<small>je Feinunze</small></span>`,
+      html: `${barren(m, 'lg-opt')}<span class="ot"><span class="sr">Edelmetall: </span><b>${esc(v ? PHYS[m].name : n + 'preis')}</b><small>${esc((v ? 'zum Anfassen, ' : '') + eur2(x.eurG))} je Gramm</small></span><span class="ow">${esc(eur2(x.eur))}<small>je Feinunze</small></span>`,
       p: {key: 'em:phys-' + m, name: PHYS[m].name}, go: () => zeige({metall: m})}]);
   }
   for (const p of produkte()) {
@@ -723,6 +734,7 @@ document.addEventListener('anlage-steuer', () => { if (S.gebaut && S.doc) rechne
 addEventListener('ansicht', e => {
   if (e.detail?.v !== 'edelmetalle') return;
   if (e.detail.metall && MNAME[e.detail.metall] && e.detail.metall !== S.metall) { S.metall = e.detail.metall; S.wahl = ''; speichern(); const r = $('emm-' + S.metall); if (r) r.checked = true; }
+  faerben();
   zeigen();
 });
 let rsT = 0, rsW = innerWidth;
@@ -732,6 +744,8 @@ addEventListener('resize', () => {
   clearTimeout(rsT);
   rsT = setTimeout(() => chart(), 200);
 });
-if (istDa()) { if (window.anlageZiel.metall && MNAME[window.anlageZiel.metall]) S.metall = window.anlageZiel.metall; zeigen(); }
+if (istDa() && MNAME[window.anlageZiel.metall]) S.metall = window.anlageZiel.metall;
+faerben();
+if (istDa()) zeigen();
 verbinde();
 })();

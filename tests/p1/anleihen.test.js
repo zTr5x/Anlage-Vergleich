@@ -28,7 +28,7 @@ const zeilen = p => p.evaluate(() => [...document.querySelectorAll('#anl li.bsr'
     const p = s.page;
     await gruppe(p, 'staat');
     const seg = await p.$$eval('#anform .angr label', L => L.map(l => l.textContent.trim()));
-    ok('sechs_gruppen', JSON.stringify(seg) === JSON.stringify(['Bund', 'Staaten', 'Bundesländer', 'EU & Förderbanken', 'Banken', 'Unternehmen']), JSON.stringify(seg));
+    ok('sechs_gruppen', JSON.stringify(seg) === JSON.stringify(['Alle', 'Bund', 'Staaten', 'Bundesländer', 'EU & Förderbanken', 'Banken', 'Unternehmen']), JSON.stringify(seg));
     const chips = await p.$$eval('#anfx input[name=anland]', L => L.map(i => ({v: i.value, flagge: !!i.nextElementSibling?.querySelector('svg'), t: i.nextElementSibling?.textContent.trim()})));
     const laender = chips.filter(c => c.v);
     ok('staaten_ausserhalb_euro', ['RO', 'PL', 'HU'].every(k => laender.some(c => c.v === k)), laender.map(c => c.v).join(' '));
@@ -87,7 +87,7 @@ const zeilen = p => p.evaluate(() => [...document.querySelectorAll('#anl li.bsr'
     const s = await seite({hash: '#anleihen', warte: 2500});
     const p = s.page;
     const ekVon = new Map(Object.values(teil).flat().map(x => [x.isin, x.ek])), xVon = new Map(Object.values(teil).flat().map(x => [x.isin, x]));
-    const alleZeigen = async () => { const b = await p.$('#analle:not([hidden])'); if (b) { await b.click(); await p.waitForTimeout(500); } };
+    const alleZeigen = async () => { for (let b, i = 0; i < 20 && (b = await p.$('#analle:not([hidden])')); i++) { await b.click(); await p.waitForTimeout(150); } };
     await p.click('label[for=anlz-alle]');
     await gruppe(p, 'land');
     const bl = await p.$$eval('#anfx input[name=anbl]', L => L.map(i => [i.value, i.nextElementSibling?.textContent.trim()]));
@@ -125,7 +125,7 @@ const zeilen = p => p.evaluate(() => [...document.querySelectorAll('#anl li.bsr'
       sub: [...document.querySelectorAll('#anl li.bsr')].map(li => [li.id.slice(4), li.querySelector('.bsm small').textContent])}));
     const ohne = new Set(teil.land.filter(x => x.v30 === 0).map(x => x.isin)), mit = teil.land.filter(x => x.v30 !== 0 && !x.alt && jahreBis(x) >= 0.25 && still.sub.some(z => z[0] === x.isin));
     ok('held_mit_umsatz', ohne.size > 0 && still.held && !ohne.has(still.held) && still.held === mit.sort((a, b) => b.rendite - a.rendite)[0].isin
-      && new RegExp('Höchste Rendite von ' + mit.length + ' Anleihen$').test(still.badge) && /keinen Umsatz an der Börse/.test(still.note) && /nicht oben als höchste Rendite/.test(still.note), JSON.stringify([still.held, still.badge, mit.length, ohne.size]));
+      && new RegExp('Höchste Rendite von ' + mit.length + ' Anleihen$').test(still.badge) && /keinen Umsatz an der Börse/.test(still.note) && /Ergebnis oben lässt solche Anleihen aus/.test(still.note), JSON.stringify([still.held, still.badge, mit.length, ohne.size]));
     ok('ohne_umsatz_in_liste', still.sub.length > 50 && still.sub.every(([i, t]) => ohne.has(i) === /30 Tage ohne Umsatz/.test(t)), JSON.stringify(still.sub.filter(([i, t]) => ohne.has(i) !== /ohne Umsatz/.test(t)).slice(0, 3)));
     const eineOhne = still.sub.find(([i]) => ohne.has(i));
     await p.evaluate(i => window.anlage.anZeige({isin: i}), eineOhne[0]);

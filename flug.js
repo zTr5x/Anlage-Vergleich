@@ -106,6 +106,15 @@ const baum = (x, r, o, boden = 206) =>
   `<g opacity="${o}"><path d="M${R(x)} ${boden}V${R(boden - r * 1.7)}" stroke="currentColor" stroke-opacity=".7" stroke-width="2.4" stroke-linecap="round"/>` +
   `<circle cx="${R(x)}" cy="${R(boden - r * 2.25)}" r="${R(r)}" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-opacity=".55" stroke-width="1.4"/></g>`;
 
+// Edelmetalle: Farben der Barren je Metall. v Vorderseite, s Seite, t Oberseite (jeweils Verlauf), k Kante, l Licht; m die stehende Münze
+// (Mitte, Rand, Kante, Stern) – vor dem Gold liegt eine silberne, sonst ist sie aus dem Metall selbst.
+const METALL = {
+  gold: {v: ['#fbe08a', '#d49b18'], s: ['#b98410', '#8a5e0a'], t: ['#fff7d6', '#ffd56e'], k: '#5c3d04', l: '#ffe7a3', m: ['#c9d1d8', '#97a2ad', '#6f7a84', '#7d8790']},
+  silber: {v: ['#eef2f5', '#a1abb5'], s: ['#828d97', '#5a646e'], t: ['#ffffff', '#d3dae0'], k: '#3b444d', l: '#e4ebf2', m: ['#c9d1d8', '#97a2ad', '#6f7a84', '#7d8790']},
+  platin: {v: ['#dde9ee', '#88a6b1'], s: ['#688592', '#435d68'], t: ['#f9fdfe', '#bfd3dc'], k: '#263f49', l: '#d2e6ee', m: ['#c3d6dd', '#8ca8b3', '#5f7d89', '#6d8b97']},
+  palladium: {v: ['#f1e4e0', '#b39d97'], s: ['#907a74', '#66524d'], t: ['#fffbf9', '#dccac5'], k: '#443430', l: '#f2e3de', m: ['#dccdc8', '#af9c96', '#88746e', '#96827c']},
+};
+
 /* ---------- Die Bilder ----------
    Jedes Bild: viewBox 0 0 W 220, das Motiv in den rechten 360 Einheiten (ab ox = W − 360), links davon ruhiger
    weitergezeichnet. fx/fy: Brennpunkt, in den der Flug hineinführt. Ebenen: zb hinten, zl Licht, zm Motiv, zf vorn.
@@ -250,35 +259,33 @@ const ZEICHNE = {
       zx: ['puls', cx, 132, welle(cx, 132, 19)],
     };
   },
-  edelmetalle(W, g) { // Goldbarren als Pyramide, davor eine Silbermünze
-    const ox = W - 360, z = zufall(19);
+  edelmetalle(W, g, metall) { // Barren als Pyramide, davor eine Münze
+    const ox = W - 360, z = zufall(19), F = METALL[metall] || METALL.gold;
     const barren = (x, y, o = 1, k = 1) => {
       const w = 80 * k, h = 24 * k, i = 8 * k, dx = 11 * k, dy = 10 * k;
       const P = (...p) => 'M' + p.map(([a, b]) => R(a) + ' ' + R(b)).join('L') + 'Z';
-      return `<g opacity="${o}" stroke="#5c3d04" stroke-opacity=".55" stroke-width="1" stroke-linejoin="round">` +
+      return `<g opacity="${o}" stroke="${F.k}" stroke-opacity=".55" stroke-width="1" stroke-linejoin="round">` +
         `<path d="${P([x, y], [x + w, y], [x + w - i, y - h], [x + i, y - h])}" fill="url(#${g('gv')})"/>` +
         `<path d="${P([x + w, y], [x + w + dx, y - dy], [x + w - i + dx, y - h - dy], [x + w - i, y - h])}" fill="url(#${g('gs')})"/>` +
         `<path d="${P([x + i, y - h], [x + w - i, y - h], [x + w - i + dx, y - h - dy], [x + i + dx, y - h - dy])}" fill="url(#${g('gt')})"/>` +
         `<path d="${P([x + i + 14 * k, y - h - 3 * k], [x + w - i - 10 * k, y - h - 3 * k], [x + w - i - 6 * k, y - h - 7 * k], [x + i + 18 * k, y - h - 7 * k])}" fill="none" stroke-opacity=".35"/></g>`;
     };
-    const silber = (cx, cy, r, o = 1) => `<g opacity="${o}"><circle cx="${R(cx)}" cy="${R(cy)}" r="${r}" fill="url(#${g('si')})" stroke="#6f7a84" stroke-opacity=".7"/>` +
-      `<circle cx="${R(cx)}" cy="${R(cy)}" r="${R(r * .77)}" fill="none" stroke="#6f7a84" stroke-opacity=".5"/>` +
-      `<path d="${rosette(cx, cy, r * .33, r * .14, 5)}" fill="#7d8790" fill-opacity=".6"/></g>`;
-    const liegend = (cx, cy, rx, o = 1) => `<ellipse cx="${R(cx)}" cy="${R(cy)}" rx="${rx}" ry="${R(rx * .3)}" fill="url(#${g('gv')})" stroke="#5c3d04" stroke-opacity=".5" opacity="${o}"/>`;
+    const stehend = (cx, cy, r, o = 1) => `<g opacity="${o}"><circle cx="${R(cx)}" cy="${R(cy)}" r="${r}" fill="url(#${g('mu')})" stroke="${F.m[2]}" stroke-opacity=".7"/>` +
+      `<circle cx="${R(cx)}" cy="${R(cy)}" r="${R(r * .77)}" fill="none" stroke="${F.m[2]}" stroke-opacity=".5"/>` +
+      `<path d="${rosette(cx, cy, r * .33, r * .14, 5)}" fill="${F.m[3]}" fill-opacity=".6"/></g>`;
+    const liegend = (cx, cy, rx, o = 1) => `<ellipse cx="${R(cx)}" cy="${R(cy)}" rx="${rx}" ry="${R(rx * .3)}" fill="url(#${g('gv')})" stroke="${F.k}" stroke-opacity=".5" opacity="${o}"/>`;
+    const verlauf = (id, [a, b], ziel = 'x2="0" y2="1"') => `<linearGradient id="${g(id)}" x1="0" y1="0" ${ziel}><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
     let links = '';
     for (let x = ox + 128, i = 0; ox > 0 && x > -30; x -= 46, i++) {
       const o = deckung(x, ox, i), r = z();
-      links += r < .4 ? liegend(x, 205, 14, o) : r < .75 ? silber(x, 193, 12, o) : barren(x - 24, 206, o, .6);
+      links += r < .4 ? liegend(x, 205, 14, o) : r < .75 ? stehend(x, 193, 12, o) : barren(x - 24, 206, o, .6);
     }
     return {fx: ox + 270, fy: 147,
-      defs: glanz(g, '#ffe7a3', .62) + schein(g) +
-        `<linearGradient id="${g('gv')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe08a"/><stop offset="1" stop-color="#d49b18"/></linearGradient>` +
-        `<linearGradient id="${g('gs')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b98410"/><stop offset="1" stop-color="#8a5e0a"/></linearGradient>` +
-        `<linearGradient id="${g('gt')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7d6"/><stop offset="1" stop-color="#ffd56e"/></linearGradient>` +
-        `<radialGradient id="${g('si')}" cx=".38" cy=".34" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#c9d1d8"/><stop offset="1" stop-color="#97a2ad"/></radialGradient>`,
+      defs: glanz(g, F.l, .62) + schein(g) + verlauf('gv', F.v) + verlauf('gs', F.s) + verlauf('gt', F.t, 'x2="1" y2="1"') +
+        `<radialGradient id="${g('mu')}" cx=".38" cy=".34" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="${F.m[0]}"/><stop offset="1" stop-color="${F.m[1]}"/></radialGradient>`,
       zb: schatten(ox + 262, 207, 104, 7, .28) + links,
       zl: leuchten(g, ox + 268, 150, 98),
-      zm: barren(ox + 178, 204) + barren(ox + 262, 204) + barren(ox + 224, 176) + silber(ox + 166, 186, 20) + liegend(ox + 318, 208, 17),
+      zm: barren(ox + 178, 204) + barren(ox + 262, 204) + barren(ox + 224, 176) + stehend(ox + 166, 186, 20) + liegend(ox + 318, 208, 17),
       zf: funkeln(ox + 300, 134, 7, .95) + funkeln(ox + 246, 154, 4, .8) + funkeln(ox + 340, 174, 3.5, .7) + funkeln(ox + 184, 166, 3, .6),
       zx: ['blitz', ox + 282, 153, blitz(g, ox + 282, 153, 10)],
     };
@@ -365,10 +372,10 @@ const ZEICHNE = {
 };
 
 let nr = 0;
-// Zeichnung eines Bereichs mit eindeutigen Kennungen. art: k Kachel, f Flug, h Hintergrund; W: Breite der viewBox
-function zeichnung(sek, art, W) {
+// Zeichnung eines Bereichs mit eindeutigen Kennungen. art: k Kachel, f Flug, h Hintergrund; W: Breite der viewBox; metall: nur Edelmetalle
+function zeichnung(sek, art, W, metall) {
   const pre = `fb-${sek}-${art}${++nr}`;
-  return ZEICHNE[sek](W, n => pre + '-' + n);
+  return ZEICHNE[sek](W, n => pre + '-' + n, metall);
 }
 // Bild für Kachel und Flug als SVG-Text. rand: Einheiten Luft oben, unten und (doppelt) rechts um das Bild
 function bild(sek, art = 'k', rand = 0) {
@@ -393,7 +400,7 @@ const hg = document.createElement('div');
 hg.id = hg.className = 'hg';
 hg.setAttribute('aria-hidden', 'true');
 inhalt.prepend(hg);
-let satz = null;  // {sek, el, buehne, schleier, W, e: px je Einheit, x/y: heller Punkt in der Bühne}
+let satz = null;  // {sek, metall, el, buehne, schleier, W, e: px je Einheit, x/y: heller Punkt in der Bühne}
 
 function zeichnen(s) {
   const H = parseFloat(getComputedStyle(s.buehne).height), B = hg.clientWidth;
@@ -402,7 +409,7 @@ function zeichnen(s) {
   const W = Math.max(420, Math.ceil((B + 2 * RAND) / s.e / 60) * 60);
   if (W !== s.W) {
     s.W = W;
-    const b = zeichnung(s.sek, 'h', W - LUFT);
+    const b = zeichnung(s.sek, 'h', W - LUFT, s.metall);
     const svg = (klasse, teil, defs = '', stil = '') => `<svg class="${klasse}" viewBox="0 0 ${W} 220" preserveAspectRatio="xMaxYMax meet" focusable="false"${stil}>${defs}<g>${teil}</g></svg>`;
     // die Hülle des beweglichen Teils zieht mit dem Motiv, das Teil darin hat seine eigene Bewegung um seinen Mittelpunkt
     const [art, x, y, teil] = b.zx, um = ` style="transform-origin:${(x / W * 100).toFixed(3)}% ${(y / 2.2).toFixed(3)}%"`;
@@ -420,19 +427,16 @@ function messen() {
   hg.style.setProperty('--ob', Math.round(inhalt.getBoundingClientRect().top + scrollY) + 'px');
   if (satz) zeichnen(satz);
 }
-// Bild zur Ansicht v einsetzen, das alte geht. Das neue bewegt danach landen().
+// Bild zur Ansicht v einsetzen, das alte geht. Das neue bewegt danach landen(). Das Metall steht am Bereich (edelmetall.js).
 function zeigen(v) {
   const sek = Object.keys(SEK).find(k => SEK[k].view === v) || null;
-  if (sek === (satz?.sek ?? null)) return;
+  const metall = sek === 'edelmetalle' ? document.getElementById('v-edelmetalle').dataset.metall : undefined;
+  if (sek === (satz?.sek ?? null)) { if (sek && metall !== satz.metall) umfaerben(metall); return; }
   const alt = satz?.el, hell = getComputedStyle(hg).opacity;
   for (const x of [...hg.children]) if (x !== alt) x.remove();
   satz = null;
   if (sek) {
-    const el = document.createElement('div');
-    el.className = 'hg-satz b-' + sek;
-    el.dataset.sek = sek;
-    el.innerHTML = '<div class="hg-buehne"></div><div class="hg-schleier"></div><div class="hg-farbe"></div>';
-    satz = {sek, el, buehne: el.children[0], schleier: el.children[1]};
+    const el = neuerSatz(sek, metall);
     // das neue Bild steht gleich voll da, auch wenn man auf der Seite davor weit unten war (fern)
     hg.style.transition = 'none';
     hg.classList.remove('fern');
@@ -444,6 +448,31 @@ function zeigen(v) {
   if (!bewegt()) { alt.remove(); return; }
   const a = alt.animate([{opacity: getComputedStyle(alt).opacity * (sek ? hell : 1)}, {opacity: 0}], {duration: 300, easing: 'ease-out', fill: 'forwards'});
   a.onfinish = () => alt.remove();
+}
+function neuerSatz(sek, metall) {
+  const el = document.createElement('div');
+  el.className = 'hg-satz b-' + sek;
+  el.dataset.sek = sek;
+  if (metall) el.dataset.metall = metall;
+  el.innerHTML = '<div class="hg-buehne"></div><div class="hg-schleier"></div><div class="hg-farbe"></div>';
+  satz = {sek, metall, el, buehne: el.children[0], schleier: el.children[1]};
+  return el;
+}
+// Anderes Metall: dieselbe Zeichnung in den neuen Farben blendet genau über die alte. Beide ziehen im Gleichtakt weiter, es ändert sich nur die Farbe.
+function umfaerben(metall) {
+  const alt = satz.el;
+  for (const x of [...hg.children]) if (x !== alt) x.remove();
+  for (const a of landung.splice(0)) a.cancel();
+  const el = neuerSatz('edelmetalle', metall);
+  hg.append(el);
+  zeichnen(satz);
+  if (!bewegt()) { alt.remove(); return; }
+  const takt = s => s.getAnimations({subtree: true}).filter(a => a.animationName), vor = takt(alt);
+  takt(el).forEach((a, i) => { if (!vor[i]) return; if (vor[i].startTime !== null) a.startTime = vor[i].startTime; else a.currentTime = vor[i].currentTime; });
+  el.classList.add('misch');
+  const o = {duration: 420, easing: 'linear', fill: 'backwards'};
+  alt.animate([{opacity: getComputedStyle(alt).opacity}, {opacity: 0}], {...o, fill: 'both'});
+  el.animate([{opacity: 0}, {opacity: 1}], o).onfinish = () => { alt.remove(); el.classList.remove('misch'); };
 }
 
 /* ---------- Der Flug: von der Kachel in ihren Vergleich ----------
@@ -705,5 +734,5 @@ if ('ResizeObserver' in window) {
   for (const x of [hg, document.getElementById('eil'), document.querySelector('.nav')]) if (x) ro.observe(x);
 } else addEventListener('resize', messen);
 
-window.anlageFlug = {bild, SEK, landen};
+window.anlageFlug = {bild, SEK, landen, metall: () => { if (satz?.sek === 'edelmetalle') zeigen('edelmetalle'); }};
 })();

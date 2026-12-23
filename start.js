@@ -19,25 +19,26 @@ const D = () => window.anlage || {};
 const fondsListe = () => { const m = D().fonds; return m ? [...m.values()] : []; };
 const fondsHref = isin => '#fonds-' + String(isin).toLowerCase();
 
-/* ---------- Anlage-Finder ---------- */
+/* ---------- Anlage-Finder: genau eine Empfehlung, kein Mix ---------- */
 const DAUER = ['', 'bis 1 Jahr', '1 bis 3 Jahre', '3 bis 5 Jahre', '5 bis 10 Jahre', 'über 10 Jahre'];
-const DAUER_J = [1, 1, 2, 4, 7, 15];
-const ZIEL_NAME = {notgroschen: 'Notgroschen', anschaffung: 'Anschaffung', wohnen: 'Wohneigentum', rente: 'Altersvorsorge', aufbau: 'Vermögen aufbauen', ertrag: 'Regelmäßige Erträge'};
+const ZIEL_NAME = {notgroschen: 'Notgroschen', anschaffung: 'Konsum', wohnen: 'Wohneigentum', rente: 'Altersvorsorge', aufbau: 'Vermögen aufbauen', ertrag: 'Regelmäßige Erträge'};
+// übliche Dauer je Ziel: ist vorausgewählt, bis jemand selbst eine Dauer wählt
+const ZIEL_DAUER = {anschaffung: 2, wohnen: 4, rente: 5, aufbau: 4, ertrag: 4};
+// Laufzeit für Festgeld in Monaten: die kürzeste Zeit der gewählten Dauer, damit das Geld rechtzeitig frei wird
+const FG_MONATE = [0, 0, 12, 36, 60, 120];
 const RISIKO_NAME = ['', 'Sicher', 'Vorsichtig', 'Ausgewogen', 'Chancenorientiert'];
 const RISIKO_TEXT = ['Wähle, wie viel Schwankung für dich in Ordnung ist.',
-  'Dein Geld soll nicht weniger werden, auch nicht zwischendurch.',
-  'Kleine Schwankungen sind in Ordnung, ein Minus von mehr als etwa 10 % nicht.',
-  'Ein Minus von einem Viertel hältst du zwischendurch aus, wenn es langfristig mehr bringt.',
+  'Dein Geld soll möglichst nicht weniger werden, auch nicht zwischendurch.',
+  'Kleinere Schwankungen sind in Ordnung, zwischendurch auch einmal ein Minus von 10 bis 20 %.',
+  'Ein Minus von rund einem Viertel hältst du zwischendurch aus, wenn es langfristig mehr bringt.',
   'Für die höchsten Chancen hältst du zwischendurch auch ein Minus von 40 % und mehr aus.'];
-const BAUSTEIN = {
-  tg: {t: 'Tagesgeld', c: 'var(--s3)', ct: 'var(--s3t)'},
-  renten: {t: 'Anleihen-ETF', c: 'var(--s1)', ct: 'var(--s1t)'},
-  aktien: {t: 'Aktien-ETF weltweit', c: 'var(--s2)', ct: 'var(--s2t)'},
-  aa: {t: 'Aktienanleihen', c: 'var(--s5)', ct: 'var(--s5t)'},
-  bsv: {t: 'Bausparvertrag', c: 'var(--s4)', ct: 'var(--s4t)'},
-};
-const REIHE = ['bsv', 'tg', 'renten', 'aa', 'aktien'];
+const ART = {tg: ['Tagesgeld', 'var(--s3)'], fg: ['Festgeld', 'var(--s3)'], kurz: ['Fonds mit kurzer Laufzeit', 'var(--s1)'],
+  misch: ['Mischfonds', 'var(--s5)'], aktien: ['Aktien-ETF weltweit', 'var(--s2)'], bsv: ['Bausparvertrag', 'var(--s4)']};
 const FKEY = 'anlageFinder';
+// Zahl und Einheit bleiben in einer Zeile
+const fest = s => String(s).replace(/(\d|Mio\.|Mrd\.) (?=%|€|Mio\.|Mrd\.)/g, '$1' + NB).replace(/Risikoklasse (?=\d)/g, 'Risikoklasse' + NB);
+const satz = s => esc(fest(s));
+let dauerSelbst = false;
 
 const radio = n => document.querySelector(`input[name="${n}"]:checked`)?.value || '';
 const geld = s => { const v = Number(String(s ?? '').replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '')); return isFinite(v) && v > 0 ? Math.min(v, 1e9) : 0; };
@@ -45,7 +46,7 @@ function eingaben() {
   return {ziel: radio('fziel'), dauer: +radio('fdauer') || 0, risiko: +radio('frisiko') || 0, betrag: geld($('fbetrag').value), rate: geld($('frate').value)};
 }
 function speichern() {
-  try { localStorage.setItem(FKEY, JSON.stringify({ziel: radio('fziel'), dauer: radio('fdauer'), risiko: radio('frisiko'), betrag: $('fbetrag').value, rate: $('frate').value})); } catch {}
+  try { localStorage.setItem(FKEY, JSON.stringify({ziel: radio('fziel'), dauer: radio('fdauer'), risiko: radio('frisiko'), betrag: $('fbetrag').value, rate: $('frate').value, selbst: dauerSelbst})); } catch {}
 }
 function laden() {
   let p = null;
@@ -56,222 +57,187 @@ function laden() {
     if (r) r.checked = true;
   }
   for (const [id, v] of [['fbetrag', p.betrag], ['frate', p.rate]]) if (typeof v === 'string' && v.length < 16) $(id).value = v;
+  dauerSelbst = !!radio('fdauer') && p.selbst !== false;
+}
+function dauerVorwaehlen() {
+  const d = ZIEL_DAUER[radio('fziel')] || 0;
+  for (const r of document.querySelectorAll('input[name="fdauer"]')) r.checked = +r.value === d;
 }
 
-// Aufteilung in Prozent nach festen Regeln: einmal = Einmalbetrag, rate = Sparrate
-function aufteilung(e) {
+// Erst zählt das Ziel, dann die Zeit, dann das Risiko. Einmalbetrag und Rate gehen in dieselbe Anlage.
+function wahl(e) {
   const {ziel, dauer: d, risiko: r} = e;
-  let ak = Math.min([0, 0, .25, .5, .9][r] || 0, [0, 0, .2, .4, .7, 1][d] || 0);
-  if (ziel === 'notgroschen') ak = 0;
-  if (ziel === 'anschaffung' || ziel === 'wohnen') ak = Math.min(ak, [0, 0, 0, .2, .4, .6][d] || 0);
-  const anl = ziel === 'notgroschen' || r <= 1 || d <= 2 ? 0 : r === 2 ? .5 : .6;
-  const t = {tg: (1 - ak) * (1 - anl), renten: (1 - ak) * anl, aktien: ak, aa: 0, bsv: 0};
-  if (r >= 3 && ak > 0 && (ziel === 'ertrag' ? d >= 2 : d === 2 && ziel !== 'wohnen')) { t.aa = ziel === 'ertrag' ? ak * .4 : ak; t.aktien -= t.aa; }
-  // Sparrate: Aktienanleihen gibt es nicht als Sparplan, dieser Teil geht in den Aktien-ETF
-  let rt = {...t, aktien: t.aktien + t.aa, aa: 0};
-  if (ziel === 'wohnen' && d >= 3) {
-    if (e.rate > 0) rt = {bsv: 1};
-    else if (e.betrag >= 20000) { for (const k in t) t[k] *= .75; t.bsv = .25; }
-  }
-  return {einmal: prozent(t), rate: prozent(rt)};
+  if (ziel === 'notgroschen') return 'tg';
+  if (ziel === 'wohnen' && d >= 3) return 'bsv';
+  const termin = ziel === 'anschaffung' || ziel === 'wohnen'; // das Geld wird zu einem festen Zeitpunkt gebraucht
+  if (termin && (d === 1 || (d === 2 && r === 1))) return 'tg';
+  if (r === 1) return d >= 2 && e.betrag > 0 && !(e.rate > 0) ? 'fg' : 'kurz';
+  const zeit = termin ? d - 1 : d;
+  if (zeit <= 2) return 'kurz';
+  return r === 4 && zeit >= 4 ? 'aktien' : 'misch';
 }
-// auf 5 % runden, Summe 100 %
-function prozent(t) {
-  const ks = Object.keys(t).filter(k => t[k] > 1e-6);
-  const fuenftel = Object.fromEntries(ks.map(k => [k, Math.floor(t[k] * 20 + 1e-9)]));
-  let sum = ks.reduce((s, k) => s + fuenftel[k], 0);
-  for (const k of [...ks].sort((a, b) => (t[b] * 20 - Math.floor(t[b] * 20 + 1e-9)) - (t[a] * 20 - Math.floor(t[a] * 20 + 1e-9)))) { if (sum >= 20) break; fuenftel[k]++; sum++; }
-  return Object.fromEntries(ks.filter(k => fuenftel[k] > 0).map(k => [k, fuenftel[k] * 5]));
-}
+// Führt jedes Risiko zur selben Anlage, muss es niemand angeben
+const risikoEgal = e => new Set([1, 2, 3, 4].map(risiko => wahl({...e, risiko}))).size === 1;
 
-// eine Anteilsklasse pro Fonds (thesaurierend oder ausschüttend, die gewünschte zuerst)
-function eineKlasse(L, ertrag) {
-  const m = new Map();
-  for (const f of L) {
-    const k = f.kurz || f.name, a = m.get(k);
-    if (!a || (a.ertrag !== ertrag && f.ertrag === ertrag) || (a.ertrag === f.ertrag && f.ter < a.ter)) m.set(k, f);
-  }
-  return [...m.values()];
-}
 const BREIT = /^(MSCI World|MSCI ACWI|MSCI ACWI IMI|FTSE All-World|FTSE Developed( Net Tax NR USD)?)$/;
-const kurzeAnleihen = e => e.dauer === 3 || e.risiko === 2;
-function besteFonds(art, e, n = 3) {
-  const L = fondsListe(), txt = f => (f.index || '') + ' ' + (f.name || '');
+const ddMax = f => ok(f?.risk?.ddmax) ? Math.min(0, f.risk.ddmax) : null;
+const nachGroesse = (a, b) => (b.vol || 0) - (a.vol || 0);
+// der günstigste zuerst, bei gleichen Kosten der bisher weniger gefallene
+const nachKosten = (a, b) => a.ter - b.ter || (ddMax(b) ?? -100) - (ddMax(a) ?? -100) || nachGroesse(a, b);
+// Fonds für eine Art der Empfehlung, der passendste zuerst. Bei regelmäßigen Erträgen nur Fonds, die ausschütten
+function besteFonds(art, e = {}, n = 1) {
+  const aus = e.ziel === 'ertrag', L = fondsListe().filter(f => ok(f.ter) && (!aus || f.ertrag === 'aus'));
+  const etf = mrd => f => f.typ === 'ETF' && f.region === 'welt' && (f.vol || 0) >= mrd * 1e9;
   let x = [];
-  if (art === 'aktien') {
-    const aus = e.ziel === 'ertrag';
-    x = eineKlasse(L.filter(f => f.klasse === 'aktien' && f.typ === 'ETF' && f.region === 'welt' && ok(f.ter) && (f.vol || 0) >= 1e9
-      && (BREIT.test(f.index || '') || (aus && /High Dividend Yield/i.test(f.index || '')))), aus ? 'aus' : 'thes');
-    if (aus) x = x.filter(f => f.ertrag === 'aus');
-  } else if (art === 'renten') {
-    const kurz = kurzeAnleihen(e), kz = /1-3|0-3|ultrashort/i;
-    x = eineKlasse(L.filter(f => f.klasse === 'anleihen' && f.typ === 'ETF' && (f.whg === 'EUR' || f.hedged) && ok(f.ter) && (f.vol || 0) >= 5e8
-      && !/high yield|emerging|embi|inflation/i.test(txt(f)) && kz.test(txt(f)) === kurz), e.ziel === 'ertrag' ? 'aus' : 'thes');
-  } else if (art === 'geldmarkt') {
-    x = eineKlasse(L.filter(f => f.klasse === 'geldmarkt' && f.typ === 'ETF' && ok(f.ter) && (f.vol || 0) >= 1e9), 'thes');
-  } else if (art === 'misch') {
-    x = L.filter(f => f.klasse === 'misch' && ok(f.ter) && (f.vol || 0) >= 1e9);
+  if (art === 'kurz') x = L.filter(f => f.klasse === 'anleihen' && f.sri === 1 && f.whg === 'EUR' && !(f.aa > 0)).sort(nachGroesse);
+  else if (art === 'misch') {
+    const M = L.filter(f => f.klasse === 'misch' && f.region === 'welt' && f.sri === (e.risiko === 2 ? 2 : 3));
+    x = M.filter(etf(.1)).filter(f => ok(f.pa?.y5) && !/infrastru/i.test(f.name)).sort(nachKosten);
+    if (!x.length) x = M.sort(nachGroesse);
+  } else if (art === 'aktien') {
+    const W = L.filter(f => f.klasse === 'aktien').filter(etf(1));
+    if (aus) x = W.filter(f => /High Dividend Yield/i.test(f.index || '')).sort(nachKosten);
+    // thesaurierend zuerst, wenn es denselben Preis kostet
+    if (!x.length) x = W.filter(f => BREIT.test(f.index || '')).sort((a, b) => a.ter - b.ter || (b.ertrag === 'thes') - (a.ertrag === 'thes') || nachGroesse(a, b));
   }
-  return x.sort((a, b) => a.ter - b.ter || (b.vol || 0) - (a.vol || 0)).slice(0, n);
+  return x.slice(0, n);
 }
 
 function fondsZeile(f, lang) {
-  const w = lang ? (ok(f.pa?.y5) ? [f.pa.y5, 'pro Jahr, 5 Jahre'] : ok(f.pa?.y3) ? [f.pa.y3, 'pro Jahr, 3 Jahre'] : [f.perf?.y1, 'in 1 Jahr'])
-    : [f.perf?.y1, 'in 1 Jahr'];
+  const w = lang && ok(f.pa?.y5) ? [f.pa.y5, 'pro Jahr, 5 Jahre'] : lang && ok(f.pa?.y3) ? [f.pa.y3, 'pro Jahr, 3 Jahre'] : [f.perf?.y1, 'in 1 Jahr'];
   const lg = D().fondsLogo ? D().fondsLogo(f, 'lg-opt') : '';
-  const info = [f.typ === 'ETF' ? 'ETF' : 'Fonds', ok(f.ter) ? pz(f.ter) + ' Kosten im Jahr' : '', ok(f.sri) ? 'Risikoklasse ' + f.sri : ''].filter(Boolean).join(' · ');
-  return `<li><a href="${esc(fondsHref(f.isin))}">${lg}<span class="pn"><b>${esc(f.kurz2 || f.kurz || f.name)}</b><small>${esc(info)}</small></span>`
+  const info = [f.typ === 'ETF' ? 'ETF' : 'Fonds', pz(f.ter) + ' Kosten im Jahr', f.aa > 0 ? `bis ${pz(f.aa, 0)} Ausgabeaufschlag` : '', ok(f.sri) ? `Risikoklasse ${f.sri} von 7` : ''].filter(Boolean).join(' · ');
+  return `<li><a href="${esc(fondsHref(f.isin))}">${lg}<span class="pn"><b>${esc(f.kurz2 || f.kurz || f.name)}</b><small>${satz(info)}</small></span>`
     + `<span class="pw ${perfKlasse(w[0])}">${esc(pct(w[0]))}<small>${esc(w[1])}</small></span></a></li>`;
 }
-
-function tgTeil(e, betrag) {
-  const M = 12;
-  const liste = D().tgBeste ? D().tgBeste(betrag, M, 3) : [];
-  if (!liste.length) return `<p class="fileer">${D().tgBeste ? 'Für diesen Betrag gerade kein passendes Angebot.' : 'Tagesgeld-Angebote werden geladen …'}</p>`;
-  const lg = D().tgLogo || (() => '');
-  return `<ul class="fip">${liste.map(({o, r}) => `<li><a href="#tagesgeld" data-tg="${esc(o.id)}" data-betrag="${Math.round(betrag)}">${lg(o, 'lg-opt')}`
+function tgZeile({o, r}, betrag) {
+  return `<li><a href="#tagesgeld" data-tg="${esc(o.id)}" data-betrag="${Math.round(betrag)}">${D().tgLogo ? D().tgLogo(o, 'lg-opt') : ''}`
     + `<span class="pn"><b>${esc(o.bank)}</b><small>${esc([o.produkt, r.akt ? 'mit Neukunden-Aktion' : ''].filter(Boolean).join(' · '))}</small></span>`
-    + `<span class="pw">${esc(pz(r.rate))}<small>${esc(eur0(r.eur))} Zinsen im ersten Jahr</small></span></a></li>`).join('')}</ul>`;
+    + `<span class="pw">${esc(pz(r.rate))}<small>${esc(eur0(r.eur))} Zinsen im ersten Jahr</small></span></a></li>`;
 }
 
-function aaTeil(e, betrag) {
-  const liste = D().aaBeste ? D().aaBeste(e, betrag, 3) : null;
-  if (!liste) return `<p class="fileer">Aktienanleihen werden geladen …</p>`;
-  if (!liste.length) return `<p class="fileer">Gerade keine Aktienanleihe mit genug Abstand zur Barriere und passender Laufzeit.</p>`;
-  return `<ul class="fip">${liste.map(a => D().aaZeile(a)).join('')}</ul>`;
+// Die eine Empfehlung: Zeile mit dem Produkt (li), warum sie passt, Hinweise und der Link zu allen dieser Art
+function empfehlung(e) {
+  const d = D(), art = wahl(e), termin = e.ziel === 'anschaffung' || e.ziel === 'wohnen', hin = [];
+  const x = {titel: ART[art][0], farbe: ART[art][1], li: '', leer: 'Die Daten werden geladen …', warum: '', hin, knopf: 'Angebot ansehen', fonds: null, weiter: []};
+  if (art === 'bsv') {
+    const L = d.bsvBeste?.(e, e.betrag, e.rate, 1);
+    if (L?.[0]) x.li = d.bsvZeile(L[0]); else if (L) x.leer = L.hinweis || 'Für diese Angaben passt gerade kein Tarif.';
+    x.warum = 'Ein Bausparvertrag sichert dir schon heute den Zins für dein späteres Darlehen. Du sparst einen Teil an, bei der Zuteilung kommt das Bauspardarlehen dazu.';
+    hin.push('Der Staat gibt 10 % Wohnungsbauprämie auf bis zu 700 € im Jahr dazu, wenn dein zu versteuerndes Einkommen höchstens 35.000 € beträgt (Paare 70.000 €).');
+    return Object.assign(x, {knopf: 'Tarif ansehen', weiter: ['#bausparen', 'Alle Bauspartarife']});
+  }
+  if (art === 'tg' || art === 'fg') {
+    const basis = e.betrag > 0 ? e.betrag : e.rate * 12, A = Math.min(basis, 100000);
+    if (basis > 100000) hin.push('Gesetzlich geschützt sind 100.000 € pro Person und Bank. Gerechnet ist deshalb mit 100.000 €, den Rest legst du besser bei einer zweiten Bank an.');
+    if (art === 'tg') {
+      const b = d.tgAngebote?.().length ? d.tgBeste(A, 12, 1)[0] : undefined;
+      if (b) x.li = tgZeile(b, A); else if (d.tgAngebote?.().length) x.leer = 'Für diesen Betrag gibt es gerade kein passendes Tagesgeld.';
+      x.warum = e.ziel === 'notgroschen' ? 'Der Notgroschen muss sicher und sofort verfügbar sein. Üblich sind drei bis sechs Monatsausgaben.'
+        : `Du brauchst das Geld bald${e.dauer > 1 ? ' und willst kein Risiko eingehen' : ''}. Auf dem Tagesgeldkonto schwankt es nicht, und du kommst jederzeit dran. Den Zins kann die Bank aber ändern.`;
+      if (e.ziel === 'wohnen') hin.push('Für einen Bausparvertrag ist die Zeit zu kurz: Bis zur Zuteilung vergehen meist einige Jahre.');
+      x.weiter = ['#tagesgeld', 'Alle Tagesgeld-Angebote'];
+    } else {
+      const m = FG_MONATE[e.dauer], jaehrlich = e.ziel === 'ertrag' && m > 12, L = d.fgBeste?.(A, m, 1, jaehrlich);
+      if (L?.[0]) {
+        x.li = d.fgZeile(L[0]);
+        if (L[0].a.land && L[0].a.land !== 'Deutschland') hin.push(`Für dein Geld gilt hier die gesetzliche Einlagensicherung aus ${L[0].a.land}.`);
+      } else if (L) x.leer = 'Für diesen Betrag gibt es gerade kein passendes Festgeld.';
+      x.warum = 'Du willst kein Risiko eingehen und kannst eine Weile auf das Geld verzichten. Beim Festgeld steht der Zins von Anfang an fest, dafür kommst du bis zum Ende nicht an das Geld.'
+        + (jaehrlich ? ' Die Zinsen bekommst du jedes Jahr ausgezahlt.' : '');
+      x.weiter = ['#festgeld', 'Alle Festgeld-Angebote'];
+    }
+  } else {
+    const f = x.fonds = besteFonds(art, e)[0] || null, zeit = {monthly: 'jeden Monat', quarterly: 'alle drei Monate', twice_a_year: 'jedes halbe Jahr', annually: 'einmal im Jahr'}[f?.intervall];
+    if (f) x.li = fondsZeile(f, art !== 'kurz'); else if (fondsListe().length) x.leer = 'Gerade passt kein Fonds zu diesen Angaben.';
+    if (art === 'kurz') {
+      x.warum = (e.risiko === 1 && e.dauer >= 3 ? 'Du willst möglichst kein Risiko eingehen. ' : termin ? 'Du brauchst das Geld in absehbarer Zeit. ' : 'Für Aktien ist die Zeit zu kurz. ')
+        + 'Der Fonds steckt in vielen Anleihen mit kurzer Laufzeit oder variablem Zins. Sein Kurs schwankt wenig, und du kannst jeden Börsentag verkaufen.';
+    } else if (art === 'misch') {
+      x.warum = 'Ein Mischfonds verteilt dein Geld auf Aktien und Anleihen aus aller Welt. '
+        + (e.risiko === 2 ? 'In Risikoklasse 2 überwiegen meist die Anleihen, deshalb schwankt er weniger.' : 'Die Aktien bringen Chancen, die Anleihen dämpfen die Schwankungen.')
+        + (e.risiko === 4 ? ' Für einen reinen Aktienfonds ist die Zeit zu kurz.' : '');
+    } else {
+      const viele = f?.pos >= 1000 ? `über ${zahl(Math.floor(f.pos / 1000) * 1000, 0)}` : 'vielen';
+      if (e.ziel === 'ertrag') { x.titel = 'Dividenden-ETF weltweit'; x.warum = `Der Fonds steckt in ${viele} Unternehmen weltweit, die viel Dividende zahlen.`; }
+      else x.warum = `Du hast viel Zeit, und langfristig haben Aktien die höchsten Chancen. Der Fonds steckt in ${viele} Unternehmen weltweit und kostet wenig.`;
+    }
+    if (e.ziel === 'ertrag' && zeit) x.warum += ` Die Erträge zahlt er ${zeit} aus.`;
+    if (e.rate > 0) x.warum += e.betrag > 0 ? ` Den Einmalbetrag und die ${eur0(e.rate)} im Monat legst du in denselben Fonds an, die Rate mit einem Sparplan.` : ` Die ${eur0(e.rate)} im Monat legst du mit einem Sparplan automatisch an.`;
+    const k = {kurz: ['anleihen', 'Anleihen-Fonds'], misch: ['misch', 'Mischfonds'], aktien: ['aktien', 'Aktienfonds']}[art];
+    Object.assign(x, {knopf: 'Fonds ansehen', weiter: ['#fonds', `Alle ${k[1]}${f ? ' der Risikoklasse ' + f.sri : ''}`, ` data-klasse="${k[0]}" data-sri="${f?.sri || ''}"`]});
+  }
+  if (e.risiko === 1 && e.dauer >= 4 && !termin) hin.push('Über so viele Jahre kann die Inflation mehr kosten, als die Zinsen bringen. Mehr Chancen hast du ab „Vorsichtig“.');
+  return x;
 }
 
-function bsvTeil(e, ein, mon) {
-  const liste = D().bsvBeste ? D().bsvBeste(e, ein, mon, 3) : null;
-  if (!liste) return `<p class="fileer">Bauspartarife werden geladen …</p>`;
-  if (!liste.length) return `<p class="fileer">${esc(liste.hinweis || 'Für diese Angaben passt gerade kein Tarif.')}</p>`;
-  return `<ul class="fip">${liste.map(b => D().bsvZeile(b)).join('')}</ul>`;
-}
-
-const ddMax = f => ok(f?.risk?.ddmax) ? Math.min(0, f.risk.ddmax) : null;
+const REGELN = [
+  'Zuerst zählt dein Ziel. Für den Notgroschen gibt es Tagesgeld, für Wohneigentum ab 3 Jahren einen Bausparvertrag.',
+  'Bei Konsum brauchst du das Geld zu einem festen Zeitpunkt: bis 1 Jahr Tagesgeld, danach ein Fonds mit kurzer Laufzeit, ab 5 Jahren ein Mischfonds, ab 10 Jahren bei „Chancenorientiert“ ein Aktien-ETF.',
+  'Bei Altersvorsorge, Vermögensaufbau und regelmäßigen Erträgen gibt es kein Tagesgeld: bis 3 Jahre ein Fonds mit kurzer Laufzeit, danach ein Mischfonds, ab 5 Jahren bei „Chancenorientiert“ ein weltweiter Aktien-ETF.',
+  'Dein Risiko bestimmt die Risikoklasse des Fonds (1 bis 7): „Sicher“ 1, „Vorsichtig“ 2, „Ausgewogen“ 3. Bei „Sicher“ und nur einem Einmalbetrag gibt es Festgeld.',
+  'Tagesgeld, Festgeld: das Angebot mit den meisten Zinsen für deinen Betrag, als Neukunde und vor Steuern. Fonds mit kurzer Laufzeit: der größte in Euro ohne Ausgabeaufschlag.',
+  'Mischfonds und Aktien: der günstigste weltweite ETF mit genug Geld im Fonds (Mischfonds ab 100 Mio. €, Aktien ab 1 Mrd. €). Gibt es keinen, der größte Fonds. Bei regelmäßigen Erträgen zählen nur Fonds, die ausschütten.'];
 
 function finder() {
-  const e = eingaben();
-  $('frtext').textContent = RISIKO_TEXT[e.risiko] || RISIKO_TEXT[0];
-  const el = $('fierg');
-  const fehlt = [!e.ziel && 'wofür', e.ziel !== 'notgroschen' && !e.dauer && 'wie lange', e.ziel !== 'notgroschen' && !e.risiko && 'wie viel Risiko'].filter(Boolean);
-  if (fehlt.length) {
-    el.innerHTML = `<p class="fiwait">${fehlt.length === 3 ? 'Beantworte die Fragen, dann erscheint hier dein Vorschlag.'
-      : `Noch ${fehlt.length === 1 ? 'eine Angabe' : 'zwei Angaben'}: ${esc(fehlt.join(' und '))}.`}</p>`;
+  const e = eingaben(), el = $('fierg'), st = $('fistatus');
+  const dauerDa = e.ziel === 'notgroschen' || e.dauer > 0, egal = !!e.ziel && dauerDa && risikoEgal(e);
+  $('fdtext').textContent = e.ziel === 'notgroschen' ? 'Beim Notgroschen spielt die Dauer keine Rolle.'
+    : e.ziel && e.dauer && !dauerSelbst ? `Für „${ZIEL_NAME[e.ziel]}“ ist „${DAUER[e.dauer]}“ vorausgewählt. Du kannst das ändern.` : '';
+  $('frtext').textContent = egal ? 'Bei diesen Angaben ist die Empfehlung bei jedem Risiko gleich.' : fest(RISIKO_TEXT[e.risiko] || RISIKO_TEXT[0]);
+  const fehlt = [!e.ziel && 'wofür', !dauerDa && 'wie lange', !egal && !e.risiko && 'wie viel Risiko'].filter(Boolean);
+  const warten = fehlt.length === 3 ? 'Beantworte die Fragen, dann erscheint hier deine Empfehlung.'
+    : fehlt.length ? `Noch ${fehlt.length === 1 ? 'eine Angabe' : 'zwei Angaben'}: ${fehlt.join(' und ')}.`
+    : !(e.betrag > 0) && !(e.rate > 0) ? 'Gib einen Betrag ein, einmalig oder monatlich.' : '';
+  if (warten) {
+    el.innerHTML = `<p class="fiwait">${esc(warten)}</p>`;
+    if (st.textContent.startsWith('Empfehlung')) st.textContent = '';
     return;
   }
-  if (e.ziel === 'notgroschen') { e.dauer = e.dauer || 1; e.risiko = e.risiko || 1; }
-  if (!(e.betrag > 0) && !(e.rate > 0)) { el.innerHTML = '<p class="fiwait">Gib einen Betrag ein, einmalig oder monatlich.</p>'; return; }
-  const auf = aufteilung(e), J = DAUER_J[e.dauer];
-  // Gewicht jedes Bausteins: Einzahlungen über die Anlagedauer
-  const teil = {};
-  for (const k of REIHE) {
-    const ein = e.betrag * (auf.einmal[k] || 0) / 100, mon = e.rate * (auf.rate[k] || 0) / 100;
-    if (ein >= 0.5 || mon >= 0.5) teil[k] = {ein, mon, summe: ein + mon * 12 * J};
-  }
-  const gesamt = Object.values(teil).reduce((s, x) => s + x.summe, 0) || 1;
-  const ks = REIHE.filter(k => teil[k]);
-  const anteile = prozent(Object.fromEntries(ks.map(k => [k, teil[k].summe / gesamt])));
-  const produkte = {};
+  const x = empfehlung(e);
   const geldText = [e.betrag > 0 ? eur0(e.betrag) : '', e.rate > 0 ? eur0(e.rate) + ' im Monat' : ''].filter(Boolean).join(' + ');
-  const sum = e.ziel === 'notgroschen' ? [ZIEL_NAME[e.ziel], geldText] : [ZIEL_NAME[e.ziel], DAUER[e.dauer], RISIKO_NAME[e.risiko], geldText];
-  let html = `<h3>Dein Vorschlag</h3><p class="fisum">${sum.map(esc).join(' · ')}</p>`;
-  html += `<div class="fibar" aria-hidden="true">${ks.filter(k => anteile[k]).map(k => `<i style="--w:${anteile[k]};--c:${BAUSTEIN[k].c};--ct:${BAUSTEIN[k].ct}">${anteile[k] >= 12 ? anteile[k] + NB + '%' : ''}</i>`).join('')}</div><ol class="fibs">`;
-  for (const k of ks) {
-    const x = teil[k];
-    const betragText = [x.ein >= 0.5 ? eur0(x.ein) : '', x.mon >= 0.5 ? eur0(x.mon) + ' im Monat' : ''].filter(Boolean).join(' + ');
-    let inhalt = '', warum = '', alt = '';
-    if (k === 'tg') {
-      warum = e.ziel === 'notgroschen' ? 'Für den Notgroschen zählt, dass das Geld sicher und sofort verfügbar ist. Üblich sind drei bis sechs Monatsausgaben.'
-        : 'Der sichere Teil: bis 100.000 € pro Bank gesetzlich geschützt und jederzeit verfügbar. Der Zins kann sich ändern.';
-      const b = x.ein >= 1 ? x.ein : x.mon * 12;
-      inhalt = tgTeil(e, b);
-      if (b > 100000) alt = 'Gesetzlich geschützt sind 100.000 € pro Person und Bank. Verteile größere Beträge auf mehrere Banken.';
-      else if (e.ziel === 'wohnen' && e.dauer <= 2) alt = 'Für einen Bausparvertrag ist die Zeit zu kurz: bis zur Zuteilung vergehen meist einige Jahre.';
-      else if (e.ziel === 'wohnen' && !teil.bsv) alt = 'Ein Bausparvertrag lohnt sich vor allem mit einer monatlichen Sparrate. Gib oben eine ein, dann ist er im Vorschlag dabei.';
-      if (alt) alt = esc(alt);
-      const fgM = e.ziel === 'notgroschen' ? 0 : [0, 0, 24, 36, 60, 120][e.dauer] || 0;
-      const fg = fgM && x.ein >= 1 && !alt && D().fgBeste ? D().fgBeste(Math.min(x.ein, 100000), fgM, 1)?.[0] : null;
-      if (fg) {
-        const lz = fg.m % 12 ? fg.m + NB + 'Monate' : fg.m === 12 ? '1' + NB + 'Jahr' : fg.m / 12 + NB + 'Jahre';
-        alt = `Kannst du ${esc(lz)} auf das Geld verzichten? Dann bringt Festgeld bei <a href="#festgeld" data-fg="${esc(fg.a.id)}" data-fgp="${esc(JSON.stringify({betrag: Math.round(Math.min(x.ein, 100000)), lz: fg.m}))}">${esc(fg.a.bank)}</a> fest ${esc(pz(fg.p))} im Jahr, zusammen ${esc(eur0(fg.zins))} Zinsen.`;
-      }
-      const gm = besteFonds('geldmarkt', e, 1)[0];
-      if (gm && !alt) alt = `Alternative im Depot: Geldmarkt-ETFs wie <a href="${esc(fondsHref(gm.isin))}">${esc(gm.kurz)}</a> bringen ungefähr den Einlagenzins der EZB und lassen sich jeden Börsentag verkaufen.`;
-    } else if (k === 'renten') {
-      warum = kurzeAnleihen(e) ? 'Anleihen mit 1 bis 3 Jahren Restlaufzeit schwanken wenig und bringen meist etwas mehr als Tagesgeld.'
-        : 'Anleihen von Staaten und Unternehmen in Euro bringen regelmäßige Zinsen und gleichen Aktienschwankungen oft etwas aus. Steigen die Zinsen, fallen ihre Kurse zwischendurch.';
-      const L = produkte[k] = besteFonds('renten', e);
-      inhalt = L.length ? `<ul class="fip">${L.map(f => fondsZeile(f, false)).join('')}</ul>` : '<p class="fileer">Fonds werden geladen …</p>';
-      // einzelne Bundeswertpapiere als Alternative, mit der Rendite für die passende Restlaufzeit
-      const jb = kurzeAnleihen(e) ? 2 : Math.min(30, Math.max(1, J)), yb = D().anBund?.(jb);
-      if (ok(yb)) alt = `Lieber einzelne Anleihen bis zum Ende halten? <a href="#bundesanleihen">Bundeswertpapiere</a> mit ${jb === 1 ? 'einem Jahr' : esc(jb + NB + 'Jahren')} Restlaufzeit bringen gerade rund ${esc(pz(yb))} im Jahr, am Ende zahlt der Bund 100 % zurück.`;
-    } else if (k === 'aktien') {
-      warum = (e.ziel === 'ertrag' ? 'Ausschüttende Welt-ETFs geben die Dividenden von über 1.000 Unternehmen an dich weiter, meist vierteljährlich.'
-        : 'Breit gestreut über mehr als 1.000 Unternehmen weltweit und mit niedrigen Kosten. Langfristig die höchsten Chancen, zwischendurch sind Rückgänge um ein Drittel möglich.')
-        + (x.mon >= 0.5 ? ' Mit einem Sparplan legst du jeden Monat automatisch an.' : '');
-      const L = produkte[k] = besteFonds('aktien', e);
-      inhalt = L.length ? `<ul class="fip">${L.map(f => fondsZeile(f, true)).join('')}</ul>` : '<p class="fileer">Fonds werden geladen …</p>';
-      if (teil.renten && e.risiko <= 3 && e.dauer >= 4) {
-        const m = besteFonds('misch', e, 1)[0];
-        if (m) alt = `Lieber alles in einem Fonds? Mischfonds wie <a href="${esc(fondsHref(m.isin))}">${esc(m.kurz)}</a> kombinieren Aktien und Anleihen.`;
-      }
-    } else if (k === 'aa') {
-      warum = 'Aktienanleihen zahlen einen festen Zins. Liegt der Basiswert am Bewertungstag unter der Schwelle (Basispreis oder Barriere), bekommst du Aktien statt Geld zurück und machst einen Verlust. Vorgeschlagen sind nur Papiere mit großem Puffer bis zur Schwelle und ohne sehr hohen Zins, denn der zeigt stark schwankende Aktien an.';
-      inhalt = aaTeil(e, x.ein);
-    } else if (k === 'bsv') {
-      warum = 'Ein Bausparvertrag sichert dir schon heute den Darlehenszins. Du sparst einen Teil an, bei Zuteilung gibt es das Bauspardarlehen dazu. Dazu gibt der Staat 10 % Wohnungsbauprämie auf bis zu 700 € im Jahr, wenn dein zu versteuerndes Einkommen höchstens 35.000 € beträgt (Paare 70.000 €).';
-      inhalt = bsvTeil(e, x.ein, x.mon);
-    }
-    const weiter = {tg: ['#tagesgeld', 'Alle Tagesgeld-Angebote'], renten: ['#fonds', 'Alle Anleihen-Fonds'], aktien: ['#fonds', 'Alle Fonds und ETFs'],
-      aa: ['#aktienanleihen', 'Alle Aktienanleihen'], bsv: ['#bausparen', 'Alle Bauspartarife']}[k];
-    html += `<li class="fib" style="--c:${BAUSTEIN[k].c}"><div class="fibk"><h4>${esc(BAUSTEIN[k].t)}</h4><span class="fiant">${anteile[k] ? anteile[k] + NB + '% · ' : ''}${esc(betragText)}</span></div>`
-      + `<p class="fiwarum">${esc(warum)}</p>${inhalt}${alt ? `<p class="fialt">${alt}</p>` : ''}`
-      + `<a class="fiweiter" href="${weiter[0]}"${k === 'renten' ? ' data-klasse="anleihen"' : k === 'aktien' ? ' data-klasse="aktien"' : ''}>${esc(weiter[1])} ›</a></li>`;
+  const sum = [ZIEL_NAME[e.ziel], e.ziel !== 'notgroschen' && DAUER[e.dauer], !egal && RISIKO_NAME[e.risiko], geldText].filter(Boolean);
+  let html = `<h3>Deine Empfehlung</h3><p class="fisum">${sum.map(esc).join(' · ')}</p>`
+    + `<div class="fib" style="--c:${x.farbe}"><h4>${esc(x.titel)}</h4>${x.li ? `<ul class="fip">${x.li}</ul>` : `<p class="fileer">${esc(x.leer)}</p>`}`
+    + `<p class="fiwarum"><b>Warum das passt:</b> ${satz(x.warum)}</p>${x.hin.map(h => `<p class="fialt">${satz(h)}</p>`).join('')}`
+    + `<p class="fiak">${x.li ? `<a class="pill">${esc(x.knopf)}</a>` : ''}<a class="fiweiter" href="${x.weiter[0]}"${x.weiter[2] || ''}>${satz(x.weiter[1])}${NB}›</a></p></div>`;
+  const dd = ddMax(x.fonds);
+  if (dd != null) {
+    // größter bisheriger Rückgang des Fonds, in Euro für den Einmalbetrag oder als Beispiel für 10.000 €
+    const b = e.betrag > 0 ? e.betrag : 10000, seit = /^(\d{4})-/.exec(x.fonds.auflage || '')?.[1];
+    html += `<div class="firisk"><b>${esc(pct(dd, 0))}</b><p>So weit ist der Fonds ${seit ? 'seit dem Start ' + seit : 'bisher'} zwischendurch gefallen. Bei ${esc(eur0(b))} wären das rund ${esc(eur0(-dd / 100 * b))} weniger. Es kann auch mehr werden.</p></div>`;
+  } else if (x.li && !x.fonds) {
+    html += `<div class="firisk"><b class="null">0${NB}%</b><p>Dein Geld schwankt nicht. Bis 100.000${NB}€ pro Person und Bank ist es gesetzlich geschützt.</p></div>`;
   }
-  html += '</ol>';
-  // größter bisheriger Rückgang der vorgeschlagenen Fonds, gewichtet
-  let dd = 0, mitFonds = false;
-  for (const k of ['renten', 'aktien']) {
-    const f = produkte[k]?.[0], v = ddMax(f);
-    if (anteile[k] && v != null) { dd += anteile[k] / 100 * v; mitFonds = true; }
-  }
-  const basis = e.betrag > 0 ? e.betrag : e.rate * 12;
-  if (mitFonds) {
-    html += `<div class="firisk"><b>${esc(pct(dd, 0))}</b><p>So stark wäre deine Aufteilung im schlechtesten Zeitraum der vorgeschlagenen Fonds bisher zwischendurch gefallen, bei ${esc(eur0(basis))} also um rund ${esc(eur0(-dd / 100 * basis))}.${anteile.aa ? ' Dazu kommt das Risiko der Aktienanleihen.' : ''} Danach haben sich die Kurse wieder erholt, aber nicht immer schnell.</p></div>`;
-  } else if (anteile.aa) {
-    html += `<div class="firisk"><b>${esc(pz(anteile.aa, 0))}</b><p>Dieser Teil steckt in Aktienanleihen und kann bei stark fallenden Aktien einen Verlust bringen. Der Rest ist sicher angelegt.</p></div>`;
-  } else {
-    html += `<div class="firisk"><b class="null">0${NB}%</b><p>Dein Geld schwankt nicht. Tagesgeld ist bis 100.000 € pro Person und Bank gesetzlich geschützt${anteile.bsv ? ', das Bausparguthaben bei deutschen Bausparkassen ebenso' : ''}.</p></div>`;
-  }
-  html += `<details class="fiwie"><summary>So entsteht der Vorschlag</summary><ul>
-    <li>Der Aktienanteil richtet sich nach deinem Risiko (sicher 0 %, vorsichtig bis 25 %, ausgewogen bis 50 %, chancenorientiert bis 90 %) und wird bei kurzer Anlagedauer begrenzt (bis 1 Jahr 0 %, bis 3 Jahre 20 %, bis 5 Jahre 40 %, bis 10 Jahre 70 %).</li>
-    <li>Für den Notgroschen gibt es nur Tagesgeld. Bei einer Anschaffung und beim Wohneigentum steht der Termin fest, deshalb gibt es dort weniger Aktien.</li>
-    <li>Der sichere Teil liegt auf Tagesgeld. Ab 3 Jahren kommt bei „vorsichtig“ die Hälfte davon in Anleihen-ETFs, bei „ausgewogen“ und „chancenorientiert“ 60 %.</li>
-    <li>Aktienanleihen gibt es ab „ausgewogen“: bei regelmäßigen Erträgen für 40 % des Aktienteils, bei 1 bis 3 Jahren statt Aktien. Ab „ausgewogen“ mit mindestens 30 % Abstand zur Barriere, bei „chancenorientiert“ mit mindestens 20 %.</li>
-    <li>Beim Wohneigentum ab 3 Jahren geht die monatliche Sparrate in einen Bausparvertrag, ohne Sparrate ab 20.000 € ein Viertel des Einmalbetrags. Die Bausparsumme ist so gewählt, dass der Vertrag zum Ende deiner Anlagedauer zuteilungsreif wird.</li>
-    <li>Gezeigt werden beim Tagesgeld die Angebote mit den meisten Zinsen für deinen Betrag (als Neukunde, vor Steuern), bei Fonds die günstigsten breit gestreuten ETFs mit mindestens 1 Mrd. € Fondsvolumen (Anleihen ab 500 Mio. €, nur in Euro oder gegen Währungsschwankungen gesichert).</li>
-    <li>Der mögliche Rückgang ist der größte bisherige Kursverlust der jeweils ersten vorgeschlagenen Fonds, gewichtet mit ihrem Anteil.</li></ul></details>`;
-  html += '<p class="fihin">Eine einfache Orientierung nach festen Regeln, keine Anlageberatung. Steuern, Kosten deines Depots und deine persönliche Lage sind nicht berücksichtigt.</p>';
+  html += `<details class="fiwie"><summary>So entsteht die Empfehlung</summary><ul>${REGELN.map(r => `<li>${satz(r)}</li>`).join('')}</ul></details>`
+    + '<p class="fihin">Eine einfache Orientierung nach festen Regeln, keine Anlageberatung. Steuern, Kosten deines Depots und deine persönliche Lage sind nicht berücksichtigt. Frühere Erträge sagen nichts über die Zukunft.</p>';
   el.innerHTML = html;
-  const st = ks.filter(k => anteile[k]).map(k => `${anteile[k]} % ${BAUSTEIN[k].t}`).join(', ');
-  if ($('fistatus').textContent !== 'Vorschlag: ' + st) $('fistatus').textContent = 'Vorschlag: ' + st;
+  // Der Knopf führt genau dorthin wie die Zeile mit dem Produkt
+  const zeile = el.querySelector('.fip a');
+  if (zeile) for (const {name, value} of zeile.attributes) if (name !== 'class') el.querySelector('.fiak .pill').setAttribute(name, value);
+  const neu = 'Empfehlung: ' + [x.titel, zeile?.querySelector('.pn b').textContent].filter(Boolean).join(', ');
+  if (st.textContent !== neu) st.textContent = neu;
 }
 
 let finderT = 0;
 const finderBald = () => { cancelAnimationFrame(finderT); finderT = requestAnimationFrame(finder); };
 $('fiform').addEventListener('submit', e => e.preventDefault());
-$('fiform').addEventListener('change', () => { speichern(); finderBald(); });
+$('fiform').addEventListener('change', e => {
+  if (e.target.name === 'fdauer') dauerSelbst = true;
+  if (!radio('fdauer')) dauerSelbst = false;
+  if (e.target.name === 'fziel' && !dauerSelbst) dauerVorwaehlen();
+  speichern();
+  finderBald();
+});
 $('fiform').addEventListener('input', e => { if (e.target.type === 'text') { speichern(); finderBald(); } });
 for (const id of ['fbetrag', 'frate']) $(id).addEventListener('blur', () => { const v = geld($(id).value); $(id).value = nf(0).format(Math.round(v)); speichern(); finderBald(); });
 $('fierg').addEventListener('click', e => {
   const a = e.target.closest('a');
   if (!a) return;
   if (a.dataset.tg && D().tgZeige) { e.preventDefault(); D().tgZeige(a.dataset.tg, +a.dataset.betrag || 0, 12); return; }
-  if (a.dataset.aa && D().aaZeige) { e.preventDefault(); D().aaZeige(a.dataset.aa); return; }
   if (a.dataset.fg && D().fgZeige) { e.preventDefault(); D().fgZeige(a.dataset.fg, JSON.parse(a.dataset.fgp || 'null')); return; }
   if (a.dataset.bsv && D().bsvZeige) { e.preventDefault(); D().bsvZeige(a.dataset.bsv, JSON.parse(a.dataset.bsvp || 'null')); return; }
-  if (a.dataset.klasse && D().fondsKlasse) { e.preventDefault(); D().fondsKlasse(a.dataset.klasse); }
+  if (a.dataset.klasse && D().fondsKlasse) { e.preventDefault(); D().fondsKlasse(a.dataset.klasse, [+a.dataset.sri]); }
 });
 
 /* ---------- Suche über alle Produkte (Startseite und Seitenleiste) ---------- */

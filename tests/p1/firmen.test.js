@@ -184,8 +184,7 @@ const nachIsin = new Map(T.flatMap(z => (z[1] || '').split(' ').filter(Boolean).
     const gruppe = async g => {
       await p.click(`label[for=angr-${g}]`);
       await p.waitForTimeout(600);
-      const b = await p.$('#analle:not([hidden])');
-      if (b) { await b.click(); await p.waitForTimeout(500); }
+      for (let b, i = 0; i < 20 && (b = await p.$('#analle:not([hidden])')); i++) { await b.click(); await p.waitForTimeout(150); }
       return p.$$eval('#anl li.bsr', L => L.map(li => ({isin: li.id.slice(4), bild: li.querySelector('.logo :is(img, i)')?.outerHTML || '', flagge: !!li.querySelector('.logo.flagge svg'), text: li.querySelector('.logo')?.textContent.trim() || ''})));
     };
     const ANL = {telekom: 'fa-telekom', eon: 'fa-eon', bmw: 'fa-bmw', nestle: 'fa-nestle', db: 'fa-db', dhl: 'fa-dhl', siemens: 'fa-siemens', oebb: 'fa-oebb', deutschebank: 'deutsche-bank', commerzbank: 'commerzbank',

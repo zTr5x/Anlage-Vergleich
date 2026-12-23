@@ -197,6 +197,7 @@ Die Logos von Unternehmen stehen neben ihrem Namen (Top Movers, Anleihen, Aktien
 | fa-bnp | BNP Paribas | ganzes Logo | Paket | BNP Paribas.svg | gemeinfrei |
 | fa-bny | Bank of New York Mellon | ganzes Logo | Commons | BNY logo 2024.svg | gemeinfrei |
 | fa-boeing | Boeing | ganzes Logo | Paket | Boeing full logo.svg | gemeinfrei |
+| fa-boersestuttgart | Boerse Stuttgart Group | ganzes Logo | Commons | Boerse Stuttgart Group Logo 2024.svg | gemeinfrei |
 | fa-bofa | Bank of America | Teil oder andere Anordnung | Paket | Bank of America logo.svg | gemeinfrei |
 | fa-booking | Booking Holdings | ganzes Logo | Commons | Logo of Booking Holdings Inc,(lock up, stacked with Brands, full color).PNG | gemeinfrei |
 | fa-borgwarner | BorgWarner | ganzes Logo | Commons | BorgWarner Logo Dark Blue (1).svg | gemeinfrei |
@@ -318,7 +319,7 @@ Die Logos von Unternehmen stehen neben ihrem Namen (Top Movers, Anleihen, Aktien
 | fa-deltaelectronics | Delta Electronics | ganzes Logo | Commons | DELTA Electronics Logo.png | gemeinfrei |
 | fa-dentsplysirona | Dentsply Sirona | ganzes Logo | Commons | Dentsply sirona logo.svg | gemeinfrei |
 | fa-desjardins | Desjardins | ganzes Logo | Commons | Desjardins Group logo.svg | gemeinfrei |
-| fa-deutscheboerse | Deutsche Börse | ganzes Logo | Commons | Mds-logo-data.png | gemeinfrei |
+| fa-deutscheboerse | Deutsche Börse | Teil oder andere Anordnung | Commons | Mds-logo-data.png | gemeinfrei |
 | fa-deutschepfandbriefbank | Deutsche Pfandbriefbank | ganzes Logo | Commons | Pbb Deutsche Pfandbriefbank Logo.jpg | gemeinfrei |
 | fa-deutschewohnen | Deutsche Wohnen | ganzes Logo | Commons | Deutsche Wohnen logo.svg | gemeinfrei |
 | fa-deutz | Deutz | ganzes Logo | Commons | Deutz Logo 2026.svg | gemeinfrei |

@@ -352,6 +352,7 @@ function liste() {
   const ul = $('fliste');
   if (!ul) return;
   if (!S.fonds.size) { ul.innerHTML = `<li class="leer">${esc(S.fehler || 'Fonds werden geladen …')}</li>`; $('fcount').textContent = ''; $('fmehr').hidden = true; return; }
+  klassenZeigen();
   const l = gefiltert();
   S.liste = l;
   zaehler();
@@ -383,6 +384,12 @@ function liste() {
   $('fmehr').hidden = rest <= 0;
   $('fmehr').textContent = `Weitere ${Math.min(30, rest)} anzeigen`;
 }
+// Auf der Risikoskala stehen nur Klassen, in denen es überhaupt Fonds gibt. Verschwindet eine, fällt sie auch aus der Auswahl
+function klassenZeigen() {
+  const da = new Set([...S.fonds.values()].map(f => f.sri));
+  for (const inp of document.querySelectorAll('#fsri input')) inp.hidden = inp.nextElementSibling.hidden = !da.has(+inp.value);
+  if (S.da && S.f.sri.some(k => !da.has(k))) { S.f.sri = S.f.sri.filter(k => da.has(k)); steuerSetzen(); }
+}
 // Anzahl je Fondsart (Knöpfe), je Risikoklasse (Skala) und je Anbieter (Auswahl), jeweils unter den übrigen Filtern
 let kvgKey = '';
 function zaehler() {
@@ -394,7 +401,7 @@ function zaehler() {
     if (c) c.textContent = nf(0).format(n);
     inp.disabled = !!inp.value && !n && S.f.klasse !== inp.value;
   }
-  // jede Risikoklasse bleibt wählbar, auch wenn gerade kein Fonds dazugehört
+  // jede gezeigte Risikoklasse bleibt wählbar, auch wenn die übrigen Filter gerade keinen Fonds übrig lassen
   const proS = new Map();
   for (const f of gefiltert('sri')) proS.set(f.sri ?? 0, (proS.get(f.sri ?? 0) || 0) + 1);
   for (const inp of document.querySelectorAll('#fsri input')) inp.nextElementSibling.querySelector('.cnt').textContent = nf(0).format(proS.get(+inp.value) || 0);

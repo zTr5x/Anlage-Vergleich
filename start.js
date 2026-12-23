@@ -30,11 +30,13 @@ const RISIKO_NAME = ['', 'Sicher', 'Vorsichtig', 'Ausgewogen', 'Chancenorientier
 const RISIKO_TEXT = ['Wähle, wie viel Schwankung für dich in Ordnung ist.',
   'Dein Geld soll möglichst nicht weniger werden, auch nicht zwischendurch.',
   'Kleinere Schwankungen sind in Ordnung, zwischendurch auch einmal ein Minus von 10 bis 20 %.',
-  'Ein Minus von rund einem Viertel hältst du zwischendurch aus, wenn es langfristig mehr bringt.',
-  'Für die höchsten Chancen hältst du zwischendurch auch ein Minus von 40 % und mehr aus.'];
+  'Ein Minus von 20 bis 40 % hältst du zwischendurch aus, wenn es langfristig mehr bringt.',
+  'Für die höchsten Chancen hältst du zwischendurch auch ein Minus von 50 % und mehr aus.'];
 const ART = {tg: ['Tagesgeld', 'var(--s3)'], fg: ['Festgeld', 'var(--s3)'], kurz: ['Fonds mit kurzer Laufzeit', 'var(--s1)'],
-  misch: ['Mischfonds', 'var(--s5)'], aktien: ['Aktien-ETF weltweit', 'var(--s2)'], bsv: ['Bausparvertrag', 'var(--s4)']};
+  misch: ['Mischfonds', 'var(--s5)'], aktien: ['Aktienfonds weltweit', 'var(--s2)'], bsv: ['Bausparvertrag', 'var(--s4)']};
 const FKEY = 'anlageFinder';
+// der Trennpunkt bleibt am Wort davor, so beginnt keine Zeile mit einem Punkt
+const PUNKT = NB + '· ';
 // Zahl und Einheit bleiben in einer Zeile
 const fest = s => String(s).replace(/(\d|Mio\.|Mrd\.) (?=%|€|Mio\.|Mrd\.)/g, '$1' + NB).replace(/Risikoklasse (?=\d)/g, 'Risikoklasse' + NB);
 const satz = s => esc(fest(s));
@@ -84,35 +86,47 @@ const ddMax = f => ok(f?.risk?.ddmax) ? Math.min(0, f.risk.ddmax) : null;
 const nachGroesse = (a, b) => (b.vol || 0) - (a.vol || 0);
 // der günstigste zuerst, bei gleichen Kosten der bisher weniger gefallene
 const nachKosten = (a, b) => a.ter - b.ter || (ddMax(b) ?? -100) - (ddMax(a) ?? -100) || nachGroesse(a, b);
-// Fonds für eine Art der Empfehlung, der passendste zuerst. Bei regelmäßigen Erträgen nur Fonds, die ausschütten
-function besteFonds(art, e = {}, n = 1) {
-  const aus = e.ziel === 'ertrag', L = fondsListe().filter(f => ok(f.ter) && (!aus || f.ertrag === 'aus'));
-  const etf = mrd => f => f.typ === 'ETF' && f.region === 'welt' && (f.vol || 0) >= mrd * 1e9;
+// Der Finder schlägt nur Fonds dieser Gesellschaft vor. Findet sich dort keiner, gilt dieselbe Auswahl über alle Anbieter.
+const HAUS = 'Union Investment';
+const OFT = {monthly: 12, quarterly: 4, twice_a_year: 2, annually: 1};
+const nachAusschuettung = (a, b) => (OFT[b.intervall] || 0) - (OFT[a.intervall] || 0) || nachGroesse(a, b);
+// Fonds für eine Art der Empfehlung, der passendste zuerst: der günstigste weltweite ETF, sonst der größte Fonds.
+// Bei regelmäßigen Erträgen nur Fonds, die ausschütten. haus: nur Fonds dieser Gesellschaft, ohne die
+// „Vorsorge“-Fonds (UniGlobal Vorsorge gibt es nur in den Riester-Verträgen UniProfiRente)
+function besteFonds(art, e = {}, n = 1, haus = '') {
+  const aus = e.ziel === 'ertrag', L = fondsListe().filter(f => ok(f.ter) && (!aus || f.ertrag === 'aus') && (!haus || (f.kvg === haus && !/Vorsorge/.test(f.name))));
+  const etf = mrd => f => f.typ === 'ETF' && (f.vol || 0) >= mrd * 1e9;
   let x = [];
   if (art === 'kurz') x = L.filter(f => f.klasse === 'anleihen' && f.sri === 1 && f.whg === 'EUR' && !(f.aa > 0)).sort(nachGroesse);
   else if (art === 'misch') {
     const M = L.filter(f => f.klasse === 'misch' && f.region === 'welt' && f.sri === (e.risiko === 2 ? 2 : 3));
     x = M.filter(etf(.1)).filter(f => ok(f.pa?.y5) && !/infrastru/i.test(f.name)).sort(nachKosten);
-    if (!x.length) x = M.sort(nachGroesse);
+    if (!x.length) x = M.sort(aus ? nachAusschuettung : nachGroesse);
   } else if (art === 'aktien') {
-    const W = L.filter(f => f.klasse === 'aktien').filter(etf(1));
+    const A = L.filter(f => f.klasse === 'aktien' && f.region === 'welt'), W = A.filter(etf(1));
     if (aus) x = W.filter(f => /High Dividend Yield/i.test(f.index || '')).sort(nachKosten);
     // thesaurierend zuerst, wenn es denselben Preis kostet
     if (!x.length) x = W.filter(f => BREIT.test(f.index || '')).sort((a, b) => a.ter - b.ter || (b.ertrag === 'thes') - (a.ertrag === 'thes') || nachGroesse(a, b));
+    if (!x.length) x = A.filter(f => !aus || /Dividende/.test(f.name)).sort(nachGroesse);
   }
   return x.slice(0, n);
+}
+// Seit wann der größte Rückgang zählt: Kurse gibt es frühestens ab 1999, an der Börse gehandelte ETFs haben oft erst später welche
+function seitWann(f) {
+  const jahr = +/^\d{4}/.exec(f.auflage || '')?.[0];
+  return !jahr || f.typ === 'ETF' ? 'bisher' : jahr < 1999 ? 'seit 1999' : 'seit dem Start ' + jahr;
 }
 
 function fondsZeile(f, lang) {
   const w = lang && ok(f.pa?.y5) ? [f.pa.y5, 'pro Jahr, 5 Jahre'] : lang && ok(f.pa?.y3) ? [f.pa.y3, 'pro Jahr, 3 Jahre'] : [f.perf?.y1, 'in 1 Jahr'];
   const lg = D().fondsLogo ? D().fondsLogo(f, 'lg-opt') : '';
-  const info = [f.typ === 'ETF' ? 'ETF' : 'Fonds', pz(f.ter) + ' Kosten im Jahr', f.aa > 0 ? `bis ${pz(f.aa, 0)} Ausgabeaufschlag` : '', ok(f.sri) ? `Risikoklasse ${f.sri} von 7` : ''].filter(Boolean).join(' · ');
+  const info = [f.typ === 'ETF' ? 'ETF' : 'Fonds', pz(f.ter) + ' Kosten im Jahr', f.aa > 0 ? `bis ${pz(f.aa, 0)} Ausgabeaufschlag` : '', ok(f.sri) ? `Risikoklasse ${f.sri} von 7` : ''].filter(Boolean).join(PUNKT);
   return `<li><a href="${esc(fondsHref(f.isin))}">${lg}<span class="pn"><b>${esc(f.kurz2 || f.kurz || f.name)}</b><small>${satz(info)}</small></span>`
     + `<span class="pw ${perfKlasse(w[0])}">${esc(pct(w[0]))}<small>${esc(w[1])}</small></span></a></li>`;
 }
 function tgZeile({o, r}, betrag) {
   return `<li><a href="#tagesgeld" data-tg="${esc(o.id)}" data-betrag="${Math.round(betrag)}">${D().tgLogo ? D().tgLogo(o, 'lg-opt') : ''}`
-    + `<span class="pn"><b>${esc(o.bank)}</b><small>${esc([o.produkt, r.akt ? 'mit Neukunden-Aktion' : ''].filter(Boolean).join(' · '))}</small></span>`
+    + `<span class="pn"><b>${esc(o.bank)}</b><small>${esc([o.produkt, r.akt ? 'mit Neukunden-Aktion' : ''].filter(Boolean).join(PUNKT))}</small></span>`
     + `<span class="pw">${esc(pz(r.rate))}<small>${esc(eur0(r.eur))} Zinsen im ersten Jahr</small></span></a></li>`;
 }
 
@@ -148,7 +162,7 @@ function empfehlung(e) {
       x.weiter = ['#festgeld', 'Alle Festgeld-Angebote'];
     }
   } else {
-    const f = x.fonds = besteFonds(art, e)[0] || null, zeit = {monthly: 'jeden Monat', quarterly: 'alle drei Monate', twice_a_year: 'jedes halbe Jahr', annually: 'einmal im Jahr'}[f?.intervall];
+    const f = x.fonds = besteFonds(art, e, 1, HAUS)[0] || besteFonds(art, e)[0] || null, etf = f?.typ === 'ETF', zeit = {monthly: 'jeden Monat', quarterly: 'alle drei Monate', twice_a_year: 'jedes halbe Jahr', annually: 'einmal im Jahr'}[f?.intervall];
     if (f) x.li = fondsZeile(f, art !== 'kurz'); else if (fondsListe().length) x.leer = 'Gerade passt kein Fonds zu diesen Angaben.';
     if (art === 'kurz') {
       x.warum = (e.risiko === 1 && e.dauer >= 3 ? 'Du willst möglichst kein Risiko eingehen. ' : termin ? 'Du brauchst das Geld in absehbarer Zeit. ' : 'Für Aktien ist die Zeit zu kurz. ')
@@ -159,8 +173,11 @@ function empfehlung(e) {
         + (e.risiko === 4 ? ' Für einen reinen Aktienfonds ist die Zeit zu kurz.' : '');
     } else {
       const viele = f?.pos >= 1000 ? `über ${zahl(Math.floor(f.pos / 1000) * 1000, 0)}` : 'vielen';
-      if (e.ziel === 'ertrag') { x.titel = 'Dividenden-ETF weltweit'; x.warum = `Der Fonds steckt in ${viele} Unternehmen weltweit, die viel Dividende zahlen.`; }
-      else x.warum = `Du hast viel Zeit, und langfristig haben Aktien die höchsten Chancen. Der Fonds steckt in ${viele} Unternehmen weltweit und kostet wenig.`;
+      if (etf) x.titel = 'Aktien-ETF weltweit';
+      if (e.ziel === 'ertrag') {
+        x.titel = `Dividenden${etf ? '-ETF' : 'fonds'} weltweit`;
+        x.warum = `Der Fonds steckt in ${viele} Unternehmen weltweit${etf ? ', die viel Dividende zahlen' : ' und achtet bei der Auswahl auf die Dividende'}.`;
+      } else x.warum = `Du hast viel Zeit, und langfristig haben Aktien die höchsten Chancen. Der Fonds steckt in ${viele} Unternehmen weltweit${etf ? ' und kostet wenig' : ', die ein Fondsmanagement aussucht'}.`;
     }
     if (e.ziel === 'ertrag' && zeit) x.warum += ` Die Erträge zahlt er ${zeit} aus.`;
     if (e.rate > 0) x.warum += e.betrag > 0 ? ` Den Einmalbetrag und die ${eur0(e.rate)} im Monat legst du in denselben Fonds an, die Rate mit einem Sparplan.` : ` Die ${eur0(e.rate)} im Monat legst du mit einem Sparplan automatisch an.`;
@@ -173,11 +190,11 @@ function empfehlung(e) {
 
 const REGELN = [
   'Zuerst zählt dein Ziel. Für den Notgroschen gibt es Tagesgeld, für Wohneigentum ab 3 Jahren einen Bausparvertrag.',
-  'Bei Konsum brauchst du das Geld zu einem festen Zeitpunkt: bis 1 Jahr Tagesgeld, danach ein Fonds mit kurzer Laufzeit, ab 5 Jahren ein Mischfonds, ab 10 Jahren bei „Chancenorientiert“ ein Aktien-ETF.',
-  'Bei Altersvorsorge, Vermögensaufbau und regelmäßigen Erträgen gibt es kein Tagesgeld: bis 3 Jahre ein Fonds mit kurzer Laufzeit, danach ein Mischfonds, ab 5 Jahren bei „Chancenorientiert“ ein weltweiter Aktien-ETF.',
+  'Bei Konsum brauchst du das Geld zu einem festen Zeitpunkt: bis 1 Jahr Tagesgeld, danach ein Fonds mit kurzer Laufzeit, ab 5 Jahren ein Mischfonds, ab 10 Jahren bei „Chancenorientiert“ ein Aktienfonds.',
+  'Bei Altersvorsorge, Vermögensaufbau und regelmäßigen Erträgen gibt es kein Tagesgeld: bis 3 Jahre ein Fonds mit kurzer Laufzeit, danach ein Mischfonds, ab 5 Jahren bei „Chancenorientiert“ ein weltweiter Aktienfonds.',
   'Dein Risiko bestimmt die Risikoklasse des Fonds (1 bis 7): „Sicher“ 1, „Vorsichtig“ 2, „Ausgewogen“ 3. Bei „Sicher“ und nur einem Einmalbetrag gibt es Festgeld.',
-  'Tagesgeld, Festgeld: das Angebot mit den meisten Zinsen für deinen Betrag, als Neukunde und vor Steuern. Fonds mit kurzer Laufzeit: der größte in Euro ohne Ausgabeaufschlag.',
-  'Mischfonds und Aktien: der günstigste weltweite ETF mit genug Geld im Fonds (Mischfonds ab 100 Mio. €, Aktien ab 1 Mrd. €). Gibt es keinen, der größte Fonds. Bei regelmäßigen Erträgen zählen nur Fonds, die ausschütten.'];
+  'Tagesgeld, Festgeld: das Angebot mit den meisten Zinsen für deinen Betrag, als Neukunde und vor Steuern.',
+  'Fonds: der größte passende von Union Investment. Fonds mit kurzer Laufzeit in Euro und ohne Ausgabeaufschlag, Mischfonds in deiner Risikoklasse, Aktienfonds weltweit. Bei regelmäßigen Erträgen der Mischfonds, der am häufigsten ausschüttet, oder ein Dividendenfonds. Fonds, die es nur in Riester-Verträgen gibt, zählen nicht mit.'];
 
 function finder() {
   const e = eingaben(), el = $('fierg'), st = $('fistatus');
@@ -197,20 +214,20 @@ function finder() {
   const x = empfehlung(e);
   const geldText = [e.betrag > 0 ? eur0(e.betrag) : '', e.rate > 0 ? eur0(e.rate) + ' im Monat' : ''].filter(Boolean).join(' + ');
   const sum = [ZIEL_NAME[e.ziel], e.ziel !== 'notgroschen' && DAUER[e.dauer], !egal && RISIKO_NAME[e.risiko], geldText].filter(Boolean);
-  let html = `<h3>Deine Empfehlung</h3><p class="fisum">${sum.map(esc).join(' · ')}</p>`
+  let html = `<h3>Deine Empfehlung</h3><p class="fisum">${sum.map(esc).join(PUNKT)}</p>`
     + `<div class="fib" style="--c:${x.farbe}"><h4>${esc(x.titel)}</h4>${x.li ? `<ul class="fip">${x.li}</ul>` : `<p class="fileer">${esc(x.leer)}</p>`}`
     + `<p class="fiwarum"><b>Warum das passt:</b> ${satz(x.warum)}</p>${x.hin.map(h => `<p class="fialt">${satz(h)}</p>`).join('')}`
     + `<p class="fiak">${x.li ? `<a class="pill">${esc(x.knopf)}</a>` : ''}<a class="fiweiter" href="${x.weiter[0]}"${x.weiter[2] || ''}>${satz(x.weiter[1])}${NB}›</a></p></div>`;
   const dd = ddMax(x.fonds);
   if (dd != null) {
     // größter bisheriger Rückgang des Fonds, in Euro für den Einmalbetrag oder als Beispiel für 10.000 €
-    const b = e.betrag > 0 ? e.betrag : 10000, seit = /^(\d{4})-/.exec(x.fonds.auflage || '')?.[1];
-    html += `<div class="firisk"><b>${esc(pct(dd, 0))}</b><p>So weit ist der Fonds ${seit ? 'seit dem Start ' + seit : 'bisher'} zwischendurch gefallen. Bei ${esc(eur0(b))} wären das rund ${esc(eur0(-dd / 100 * b))} weniger. Es kann auch mehr werden.</p></div>`;
+    const b = e.betrag > 0 ? e.betrag : 10000;
+    html += `<div class="firisk"><b>${esc(pct(dd, 0))}</b><p>So weit ist der Fonds ${esc(seitWann(x.fonds))} zwischendurch gefallen. Bei ${esc(eur0(b))} wären das rund ${esc(eur0(-dd / 100 * b))} weniger. Es kann auch mehr werden.</p></div>`;
   } else if (x.li && !x.fonds) {
     html += `<div class="firisk"><b class="null">0${NB}%</b><p>Dein Geld schwankt nicht. Bis 100.000${NB}€ pro Person und Bank ist es gesetzlich geschützt.</p></div>`;
   }
   html += `<details class="fiwie"><summary>So entsteht die Empfehlung</summary><ul>${REGELN.map(r => `<li>${satz(r)}</li>`).join('')}</ul></details>`
-    + '<p class="fihin">Eine einfache Orientierung nach festen Regeln, keine Anlageberatung. Steuern, Kosten deines Depots und deine persönliche Lage sind nicht berücksichtigt. Frühere Erträge sagen nichts über die Zukunft.</p>';
+    + `<p class="fihin">Eine einfache Orientierung nach festen Regeln, keine Anlageberatung.${x.fonds?.kvg === HAUS ? ` Vorgeschlagen werden hier nur Fonds von ${HAUS}, andere Anbieter findest du im Fonds-Vergleich.` : ''} Steuern, Kosten deines Depots und deine persönliche Lage sind nicht berücksichtigt. Frühere Erträge sagen nichts über die Zukunft.</p>`;
   el.innerHTML = html;
   // Der Knopf führt genau dorthin wie die Zeile mit dem Produkt
   const zeile = el.querySelector('.fip a');

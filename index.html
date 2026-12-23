@@ -430,9 +430,11 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
   .fiseg label{grid-column:span 3;white-space:normal;padding:6px 4px}
   .fiseg.d5 label:nth-of-type(-n+3){grid-column:span 2}
   .fib .lg-opt{--lw:64px;--lh:40px;--lp:5px 7px;--lr:10px;--lf:13px}
-  .fip a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;align-items:center}
+  /* der Name steht neben dem Logo; passt das längste Wort dort nicht hin, rückt er darunter */
+  .fip a{flex-wrap:wrap;gap:6px 14px}
   .fip .pn{display:contents}
-  .fip .pn small,.fip .pw{grid-column:1/-1}
+  .fip .pn b{flex:1 1 auto;width:min-content;min-width:0;max-width:100%;overflow-wrap:break-word}
+  .fip .pn small,.fip .pw{flex:0 0 100%}
   .fip .pn small{margin-top:4px}
   .fip .pw{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;text-align:left}
   .fip .pw small{margin-top:0}

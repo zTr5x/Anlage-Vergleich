@@ -2220,7 +2220,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
       <div class="fgrid">
         <div class="ctl"><label for="fkvg">Anbieter</label><select id="fkvg"><option value="">Alle Anbieter</option></select></div>
         <div class="ctl"><label for="fregion">Region</label><select id="fregion"><option value="">Alle Regionen</option><option value="welt">Welt</option><option value="eu">Europa</option><option value="de">Deutschland</option><option value="us">USA</option><option value="em">Schwellenländer</option><option value="asien">Asien</option></select></div>
-        <div class="ctl"><label for="fsort">Sortieren nach</label><select id="fsort"><option value="vol">Größte Fonds zuerst</option><option value="perf">Beste Wertentwicklung zuerst</option><option value="ter">Günstigste zuerst</option><option value="risk">Geringstes Risiko zuerst</option><option value="kvg">Anbieter (A–Z)</option><option value="name">Name</option></select></div>
+        <div class="ctl"><label for="fsort">Sortieren nach</label><select id="fsort"><option value="vol">Größte Fonds zuerst</option><option value="perf">Beste Wertentwicklung zuerst</option><option value="ter">Günstigste zuerst</option><option value="risk">Geringstes Risiko zuerst</option><option value="kvg">Anbieter (A–Z)</option><option value="neu">Neueste Fonds zuerst</option><option value="name">Name</option></select></div>
       </div>
       <fieldset class="ctl"><legend>Wertentwicklung über</legend>
         <div class="seg segs" id="fper">
@@ -2239,9 +2239,9 @@ a.eila:hover #eilkopf{text-decoration:underline}
     <p class="fcount" id="fcount"></p>
     <ol class="flist" id="fliste"><li class="leer">Fonds werden geladen …</li></ol>
     <div class="mehr"><button type="button" class="pill ghost" id="fmehr" hidden>Weitere anzeigen</button></div>
-    <form class="box fwunsch" id="fwunsch" novalidate>
+    <form class="box fwunsch nur-claude" id="fwunsch" novalidate>
       <h3>Fonds nicht dabei?</h3>
-      <p>Gib die ISIN ein. Der Fonds wird vorgemerkt und bei der nächsten Aktualisierung am Abend aufgenommen, wenn es öffentliche Daten zu ihm gibt.</p>
+      <p>Gib die ISIN ein. Der Fonds wird vorgemerkt und bei der nächsten Aktualisierung aufgenommen, wenn es öffentliche Daten zu ihm gibt.</p>
       <div class="fwrow"><label class="sr" for="fwisin">ISIN des Fonds</label><input type="text" id="fwisin" placeholder="ISIN, z. B. LU0323578657" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16"><button type="submit" class="pill">Vormerken</button></div>
       <p id="fwstat" aria-live="polite"></p>
     </form>
@@ -2394,7 +2394,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
     </div>
     <div data-fuer="tagesgeld start">
       <h2>Quellen zum Tagesgeld</h2>
-      <p>Konditionen von <a href="https://www.tagesgeldvergleich.net/tagesgeldvergleich/" target="_blank" rel="noopener">tagesgeldvergleich.net</a> und den Websites der Banken, Durchschnittszinsen der Sparkassen und Volksbanken von <a href="https://www.biallo.de/geldanlage/news/sparzinsen-steigen-weiter-aber-nicht-fuer-alle/" target="_blank" rel="noopener">biallo.de</a>, Leitzins von der <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/key_ecb_interest_rates/html/index.en.html" target="_blank" rel="noopener">EZB</a>, Nachrichten von <a href="https://www.biallo.de/tagesgeld/news/" target="_blank" rel="noopener">biallo.de</a> und der EZB, Jeden Abend wird automatisch nach Änderungen gesucht; mit „Jetzt prüfen“ sucht Claude sofort im Web.</p>
+      <p>Konditionen von <a href="https://www.tagesgeldvergleich.net/tagesgeldvergleich/" target="_blank" rel="noopener">tagesgeldvergleich.net</a> und den Websites der Banken, Durchschnittszinsen der Sparkassen und Volksbanken von <a href="https://www.biallo.de/geldanlage/news/sparzinsen-steigen-weiter-aber-nicht-fuer-alle/" target="_blank" rel="noopener">biallo.de</a>, Leitzins von der <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/key_ecb_interest_rates/html/index.en.html" target="_blank" rel="noopener">EZB</a>, Nachrichten von <a href="https://www.biallo.de/tagesgeld/news/" target="_blank" rel="noopener">biallo.de</a> und der EZB.<span class="nur-claude"> Mit „Jetzt prüfen“ sucht Claude sofort im Web nach Änderungen.</span></p>
       <p>Angaben ohne Gewähr, keine Anlageberatung. Prüfe die Konditionen vor der Kontoeröffnung auf der Website der Bank. Die Logos sind Marken der jeweiligen Banken.</p>
     </div>
     <div data-fuer="fonds">
@@ -2405,7 +2405,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
     </div>
     <div data-fuer="fonds start">
       <h2>Quellen zu den Fonds</h2>
-      <p>Fondsdaten (Kosten, Kurse, Wertentwicklung, Risiko, Länder, Branchen, Top-10-Positionen, Dokumente) von <a href="https://www.finanzfluss.de/informer/" target="_blank" rel="noopener">finanzfluss.de</a>, Basisinformationsblätter und Factsheets der Fondsgesellschaften, Logos der Fondsgesellschaften von <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a> und Wikipedia, Weltkarte nach Natural Earth. Die Markt-News sind eigene Zusammenfassungen mit Link zur Quelle. Jeden Abend wird automatisch aktualisiert.</p>
+      <p>Fondsdaten (Kosten, Kurse, Wertentwicklung, Risiko, Länder, Branchen, Top-10-Positionen, Dokumente) von <a href="https://www.finanzfluss.de/informer/" target="_blank" rel="noopener">finanzfluss.de</a>, Basisinformationsblätter und Factsheets der Fondsgesellschaften, Logos der Fondsgesellschaften von <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a> und Wikipedia, Weltkarte nach Natural Earth.<span class="nur-claude"> Die Markt-News sind eigene Zusammenfassungen mit Link zur Quelle.</span></p>
       <p>Angaben ohne Gewähr, keine Anlageberatung. Die Namen und Logos sind Marken der jeweiligen Fondsgesellschaften.</p>
     </div>
     <div data-fuer="aa">
@@ -2415,7 +2415,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
     </div>
     <div data-fuer="aa start">
       <h2>Quellen zu den Aktienanleihen</h2>
-      <p>Die meistgehandelten Aktienanleihen aus dem <a href="https://www.comdirect.de/inf/zertifikate/finder/meistgehandelt/aktienanleihen.html" target="_blank" rel="noopener">Zertifikate-Finder von comdirect</a>, jeden Abend neu geladen, und die Basisinformationsblätter der Emittenten.</p>
+      <p>Die meistgehandelten Aktienanleihen aus dem <a href="https://www.comdirect.de/inf/zertifikate/finder/meistgehandelt/aktienanleihen.html" target="_blank" rel="noopener">Zertifikate-Finder von comdirect</a> und die Basisinformationsblätter der Emittenten.</p>
       <p>Angaben ohne Gewähr, keine Anlageberatung. Aktienanleihen sind Schuldverschreibungen der Bank ohne Einlagensicherung. Fällt der Basiswert stark oder wird die Bank zahlungsunfähig, kann viel Geld verloren gehen.</p>
     </div>
     <div data-fuer="festgeld">
@@ -2425,7 +2425,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
     </div>
     <div data-fuer="festgeld start">
       <h2>Quellen zum Festgeld</h2>
-      <p>Konditionen aus dem <a href="https://www.biallo.de/vergleiche/festgeld/" target="_blank" rel="noopener">Festgeld-Vergleich von biallo.de</a>, für die Hausbanken nach Postleitzahl in 27 bayerischen Orten. Jeden Abend werden die bundesweiten Angebote neu geladen, einmal in der Woche die Hausbanken und alle Bedingungen.</p>
+      <p>Konditionen aus dem <a href="https://www.biallo.de/vergleiche/festgeld/" target="_blank" rel="noopener">Festgeld-Vergleich von biallo.de</a>, für die Hausbanken nach Postleitzahl in 27 bayerischen Orten.<span class="nur-web"> Die Hausbanken und alle Bedingungen werden einmal in der Woche neu geladen.</span></p>
       <p>Angaben ohne Gewähr, keine Anlageberatung. Prüfe die Konditionen vor der Kontoeröffnung bei der Bank. Die Namen und Logos sind Marken der jeweiligen Banken.</p>
     </div>
     <div data-fuer="bauspar">
@@ -2449,7 +2449,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
     </div>
     <div data-fuer="aktien start">
       <h2>Quellen zu den Aktien</h2>
-      <p>Gewinner und Verlierer aus den <a href="https://www.comdirect.de/inf/aktien/topflop/topflop.html" target="_blank" rel="noopener">Top/Flop-Listen von comdirect.de</a>, jeden Abend neu geladen. Läuft der Handel beim Abruf noch, steht das dabei.</p>
+      <p>Gewinner und Verlierer aus den <a href="https://www.comdirect.de/inf/aktien/topflop/topflop.html" target="_blank" rel="noopener">Top/Flop-Listen von comdirect.de</a>. Läuft der Handel beim Abruf noch, steht das dabei.</p>
       <p>Angaben ohne Gewähr, keine Anlageberatung. Eine starke Bewegung an einem Tag ist kein Kauf- oder Verkaufssignal. Die Namen und Logos der Unternehmen und Indizes sind Marken ihrer Inhaber.</p>
     </div>
     <div data-fuer="anleihen">
@@ -2459,7 +2459,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
     </div>
     <div data-fuer="anleihen start">
       <h2>Quellen zu den Anleihen</h2>
-      <p>Kurse, Renditen und Stammdaten aus dem <a href="https://www.comdirect.de/inf/anleihen/finder.html" target="_blank" rel="noopener">Anleihen-Finder von comdirect.de</a>, jeden Abend neu geladen: alle Bundeswertpapiere und dazu Euro-Anleihen von Staaten, Bundesländern, EU und Förderbanken, Banken und Unternehmen mit festem Zins, die an deutschen Börsen gehandelt werden und ab höchstens 1.000 € Nennwert zu kaufen sind. Von Banken, Förderbanken und Unternehmen sind nur Anleihen dabei, die im Direkthandel stehen oder in 30 Tagen für mindestens 5.000 € gehandelt wurden. Ratings von den Seiten der Emittenten und der Finanzagentur des Bundes; die Links stehen im Bereich Anleihen bei jedem Rating. Die Flaggen sind eigene, vereinfachte Zeichnungen. Steuern nach Haufe: <a href="https://www.haufe.de/id/beitrag/kapitalanlagen-abc-anleihen-HI7376181.html" target="_blank" rel="noopener">Anleihen</a> und <a href="https://www.haufe.de/id/beitrag/kapitalanlagen-abc-stueckzinsen-HI7376290.html" target="_blank" rel="noopener">Stückzinsen</a>.</p>
+      <p>Kurse, Renditen und Stammdaten aus dem <a href="https://www.comdirect.de/inf/anleihen/finder.html" target="_blank" rel="noopener">Anleihen-Finder von comdirect.de</a>: alle Bundeswertpapiere und dazu Euro-Anleihen von Staaten, Bundesländern, EU und Förderbanken, Banken und Unternehmen mit festem Zins, die an deutschen Börsen gehandelt werden und ab höchstens 1.000 € Nennwert zu kaufen sind. Von Banken, Förderbanken und Unternehmen sind nur Anleihen dabei, die im Direkthandel stehen oder in 30 Tagen für mindestens 5.000 € gehandelt wurden. Ratings von den Seiten der Emittenten und der Finanzagentur des Bundes; die Links stehen im Bereich Anleihen bei jedem Rating. Die Flaggen sind eigene, vereinfachte Zeichnungen. Steuern nach Haufe: <a href="https://www.haufe.de/id/beitrag/kapitalanlagen-abc-anleihen-HI7376181.html" target="_blank" rel="noopener">Anleihen</a> und <a href="https://www.haufe.de/id/beitrag/kapitalanlagen-abc-stueckzinsen-HI7376290.html" target="_blank" rel="noopener">Stückzinsen</a>.</p>
       <p>Angaben ohne Gewähr, keine Anlageberatung. Anleihen sind keine Bankeinlagen und nicht durch die Einlagensicherung geschützt; zahlt der Emittent nicht, kann Geld verloren gehen. Kurse können sich seit dem Abruf geändert haben. Die Namen und Logos der Emittenten sind Marken ihrer Inhaber.</p>
     </div>
     <div data-fuer="edelmetalle">
@@ -2469,7 +2469,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
     </div>
     <div data-fuer="edelmetalle start">
       <h2>Quellen zu den Edelmetallen</h2>
-      <p>Spotpreise von der Rohstoff-Übersicht von <a href="https://www.comdirect.de/inf/maerkte/rohstoffe.html" target="_blank" rel="noopener">comdirect.de</a>, Euro-Referenzkurs der <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.de.html" target="_blank" rel="noopener">EZB</a>, Kurse und Kennzahlen der Wertpapiere von finanzfluss.de, jeden Abend neu geladen.</p>
+      <p>Spotpreise von der Rohstoff-Übersicht von <a href="https://www.comdirect.de/inf/maerkte/rohstoffe.html" target="_blank" rel="noopener">comdirect.de</a>, Euro-Referenzkurs der <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.de.html" target="_blank" rel="noopener">EZB</a>, Kurse und Kennzahlen der Wertpapiere von finanzfluss.de.</p>
       <p>Steuer: <a href="https://www.steuerschroeder.de/blog/xetra-gold-inhaberschuldverschreibungen-gewinne-aus-der-veraeusserung-oder-einloesung-sind-ein-jahr-nach-der-anschaffung-nicht-steuerbar/" target="_blank" rel="noopener">BFH VIII R 4/15</a> und <a href="https://www.beck-aktuell.de/heute-im-recht/rechtsprechung/bfh-einloesung-von-xetra-gold-inhaberschuldverschreibungen-ist-nicht-steuerbar-2018-03-14" target="_blank" rel="noopener">IX R 33/17</a> (Xetra-Gold), <a href="https://blogs.pwc.de/de/steuern-und-recht/article/228089/gewinne-aus-der-veraeusserung-von-gold-bullion-securities-inhaberschuldverschreibungen-sind-ein-jahr-nach-der-anschaffung-nicht-steuerbar/" target="_blank" rel="noopener">VIII R 7/17</a> (Gold Bullion Securities), <a href="https://www.ey.com/de_de/technical/steuernachrichten/kein-steuerfreies-gold-in-etfs" target="_blank" rel="noopener">VIII R 15/18</a> (Gold-ETF), <a href="https://extraetf.com/wissen/besteuerung-von-gold-etc" target="_blank" rel="noopener">extraETF</a>, <a href="https://www.boerse-online.de/nachrichten/geld-und-vorsorge/steuerfreie-kursgewinne-mit-gold-und-silber-nur-bei-diesen-etcs-20384333.html" target="_blank" rel="noopener">boerse-online</a>, <a href="https://www.gesetze-im-internet.de/estg/__23.html" target="_blank" rel="noopener">§ 23 EStG</a>, <a href="https://www.lohnsteuer-kompakt.de/steuerwissen/private-veraeusserungsgeschaefte-erhoehung-der-freigrenze-auf-1-000-euro/" target="_blank" rel="noopener">Freigrenze 1.000 €</a>, <a href="https://www.gesetze-im-internet.de/ustg_1980/__25c.html" target="_blank" rel="noopener">§ 25c UStG</a>, <a href="https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/solidaritaetszuschlag-2075802" target="_blank" rel="noopener">Soli-Freigrenze</a>.</p>
       <p>Angaben ohne Gewähr, keine Anlage- oder Steuerberatung. Ob ein Wertpapier einen Lieferanspruch hat, steht in seinen Bedingungen. Die Namen und Logos sind Marken der jeweiligen Anbieter.</p>
     </div>
@@ -2490,13 +2490,14 @@ a.eila:hover #eilkopf{text-decoration:underline}
     </div>
     <div data-fuer="darlehen start">
       <h2>Quellen zu den Krediten</h2>
-      <p>Konditionen aus dem <a href="https://www.biallo.de/kredit/" target="_blank" rel="noopener">Kreditvergleich</a> und dem <a href="https://www.biallo.de/baufinanzierung/" target="_blank" rel="noopener">Baufinanzierungsvergleich von biallo.de</a>, jeden Abend neu geladen. Regionale Banken bei der Baufinanzierung für München (80331) und Nürnberg (90402).</p>
+      <p>Konditionen aus dem <a href="https://www.biallo.de/kredit/" target="_blank" rel="noopener">Kreditvergleich</a> und dem <a href="https://www.biallo.de/baufinanzierung/" target="_blank" rel="noopener">Baufinanzierungsvergleich von biallo.de</a>. Regionale Banken bei der Baufinanzierung für München (80331) und Nürnberg (90402).</p>
       <p>Angaben ohne Gewähr, keine Finanzierungsberatung. Der Zins hängt von deiner Bonität und der Immobilie ab; verbindlich ist erst das Angebot der Bank. Die Namen und Logos sind Marken der jeweiligen Banken.</p>
     </div>
     <div data-fuer="fonds aa aktien anleihen bauspar vergleich start">
       <h2>Firmenlogos</h2>
       <p>Gezeigt werden Logos, die bei <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a> als gemeinfrei oder CC0 geführt werden; das Logo von Nvidia steht unter der <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache-Lizenz 2.0</a>. Alle Namen und Logos sind Marken ihrer Inhaber. Fehlt ein Logo, stehen dort Buchstaben.<span class="nur-web"> <a href="/logos/LIZENZEN.txt">Lizenztexte</a></span></p>
     </div>
+    <p class="nur-web fussweb">Zinsen, Kurse und Fonds werden etwa alle zwei Stunden automatisch aktualisiert.<span id="datenstand"></span></p>
     <p class="fussweb" id="fusstext" hidden></p>
     <p class="nur-web fussweb"><a href="/impressum.html">Impressum</a> · <a href="/datenschutz.html">Datenschutz</a></p>
   </div>

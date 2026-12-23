@@ -14,7 +14,7 @@ Aufrufe:
         Mit --woche zusätzlich (einmal pro Woche genügt): Festgeld-Angebote der Hausbanken in Bayern
         (Sparkassen, Volks- und Raiffeisenbanken, je Ort) und die Details aller Festgeld-Angebote
         und Baufinanzierer. --woche-wenn-alt EXPORT (der gespeicherte Stand von festgeld/liste) schaltet das
-        selbst ein, wenn heute Sonntag ist oder die Hausbanken dort fehlen oder älter als sechseinhalb Tage sind.
+        selbst ein, wenn die Hausbanken dort fehlen oder älter als sechseinhalb Tage sind.
         Ausgabe: JSON mit Anzahlen, "woche" (ob der wöchentliche Teil lief) und "fehler".
   python3 -I update_biallo.py plan --cache DIR --ops-dir OPS [--alt-festgeld EXPORT] [--alt-darlehen EXPORT]
         Baut die Dokumente festgeld/liste und darlehen/liste. Was in DIR fehlt (ohne --woche: Hausbanken
@@ -134,11 +134,8 @@ def fg_params(monate, plz="", typen=""):
             "sortByIdentifier": "interestRate", "sortDirection": "desc", "onlyDK": 0, "providerTypes": typen}
 
 
-def woche_noetig(pfad):
-    """Wöchentlicher Teil fällig? Ja, wenn heute Sonntag ist oder regionalStand in festgeld/liste fehlt oder älter als 6,5 Tage ist."""
-    jetzt_ = datetime.now(TZ)
-    if jetzt_.weekday() == 6:
-        return True
+def woche_noetig(pfad, zeit=None):
+    """Wöchentlicher Teil fällig? Ja, wenn regionalStand in festgeld/liste fehlt oder älter als 6,5 Tage ist."""
     d = (lade_docs(pfad).get("liste") or ({}, None))[0] or {}
     try:
         t = datetime.fromisoformat(str(d.get("regionalStand")))
@@ -146,7 +143,7 @@ def woche_noetig(pfad):
         return True
     if t.tzinfo is None:
         t = t.replace(tzinfo=TZ)
-    return jetzt_ - t > timedelta(days=6, hours=12)
+    return (zeit or datetime.now(TZ)) - t > timedelta(days=6, hours=12)
 
 
 def cmd_holen(a):

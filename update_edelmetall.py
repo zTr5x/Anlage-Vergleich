@@ -12,9 +12,6 @@ Aufrufe:
         je ETC DIR/ISIN.json (Stammdaten) und DIR/ISIN.kurse.json (Kursverlauf: die letzten 2 Jahre täglich,
         bis 5 Jahre wöchentlich, davor monatlich), dazu DIR/ezb.json. Ist ein Host gesperrt, bricht der
         jeweilige Teil ohne Fehler ab ("gesperrt" in der Ausgabe).
-  python3 -I update_edelmetall.py wechselkurs --cache DIR
-        nur DIR/ezb.json. Für die Kurse tagsüber: "plan" (auch das von update_krypto.py) nimmt dann neue Preise und
-        behält Wertpapiere, Kursverläufe und alles andere aus --alt.
   python3 -I update_edelmetall.py plan --cache DIR --ops-dir OPS [--roh MAERKTE.json] [--alt EXPORT] [--kurse EXPORT]
         baut edelmetalle/liste (Preise, Produkte) und emkurse/ISIN (Kursverläufe) und schreibt nur, was sich
         geändert hat. EXPORT: Sammlung als Datei von db_list/db_get (as_file, JSONL mit id, data, version)
@@ -155,21 +152,6 @@ def ezb_kurs():
     if not (0.5 < v < 2.5):
         return None
     return {"datum": m_t.group(1), "usd": v}
-
-
-def wechselkurs(a):
-    os.makedirs(a.cache, exist_ok=True)
-    res = {"ok": [], "ezb": None, "fehler": []}
-    try:
-        z = ezb_kurs()
-        if not z:
-            raise ValueError("nicht lesbar")
-        with open(os.path.join(a.cache, "ezb.json"), "w", encoding="utf-8") as f:
-            json.dump(z, f)
-        res.update(ok=["ezb"], ezb=z)
-    except Exception as ex:  # noqa: BLE001
-        res["fehler"].append(f"Euro-Referenzkurs der EZB: {str(ex)[:200]}")
-    print(json.dumps(res, ensure_ascii=False))
 
 
 def holen(a):
@@ -476,8 +458,7 @@ def plan(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("holen", "wechselkurs"):
-        sub.add_parser(name).add_argument("--cache", required=True)
+    sub.add_parser("holen").add_argument("--cache", required=True)
     p = sub.add_parser("plan")
     p.add_argument("--cache", required=True)
     p.add_argument("--ops-dir")
@@ -485,7 +466,7 @@ def main():
     p.add_argument("--alt")
     p.add_argument("--kurse")
     a = ap.parse_args()
-    {"holen": holen, "wechselkurs": wechselkurs, "plan": plan}[a.cmd](a)
+    {"holen": holen, "plan": plan}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -57,7 +57,7 @@ const SRI_TXT = ['', 'sehr niedriges', 'niedriges', 'eher niedriges', 'mittleres
 const FONDSART = {aktien: 'Aktienfonds', anleihen: 'Rentenfonds', misch: 'Mischfonds', immobilien: 'offener Immobilienfonds', geldmarkt: 'Geldmarktfonds', rohstoffe: 'Rohstofffonds'};
 const PERSATZ = {d1: 'Zum Vortag', w1: 'In einer Woche', m1: 'In einem Monat', m3: 'In 3 Monaten', m6: 'In 6 Monaten', y1: 'In einem Jahr', y3: 'In 3 Jahren', y5: 'In 5 Jahren', max: 'Seit Auflage'};
 const ANLAGE_CLS = {Aktien: 'a1', Anleihen: 'a2', 'Liquidität': 'a3', Sonstiges: 'a4', Vorzugsaktien: 'a5', Wandelanleihen: 'a6'};
-const SORT_TXT = {vol: 'Fondsvolumen', perf: 'Wertentwicklung', ter: 'Kosten', risk: 'Risiko', kvg: 'Anbieter', name: 'Name'};
+const SORT_TXT = {vol: 'Fondsvolumen', perf: 'Wertentwicklung', ter: 'Kosten', risk: 'Risiko', kvg: 'Anbieter', neu: 'Auflagedatum', name: 'Name'};
 // Klasse „Immobilien“, drei Sorten: Fonds und ETFs mit Immobilienaktien und REITs, offene Immobilienfonds mit eigenen Gebäuden
 // (nach deutschem oder österreichischem Recht), sonstige wie Dachfonds
 const immoArt = f => f.klasse !== 'immobilien' ? '' : f.typ === 'ETF' || /EPRA|REIT|GPR /i.test(f.index || '') || /equit|securit/i.test(f.name) ? 'aktien'
@@ -139,9 +139,11 @@ function logo(f, cls) {
   const t = k.length > 12 ? k.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase() : k;
   return `<span class="logo mono kvg ${cls}${t.length > 7 ? ' lang' : ''}" style="--h:${hue(k)}" aria-hidden="true">${esc(t || '?')}</span>`;
 }
-const istIndex = f => f.typ === 'ETF' || /\bindex\b/i.test(f.name);
-const typText = f => f.typ === 'ETF' ? 'ETF' : istIndex(f) ? 'Indexfonds' : 'Aktiver Fonds';
-const indexName = f => /not benchmarked/i.test(f.index || '') ? '' : f.index || '';
+// Aktive ETFs bilden keinen Index nach; die Quelle nennt für sie keine Art der Nachbildung
+const aktivEtf = f => f.typ === 'ETF' && (f.repl ? f.repl === 'not_applicable' : /\bactive\b|aktiv/i.test(f.name));
+const istIndex = f => f.typ === 'ETF' ? !aktivEtf(f) : /\bindex\b/i.test(f.name);
+const typText = f => f.typ === 'ETF' ? (aktivEtf(f) ? 'Aktiver ETF' : 'ETF') : istIndex(f) ? 'Indexfonds' : 'Aktiver Fonds';
+const indexName = f => /^\s*(n\/?a|none|not (benchmarked|available))\s*$/i.test(f.index || '') ? '' : f.index || '';
 const kn = f => f.kurz2 || f.kurz;
 const ertragText = f => f.ertrag === 'aus' ? 'ausschüttend' : 'thesaurierend';
 const href = isin => '#fonds-' + String(isin).toLowerCase();
@@ -167,7 +169,7 @@ async function verbinde() {
     }
     // gleiche Kurznamen (z. B. thesaurierend und ausschüttend) für den Vergleich unterscheidbar machen
     for (const [isin, x] of m) if (zahl.get(x.kurz) > 1) m.set(isin, {...x, kurz2: `${x.kurz} (${x.ertrag === 'aus' ? 'ausschüttend' : 'thesaurierend'}${x.hedged ? ', währungsgesichert' + (typeof x.whg === 'string' && /^[A-Z]{3}$/.test(x.whg) && x.whg !== 'EUR' ? ' in ' + x.whg : '') : ''})`});
-    S.fonds = m;
+    S.fonds = m; S.info.clear(); S.kurse.clear();
     S.neust = [...m.values()].reduce((a, f) => typeof f.stand === 'string' && f.stand > a && tag(f.stand) <= Date.now() ? f.stand : a, '');
     if (!snap.metadata.fromCache) { S.da = true; clearTimeout(timer); S.fehler = ''; }
     zeige();
@@ -235,7 +237,11 @@ function standZeile() {
   const el = $('fstand');
   if (!el) return;
   if (!S.fonds.size) { el.textContent = S.fehler || 'Fonds werden geladen …'; return; }
-  el.textContent = `${nf(0).format(S.fonds.size)} Fonds und ETFs\u00a0· Kurse\u00a0vom\u00a0${dmy(S.neust)}\u00a0· täglich aktualisiert`;
+  // der neueste Kurs der ganzen Liste, bei Börsenkursen mit Uhrzeit
+  const k = [...S.fonds.values()].map(f => f.kurs).filter(k => typeof k?.datum === 'string' && tag(k.datum) <= Date.now())
+    .reduce((a, k) => k.datum + (k.zeit || '') > a.datum + (a.zeit || '') ? k : a, {datum: S.neust});
+  el.textContent = `${nf(0).format(S.fonds.size)} Fonds und ETFs\u00a0· neueste\u00a0Kurse\u00a0vom\u00a0${dmy(k.datum)}${k.zeit ? `,\u00a0${k.zeit}\u00a0Uhr` : ''}`
+    + (document.documentElement.dataset.ort === 'web' ? '\u00a0· alle\u00a0zwei\u00a0Stunden\u00a0aktualisiert' : '');
 }
 
 /* ---------- Startseite ---------- */
@@ -333,6 +339,7 @@ function gefiltert(ohne) {
     ter: (a, b) => nz(a.ter, 1e9) - nz(b.ter, 1e9),
     risk: (a, b) => nz(a.sri, 9) - nz(b.sri, 9) || nz(a.risk?.v3, 1e9) - nz(b.risk?.v3, 1e9),
     kvg: (a, b) => String(a.kvg || '~').localeCompare(String(b.kvg || '~'), 'de') || nz(b.vol, 0) - nz(a.vol, 0),
+    neu: (a, b) => String(b.auflage || '').localeCompare(String(a.auflage || '')),
     name: (a, b) => String(a.kurz).localeCompare(String(b.kurz), 'de')};
   const s = SO[f.sort] || SO.vol;
   return l.sort((a, b) => s(a, b) || String(a.kurz).localeCompare(String(b.kurz), 'de'));
@@ -681,12 +688,12 @@ function alternative(f) {
 }
 
 /* ---------- Fonds-Detail ---------- */
-let dIsin = null, dH = null;
+let dIsin = null, dF = null, dInfo = null;   // gezeigter Fonds, seine Daten und Angaben beim letzten Zeichnen
 function beschreibung(f, info) {
   const l = info?.laender || [], sek = info?.sektoren || [], an = info?.anlage || [];
   const teile = [];
   if (istIndex(f)) { const wer = f.typ === 'ETF' ? 'ETF' : 'Fonds'; teile.push(indexName(f) ? `Der ${wer} bildet den Index ${indexName(f)} nach` : `Der ${wer} bildet einen Index nach`); }
-  else teile.push(`Ein aktiv verwalteter ${IMMO[immoArt(f)]?.[2] || FONDSART[f.klasse] || 'Fonds'} von ${f.kvg}: Das Fondsmanagement wählt die Anlagen selbst aus`);
+  else teile.push(`Ein aktiv verwalteter ${aktivEtf(f) ? 'ETF' : IMMO[immoArt(f)]?.[2] || FONDSART[f.klasse] || 'Fonds'} von ${f.kvg}: Das Fondsmanagement wählt die Anlagen selbst aus`);
   let s = teile[0];
   if (ok(f.pos) && f.pos > 0) s += ` und hält ${nf(0).format(f.pos)} ${immoArt(f) === 'offen' ? 'Positionen' : 'Wertpapiere'}${l.length ? ` aus ${l.length} ${l.length === 1 ? 'Land' : 'Ländern'}` : ''}`;
   s += '.';
@@ -704,22 +711,38 @@ function detail(isin) {
   if (!f) {
     dIsin = null;
     body.innerHTML = !S.da && !S.fehler ? '<p class="leer">Fonds wird geladen …</p>'
-      : `<h1 tabindex="-1" class="dleer">Diesen Fonds gibt es hier noch nicht</h1><p class="lead2">ISIN ${esc(isin)}. Du kannst ihn in der Fondsliste unten bei „Fonds nicht dabei?“ vormerken.</p><p><a class="pill" href="#fonds">Zur Fondsliste</a></p>`;
+      : `<h1 tabindex="-1" class="dleer">Diesen Fonds gibt es hier noch nicht</h1><p class="lead2">ISIN ${esc(isin)}.<span class="nur-claude"> Du kannst ihn in der Fondsliste unten bei „Fonds nicht dabei?“ vormerken.</span></p><p><a class="pill" href="#fonds">Zur Fondsliste</a></p>`;
     return;
   }
-  if (dIsin === isin && dH === (f.h || f.aktualisiert)) return;
+  if (dIsin === isin && (dF.h || dF.aktualisiert) === (f.h || f.aktualisiert)) return;
   const neu = dIsin !== isin;
-  dIsin = isin; dH = f.h || f.aktualisiert;
-  if (neu) S.dper = ok(f.perf?.y1) ? 'y1' : 'max';
+  if (neu) { S.dper = ok(f.perf?.y1) ? 'y1' : 'max'; dInfo = null; }
+  // Neue Zahlen für den offenen Fonds: nur austauschen, was sich geändert hat. Eingaben, Aufgeklapptes und die Scrollposition bleiben;
+  // Kurs und Kursverlauf (.dkurs) zeichnen sich unten an Ort und Stelle neu
+  const teile = detailTeile(f), vorher = neu ? [] : detailTeile(dF);
+  dIsin = isin; dF = f;
+  if (vorher.length !== teile.length) body.innerHTML = teile.join('');
+  else teile.forEach((t, i) => { if (t !== vorher[i] && !body.children[i].matches('.dkurs')) body.children[i].outerHTML = t; });
+  kursKopf(f);
+  zeichneKurs(f);
+  rechner(f);
+  sparRechner(f);
+  risiko(f);
+  fakten(f, dInfo);
+  holeInfo(isin).then(info => { if (dIsin === isin) infoZeigen(f, info); });
+  holeKurse(isin).then(k => { if (dIsin === isin) { kursKopf(f); zeichneKurs(f); risiko(f); } });
+}
+// Fondsseite als Liste ihrer Teile, je Teil genau ein Element
+function detailTeile(f) {
   const sri = f.sri, stopp = rueckgabe(f), alt = zuAlt(f.stand);
-  body.innerHTML = `
+  return [`
   <header class="dh">${logo(f, 'lg-hero')}<div class="dht">
     <p class="dkick">${esc(typText(f))} · ${esc(f.kvg)}</p>
     <h1 tabindex="-1">${esc(f.name)}</h1>
     <p class="dids"><span>ISIN ${esc(f.isin)}</span>${f.wkn ? `<span>WKN ${esc(f.wkn)}</span>` : ''}<button type="button" class="linkbtn copy" data-copy="${esc(f.isin)}">ISIN kopieren</button></p>
-  </div></header>
-  <div class="dact">${VGL().knopf({key: vglKey(f.isin), name: f.name}, {pill: true})}<span id="ddok"></span></div>
-  ${stopp ? `<div class="note fstopp" role="note"><b>${stopp.art === 'teil' ? 'Rückgabe ist begrenzt' : 'Rückgabe ist gestoppt'}</b><p>${esc(stopp.text)}</p><p class="fsq">Stand ${esc(stopp.stand)}, Quelle: <a href="${esc(stopp.url)}" target="_blank" rel="noopener">${esc(stopp.quelle)}</a>. Ob das noch gilt, sagt dir die Fondsgesellschaft oder deine Bank.</p></div>` : ''}
+  </div></header>`, `
+  <div class="dact">${VGL().knopf({key: vglKey(f.isin), name: f.name}, {pill: true})}<span id="ddok"></span></div>`,
+  stopp ? `<div class="note fstopp" role="note"><b>${stopp.art === 'teil' ? 'Rückgabe ist begrenzt' : 'Rückgabe ist gestoppt'}</b><p>${esc(stopp.text)}</p><p class="fsq">Stand ${esc(stopp.stand)}, Quelle: <a href="${esc(stopp.url)}" target="_blank" rel="noopener">${esc(stopp.quelle)}</a>. Ob das noch gilt, sagt dir die Fondsgesellschaft oder deine Bank.</p></div>` : '', `
   <section class="box dkurs" aria-labelledby="dkh">
     <h2 id="dkh" class="sr">Kurs und Kursverlauf</h2>
     <div class="dpreis"><b id="dwert"${f.kurs && ok(f.kurs.wert) ? '' : ' hidden'}>${f.kurs && ok(f.kurs.wert) ? esc(whgZ(f.kurs.wert, f.kurswhg)) : ''}</b><span class="delta" id="ddelta"></span></div>
@@ -728,7 +751,7 @@ function detail(isin) {
       `<input type="radio" name="dper" id="dp-${k}" value="${k}"${k === S.dper ? ' checked' : ''}><label for="dp-${k}" title="${esc(l)}"><span aria-hidden="true">${esc(s)}</span><span class="sr">${esc(l)}</span></label>`).join('')}</div></fieldset>
     <div class="chart" id="dchart"></div>
     <p class="cnote" id="dcnote"></p>
-  </section>
+  </section>`, `
   <div class="kpis">
     <div class="kpi"><span>Laufende Kosten</span><b>${esc(pz(f.ter))}</b><small>pro Jahr${ok(f.aa) && f.aa > 0 ? ` · Ausgabeaufschlag ${esc(pz(f.aa, f.aa % 1 ? 2 : 0))}` : ''}</small></div>
     <div class="kpi"><span>Risikoklasse</span><b>${sri ? `${sri} von 7` : '–'}</b><small>${sri ? esc(SRI_TXT[sri]) + ' Risiko' : ''}</small></div>
@@ -736,15 +759,15 @@ function detail(isin) {
     <div class="kpi"><span>Aufgelegt</span><b>${esc(dmy(f.auflage) || '–')}</b><small>${f.auflage ? 'vor ' + esc(jahreSeit(f.auflage)) : ''}</small></div>
     <div class="kpi"><span>Erträge</span><b>${esc(f.ertrag === 'aus' ? 'Ausschüttend' : 'Thesaurierend')}</b><small>${f.ertrag === 'aus' ? esc(INTERVALL[f.intervall] || '') : 'werden wieder angelegt'}</small></div>
     <div class="kpi"><span>Wertentwicklung 5 Jahre</span><b class="${perfKlasse(f.pa?.y5)}">${ok(f.pa?.y5) ? esc(pct(f.pa.y5)) : '–'}</b><small>${ok(f.pa?.y5) ? 'pro Jahr' + (alt ? `, Stand ${esc(dmy(f.stand))}` : '') : 'noch keine 5 Jahre'}</small></div>
-  </div>
+  </div>`, `
   <section class="dsec" aria-labelledby="dwh"><h2 id="dwh">Wertentwicklung</h2>
     <div class="tscroll"><table class="ptab"><thead><tr><th scope="col">Zeitraum</th><th scope="col">Gesamt</th><th scope="col">Pro Jahr</th></tr></thead><tbody>${PER.map(([k, , l]) => {
       const pa = {y1: 'y1', y3: 'y3', y5: 'y5', max: 'max'}[k];
       if (!ok(f.perf?.[k]) || (k === 'd1' && tagAend(f).kurs)) return '';
-      return `<tr><th scope="row">${esc(l)}</th><td class="${perfKlasse(f.perf[k])}">${esc(pfeil(f.perf[k]) + pct(f.perf[k]))}</td><td>${pa && ok(f.pa?.[pa]) && k !== 'y1' ? esc(pct(f.pa[pa])) : ''}</td></tr>`;
+      return `<tr><th scope="row">${esc(l)}</th><td class="${perfKlasse(f.perf[k])}">${esc(pfeil(f.perf[k]) + pct(f.perf[k]))}</td><td>${pa && ok(f.pa?.[pa]) && k !== 'y1' && (k !== 'max' || ok(f.perf.y1)) ? esc(pct(f.pa[pa])) : ''}</td></tr>`;
     }).join('')}</tbody></table></div>
     <p class="cnote">In ${esc(f.kurswhg && f.kurswhg !== 'EUR' ? f.kurswhg : 'Euro')}, Ausschüttungen wieder angelegt, ohne Ausgabeaufschlag und Depotkosten. Stand ${esc(dmy(f.stand))}. Vergangene Wertentwicklung ist kein verlässlicher Hinweis auf die Zukunft.</p>
-  </section>
+  </section>`, `
   <section class="dsec" aria-labelledby="dih"><h2 id="dih">Worin investiert der Fonds?</h2>
     <p class="lead2" id="dbes">${esc(beschreibung(f, null))}</p>
     <div class="box dmap"><h3>Länder</h3><div class="karte" id="dkarte"><p class="leer">Weltkarte wird geladen …</p></div>
@@ -755,7 +778,7 @@ function detail(isin) {
       <div class="box"><h3>Branchen</h3><div id="dsek"><p class="leer">Wird geladen …</p></div></div>
     </div>
     <div class="box"><h3>Anlageklassen</h3><div id="danl"><p class="leer">Wird geladen …</p></div></div>
-  </section>
+  </section>`, `
   <section class="dsec" aria-labelledby="dch"><h2 id="dch">Kosten</h2>
     <div class="kpis k3">
       <div class="kpi"><span>Laufende Kosten (TER)</span><b>${esc(pz(f.ter))}</b><small>jedes Jahr, schon im Kurs abgezogen</small></div>
@@ -773,7 +796,7 @@ function detail(isin) {
       <div id="rerg" aria-live="polite"></div>
       <div class="stx" id="stx-fd" hidden></div>
     </form>
-  </section>
+  </section>`, `
   <section class="dsec" aria-labelledby="dsph"><h2 id="dsph">Sparplan</h2>
     <form class="box rech" id="dspar" novalidate>
       <h3>Sparplan mit Dynamisierung</h3>
@@ -790,7 +813,7 @@ function detail(isin) {
       <div class="chart" id="spchart"></div>
       <div class="stx" id="stx-sp" hidden></div>
     </form>
-  </section>
+  </section>`, `
   <section class="dsec" aria-labelledby="drh"><h2 id="drh">Risiko</h2>
     <div class="box">
       <h3>Risikoklasse laut Basisinformationsblatt</h3>
@@ -802,18 +825,10 @@ function detail(isin) {
       `<input type="radio" name="rper" id="rp${k}" value="${k}"${S.rper === k ? ' checked' : ''}><label for="rp${k}">${esc(l)}</label>`).join('')}</div></fieldset>
     <div id="rkpi"></div>
     <div class="box ddd" id="dddbox" hidden><h3>Verluste vom Höchststand</h3><div class="chart" id="dddchart"></div><p class="cnote">Wie weit der Kurs jeweils unter seinem bisherigen Höchststand lag.</p></div>
-  </section>
+  </section>`, `
   <section class="dsec" aria-labelledby="dsh"><h2 id="dsh">Steckbrief</h2><dl class="facts" id="dfacts"></dl><div id="dklassen"></div>
     <p class="cnote">Daten von <a href="${esc(okUrl(f.quelle) || 'https://www.finanzfluss.de/')}" target="_blank" rel="noopener">finanzfluss.de</a>, zuletzt aktualisiert ${esc(dmy(String(f.aktualisiert || '').slice(0, 10)))}. Angaben ohne Gewähr, keine Anlageberatung.</p>
-  </section>`;
-  kursKopf(f);
-  zeichneKurs(f);
-  rechner(f);
-  sparRechner(f);
-  risiko(f);
-  fakten(f, null);
-  holeInfo(isin).then(info => { if (dIsin === isin) infoZeigen(f, info); });
-  holeKurse(isin).then(k => { if (dIsin === isin) { kursKopf(f); zeichneKurs(f); risiko(f); } });
+  </section>`].filter(Boolean);
 }
 function jahreSeit(iso) {
   const j = (Date.now() - tag(iso)) / (365.25 * 864e5);
@@ -871,19 +886,25 @@ async function zeichneKurs(f) {
   $('dcnote').innerHTML = `${esc(PERSATZ[per])}: <b class="${perfKlasse(chg)}">${esc(pct(chg))}</b>${per === 'd1' && f.typ !== 'ETF' ? ' · Fonds werden einmal pro Handelstag bewertet.' : ''}${per !== 'd1' && f.ertrag === 'aus' ? ' · Kursverlauf ohne Ausschüttungen' : ''}`;
 }
 function infoZeigen(f, info) {
+  dInfo = info;
+  fakten(f, info);
   $('dbes').textContent = beschreibung(f, info);
   const dok = info?.dok || {};
   const kid = okUrl(dok.kid), fs = okUrl(dok.factsheet);
   $('ddok').innerHTML = (kid ? `<a class="pill ghost" href="${esc(kid)}" target="_blank" rel="noopener">Basisinformationsblatt (PDF)</a>` : '')
     + (fs ? `<a class="pill ghost" href="${esc(fs)}" target="_blank" rel="noopener">Factsheet (PDF)</a>` : '');
+  // dieselben Angaben wie beim letzten Mal: Karte und Listen bleiben, wie sie sind
+  const box = $('dkarte'), inhalt = JSON.stringify([info?.laender, info?.top10, info?.sektoren, info?.anlage, !info, f.top10]);
+  if (box._inhalt === inhalt) return;
+  box._inhalt = inhalt;
   const l = (info?.laender || []).filter(r => ok(r[1]));
   if (l.length) {
-    karte($('dkarte'), l);
+    karte(box, l);
     const zeig = alle => { $('dlaender').innerHTML = `<h4 class="sr">Länder als Liste</h4>${balken((alle ? l : l.slice(0, 10)).map(([c, v]) => [LAND(c), v]), v => pz(v, v < 1 ? 2 : 1))}${l.length > 10 ? `<button type="button" class="linkbtn" id="dlall" aria-expanded="${alle}">${alle ? 'Weniger anzeigen' : `Alle ${l.length} Länder anzeigen`}</button>` : ''}`; };
-    zeig(false);
+    zeig($('dlall')?.getAttribute('aria-expanded') === 'true');
     $('dlaender').onclick = e => { if (e.target.id === 'dlall') { const a = e.target.getAttribute('aria-expanded') !== 'true'; zeig(a); $('dlall').focus(); } };
   } else {
-    $('dkarte').innerHTML = `<p class="leer">${info ? 'Für diesen Fonds gibt es keine Länderaufteilung.' : 'Länderdaten folgen.'}</p>`;
+    box.innerHTML = `<p class="leer">${info ? 'Für diesen Fonds gibt es keine Länderaufteilung.' : 'Länderdaten folgen.'}</p>`;
     $('dlaender').innerHTML = '';
   }
   // Papiere ohne Zins heißen in der Quelle manchmal „… 366%“: eine dreistellige Zahl ist dort nie ein Zinssatz und fällt deshalb weg
@@ -896,7 +917,6 @@ function infoZeigen(f, info) {
   $('dsek').innerHTML = sek.length ? balken(sek, v => pz(v, 1)) : '<p class="leer">Keine Branchenaufteilung vorhanden.</p>';
   const anl = (info?.anlage || []).filter(r => ok(r[1]));
   $('danl').innerHTML = anl.length ? segbar(anl.slice(0, 6)) : '<p class="leer">Keine Angaben.</p>';
-  fakten(f, info);
 }
 function fakten(f, info) {
   const zeilen = [
@@ -1161,7 +1181,7 @@ async function wunsch(e) {
   st.textContent = 'Wird vorgemerkt …';
   try {
     await S.db.doc('fondswunsch/' + isin).set({isin, zeit: new Date().toISOString()});
-    st.textContent = `Vorgemerkt: ${isin}. Wenn es zu diesem Fonds öffentliche Daten gibt, erscheint er nach der nächsten Aktualisierung (täglich am Abend).`;
+    st.textContent = `Vorgemerkt: ${isin}. Wenn es zu diesem Fonds öffentliche Daten gibt, erscheint er nach der nächsten Aktualisierung.`;
     $('fwisin').value = '';
   } catch { st.textContent = 'Das Vormerken hat nicht geklappt. Bitte später noch einmal versuchen.'; }
 }

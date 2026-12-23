@@ -447,7 +447,7 @@ class PlanTest(unittest.TestCase):
         self.assertIn("GB00BLD4ZL17", [p["isin"] for p in neu["krypto/liste"]["produkte"]])
 
     def test_nur_neue_preise(self):
-        # Kurslauf tagsüber: im Zwischenspeicher liegt nur der Wechselkurs, geholt sind nur die Preise
+        # finanzfluss.de antwortet nicht: im Zwischenspeicher liegt nur der Wechselkurs, geholt sind nur die Preise
         roh = self.grund()
         _, docs = self.plan("--roh", roh)
         alt = self.stand(docs)

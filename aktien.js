@@ -1,5 +1,5 @@
 /* Anlage-Vergleich: Aktien (#aktien) mit den Top Movers.
-   Daten aus maerkte/movers (Top/Flop-Listen von comdirect.de, jeden Abend neu geladen): je Index die zehn Aktien,
+   Daten aus maerkte/movers (Top/Flop-Listen von comdirect.de): je Index die zehn Aktien,
    die am letzten Handelstag am stärksten gestiegen und am stärksten gefallen sind, dazu Indexstände aus der Kursleiste. */
 (() => {
 'use strict';
@@ -215,7 +215,7 @@ function listen(anim) {
   mb.parentElement.hidden = !mehrGeht;
   mb.textContent = S.mehr ? 'Weniger zeigen' : `Alle ${Math.max(x.gewinner.length, x.verlierer.length)} zeigen`;
   mb.setAttribute('aria-expanded', String(S.mehr));
-  $('aknote').textContent = `Gewinner und Verlierer laut den Top/Flop-Listen von comdirect, Kurse ${x.whg === 'USD' ? 'in US-Dollar von der US-Börse' : 'in Euro'}. Die Balken zeigen, wie stark sich der Kurs bewegt hat. Wird jeden Abend neu geladen.`;
+  $('aknote').textContent = `Gewinner und Verlierer laut den Top/Flop-Listen von comdirect, Kurse ${x.whg === 'USD' ? 'in US-Dollar von der US-Börse' : 'in Euro'}. Die Balken zeigen, wie stark sich der Kurs bewegt hat.`;
   if (anim && bewegt()) for (const ol of [g, v]) ol.animate([{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}], {duration: 260, easing: 'ease-out'});
 }
 function alles() { kopf(); band(); listen(false); }

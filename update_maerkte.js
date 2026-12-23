@@ -472,7 +472,7 @@ async function holeAnleihen(page, opt = {}) {
   const cache = new Map();
   for (const d of Object.values(alt)) for (const L of Object.values(d.data || {})) if (Array.isArray(L)) for (const x of L) if (x?.id && x?.isin) cache.set(String(x.id), x);
   const out = {fehler: [], treffer: {}};
-  // Detailseiten nur so lange, wie der Nachtlauf Zeit hat (--detailzeit Sekunden ab hier, also mit den Listen, Standard 9 Minuten):
+  // Detailseiten nur so lange, wie der Lauf Zeit hat (--detailzeit Sekunden ab hier, also mit den Listen, Standard 9 Minuten):
   // was nicht mehr drankommt, fehlt diesmal und wird beim nächsten Lauf geholt, das schon Geholte steht dann im alten Dokument
   const detailBis = Date.now() + Math.max(0, Number(opt.detailzeit ?? arg('detailzeit', '540')) || 0) * 1000;
   const gesehen = new Set();

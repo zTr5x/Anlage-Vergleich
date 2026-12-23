@@ -1,7 +1,7 @@
 /* Anlage-Vergleich: Anleihen (#anleihen).
    Sechs Gruppen: Bund, Staaten (mit Flagge), Bundesländer, EU und Förderbanken, Banken (mit Pfandbriefen) und Unternehmen,
    einzeln oder mit „Alle“ zusammen, alle in Euro. Alle Filter stehen oben in der Karte, die Liste kommt gleich danach. Daten aus maerkte/anleihen (Bund und Unternehmen), maerkte/staaten, maerkte/laender, maerkte/foerder und
-   maerkte/banken, alle aus dem Anleihen-Finder von comdirect.de und jeden Abend neu geladen: Kurs in Prozent des Nennwerts,
+   maerkte/banken, alle aus dem Anleihen-Finder von comdirect.de: Kurs in Prozent des Nennwerts,
    Rendite bis zur Fälligkeit, Kupon, Zinstermine, Stückzinsen und Stammdaten. Ratings der Emittenten stehen hier nur mit
    Quelle; für alle Anleihen zeigt die Seite den Risikoaufschlag zu Bundeswertpapieren mit gleicher Restlaufzeit. */
 (() => {

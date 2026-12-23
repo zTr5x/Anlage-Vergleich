@@ -11,13 +11,15 @@ Was die Seite von wem nutzt:
 | tagesgeldvergleich.net | Tagesgeld-Angebote mit Zinsen und Bedingungen (z. B. für Neukunden, Einlagensicherung) |
 | finanzfluss.de | Fondsdaten (Stammdaten, Kosten, Kursverläufe) |
 | comdirect.de | Kurse zu Aktien (Top Movers), Anleihen, Aktienanleihen, Edelmetallen und Kryptowährungen |
+| bausparkassen.de und lbs.de | Bauspartarife: Zinsen, Gebühren und Bedingungen aus den Tarifblättern und Tarifseiten |
 
-Wie oft: Alles wird einmal pro Nacht abgerufen. Nur bei comdirect.de kommen zwei Seiten (Kryptowährungen und
-Rohstoffe) tagsüber etwa alle zwei Stunden dazu. In der Anfrage an comdirect.de steht deshalb ein Satz mehr.
+Wie oft: Etwa alle zwei Stunden fragt ein Programm ab, was seit dem letzten Mal neu sein kann. Bei comdirect.de sind
+das Aktien, Anleihen und Aktienanleihen nur nach Börsenhandel, bei bausparkassen.de und lbs.de alles nur einmal in
+der Woche. In der Anfrage an diese beiden steht deshalb „einmal in der Woche“ statt „etwa alle zwei Stunden“.
 
 Logos: Die Bank-Logos sind Dateien von finanzrechner.org, einige Logos stammen von Wikimedia Commons. Sie wurden
-einmal geladen, nicht jede Nacht. Die Logos gehören den jeweiligen Unternehmen. Lass beim rechtlichen Check vor dem
-Öffnen für alle auch die Logos prüfen.
+einmal geladen, nicht bei jeder Aktualisierung. Die Logos gehören den jeweiligen Unternehmen. Lass beim rechtlichen
+Check vor dem Öffnen für alle auch die Logos prüfen.
 
 ---
 
@@ -31,9 +33,8 @@ verdient kein Geld. Zurzeit ist sie nur für eingeladene Personen zugänglich. I
 Beratungsgesprächen / im Familien- und Freundeskreis].
 
 Dafür nutzt die Seite folgende Angaben von [Name des Anbieters]: [Zeile aus der Tabelle oben]. Ein Programm ruft
-die betreffenden Seiten einmal pro Nacht ab, mit Pausen zwischen den Abrufen. [Nur bei comdirect.de: Die beiden
-Übersichtsseiten mit den Kursen der Kryptowährungen und der Rohstoffe ruft es zusätzlich tagsüber etwa alle zwei
-Stunden ab.] Die Seite übernimmt nur diese Angaben, keine weiteren Texte und keine Bilder. Auf der Seite ist
+[etwa alle zwei Stunden / einmal in der Woche] ab, was davon neu sein kann, mit wenigen Anfragen gleichzeitig. Die
+Seite übernimmt nur diese Angaben, keine weiteren Texte und keine Bilder. Auf der Seite ist
 [Name des Anbieters] als Quelle genannt.
 
 Ich möchte Sie fragen, ob Sie mit dieser Nutzung einverstanden sind. Später möchte ich die Seite eventuell für alle

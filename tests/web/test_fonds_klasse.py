@@ -101,6 +101,32 @@ class MarkeTest(unittest.TestCase):
         }.items():
             self.assertEqual(uf.marke(roh), kurz, roh)
 
+    def test_union_etfs_ueber_allfunds(self):
+        # Die aktiven ETFs von Union Investment (Anlageverwalter Quoniam) laufen über die Plattform von Allfunds
+        allfunds = "Allfunds Investment Solutions"
+        self.assertEqual(uf.marke(allfunds, "UniActive Q Equities Global Enhanced UCITS ETF"), "Union Investment")
+        self.assertEqual(uf.marke(allfunds, "Universal Robotics UCITS ETF"), allfunds)
+        self.assertEqual(uf.marke(allfunds), allfunds)
+        f, _, _ = uf.baue("IE000R65LK54", {"produkt": {"isin": "IE000R65LK54", "issuer": allfunds, "fundType": "ETF",
+                                                       "name": "UniActive Q Equities Global Enhanced UCITS ETF"}})
+        self.assertEqual((f["kvg"], f["kurz"]), ("Union Investment", "UniActive Q Equities Global Enhanced"))
+
+    def test_tippfehler_der_quelle(self):
+        self.assertEqual(uf.marke("Alliance Global Investors GmbH"), "Allianz Global Investors")
+
+    def test_namen_ganz_in_grossbuchstaben(self):
+        for roh, schoen in {
+            "Vanguard Funds PLC - VANGUARD ACTIVE EUR CORPORATE BOND UCITS ETF": "Vanguard Funds PLC - Vanguard Active EUR Corporate Bond UCITS ETF",
+            "BNP PARIBAS EASY - € Overnight UCITS ETF CAPITALISATION": "BNP Paribas Easy - € Overnight UCITS ETF Capitalisation",
+            "LINGOHR-SYSTEMATIC-INVEST": "Lingohr-Systematic-Invest",
+            "PRIVATE BANKING VERMOEGENSPORTFOLIO 50": "Private Banking Vermoegensportfolio 50",
+            # einzelne Marken und Kürzel bleiben, wie sie sind
+            "LAIQON US Equity AI Optimized Active UCITS ETF": "LAIQON US Equity AI Optimized Active UCITS ETF",
+            "iShares STOXX Europe 600 UCITS ETF (DE)": "iShares STOXX Europe 600 UCITS ETF (DE)",
+            "DWS Vorsorge AS (Dynamik)": "DWS Vorsorge AS (Dynamik)",
+        }.items():
+            self.assertEqual(uf.name_sauber({"name": roh}, "X"), schoen, roh)
+
     def test_kurzname_behaelt_wichtige_woerter(self):
         for name, marke, kurz in (
             ("UBS (Lux) Strategy Fund - Balanced (EUR)", "UBS", "UBS Strategy Balanced"),
@@ -129,6 +155,29 @@ class KlasseTest(unittest.TestCase):
     def test_ohne_aufteilung_nach_namen(self):
         self.assertEqual(uf.klasse_von({"name": "UniEuroRenta Unternehmensanleihen 2032", "assetAllocations": []}), "anleihen")
         self.assertEqual(uf.klasse_von({"name": "Irgendein Fonds", "assetAllocations": []}), "misch")
+
+    def test_neue_fonds_ohne_aufteilung_nach_namen(self):
+        for name, klasse in {
+            "Allianz World Equity Active UCITS ETF": "aktien",
+            "UniVorsorge Aktien Global": "aktien",
+            "J.P. Morgan Mansart EUR High Yield Fund": "anleihen",
+            "ACATIS Euro Short Duration UCITS ETF": "anleihen",
+            "VK Zukunft Euro Unternehmensanleihen": "anleihen",
+            "BNP Paribas Easy - € Overnight UCITS ETF": "geldmarkt",
+            "Fokus Wohnen Deutschland": "immobilien",
+            "UniFokus Firmenkunden: Ausgewogen": "misch",
+            "UniFokus Firmenkunden: Defensiv": "misch",
+            "Renten und Aktien Weltweit": "misch",
+            "Altersvorsorge ONE UCITS ETF": None,
+            "WisdomTree Global Defined Return Autocallable Active UCITS ETF": None,
+        }.items():
+            p = {"name": name, "assetClasses": [], "assetAllocations": [], "baseIndex": {"name": "MSCI ACWI NR EUR"}}
+            self.assertEqual(uf.klasse_sicher(p), klasse, name)
+            self.assertEqual(uf.klasse_von(p), klasse or "misch", name)
+
+    def test_mit_aufteilung_zaehlt_der_name_nicht(self):
+        p = {"name": "Beispiel Global Equity", "assetAllocations": aufteilung(stock=40, bond=50, cash=10)}
+        self.assertEqual(uf.klasse_sicher(p), "misch")
 
     def test_mischfonds_bleiben_misch(self):
         p = {"name": "Beispiel Mix", "assetAllocations": aufteilung(stock=30, bond=40, cash=30)}

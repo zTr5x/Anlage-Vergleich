@@ -723,7 +723,7 @@ async function verbinde() {
     const x = aufbereiten(doc);
     if (!snap.metadata?.fromCache) { S.da = true; clearTimeout(timer); }
     const erst = !S.doc;
-    if (x) { S.doc = x; S.fehler = ''; }
+    if (x) { S.doc = x; S.fehler = ''; S.kurse.clear(); }
     else if (S.da) { S.doc = null; S.fehler = 'Gerade sind keine Edelmetallpreise gespeichert.'; }
     if (S.gebaut && S.doc) alles(!erst); else stand();
     kachel();

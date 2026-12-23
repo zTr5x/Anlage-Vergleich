@@ -47,10 +47,12 @@ const OK = 'Gespeichert. Auf der Seite in etwa einer Minute sichtbar.';
       return (da && t.includes('1822direkt')) || t.slice(0, 400);
     });
 
-    await pruefe('bericht_mit_kursen_tagsueber', async () => {
+    await pruefe('bericht', async () => {
+      const t = await p.$eval('#stand', e => e.innerText);
       const zeilen = await p.$$eval('#stand table tbody tr', l => l.map(tr => [...tr.cells].map(c => c.textContent)));
-      const k = zeilen.find(z => z[0] === 'Kurse tagsüber');
-      return (!!k && k[1] === 'in Ordnung · 2 Änderungen' && /^21\.12\.2026/.test(k[2]) && k[3] === '7 s') || JSON.stringify(zeilen);
+      const k = zeilen.find(z => z[0] === 'Tagesgeld');
+      return (/Daten geholt: 21\.12\.2026/.test(t) && !/Nachtlauf|merk|produktseiten/.test(t) && !!k && k[1] === 'in Ordnung · 4 Änderungen'
+        && /^21\.12\.2026/.test(k[2]) && k[3] === '61 s') || JSON.stringify([t.slice(0, 200), zeilen]);
     });
 
     await pruefe('meldung_speichern', async () => {

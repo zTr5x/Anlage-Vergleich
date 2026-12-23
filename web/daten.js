@@ -1,5 +1,5 @@
 /* Öffentliche Seite: Stand-in für window.claude. Die Seitenskripte lesen ihre Daten sonst aus der Claude-Datenbank,
-   hier kommen sie aus den Dateien unter /daten/ (gebaut von web/bauen.py, jede Nacht neu, Preise auch tagsüber):
+   hier kommen sie aus den Dateien unter /daten/ (gebaut von web/bauen.py, etwa alle zwei Stunden neu):
      /daten/<sammlung>.json       {"docs": [{"id", "data"}]}   für db.collection(name)
      /daten/<sammlung>/<id>.json  die Daten eines Dokuments    für db.doc('sammlung/id')
    Nur lesen: set, update und delete werden mit code 'permission-denied' abgelehnt. Die Seite speichert Eigenes
@@ -12,6 +12,9 @@
   'use strict';
   if (window.claude) return;
   const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$/;
+
+  // sobald die Seite im Fenster steht
+  const bereit = los => { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', los, {once: true}); else los(); };
 
   /* ---------- Vorgaben aus dem Admin ---------- */
   const MODI = ['auto', 'hell', 'dunkel'], THEMEN = ['blau', 'gruen', 'orange', 'tuerkis', 'violett', 'pink'];
@@ -55,8 +58,7 @@
     if (w) {
       // für den nächsten Besuch: das Kopf-Skript setzt Hell/Dunkel und Farbe dann schon beim Laden
       try { localStorage.setItem('anlageVorgaben', JSON.stringify({modus: w.aussehen.modus, thema: w.aussehen.thema})); } catch {}
-      const los = () => { texteSetzen(w); document.dispatchEvent(new CustomEvent('anlage-vorgaben', {detail: w})); };
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', los, {once: true}); else los();
+      bereit(() => { texteSetzen(w); document.dispatchEvent(new CustomEvent('anlage-vorgaben', {detail: w})); });
     }
     return w;
   });
@@ -109,18 +111,23 @@
   const fehler = (code, text) => Object.assign(new Error(text), {code});
   const nurLesen = () => Promise.reject(fehler('permission-denied', 'Auf dieser Seite kann nichts gespeichert werden.'));
 
-  // eine Anfrage je Adresse; 404 heißt „gibt es nicht“ (null), andere Fehler werden gemeldet und beim nächsten Mal neu versucht
-  const vorrat = new Map();
+  // eine Anfrage je Adresse; 404 heißt „gibt es nicht“ (null), andere Fehler werden gemeldet und beim nächsten Mal neu versucht.
+  // In früher liegt, was vor der neuen Fassung galt: Kommt das Neue nicht an, zählt das noch
+  const vorrat = new Map(), frueher = new Map();
   function hole(url) {
     if (!vorrat.has(url)) {
-      vorrat.set(url, fetch(url, {credentials: 'same-origin'}).then(r => {
+      const abruf = fetch(url, {credentials: 'same-origin'}).then(r => {
         if (r.status === 404) return null;
         if (!r.ok) throw fehler('unavailable', 'Die Daten antworten gerade nicht (' + r.status + ').');
         return r.json();
       }).catch(e => {
-        vorrat.delete(url);
+        // dieser Abruf kann selbst schon der frühere sein: Er hing noch, als die neue Fassung kam
+        const alt = frueher.get(url);
+        if (vorrat.get(url) === abruf) vorrat.delete(url);
+        if (alt && alt !== abruf) return alt;
         throw e && e.code ? e : fehler('unavailable', 'Die Daten antworten gerade nicht.');
-      }));
+      });
+      vorrat.set(url, abruf);
     }
     return vorrat.get(url);
   }
@@ -143,34 +150,52 @@
     return ta === 3 ? 0 : a < b ? -1 : a > b ? 1 : 0;
   }
 
-  // Lauscher: liefert einmal, bei den Sammlungen in FRISCH auch später, wenn es neue Preise gibt; nie nach dem Abmelden
-  function lauschen(lesen, ok, err, gruppe) {
+  // Lauscher je Adresse: liefert gleich einmal und später wieder, wenn dort etwas Neues steht; nie nach dem Abmelden
+  const lauscher = new Map();
+  function lauschen(url, lesen, ok, err) {
     let an = true;
     const liefern = () => lesen().then(x => { if (an) ok(x); }, e => { if (an && typeof err === 'function') err(e); });
-    gruppe?.add(liefern);
+    if (!lauscher.has(url)) lauscher.set(url, new Set());
+    lauscher.get(url).add(liefern);
     liefern();
-    return () => { an = false; gruppe?.delete(liefern); };
+    return () => { an = false; lauscher.get(url).delete(liefern); };
   }
 
-  /* Preise ändern sich auch tagsüber (web/nacht.py --teile kurse). Eine offene Seite sieht deshalb alle 15 Minuten nach,
-     nach einer Pause im Hintergrund gleich beim Zurückkommen. Neu gezeichnet wird nur, wenn sich etwas geändert hat. */
-  const FRISCH = new Map(['krypto', 'edelmetalle'].map(name => [name, new Set()])), ABSTAND = 15 * 60e3;
-  let geprueft = Date.now();
+  /* Etwa alle zwei Stunden entstehen neue Daten (web/nacht.py). Eine offene Seite fragt alle 15 Minuten nach der Fassung
+     (/version.json), nach einer Pause im Hintergrund gleich beim Zurückkommen. Ist sie neu, holt sie alles nach, worauf sie
+     hört, und liefert nur, was sich geändert hat. Einzelne Dokumente (Kursverläufe) kommen beim nächsten Öffnen frisch.
+     Was sich nicht laden ließ, fehlt danach im Vorrat und ist beim nächsten Nachsehen wieder dran. */
+  const ABSTAND = 15 * 60e3;
+  const holeFassung = () => fetch('/version.json', {credentials: 'same-origin', cache: 'no-cache'}).then(r => (r.ok ? r.json() : null))
+    .then(x => { bereit(() => standZeigen(x?.daten)); return typeof x?.gebaut === 'string' ? x.gebaut : null; }).catch(() => null);
+  // unten auf der Seite: wann die Daten zuletzt geholt wurden
+  const ZEIT = new Intl.DateTimeFormat('de-DE', {timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+  function standZeigen(iso) {
+    const t = Date.parse(iso || ''), el = document.getElementById('datenstand');
+    if (el && t > 0) el.textContent = ` Zuletzt: ${ZEIT.format(t)} Uhr.`;
+  }
+  let geprueft = Date.now(), fassung = holeFassung();   // vor den Daten geholt: Kommt dazwischen etwas Neues, fällt es beim Nachsehen auf
+  async function nachholen(url) {
+    const alt = JSON.stringify(await vorrat.get(url)?.catch(() => undefined));
+    try {
+      const r = await fetch(url, {credentials: 'same-origin', cache: 'no-cache'});
+      if (!r.ok && r.status !== 404) throw fehler('unavailable', String(r.status));
+      const neu = r.ok ? await r.json() : null;
+      vorrat.set(url, Promise.resolve(neu));
+      if (JSON.stringify(neu) !== alt) for (const liefern of [...lauscher.get(url)]) liefern();
+    } catch { vorrat.delete(url); }
+  }
   async function nachsehen() {
     if (document.hidden || Date.now() - geprueft < ABSTAND) return;
     geprueft = Date.now();
-    for (const [name, gruppe] of FRISCH) {
-      if (!gruppe.size) continue;
-      const url = adresse(name);
-      try {
-        const alt = JSON.stringify(await vorrat.get(url)), r = await fetch(url, {credentials: 'same-origin', cache: 'no-cache'});
-        if (!r.ok) continue;
-        const neu = await r.json();
-        if (JSON.stringify(neu) === alt) continue;
-        vorrat.set(url, Promise.resolve(neu));
-        for (const liefern of gruppe) liefern();
-      } catch { /* beim nächsten Mal wieder */ }
+    const neu = await holeFassung(), anders = neu !== null && neu !== await fassung;
+    if (neu === null) return;
+    const gehoert = [...lauscher].filter(([, l]) => l.size).map(([url]) => url);
+    if (anders) {
+      fassung = Promise.resolve(neu);
+      for (const [url, x] of [...vorrat]) if (!gehoert.includes(url)) { frueher.set(url, x); vorrat.delete(url); }
     }
+    await Promise.all(gehoert.filter(url => anders || !vorrat.has(url)).map(nachholen));
   }
   setInterval(nachsehen, 5 * 60e3);
   document.addEventListener('visibilitychange', nachsehen);
@@ -201,7 +226,7 @@
       orderBy: (feld, richtung = 'asc') => abfrage(name, [...ordnung, [String(feld), richtung === 'desc' ? 'desc' : 'asc']], max),
       limit: n => abfrage(name, ordnung, Math.max(0, Math.floor(Number(n)) || 0)),
       get: lesen,
-      onSnapshot: (ok, err) => lauschen(lesen, ok, err, FRISCH.get(name)),
+      onSnapshot: (ok, err) => lauschen(adresse(name), lesen, ok, err),
     };
   }
 
@@ -213,7 +238,7 @@
       const roh = gueltig ? await hole(adresse(s, id)) : null;
       return dokument(id, roh && typeof roh === 'object' ? await gesteuert(s, id, roh) : roh);
     };
-    return {id, path: String(pfad), get: lesen, onSnapshot: (ok, err) => lauschen(lesen, ok, err), set: nurLesen, update: nurLesen, delete: nurLesen};
+    return {id, path: String(pfad), get: lesen, onSnapshot: (ok, err) => lauschen(adresse(...teile), lesen, ok, err), set: nurLesen, update: nurLesen, delete: nurLesen};
   }
 
   const db = Object.freeze({collection: name => abfrage(String(name)), doc: verweis});

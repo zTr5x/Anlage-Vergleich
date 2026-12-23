@@ -1,7 +1,7 @@
 # Anleitung: Die Seite mit Cloudflare online stellen
 
-Diese Anleitung machst du einmal. Danach läuft alles von selbst: GitHub holt jede Nacht neue Daten und
-tagsüber neue Kurse, baut die Seite und legt sie auf den Zweig `seite`. Cloudflare veröffentlicht diesen Zweig unter deiner Adresse.
+Diese Anleitung machst du einmal. Danach läuft alles von selbst: GitHub holt etwa alle zwei Stunden neue Daten,
+baut die Seite und legt sie auf den Zweig `seite`. Cloudflare veröffentlicht diesen Zweig unter deiner Adresse.
 
 So ist es eingerichtet:
 
@@ -120,30 +120,35 @@ offen ist.
       `ACCESS_AUD` der Wert der App „Admin“ ist. Öffne den Admin immer über `www.anlage-vergleich.cloud`, nicht über
       `…pages.dev`.
 
-## G. GitHub: Nachtlauf und E-Mail bei Fehlern
+## G. GitHub: Aktualisierung und E-Mail bei Fehlern
 
 16. E-Mail bei Fehlern einschalten: Auf github.com rechts oben dein Bild → „Settings“ → „Notifications“. Unter
     „System“ → „Actions“ im Auswahlfeld „Email“ ankreuzen und „Only notify for failed workflows“ wählen. Speichern.
-    GitHub schreibt dir dann, wenn der Nachtlauf scheitert oder Daten zu alt sind.
-17. Den Nachtlauf einmal von Hand starten: Im GitHub-Projekt „Anlage-Vergleich“ → „Actions“ → links „Seite bauen“
+    GitHub schreibt dir dann, wenn der Lauf in der Nacht scheitert oder Daten zu alt sind.
+17. Einmal von Hand starten: Im GitHub-Projekt „Anlage-Vergleich“ → „Actions“ → links „Seite bauen“
     → „Run workflow“ → Haken bei „Daten neu holen“ lassen → „Run workflow“. Ein Lauf dauert etwa 15 Minuten.
     Danach baut Cloudflare die Seite neu.
-    Mit dem zweiten Haken („davon nur die Kurse“) holt der Lauf nur die Preise von Kryptowährungen und
-    Edelmetallen; das dauert etwa zwei Minuten.
 
 ## H. Im Alltag
 
-- **Nachtbericht:** Im Admin unter „Stand und Hinweise“ siehst du jeden Teil (in Ordnung oder Fehler), wann er
+- **Alle zwei Stunden:** Rund um die Uhr holt GitHub, was seit dem letzten Mal neu sein kann: Zinsen, Kurse und neue
+  Fonds. GitHub startet solche Läufe oft mit etwas Verspätung. Aktien, Anleihen und Aktienanleihen kommen nur neu,
+  wenn seitdem Börsenhandel war, die Hausbanken beim Festgeld und die Bauspartarife einmal in der Woche. Klappt ein
+  Lauf nicht, bleibt die Seite, wie sie ist, und der nächste kommt in zwei Stunden. Wann die Daten zuletzt geholt
+  wurden, steht unten auf jeder Seite.
+- **Neue Fonds:** Jeder Lauf sucht auch nach Fonds und ETFs, die höchstens ein halbes Jahr alt sind, und nimmt bis zu
+  zehn davon auf, zuerst Union Investment und Deka. Du findest sie bei den Fonds mit der Sortierung „Neueste Fonds
+  zuerst“ und im Bericht des Laufs.
+- **Bericht:** Im Admin unter „Stand und Hinweise“ siehst du jeden Teil (in Ordnung oder Fehler), wann er
   zuletzt geklappt hat und Hinweise zum Prüfen, z. B. geänderte Zinsen auf einer Bankseite oder ein neues
   Bauspar-Tarifblatt. Die ausführliche Fassung steht auf GitHub unter „Actions“ → letzter Lauf → „Summary“.
-- **Kurse tagsüber:** Die Preise von Kryptowährungen und Edelmetallen kommen zusätzlich von etwa 7 bis 23 Uhr alle
-  zwei Stunden neu, oft mit etwas Verspätung, weil GitHub solche Läufe nicht pünktlich startet. Klappt es einmal
-  nicht, kommt keine E-Mail; die Seite zeigt dann weiter die letzten Preise mit Datum und Uhrzeit.
-- **Grenze bei Cloudflare:** Der kostenlose Tarif erlaubt 500 Bauten im Monat. Nach 400 Läufen in einem Monat
-  pausieren deshalb die Kurse tagsüber bis zum Monatsende. Der Nachtlauf und Änderungen an der Seite laufen weiter.
-- **Wann eine E-Mail kommt:** wenn ein Teil länger als 48 Stunden nicht geklappt hat (Bausparen: 8 Tage) oder
-  Daten älter sind als erlaubt (Tagesgeld, Festgeld, Darlehen: 4 Tage; Aktien, Anleihen, Aktienanleihen,
-  Edelmetalle, Kryptowährungen, Fonds: 6 Tage; Bausparen: 10 Tage).
+- **Grenze bei Cloudflare:** Der kostenlose Tarif erlaubt 500 Bauten im Monat. Zwölf Läufe am Tag sind höchstens 372.
+  Sind es zusammen mit Änderungen an der Seite 420, kommt bis zum Monatsende nur noch der Lauf in der Nacht.
+  Änderungen an der Seite laufen weiter.
+- **Wann eine E-Mail kommt:** Nur der Lauf in der Nacht prüft alles. Er meldet sich, wenn ein Teil länger als
+  48 Stunden nicht geklappt hat (Aktienanleihen: 4 Tage, Bausparen: 8 Tage) oder Daten älter sind als erlaubt
+  (Tagesgeld, Festgeld, Darlehen: 4 Tage; Aktien, Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Fonds:
+  6 Tage; Bausparen: 10 Tage).
 - **Bauspar-Tarifblatt geändert:** Die Seite aktualisiert Bauspartarife dann nicht von selbst; die Werte müssen von
   Hand übertragen werden. Nach 10 Tagen kommt deshalb jede Nacht eine E-Mail, bis das erledigt ist. Bitte dafür
   Claude, die Tarife zu übertragen.

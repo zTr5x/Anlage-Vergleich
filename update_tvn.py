@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tägliche Aktualisierung des Tagesgeld-Vergleichs (Datenbank des Artifacts).
+"""Aktualisierung des Tagesgeld-Vergleichs (öffentliche Seite über web/nacht.py, dazu die Datenbank des Artifacts).
 
 Holt die Vergleichsliste von tagesgeldvergleich.net, die Produktseiten der Angebote, die dort
 nicht in der Liste stehen, die EZB-Leitzinsen und Nachrichten rund um Zinsen (biallo.de, EZB). Vergleicht alles mit dem gespeicherten Stand und
@@ -17,7 +17,9 @@ von db_list mit as_file (JSONL mit id, data und version).
   fehler    Probleme beim Abruf; liest die Liste nicht, ändert ops keine Angebote
 
 Aufrufe:
-  python3 -I update_tvn.py plan  --angebote A.jsonl --meta M.jsonl --news N --ops-dir DIR [--heute JJJJ-MM-TT] > plan.json
+  python3 -I update_tvn.py plan  --angebote A.jsonl --meta M.jsonl --news N --ops-dir DIR [--heute JJJJ-MM-TT] \
+          [--ohne-produktseiten] > plan.json
+          Ohne Produktseiten fehlen nur die Hinweise dazu in "pruefen": Ihre Zahlen werden von Hand gepflegt.
   python3 -I update_tvn.py news  [--angebote A] [--news N] --ops-dir DIR > news.json   (nur Nachrichten)
   python3 -I update_tvn.py patch --angebote A.jsonl --id ID --felder '{"aktion": {...}}' --ops-dir DIR \
           --text "Aktionszins 4,00 % -> 3,50 %" [--url https://...] [--fp X | --pfp Y] > patch.json
@@ -636,7 +638,7 @@ def plan(a):
                             "url": d.get("quelle"), "art": "zins"})
 
     # Angebote außerhalb der Liste: Produktseite beobachten
-    for i, (d, v) in docs.items():
+    for i, (d, v) in docs.items() if not a.ohne_produktseiten else ():
         s = d.get("src") or {}
         if s.get("tvn_name") or not s.get("tvn_slug") or d.get("aktiv") is False:
             continue
@@ -806,6 +808,7 @@ def main():
     p.add_argument("--meta")
     p.add_argument("--news", nargs="?", const="", help="Export der Sammlung news (Ordner oder Datei); leer = noch keine")
     p.add_argument("--heute")
+    p.add_argument("--ohne-produktseiten", action="store_true")
     p.add_argument("--ops-dir")
     p = sub.add_parser("news")
     p.add_argument("--angebote")

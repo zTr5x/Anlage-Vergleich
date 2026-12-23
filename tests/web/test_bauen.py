@@ -100,11 +100,16 @@ class BauenTest(unittest.TestCase):
         self.assertNotIn("fonts.googleapis", self.index)
         self.assertNotIn("fonts.gstatic", self.index)
 
-    def test_spotpreise_auch_tagsueber(self):
-        # Die Quellenangabe der Edelmetalle nennt den Kurslauf; die anderen Bereiche kommen weiter nur nachts
-        self.assertIn("die Spotpreise auch tagsüber etwa alle zwei Stunden.</p>", self.index)
-        vorher = (REPO / "index.html").read_text(encoding="utf-8").count("jeden Abend neu geladen")
-        self.assertEqual(self.index.count("jeden Abend neu geladen"), vorher - 1)
+    def test_wie_oft_neue_daten_kommen(self):
+        # Der Takt steht an einer Stelle, im Fuß, und nur auf der öffentlichen Seite: Im Artifact gilt er nicht
+        self.assertEqual(self.index.count("alle zwei Stunden"), 1)
+        self.assertRegex(self.index, r'<p class="nur-web fussweb">[^<]*etwa alle zwei Stunden[^<]*<span id="datenstand"></span></p>')
+        self.assertIn("alle zwei Stunden", (self.aus / "impressum.html").read_text(encoding="utf-8"))
+        # Nirgends steht mehr der alte Takt
+        for name in bauen.SEITE + ["impressum.html", "datenschutz.html", "daten.js", "admin/admin.js", "admin/index.html"]:
+            text = (self.aus / name).read_text(encoding="utf-8")
+            m = re.search(r".{0,60}(jeden Abend|am Abend|jede Nacht|täglich aktualisiert|Nachtlauf|tagsüber).{0,40}", text, re.I)
+            self.assertIsNone(m, f"{name}: {m and m.group(0)}")
 
     def test_fehlende_marke(self):
         with tempfile.TemporaryDirectory() as t:
@@ -144,7 +149,9 @@ class BauenTest(unittest.TestCase):
     def test_bericht_und_version(self):
         self.assertEqual(json.loads((self.aus / "admin" / "bericht.json").read_text(encoding="utf-8")),
                          json.loads((STAND / "bericht.json").read_text(encoding="utf-8")))
-        self.assertIn("gebaut", json.loads((self.aus / "version.json").read_text(encoding="utf-8")))
+        version = json.loads((self.aus / "version.json").read_text(encoding="utf-8"))
+        self.assertRegex(version["gebaut"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$")
+        self.assertEqual(version["daten"], "2026-12-21T03:41:00+01:00")   # der letzte Lauf laut bericht.json der Fixture
         self.assertTrue((self.aus / "robots.txt").is_file())
 
     def test_ziel_geschuetzt(self):

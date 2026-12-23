@@ -84,6 +84,25 @@ const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgel
       return (r[0] === 'Einstellungen' && r[1] === 'Darstellung und Steuern') || JSON.stringify(r);
     });
 
+    // Wann die Daten zuletzt geholt wurden (bericht.json der Fixture: 21.12.2026, 3:41 Uhr) steht unten auf jeder Seite, der Takt auch bei den Fonds
+    await pruefe('stand_der_daten', async () => {
+      await p.evaluate(() => { location.hash = '#fonds'; });
+      const r = await p.evaluate(() => { const e = document.getElementById('datenstand'), z = e?.closest('p');
+        return {zeile: (z?.textContent || '').replace(/\u00a0/g, ' '), sichtbar: !!z?.checkVisibility(), fonds: document.getElementById('fstand').textContent.replace(/\u00a0/g, ' ')}; });
+      return (r.sichtbar && /etwa alle zwei Stunden.*\. Zuletzt: 21\.12\.2026, 03:41 Uhr\.$/.test(r.zeile) && /^6 Fonds und ETFs · neueste Kurse vom 18\.12\.2026, 22:47 Uhr · alle zwei Stunden aktualisiert$/.test(r.fonds)) || JSON.stringify(r);
+    });
+
+    // Vormerken schreibt in die Datenbank von Claude: Hier könnte es nur scheitern, also gibt es das Feld nicht
+    await pruefe('fonds_vormerken_nur_in_claude', async () => {
+      const lies = () => p.evaluate(() => ({feld: !!document.getElementById('fwunsch')?.checkVisibility(), text: document.querySelector('main').innerText.replace(/\u00a0/g, ' ')}));
+      const liste = await lies();
+      await p.evaluate(() => { location.hash = '#fonds-lu0323578657'; });
+      await p.waitForFunction(() => /gibt es hier noch nicht/.test(document.getElementById('dbody').textContent));
+      const fehlt = await lies();
+      await p.evaluate(() => { location.hash = '#fonds'; });
+      return (!liste.feld && !/vormerk/i.test(liste.text) && /ISIN LU0323578657/.test(fehlt.text) && !/vormerk/i.test(fehlt.text)) || JSON.stringify([liste.feld, fehlt.text.slice(0, 300)]);
+    });
+
     await pruefe('recht_links', async () => {
       const r = await p.evaluate(() => ['/impressum.html', '/datenschutz.html'].map(h => {
         const a = document.querySelector(`footer a[href="${h}"]`);
@@ -144,66 +163,6 @@ const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgel
       return true;
     });
     await s.zu('vergleich');
-  }
-
-  // ---------- Kurse ändern sich auch tagsüber: Eine offene Seite holt sie nach, ohne neu zu laden ----------
-  {
-    const s = await oeffnen({pfad: null});
-    const p = s.page;
-    let abrufe = [], neu = null;
-    await p.route(u => /^\/daten\/(krypto|edelmetalle)\.json$/.test(u.pathname), async r => {
-      const name = /(krypto|edelmetalle)/.exec(new URL(r.request().url()).pathname)[1];
-      abrufe.push(name);
-      const a = await r.fetch(), j = await a.json(), d = j.docs.find(x => x.id === 'liste').data;
-      if (neu && name === 'krypto') { d.coins.eth.eur = neu; d.spotZeit = '2026-12-23T13:41:00.000Z'; }
-      await r.fulfill({response: a, json: j});
-    });
-    const preis = () => p.evaluate(() => (document.getElementById('krpreis')?.textContent || '').replace(/\u00a0/g, ' '));
-    // wartet auf echte Zeit: Die Uhr der Seite geht im Test vor
-    const bis = async (fn, ms = 5000) => { const ende = Date.now() + ms; for (;;) { if (await fn()) return true; if (Date.now() > ende) return false; await new Promise(ok => setTimeout(ok, 50)); } };
-    const ruhe = () => new Promise(ok => setTimeout(ok, 400));
-    await p.clock.install();
-    await p.goto(basisUrl() + '/#krypto', {waitUntil: 'load'});
-    await pruefe('neue_kurse_auf_der_offenen_seite', async () => {
-      if (!await bis(async () => /^\d/.test(await preis()), 10000)) return 'kein Kurs: ' + await preis();
-      await p.click('label[for="krc-eth"]');
-      await p.fill('#krbetrag', '2500');
-      if (!await bis(async () => await preis() === '1.425,16 €')) return 'Ethereum nicht gewählt: ' + await preis();
-      abrufe = [];
-      await p.clock.fastForward('10:00');
-      await ruhe();
-      if (abrufe.length) return 'zu früh nachgesehen: ' + abrufe.join(', ');
-      // nichts Neues: Die Seite wird nicht neu gezeichnet
-      await p.evaluate(() => { window.__neu = 0; document.addEventListener('anlage-daten', () => window.__neu++); });
-      await p.clock.fastForward('06:00');
-      if (!await bis(() => abrufe.length >= 2)) return 'nach 16 Minuten nicht nachgesehen: ' + abrufe.join(', ');
-      await ruhe();
-      if ([...abrufe].sort().join() !== 'edelmetalle,krypto') return 'andere Abrufe: ' + abrufe.join(', ');
-      if (await p.evaluate(() => window.__neu)) return 'ohne neue Kurse neu gezeichnet';
-      neu = 1498.76;
-      await p.clock.fastForward('16:00');
-      if (!await bis(async () => await preis() === '1.498,76 €')) return 'neuer Kurs nicht gezeigt: ' + await preis();
-      const r = await p.evaluate(() => ({stand: document.getElementById('krstand').textContent.replace(/\u00a0/g, ' '), betrag: document.getElementById('krbetrag').value,
-        fokus: document.activeElement?.id, coin: document.querySelector('input[name=krcoin]:checked')?.id, neu: window.__neu}));
-      return (/14:41 Uhr/.test(r.stand) && /^2\.?500$/.test(r.betrag) && r.fokus === 'krbetrag' && r.coin === 'krc-eth' && r.neu === 1) || JSON.stringify(r);
-    });
-    await pruefe('im_hintergrund_erst_beim_zurueckkommen', async () => {
-      const sicht = weg => p.evaluate(weg => { Object.defineProperty(document, 'hidden', {configurable: true, get: () => weg}); document.dispatchEvent(new Event('visibilitychange')); }, weg);
-      await sicht(true);
-      abrufe = [];
-      await p.clock.fastForward('02:00:00');
-      await ruhe();
-      if (abrufe.length) return 'im Hintergrund nachgesehen: ' + abrufe.join(', ');
-      neu = 1512.34;
-      await sicht(false);
-      if (!await bis(async () => await preis() === '1.512,34 €')) return 'nach dem Zurückkommen alter Kurs: ' + await preis();
-      // gleich noch einmal weg und zurück: kein neuer Abruf
-      abrufe = [];
-      await sicht(true); await sicht(false);
-      await ruhe();
-      return !abrufe.length || 'sofort wieder nachgesehen: ' + abrufe.join(', ');
-    });
-    await s.zu('neue_kurse');
   }
 
   // ---------- Vorgaben aus dem Admin (Task 5) ----------

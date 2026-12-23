@@ -1,5 +1,5 @@
 /* Anlage-Vergleich: Aktienanleihen-Vergleich (#aktienanleihen).
-   Daten im Dokument aktienanleihen/liste: die meistgehandelten Aktienanleihen bei comdirect, jeden Abend neu. */
+   Daten im Dokument aktienanleihen/liste: die meistgehandelten Aktienanleihen bei comdirect. */
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);

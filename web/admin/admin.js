@@ -194,8 +194,7 @@
 
   // ---------- Stand und Hinweise ----------
   const TEILE = {tagesgeld: 'Tagesgeld', festgeld_darlehen: 'Festgeld und Darlehen', maerkte: 'Aktien und Anleihen',
-    edelmetalle: 'Edelmetalle', krypto: 'Kryptowährungen', aktienanleihen: 'Aktienanleihen', fonds: 'Fonds', bauspar: 'Bausparen',
-    kurse: 'Kurse tagsüber'};
+    edelmetalle: 'Edelmetalle', krypto: 'Kryptowährungen', aktienanleihen: 'Aktienanleihen', fonds: 'Fonds', bauspar: 'Bausparen'};
   async function standLaden() {
     const [b, v] = await Promise.all([holen('/admin/bericht.json'), holen('/version.json')]);
     const box = $('stand');
@@ -203,8 +202,8 @@
     const zeile = (k, t) => { const p = el('p'); p.append(el('b', k + ': '), document.createTextNode(t)); box.append(p); };
     if (v.status === 200 && v.daten?.gebaut) zeile('Seite gebaut', datumZeit(v.daten.gebaut));
     const bericht = b.status === 200 && b.daten && typeof b.daten === 'object' ? b.daten : null;
-    if (!bericht) { box.append(el('p', 'Noch kein Bericht vom Nachtlauf.', 'leise')); return; }
-    if (bericht.lauf) zeile('Letzter Nachtlauf', datumZeit(bericht.lauf));
+    if (!bericht) { box.append(el('p', 'Noch kein Bericht.', 'leise')); return; }
+    if (bericht.lauf) zeile('Daten geholt', datumZeit(bericht.lauf));
 
     const teile = Object.entries(bericht.teile && typeof bericht.teile === 'object' ? bericht.teile : {});
     if (teile.length) {

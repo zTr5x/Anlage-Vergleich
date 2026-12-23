@@ -2,7 +2,7 @@
 # Veröffentlicht die gebaute Seite: legt functions/, lib/ und stand/ neben AUSGABE/public, macht daraus ein
 # frisches Git-Projekt mit genau einem Commit auf dem Zweig "seite" und schiebt es mit --force nach origin.
 # Cloudflare Pages baut den Zweig "seite" (Ausgabeordner public, Functions aus functions/); der nächste
-# Nachtlauf holt seinen Datenstand aus stand/ dieses Zweigs.
+# Lauf holt seinen Datenstand aus stand/ dieses Zweigs.
 #
 # Aufruf: bash web/veroeffentlichen.sh AUSGABE
 #   AUSGABE darf nur public/ enthalten (und functions/, lib/, stand/, .git von einem früheren Lauf).

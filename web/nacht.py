@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
-"""Aktualisierung der öffentlichen Seite, nachts alles und tagsüber nur die Kurse (läuft in GitHub Actions).
+"""Aktualisierung der öffentlichen Seite: alle zwei Stunden, jeweils nur das, was neu sein kann (läuft in GitHub Actions).
 
 Aufrufe:
   python3 -I web/nacht.py holen --stand STAND --arbeit ARBEIT [--teile alle|a,b] [--skripte DIR]
-                                [--heute JJJJ-MM-TT] [--zeitlimit SEK]
+                                [--jetzt ISO] [--zeitlimit SEK]
         Führt die Update-Skripte Teil für Teil aus (tagesgeld, festgeld_darlehen, maerkte, edelmetalle,
         krypto, aktienanleihen, fonds, bauspar), wendet ihre "dateien" auf STAND an (web/anwenden.py), kürzt log
         und news auf die 300 neuesten Dokumente und schreibt STAND/bericht.json. Druckt eine kurze
         Zusammenfassung (Markdown). Ein Teil, der scheitert, ändert nichts; die anderen laufen weiter.
-        Bausparen läuft sonntags (Europe/Berlin), wenn meta/bauspar.geprueft älter als 7 Tage ist oder wenn
-        bauspar-tarife.json (neben den Skripten) andere Tarife enthält als der Datenstand.
         Jeder Befehl darf 15 Minuten laufen (Fonds holen 25); --zeitlimit ersetzt beide Werte. Exit 0.
-        --teile kurse ist der kurze Lauf tagsüber und gehört nicht zu "alle": neue Preise für Kryptowährungen und
-        Edelmetalle, alles andere bleibt. Im Bericht steht er als eigener Teil neben denen der Nacht. Exit 3, wenn
-        es keine neuen Preise gab (dann muss die Seite nicht neu gebaut werden).
+        Bei jedem Lauf: Zinsen, Preise von Kryptowährungen und Edelmetallen, neue Fonds und die Fondskurse, die neu
+        sein können (das entscheidet update_fonds.py). Seltener:
+        - Aktien, Anleihen und Aktienanleihen nur, wenn es seit ihrem gespeicherten Stand Börsenhandel gab,
+        - die Produktseiten der Banken einmal am Tag (sie ergeben nur Hinweise zum Prüfen von Hand),
+        - Hausbanken beim Festgeld einmal in der Woche (das entscheidet update_biallo.py),
+        - Bausparen sonntags, wenn meta/bauspar.geprueft älter als 7 Tage ist oder wenn bauspar-tarife.json (neben den
+          Skripten) andere Tarife enthält als der Datenstand; höchstens ein Versuch am Tag, nur eine geänderte
+          Tarifdatei gilt sofort.
+        Was dafür von Lauf zu Lauf zu merken ist, steht im Bericht beim jeweiligen Teil unter "merk".
   python3 -I web/nacht.py pruefe --stand STAND [--jetzt ISO]
         Exit 1 mit einer Zeile je Problem: Daten älter als erlaubt, letzter Erfolg eines Teils älter als
-        48 Stunden (Bausparen 8 Tage). Sonst Exit 0. Die Kurse tagsüber zählen nicht: Sie dürfen pausieren.
+        48 Stunden (Aktienanleihen 4 Tage, Bausparen 8 Tage). Sonst Exit 0.
 
 Ein Teil gilt als gelungen, wenn jeder Befehl mit 0 endet, seine Ausgabe (letzte Zeilen) JSON ist, kein Abruf
 "nichts geholt" meldet (Liste "ok" leer bzw. anzahl.ok 0 bei Fehlern), der Plan nicht Fehler ohne Dateien
@@ -25,6 +29,7 @@ meldet und das Anwenden klappt. Fehler der Skripte werden zu Warnungen (die erst
 Nur Standardbibliothek.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -34,7 +39,7 @@ import sys
 import tempfile
 import time
 import traceback
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, time as dtime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -48,15 +53,15 @@ except Exception:  # noqa: BLE001 – ohne Zeitzonendaten gilt Winterzeit
 
 REPO = Path(__file__).resolve().parents[1]
 TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "krypto", "aktienanleihen", "fonds", "bauspar"]
-KURSE = "kurse"  # eigener Lauf tagsüber
 NAMEN = {"tagesgeld": "Tagesgeld", "festgeld_darlehen": "Festgeld und Darlehen", "maerkte": "Aktien und Anleihen",
          "edelmetalle": "Edelmetalle", "krypto": "Kryptowährungen", "aktienanleihen": "Aktienanleihen", "fonds": "Fonds",
-         "bauspar": "Bausparen", KURSE: "Kurse tagsüber"}
+         "bauspar": "Bausparen"}
 HINWEISE = ("tagesgeld", "bauspar")
 ZEIT, ZEIT_FONDS_HOLEN = 15 * 60, 25 * 60
 BEHALTE = 300
 WARNUNGEN = 5
 BAUSPAR_TAGE = 7
+HANDEL_VON, HANDEL_BIS = dtime(8, 0), dtime(22, 30)  # deutsche Zeit, Montag bis Freitag
 # Datenalter in Tagen: Sammlung, Dokument, Feld, Grenze, Name
 ALTER = [("meta", "status", "stand", 4, "Tagesgeld"), ("festgeld", "liste", "stand", 4, "Festgeld"),
          ("darlehen", "liste", "stand", 4, "Darlehen"), ("aktienanleihen", "liste", "stand", 6, "Aktienanleihen"),
@@ -64,7 +69,7 @@ ALTER = [("meta", "status", "stand", 4, "Tagesgeld"), ("festgeld", "liste", "sta
          ("maerkte", "movers", "stand", 6, "Top Movers"),
          ("maerkte", "anleihen", "stand", 6, "Anleihen"), ("meta", "bauspar", "geprueft", 10, "Bausparen")]
 FONDS_TAGE = 6
-ERFOLG_STUNDEN = {"bauspar": 8 * 24}
+ERFOLG_STUNDEN = {"bauspar": 8 * 24, "aktienanleihen": 4 * 24}  # Aktienanleihen pausieren am Wochenende
 ERFOLG_STANDARD = 48
 
 
@@ -150,6 +155,22 @@ def zeitpunkt(wert):
     return z if z.tzinfo else z.replace(tzinfo=BERLIN)
 
 
+def handel_seit(stand, jetzt: datetime) -> bool:
+    """Gab es seit `stand` Börsenhandel? Ohne lesbaren Stand ja. Feiertage zählen als Handelstage: Dann holt ein Lauf nur
+    dieselben Kurse noch einmal."""
+    von = zeitpunkt(stand)
+    if von is None:
+        return True
+    von, bis = von.astimezone(BERLIN), jetzt.astimezone(BERLIN)
+    tag = von.date()
+    while tag <= bis.date():
+        auf, zu = (datetime.combine(tag, z, BERLIN) for z in (HANDEL_VON, HANDEL_BIS))
+        if tag.weekday() < 5 and max(von, auf) < min(bis, zu):
+            return True
+        tag += timedelta(days=1)
+    return False
+
+
 def nur_datum(wert) -> bool:
     return isinstance(wert, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", wert.strip()) is not None
 
@@ -188,11 +209,17 @@ def schreibe_json(pfad: Path, daten) -> None:
 
 # ---------- ein Lauf ----------
 
+def gemerkt(eintrag: dict) -> dict:
+    return eintrag["merk"] if isinstance(eintrag.get("merk"), dict) else {}
+
+
 class Teil:
-    def __init__(self, name: str, ordner: Path):
+    def __init__(self, name: str, ordner: Path, alt: dict, alt_hinweise: list):
         self.name, self.ordner = name, ordner
         self.ops = self.unter("ops")
-        self.warnungen, self.hinweise = [], []
+        self.warnungen, self.hinweise, self.neu = [], [], []
+        self.alt_merk, self.alt_hinweise = gemerkt(alt), alt_hinweise
+        self.merk = {}  # für die nächsten Läufe, siehe oben
 
     def unter(self, name: str) -> str:
         p = self.ordner / name
@@ -204,9 +231,10 @@ class Teil:
 
 
 class Lauf:
-    def __init__(self, stand: Path, arbeit: Path, skripte: Path, heute: date, heute_gesetzt: bool, zeitlimit):
+    def __init__(self, stand: Path, arbeit: Path, skripte: Path, jetzt: datetime, jetzt_gesetzt: bool, zeitlimit):
         self.stand, self.arbeit, self.skripte = stand, arbeit, skripte
-        self.heute, self.heute_gesetzt, self.zeitlimit = heute, heute_gesetzt, zeitlimit
+        self.jetzt, self.heute = jetzt, jetzt.astimezone(BERLIN).date()
+        self.jetzt_gesetzt, self.zeitlimit = jetzt_gesetzt, zeitlimit
         self.roh_maerkte = None
 
     def s(self, sammlung: str) -> str:
@@ -214,6 +242,10 @@ class Lauf:
 
     def gibt(self, sammlung: str) -> bool:
         return (self.stand / sammlung).is_dir()
+
+    def handel_seit_stand(self, sammlung: str, dok: str) -> bool:
+        d = lies_dok(self.stand / sammlung / f"{dok}.json")
+        return handel_seit(d.get("stand") if isinstance(d, dict) else None, self.jetzt)
 
     def befehl(self, teil: Teil, skript: str, *args, zeit=None, datei=None, plan=False) -> dict:
         """Startet ein Update-Skript, wartet höchstens `zeit` Sekunden und gibt seine JSON-Ausgabe zurück."""
@@ -276,11 +308,19 @@ def teil_tagesgeld(lauf: Lauf, t: Teil):
     if lauf.gibt("meta"):
         args += ["--meta", lauf.s("meta")]
     args += ["--news", lauf.s("news")] if lauf.gibt("news") else ["--news"]
-    if lauf.heute_gesetzt:
-        args += ["--heute", lauf.heute.isoformat()]
+    heute = lauf.heute.isoformat()
+    if lauf.jetzt_gesetzt:
+        args += ["--heute", heute]
+    ohne_seiten = t.alt_merk.get("produktseiten") == heute
+    if ohne_seiten:
+        args.append("--ohne-produktseiten")
     j = lauf.befehl(t, "update_tvn.py", *args, plan=True)
     t.hinweise = [{k: p[k] for k in ("bank", "grund", "quelle") if isinstance(p.get(k), str)}
                   for p in j.get("pruefen") or [] if isinstance(p, dict)]
+    if ohne_seiten:  # was die Produktseiten heute schon ergaben, gilt weiter
+        t.hinweise += [h for h in t.alt_hinweise if isinstance(h, dict) and str(h.get("grund")).startswith("Produktseite")]
+    else:
+        t.merk["produktseiten"] = heute
     return j
 
 
@@ -300,9 +340,15 @@ def teil_maerkte(lauf: Lauf, t: Teil):
     roh = t.datei("roh.json")
     alt = ["--alt", lauf.s("maerkte")] if lauf.gibt("maerkte") else []
     verlauf = ["--alt-verlauf", lauf.s("krkurse")] if lauf.gibt("krkurse") else []
-    lauf.befehl(t, "update_maerkte.js", "holen", "--aus", roh, "--teile", "rohstoffe,krypto,kryptoverlauf,movers,anleihen", *alt, *verlauf)
+    listen = [x for x in ("movers", "anleihen") if lauf.handel_seit_stand("maerkte", x)]
+    j = lauf.befehl(t, "update_maerkte.js", "holen", "--aus", roh, "--teile", ",".join(["rohstoffe", "krypto", "kryptoverlauf", *listen]),
+                    *alt, *verlauf)
     lauf.roh_maerkte = roh
-    return lauf.befehl(t, "update_maerkte.js", "plan", "--roh", roh, "--ops-dir", t.ops, *alt, plan=True)
+    if listen:
+        return lauf.befehl(t, "update_maerkte.js", "plan", "--roh", roh, "--ops-dir", t.ops, *alt, plan=True)
+    if not (j.get("rohstoffe") or j.get("krypto")):
+        raise TeilFehler("; ".join(fehlerliste(j)) or "keine Kurse gelesen")
+    return None
 
 
 def mit_marktpreisen(lauf: Lauf, t: Teil, skript: str, sammlung: str, kurse: str, roh_holen=False):
@@ -326,24 +372,6 @@ def teil_krypto(lauf: Lauf, t: Teil):
     return mit_marktpreisen(lauf, t, "update_krypto.py", "krypto", "krkurse", roh_holen=True)
 
 
-def teil_kurse(lauf: Lauf, t: Teil):
-    """Tagsüber nur die Preise von Kryptowährungen und Edelmetallen: Wertpapiere, Kursverläufe und Gebühren holt die Nacht."""
-    roh, cache = t.datei("roh.json"), t.unter("cache")
-    j = lauf.befehl(t, "update_maerkte.js", "holen", "--aus", roh, "--teile", "krypto,rohstoffe")
-    neu = [(skript, sammlung) for gelesen, skript, sammlung in (
-        ("krypto", "update_krypto.py", "krypto"), ("rohstoffe", "update_edelmetall.py", "edelmetalle"))
-        if j.get(gelesen) and lauf.gibt(sammlung)]
-    if not neu:
-        raise TeilFehler("; ".join(fehlerliste(j)) or "keine Kurse gelesen")
-    lauf.befehl(t, "update_edelmetall.py", "wechselkurs", "--cache", cache)
-    dateien = []
-    for skript, sammlung in neu:
-        verlauf = ["--kurse", lauf.s("krkurse")] if sammlung == "krypto" and lauf.gibt("krkurse") else []
-        dateien += dateien_von(lauf.befehl(t, skript, "plan", "--cache", cache, "--ops-dir", t.unter("ops-" + sammlung),
-                                           "--roh", roh, "--alt", lauf.s(sammlung), *verlauf, plan=True))
-    return {"dateien": [dateien]}
-
-
 def teil_aktienanleihen(lauf: Lauf, t: Teil):
     roh = t.datei("roh.json")
     lauf.befehl(t, "update_aa.js", "holen", "--seiten", "10", "--aus", roh)
@@ -363,7 +391,13 @@ def teil_fonds(lauf: Lauf, t: Teil):
         args += ["--extra", str(extra)]
     lauf.befehl(t, "update_fonds.py", *args, datei=isins)
     lauf.befehl(t, "update_fonds.py", "holen", "--isins", isins, "--cache", cache, "--parallel", "4", zeit=ZEIT_FONDS_HOLEN)
-    lauf.befehl(t, "update_fonds.py", "kurse", "--cache", cache, "--parallel", "4")
+    try:
+        j = lauf.befehl(t, "update_fonds.py", "neue", "--fonds", lauf.s("fonds"), "--cache", cache)
+        t.neu = [str(x.get("name") or x.get("isin")) for x in j.get("neu") or [] if isinstance(x, dict)]
+    except TeilFehler as e:  # ohne neue Fonds geht es mit den bekannten weiter
+        t.warnungen.append(str(e))
+    alt = ["--alt-fonds", lauf.s("fonds"), "--alt-kurse", lauf.s("kurse")] if lauf.gibt("fonds") and lauf.gibt("kurse") else []
+    lauf.befehl(t, "update_fonds.py", "kurse", "--cache", cache, "--parallel", "4", *alt)
     args = ["plan", "--cache", cache, "--ops-dir", t.ops]
     for opt, sammlung in (("--fonds", "fonds"), ("--info", "fondsinfo"), ("--kurse", "kurse")):
         if lauf.gibt(sammlung):
@@ -391,7 +425,12 @@ def bauspar_abweichung(lauf: Lauf) -> bool:
     return False
 
 
+def pruefsumme(datei):
+    return hashlib.sha256(datei.read_bytes()).hexdigest()[:16] if datei else None
+
+
 def teil_bauspar(lauf: Lauf, t: Teil):
+    t.merk = {"versuch": lauf.heute.isoformat(), "tarifdatei": pruefsumme(bauspar_datei(lauf))}
     pruef = t.datei("pruef.json")
     meta = ["--meta", lauf.s("meta")] if lauf.gibt("meta") else []
     tarife = str(bauspar_datei(lauf) or lauf.s("bauspar"))
@@ -420,19 +459,32 @@ def teil_bauspar(lauf: Lauf, t: Teil):
 
 AUFGABEN = {"tagesgeld": teil_tagesgeld, "festgeld_darlehen": teil_festgeld_darlehen, "maerkte": teil_maerkte,
             "edelmetalle": teil_edelmetalle, "krypto": teil_krypto, "aktienanleihen": teil_aktienanleihen,
-            "fonds": teil_fonds, "bauspar": teil_bauspar, KURSE: teil_kurse}
+            "fonds": teil_fonds, "bauspar": teil_bauspar}
 
 
-def bauspar_faellig(lauf: Lauf) -> bool:
-    if lauf.heute.weekday() == 6 or bauspar_abweichung(lauf):
-        return True
+def bauspar_faellig(lauf: Lauf, merk: dict) -> bool:
+    """Höchstens ein Versuch am Tag: Muss erst jemand ein geändertes Tarifblatt übertragen, bliebe die Prüfung sonst bei
+    jedem Lauf fällig. Nur eine geänderte Tarifdatei gilt sofort."""
+    heute_versucht = merk.get("versuch") == lauf.heute.isoformat()
+    if bauspar_abweichung(lauf):
+        return not heute_versucht or merk.get("tarifdatei") != pruefsumme(bauspar_datei(lauf))
     meta = lies_dok(lauf.stand / "meta" / "bauspar.json")
     z = zeitpunkt(meta.get("geprueft")) if isinstance(meta, dict) else None
-    return z is None or (lauf.heute - z.astimezone(BERLIN).date()).days > BAUSPAR_TAGE
+    tage = None if z is None else (lauf.heute - z.astimezone(BERLIN).date()).days
+    return not heute_versucht and (tage is None or tage > BAUSPAR_TAGE or lauf.heute.weekday() == 6 and tage > 0)
 
 
-def fuehre_aus(lauf: Lauf, name: str, alt: dict):
-    t = Teil(name, Path(tempfile.mkdtemp(prefix=name + "-", dir=lauf.arbeit)))
+def wartet(lauf: Lauf, name: str, alt: dict) -> str:
+    """Warum ein Teil diesmal nicht dran ist; leer heißt: fällig."""
+    if name == "aktienanleihen" and not lauf.handel_seit_stand("aktienanleihen", "liste"):
+        return "kein Börsenhandel seit dem letzten Abruf"
+    if name == "bauspar" and not bauspar_faellig(lauf, gemerkt(alt)):
+        return "einmal in der Woche"
+    return ""
+
+
+def fuehre_aus(lauf: Lauf, name: str, alt: dict, alt_hinweise: list):
+    t = Teil(name, Path(tempfile.mkdtemp(prefix=name + "-", dir=lauf.arbeit)), alt, alt_hinweise)
     start, t0 = datetime.now(BERLIN), time.monotonic()
     ok, fehler, ops = False, "", 0
     try:
@@ -451,29 +503,30 @@ def fuehre_aus(lauf: Lauf, name: str, alt: dict):
     eintrag = {"ok": ok, "start": iso(start), "dauer": round(time.monotonic() - t0, 1), "ops": ops,
                "warnungen": t.warnungen[:WARNUNGEN], "fehler": kurz(fehler, 300) if fehler else "",
                "letzterErfolg": iso(start) if ok else letzter}
-    return eintrag, t.hinweise
+    merk = {**t.alt_merk, **t.merk}
+    if merk:
+        eintrag["merk"] = merk
+    return eintrag, t
 
 
-def zusammenfassung(bericht: dict, gelaufen: set, jetzt: str) -> str:
-    nachts = gelaufen != {KURSE}
-    z = [f"### {'Nachtlauf' if nachts else NAMEN[KURSE]} vom {anzeige(jetzt)}", "", "| Teil | Ergebnis | Änderungen | Dauer |",
-         "| --- | --- | --- | --- |"]
-    for name in [*(TEILE if nachts else []), *([KURSE] if KURSE in gelaufen else [])]:
-        e = bericht["teile"].get(name)
-        if name not in gelaufen:
-            grund = "nur sonntags oder nach 7 Tagen" if name == "bauspar" else "nicht ausgewählt"
-            z.append(f"| {NAMEN[name]} | nicht gelaufen ({grund}) | – | – |")
+def zusammenfassung(bericht: dict, nicht: dict, neue_fonds: list, jetzt: datetime) -> str:
+    """nicht: {Teil: Grund} für alles, was diesmal nicht lief."""
+    z = [f"### Aktualisierung vom {anzeige(iso(jetzt))}", "", "| Teil | Ergebnis | Änderungen | Dauer |", "| --- | --- | --- | --- |"]
+    for name in TEILE:
+        if name in nicht:
+            z.append(f"| {NAMEN[name]} | nicht gelaufen ({nicht[name]}) | – | – |")
             continue
+        e = bericht["teile"][name]
         if e["ok"]:
             w = len(e["warnungen"])
             erg = "in Ordnung" + (f" ({w} Warnung{'en' if w != 1 else ''})" if w else "")
         else:
             erg = "Fehler: " + e["fehler"]
         z.append(f"| {NAMEN[name]} | {zelle(erg)} | {e['ops']} | {round(e['dauer'])} s |")
-    if not nachts:
-        return "\n".join(z)
-    zahl = {k: len(v) for k, v in bericht["hinweise"].items() if v}
     z.append("")
+    if neue_fonds:
+        z += ["Neu bei den Fonds: " + ", ".join(map(zelle, neue_fonds)), ""]
+    zahl = {k: len(v) for k, v in bericht["hinweise"].items() if v}
     if zahl:
         teile = ", ".join(f"{NAMEN[k]} {n}" for k, n in zahl.items())
         z.append(f"Hinweise im Admin: {sum(zahl.values())} ({teile})")
@@ -489,42 +542,40 @@ def holen(a) -> int:
         print(f"Datenstand nicht gefunden: {stand}", file=sys.stderr)
         return 2
     wahl = TEILE if a.teile in (None, "", "alle") else [x.strip() for x in a.teile.split(",") if x.strip()]
-    moeglich = [*TEILE, KURSE]
-    unbekannt = [x for x in wahl if x not in moeglich]
+    unbekannt = [x for x in wahl if x not in TEILE]
     if unbekannt:
-        print(f"Unbekannte Teile: {', '.join(unbekannt)} (möglich: {', '.join(moeglich)})", file=sys.stderr)
+        print(f"Unbekannte Teile: {', '.join(unbekannt)} (möglich: {', '.join(TEILE)})", file=sys.stderr)
         return 2
-    try:
-        heute = date.fromisoformat(a.heute) if a.heute else datetime.now(BERLIN).date()
-    except ValueError:
-        print(f"--heute: kein Datum: {a.heute}", file=sys.stderr)
+    jetzt = zeitpunkt(a.jetzt) if a.jetzt else datetime.now(BERLIN)
+    if jetzt is None:
+        print(f"--jetzt: keine Zeitangabe: {a.jetzt}", file=sys.stderr)
         return 2
     arbeit.mkdir(parents=True, exist_ok=True)
-    lauf = Lauf(stand, arbeit, Path(a.skripte).resolve() if a.skripte else REPO, heute, bool(a.heute), a.zeitlimit)
+    lauf = Lauf(stand, arbeit, Path(a.skripte).resolve() if a.skripte else REPO, jetzt, bool(a.jetzt), a.zeitlimit)
     alt = lies_dok(stand / "bericht.json")
     alt = alt if isinstance(alt, dict) else {}
     alt_teile = alt.get("teile") if isinstance(alt.get("teile"), dict) else {}
     alt_hinweise = alt.get("hinweise") if isinstance(alt.get("hinweise"), dict) else {}
-    jetzt = iso(datetime.now(BERLIN))
-    # "lauf" ist der letzte Nachtlauf; ein Kurslauf lässt ihn stehen
-    bericht = {"lauf": alt.get("lauf") or jetzt if wahl == [KURSE] else jetzt, "teile": {}, "hinweise": {}}
-    gelaufen = set()
-    for name in moeglich:
+    bericht = {"lauf": iso(jetzt), "teile": {}, "hinweise": {}}
+    nicht, neue_fonds = {}, []
+    for name in TEILE:
         alt_e = alt_teile.get(name) if isinstance(alt_teile.get(name), dict) else {}
         alt_h = alt_hinweise.get(name) if isinstance(alt_hinweise.get(name), list) else []
-        if name not in wahl or (name == "bauspar" and not bauspar_faellig(lauf)):
+        grund = wartet(lauf, name, alt_e) if name in wahl else "nicht ausgewählt"
+        if grund:
+            nicht[name] = grund
             if alt_e:
                 bericht["teile"][name] = alt_e
             if name in HINWEISE:
                 bericht["hinweise"][name] = alt_h
-            print(f"{NAMEN[name]}: nicht gelaufen", file=sys.stderr)
+            print(f"{NAMEN[name]}: nicht gelaufen ({grund})", file=sys.stderr)
             continue
         print(f"{NAMEN[name]}: läuft …", file=sys.stderr, flush=True)
-        eintrag, hinweise = fuehre_aus(lauf, name, alt_e)
-        gelaufen.add(name)
+        eintrag, t = fuehre_aus(lauf, name, alt_e, alt_h)
+        neue_fonds += t.neu if eintrag["ok"] else []
         bericht["teile"][name] = eintrag
         if name in HINWEISE:
-            bericht["hinweise"][name] = hinweise if (eintrag["ok"] or hinweise) else alt_h
+            bericht["hinweise"][name] = t.hinweise if (eintrag["ok"] or t.hinweise) else alt_h
         erg = f"in Ordnung, {eintrag['ops']} Änderungen" if eintrag["ok"] else f"Fehler: {eintrag['fehler']}"
         print(f"{NAMEN[name]}: {erg} ({round(eintrag['dauer'])} s)", file=sys.stderr, flush=True)
     for sammlung in ("log", "news"):
@@ -533,8 +584,8 @@ def holen(a) -> int:
         except OSError as e:
             print(f"{sammlung} kürzen: {e}", file=sys.stderr)
     schreibe_json(stand / "bericht.json", bericht)
-    print(zusammenfassung(bericht, gelaufen, jetzt))
-    return 3 if gelaufen == {KURSE} and not bericht["teile"][KURSE]["ops"] else 0
+    print(zusammenfassung(bericht, nicht, neue_fonds, jetzt))
+    return 0
 
 
 # ---------- Prüfung ----------
@@ -569,7 +620,7 @@ def pruefe(a) -> int:
         probleme.append(f"Fonds: neueste Daten vom {anzeige(neueste[1])}, älter als {FONDS_TAGE} Tage (fonds/*.aktualisiert)")
     bericht = lies_dok(stand / "bericht.json")
     if not isinstance(bericht, dict):
-        probleme.append("Kein Bericht vom Nachtlauf (bericht.json fehlt)")
+        probleme.append("Kein Bericht (bericht.json fehlt)")
     else:
         teile = bericht.get("teile") if isinstance(bericht.get("teile"), dict) else {}
         for name in TEILE:
@@ -590,14 +641,14 @@ def pruefe(a) -> int:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Nächtliche Aktualisierung der öffentlichen Seite")
+    ap = argparse.ArgumentParser(description="Aktualisierung der öffentlichen Seite")
     sub = ap.add_subparsers(dest="cmd", required=True)
     h = sub.add_parser("holen")
     h.add_argument("--stand", required=True)
     h.add_argument("--arbeit", required=True)
     h.add_argument("--teile", default="alle")
     h.add_argument("--skripte")
-    h.add_argument("--heute")
+    h.add_argument("--jetzt")
     h.add_argument("--zeitlimit", type=int)
     p = sub.add_parser("pruefe")
     p.add_argument("--stand", required=True)

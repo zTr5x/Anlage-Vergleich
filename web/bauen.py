@@ -8,6 +8,8 @@
   die eigene Schrift statt Google Fonts (zwischen <!--web:schrift--> und <!--/web:schrift-->)
 - schreibt die Daten nach PUBLIC/daten/: je Sammlung ein Bündel <sammlung>.json ({"docs": [{"id", "data"}]})
   und je Dokument <sammlung>/<id>.json; Kursverläufe (kurse, fondsinfo, emkurse, krkurse) nur einzeln
+- schreibt version.json: wann gebaut wurde (daran merkt eine offene Seite, dass es Neues gibt) und wann die Daten
+  zuletzt geholt wurden (steht unten auf der Seite)
 - schreibt _headers mit den Prüfsummen der eingebetteten Skripte (Content-Security-Policy ohne 'unsafe-inline')
 
 Nur Standardbibliothek.
@@ -46,12 +48,9 @@ class BauFehler(Exception):
 
 
 def umbauen(html: str) -> str:
-    """index.html für die öffentliche Seite: data-ort, Daten-Anschluss, eigene Schrift, Kurse auch tagsüber."""
+    """index.html für die öffentliche Seite: data-ort, Daten-Anschluss, eigene Schrift."""
     for alt, neu in (('<html lang="de">', '<html lang="de" data-ort="web">'),
-                     ("<!--web:kopf-->", '<script src="/daten.js"></script>'),
-                     ("Kennzahlen der Wertpapiere von finanzfluss.de, jeden Abend neu geladen.</p>",
-                      "Kennzahlen der Wertpapiere von finanzfluss.de. Alles wird jede Nacht neu geladen, die Spotpreise auch "
-                      "tagsüber etwa alle zwei Stunden.</p>")):
+                     ("<!--web:kopf-->", '<script src="/daten.js"></script>')):
         if html.count(alt) != 1:
             raise BauFehler(f"index.html: {alt} fehlt oder steht mehrfach da")
         html = html.replace(alt, neu)
@@ -133,11 +132,15 @@ def baue(stand: Path, aus: Path, quelle: Path = REPO) -> dict:
         (aus / nach).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(quelle / "web" / von, aus / nach)
     anzahl = daten_schreiben(stand, aus)
-    bericht = Path(stand) / "bericht.json"
+    bericht, geholt = Path(stand) / "bericht.json", None
     if bericht.is_file():
         (aus / "admin").mkdir(exist_ok=True)
         shutil.copy2(bericht, aus / "admin" / "bericht.json")
-    _json(aus / "version.json", {"gebaut": datetime.now(TZ).isoformat(timespec="seconds")})
+        try:
+            geholt = json.loads(bericht.read_text(encoding="utf-8")).get("lauf")
+        except (json.JSONDecodeError, AttributeError):
+            pass
+    _json(aus / "version.json", {"gebaut": datetime.now(TZ).isoformat(timespec="seconds"), "daten": geholt})
     hashes = skript_hashes(html)
     (aus / "_headers").write_text(vorlage.replace("{SKRIPT_HASHES}", " ".join(hashes)), encoding="utf-8")
     return {"sammlungen": anzahl, "skripte": len(hashes),

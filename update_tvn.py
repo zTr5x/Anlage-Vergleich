@@ -10,7 +10,8 @@ von db_list mit as_file (JSONL mit id, data und version).
   ops       fertige db_write-Operationen (mit ifVersion): in dieser Reihenfolge senden,
             höchstens 50 je Aufruf, 2 Sekunden Pause dazwischen
   pruefen   Angebote mit von Hand gepflegten Zahlen, bei denen sich die Quelle geändert hat:
-            Quelle lesen, dann mit "patch" schreiben (fp/pfp aus dem Eintrag mitgeben)
+            Quelle lesen, dann mit "patch" schreiben (fp/pfp aus dem Eintrag mitgeben).
+            Reine Zinsänderungen stecken schon in ops (siehe nur_saetze)
   neu       Angebote, die neu in der Liste sind (stecken schon in ops)
   log       Einträge für die Nachrichten der Seite (stecken schon in ops)
   news      neue Nachrichten (Sammlung "news", stecken schon in ops)
@@ -19,7 +20,7 @@ von db_list mit as_file (JSONL mit id, data und version).
 Aufrufe:
   python3 -I update_tvn.py plan  --angebote A.jsonl --meta M.jsonl --news N --ops-dir DIR [--heute JJJJ-MM-TT] \
           [--ohne-produktseiten] > plan.json
-          Ohne Produktseiten fehlen nur die Hinweise dazu in "pruefen": Ihre Zahlen werden von Hand gepflegt.
+          Ohne Produktseiten fehlen nur die Angebote, die nicht in der Liste stehen (alle von Hand gepflegt).
   python3 -I update_tvn.py news  [--angebote A] [--news N] --ops-dir DIR > news.json   (nur Nachrichten)
   python3 -I update_tvn.py patch --angebote A.jsonl --id ID --felder '{"aktion": {...}}' --ops-dir DIR \
           --text "Aktionszins 4,00 % -> 3,50 %" [--url https://...] [--fp X | --pfp Y] > patch.json
@@ -34,6 +35,7 @@ import argparse
 import copy
 import hashlib
 import html
+import itertools
 import json
 import os
 import re
@@ -145,9 +147,13 @@ def parse_list(src):
     return out, (f"{m.group(3)}-{m.group(2)}-{m.group(1)}" if m else None)
 
 
+def liste_inhalt(x):
+    return [x.get("tiers") or [], x.get("minimal"), x.get("maximal")]
+
+
 def fp(x):
     """Fingerabdruck der Zinsstufen eines Listeneintrags."""
-    return sha([x.get("tiers") or [], x.get("minimal"), x.get("maximal")])
+    return sha(liste_inhalt(x))
 
 
 def parse_prod(src):
@@ -177,8 +183,13 @@ def parse_prod(src):
     return {"zinsen": blocks, "fuer": fuer, **info}
 
 
+def seite_inhalt(p):
+    return [p["zinsen"], p["fuer"][:2], p.get("Mindesteinlage"), p.get("Maximaleinlage")]
+
+
 def pfp(p):
-    return sha([p["zinsen"], p["fuer"][:2], p.get("Mindesteinlage"), p.get("Maximaleinlage")])
+    """Fingerabdruck einer Produktseite."""
+    return sha(seite_inhalt(p))
 
 
 def parse_ezb(src):
@@ -407,6 +418,68 @@ def beschreibe(alt, neu):
     return "; ".join(t) or "Zinsstaffel geändert"
 
 
+# ---------------------------------------------------------------- von Hand gepflegte Angebote
+SATZ = re.compile(r"((?<![\d.,])\d{1,2}(?:,\d{1,2})?(?=\s*%))")
+SATZ_IM_TEXT = re.compile(r"(?<![\d.,])\d{1,2}(?:,\d{1,2})?(?=(?:\s*[–-]\s*\d{1,2}(?:,\d{1,2})?)?[\s-]*%)")  # auch „0,05–1,00 %“
+
+
+def eigene_saetze(d):
+    a = d.get("aktion") or {}
+    return [z for z in (a.get("zins"), a.get("rest"), (a.get("folge") or {}).get("zins"), *(s[1] for s in d.get("stufen") or [])) if z is not None]
+
+
+def nur_saetze(d, inhalt, abdruck):
+    """Von Hand gepflegtes Angebot, dessen Quelle sich geändert hat: Sind dort nur Zinssätze anders als bei der letzten Prüfung
+    (abdruck), und gehört jeder davon eindeutig zu einer Zahl des Angebots? Dann das Angebot mit den neuen Sätzen, auch in den Texten.
+    Sonst None: ein Fall zum Prüfen von Hand.
+
+    Der frühere Inhalt ist nicht gespeichert, aber der Fingerabdruck verrät ihn: Kommt er mit anderen Sätzen wieder heraus, waren es
+    diese, und sonst hat sich nichts geändert. Probiert werden die Sätze des Angebots (höchstens 200.000 Möglichkeiten, das sind
+    ein, zwei Sekunden) und für je einen Satz alle Werte bis 9,99 %."""
+    eigene = eigene_saetze(d)
+    teile = SATZ.split(json.dumps(inhalt, ensure_ascii=False))  # an jeder zweiten Stelle steht ein Satz
+    jetzt = sorted(set(teile[1::2]))
+    wie = lambda z: f"{z:.2f}".replace(".", ",")  # noqa: E731
+    auswahl = sorted({wie(z) for z in eigene})
+    for alt in itertools.chain(itertools.islice(itertools.product(*([s, *auswahl] for s in jetzt)), 200_000),
+                               ([wie(n / 100) if s == einer else s for s in jetzt] for einer in jetzt for n in range(1000))):
+        damals = dict(zip(jetzt, alt))
+        if hashlib.sha1("".join(damals[t] if i % 2 else t for i, t in enumerate(teile)).encode("utf-8")).hexdigest()[:12] == abdruck:
+            break
+    else:
+        return None
+    wechsel = {}  # früherer Satz -> was heute an seinen Stellen steht
+    for t in teile[1::2]:
+        wechsel.setdefault(num(damals[t]), []).append(num(t))
+    tausch = {}
+    for alt, neu in wechsel.items():
+        if set(neu) == {alt}:
+            continue
+        if alt not in eigene:
+            if set(neu) <= set(eigene):  # die Quelle zieht nach, was hier schon steht
+                continue
+            return None
+        if len(set(neu)) > 1 or eigene.count(alt) > len(neu):
+            return None
+        tausch[alt] = neu[0]
+    nd = copy.deepcopy(d)
+    a = nd.get("aktion") or {}
+    if a.get("zins") in tausch and (a.get("bis") or a.get("start") or a.get("frist")):
+        return None  # eine neue Aktion: Ihre Tage stehen nicht in der Quelle
+    for o, k in ((a, "zins"), (a, "rest"), (a.get("folge") or {}, "zins")):
+        if o.get(k) in tausch:
+            o[k] = tausch[o[k]]
+    nd["stufen"] = [[grenze, tausch.get(z, z)] for grenze, z in nd.get("stufen") or []]
+    for k in ("bedingungen", "neukunde"):
+        text = nd.get(k) or ""
+        neu = SATZ_IM_TEXT.sub(lambda m: wie(tausch[num(m.group())]) if num(m.group()) in tausch else m.group(), text)
+        if neu != text:
+            if re.search(r"\d{1,2}\.\d{1,2}\.|\b20\d\d\b", text):
+                return None  # der Text nennt ein Datum, die Zahl galt für diesen Tag
+            nd[k] = neu
+    return nd
+
+
 # ---------------------------------------------------------------- Datensätze
 def load_docs(path):
     """Gespeicherter Stand -> {id: (data, version)}. Liest einen Ordner mit einer JSON-Datei je Dokument
@@ -610,7 +683,14 @@ def plan(a):
             elif src["fp"] != f:
                 aktion, stufen = parse_tiers(x)
                 neu = {"aktion": aktion, "stufen": stufen, "min": num(x.get("minimal")) or 0, "max": num(x.get("maximal"))}
-                if src.get("manuell"):
+                gleich = nur_saetze(nd, liste_inhalt(x), src["fp"]) if src.get("manuell") else None
+                if gleich:
+                    nd, geaendert = gleich, True
+                    nd["src"]["fp"] = f
+                    if eigene_saetze(nd) != eigene_saetze(d):
+                        nd["stand"] = heute
+                        log.append({"id": i, "bank": d["bank"], "text": beschreibe(d, nd), "url": d.get("quelle"), "art": "zins"})
+                elif src.get("manuell"):
                     res["pruefen"].append({
                         "id": i, "bank": d["bank"], "grund": "tagesgeldvergleich.net zeigt neue Zinsstufen",
                         "gespeichert": {k: d.get(k) for k in ("aktion", "stufen", "stufenart", "min", "max")},
@@ -655,9 +735,12 @@ def plan(a):
         f = pfp(p)
         if s.get("pfp") == f:
             continue
-        if s.get("pfp") is None:
-            nd = copy.deepcopy(d)
-            nd.setdefault("src", {})["pfp"] = f
+        nd = copy.deepcopy(d) if s.get("pfp") is None else nur_saetze(d, seite_inhalt(p), s["pfp"])
+        if nd:
+            nd["src"]["pfp"] = f
+            if eigene_saetze(nd) != eigene_saetze(d):
+                nd["stand"] = heute
+                log.append({"id": i, "bank": d["bank"], "text": beschreibe(d, nd), "url": d.get("quelle") or url, "art": "zins"})
             sets[i] = (nd, v)
             continue
         res["pruefen"].append({

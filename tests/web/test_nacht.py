@@ -272,7 +272,7 @@ class NachtHolenTest(unittest.TestCase):
         self.assertEqual(b["teile"]["maerkte"]["warnungen"], ["rohstoffe: Zeitlimit"])
 
     def test_produktseiten_einmal_am_tag(self):
-        # Die Produktseiten der Banken ergeben nur Hinweise zum Prüfen von Hand. Sie zwölfmal am Tag zu laden, brächte nichts;
+        # Für jedes Angebot außerhalb der Vergleichsliste ist eine eigene Seite zu laden: einmal am Tag genügt;
         # ihre Hinweise bleiben bis zur nächsten Prüfung stehen
         def pruefen(*gruende):
             self.aendere("update_tvn.py plan", ausgabe={"fehler": [], "pruefen": [{"bank": x, "grund": g} for x, g in gruende]})

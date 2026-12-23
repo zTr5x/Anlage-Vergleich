@@ -140,8 +140,9 @@ offen ist.
   zehn davon auf, zuerst Union Investment und Deka. Du findest sie bei den Fonds mit der Sortierung „Neueste Fonds
   zuerst“ und im Bericht des Laufs.
 - **Bericht:** Im Admin unter „Stand und Hinweise“ siehst du jeden Teil (in Ordnung oder Fehler), wann er
-  zuletzt geklappt hat und Hinweise zum Prüfen, z. B. geänderte Zinsen auf einer Bankseite oder ein neues
-  Bauspar-Tarifblatt. Die ausführliche Fassung steht auf GitHub unter „Actions“ → letzter Lauf → „Summary“.
+  zuletzt geklappt hat und Hinweise zum Prüfen, z. B. neue Bedingungen bei einem Tagesgeld-Angebot oder ein neues
+  Bauspar-Tarifblatt. Ändert sich bei einem Angebot nur der Zins, übernimmt ihn der Lauf selbst. Die ausführliche
+  Fassung steht auf GitHub unter „Actions“ → letzter Lauf → „Summary“.
 - **Grenze bei Cloudflare:** Der kostenlose Tarif erlaubt 500 Bauten im Monat. Zwölf Läufe am Tag sind höchstens 372.
   Sind es zusammen mit Änderungen an der Seite 420, kommt bis zum Monatsende nur noch der Lauf in der Nacht.
   Änderungen an der Seite laufen weiter.

@@ -12,7 +12,7 @@ Aufrufe:
         Bei jedem Lauf: Zinsen, Preise von Kryptowährungen und Edelmetallen, neue Fonds und die Fondskurse, die neu
         sein können (das entscheidet update_fonds.py). Seltener:
         - Aktien, Anleihen und Aktienanleihen nur, wenn es seit ihrem gespeicherten Stand Börsenhandel gab,
-        - die Produktseiten der Banken einmal am Tag (sie ergeben nur Hinweise zum Prüfen von Hand),
+        - die Tagesgeld-Angebote, die nicht in der Vergleichsliste stehen, einmal am Tag (für jedes eine eigene Seite),
         - Hausbanken beim Festgeld einmal in der Woche (das entscheidet update_biallo.py),
         - Bausparen sonntags, wenn meta/bauspar.geprueft älter als 7 Tage ist oder wenn bauspar-tarife.json (neben den
           Skripten) andere Tarife enthält als der Datenstand; höchstens ein Versuch am Tag, nur eine geänderte

@@ -46,9 +46,12 @@ class BauFehler(Exception):
 
 
 def umbauen(html: str) -> str:
-    """index.html für die öffentliche Seite: data-ort, Daten-Anschluss, eigene Schrift."""
+    """index.html für die öffentliche Seite: data-ort, Daten-Anschluss, eigene Schrift, Kurse auch tagsüber."""
     for alt, neu in (('<html lang="de">', '<html lang="de" data-ort="web">'),
-                     ("<!--web:kopf-->", '<script src="/daten.js"></script>')):
+                     ("<!--web:kopf-->", '<script src="/daten.js"></script>'),
+                     ("Kennzahlen der Wertpapiere von finanzfluss.de, jeden Abend neu geladen.</p>",
+                      "Kennzahlen der Wertpapiere von finanzfluss.de. Alles wird jede Nacht neu geladen, die Spotpreise auch "
+                      "tagsüber etwa alle zwei Stunden.</p>")):
         if html.count(alt) != 1:
             raise BauFehler(f"index.html: {alt} fehlt oder steht mehrfach da")
         html = html.replace(alt, neu)

@@ -194,7 +194,8 @@
 
   // ---------- Stand und Hinweise ----------
   const TEILE = {tagesgeld: 'Tagesgeld', festgeld_darlehen: 'Festgeld und Darlehen', maerkte: 'Aktien und Anleihen',
-    edelmetalle: 'Edelmetalle', krypto: 'Kryptowährungen', aktienanleihen: 'Aktienanleihen', fonds: 'Fonds', bauspar: 'Bausparen'};
+    edelmetalle: 'Edelmetalle', krypto: 'Kryptowährungen', aktienanleihen: 'Aktienanleihen', fonds: 'Fonds', bauspar: 'Bausparen',
+    kurse: 'Kurse tagsüber'};
   async function standLaden() {
     const [b, v] = await Promise.all([holen('/admin/bericht.json'), holen('/version.json')]);
     const box = $('stand');

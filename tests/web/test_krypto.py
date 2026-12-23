@@ -365,6 +365,25 @@ class PlanTest(unittest.TestCase):
         self.assertIn("GB00BLD4ZL17", [p["isin"] for p in neu["krypto/liste"]["produkte"]])
         self.assertNotIn("krkurse/GB00BLD4ZL17", neu)
 
+    def test_nur_neue_preise(self):
+        # Kurslauf tagsüber: im Zwischenspeicher liegt nur der Wechselkurs, geholt sind nur die Preise
+        roh = self.grund()
+        _, docs = self.plan("--roh", roh)
+        alt = self.stand(docs)
+        self.cache = self.tmp / "cache2"
+        self.cache.mkdir()
+        (self.cache / "ezb.json").write_text(json.dumps({"datum": "2026-12-23", "usd": 1.07}), encoding="utf-8")
+        zeit = datetime.now(ZoneInfo("UTC")).isoformat()
+        roh.write_text(json.dumps({"zeit": zeit, "krypto": {"btc": {"usd": 48150.0, "diffPz": 0.4, "y1": 40.0},
+                                                            "eth": {"usd": 1530.1, "diffPz": -1.1, "y1": 40.0}}}), encoding="utf-8")
+        aus, neu = self.plan("--roh", roh, *alt[:2])
+        self.assertEqual(list(neu), ["krypto/liste"])
+        self.assertEqual(aus["fehler"], [])
+        v, n = docs["krypto/liste"], neu["krypto/liste"]
+        self.assertEqual(n["coins"]["btc"], {"usd": 48150.0, "eur": 45000.0, "diffPz": 0.4, "ref": "GB00BJYDH287"})
+        self.assertEqual((n["spotZeit"], n["eurusd"]["datum"]), (zeit, "2026-12-23"))
+        self.assertEqual((n["produkte"], n["anbieter"]), (v["produkte"], v["anbieter"]))
+
 
 class ListeTest(unittest.TestCase):
     def test_jede_waehrung_hat_ein_wertpapier(self):

@@ -12,6 +12,9 @@ Was die Seite von wem nutzt:
 | finanzfluss.de | Fondsdaten (Stammdaten, Kosten, Kursverläufe) |
 | comdirect.de | Kurse zu Aktien (Top Movers), Anleihen, Aktienanleihen, Edelmetallen und Kryptowährungen |
 
+Wie oft: Alles wird einmal pro Nacht abgerufen. Nur bei comdirect.de kommen zwei Seiten (Kryptowährungen und
+Rohstoffe) tagsüber etwa alle zwei Stunden dazu. In der Anfrage an comdirect.de steht deshalb ein Satz mehr.
+
 Logos: Die Bank-Logos sind Dateien von finanzrechner.org, einige Logos stammen von Wikimedia Commons. Sie wurden
 einmal geladen, nicht jede Nacht. Die Logos gehören den jeweiligen Unternehmen. Lass beim rechtlichen Check vor dem
 Öffnen für alle auch die Logos prüfen.
@@ -28,8 +31,10 @@ verdient kein Geld. Zurzeit ist sie nur für eingeladene Personen zugänglich. I
 Beratungsgesprächen / im Familien- und Freundeskreis].
 
 Dafür nutzt die Seite folgende Angaben von [Name des Anbieters]: [Zeile aus der Tabelle oben]. Ein Programm ruft
-die betreffenden Seiten einmal pro Nacht ab, mit Pausen zwischen den Abrufen. Die Seite übernimmt nur diese
-Angaben, keine weiteren Texte und keine Bilder. Auf der Seite ist [Name des Anbieters] als Quelle genannt.
+die betreffenden Seiten einmal pro Nacht ab, mit Pausen zwischen den Abrufen. [Nur bei comdirect.de: Die beiden
+Übersichtsseiten mit den Kursen der Kryptowährungen und der Rohstoffe ruft es zusätzlich tagsüber etwa alle zwei
+Stunden ab.] Die Seite übernimmt nur diese Angaben, keine weiteren Texte und keine Bilder. Auf der Seite ist
+[Name des Anbieters] als Quelle genannt.
 
 Ich möchte Sie fragen, ob Sie mit dieser Nutzung einverstanden sind. Später möchte ich die Seite eventuell für alle
 öffnen; bitte teilen Sie mir mit, ob Ihre Zustimmung auch dafür gilt. Gern nenne ich die Quelle so, wie Sie es

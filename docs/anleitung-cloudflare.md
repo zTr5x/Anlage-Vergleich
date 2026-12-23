@@ -1,7 +1,7 @@
 # Anleitung: Die Seite mit Cloudflare online stellen
 
-Diese Anleitung machst du einmal. Danach läuft alles von selbst: GitHub holt jede Nacht neue Daten, baut die Seite
-und legt sie auf den Zweig `seite`. Cloudflare veröffentlicht diesen Zweig unter deiner Adresse.
+Diese Anleitung machst du einmal. Danach läuft alles von selbst: GitHub holt jede Nacht neue Daten und
+tagsüber neue Kurse, baut die Seite und legt sie auf den Zweig `seite`. Cloudflare veröffentlicht diesen Zweig unter deiner Adresse.
 
 So ist es eingerichtet:
 
@@ -128,12 +128,19 @@ offen ist.
 17. Den Nachtlauf einmal von Hand starten: Im GitHub-Projekt „Anlage-Vergleich“ → „Actions“ → links „Seite bauen“
     → „Run workflow“ → Haken bei „Daten neu holen“ lassen → „Run workflow“. Ein Lauf dauert etwa 15 Minuten.
     Danach baut Cloudflare die Seite neu.
+    Mit dem zweiten Haken („davon nur die Kurse“) holt der Lauf nur die Preise von Kryptowährungen und
+    Edelmetallen; das dauert etwa zwei Minuten.
 
 ## H. Im Alltag
 
 - **Nachtbericht:** Im Admin unter „Stand und Hinweise“ siehst du jeden Teil (in Ordnung oder Fehler), wann er
   zuletzt geklappt hat und Hinweise zum Prüfen, z. B. geänderte Zinsen auf einer Bankseite oder ein neues
   Bauspar-Tarifblatt. Die ausführliche Fassung steht auf GitHub unter „Actions“ → letzter Lauf → „Summary“.
+- **Kurse tagsüber:** Die Preise von Kryptowährungen und Edelmetallen kommen zusätzlich von etwa 7 bis 23 Uhr alle
+  zwei Stunden neu, oft mit etwas Verspätung, weil GitHub solche Läufe nicht pünktlich startet. Klappt es einmal
+  nicht, kommt keine E-Mail; die Seite zeigt dann weiter die letzten Preise mit Datum und Uhrzeit.
+- **Grenze bei Cloudflare:** Der kostenlose Tarif erlaubt 500 Bauten im Monat. Nach 400 Läufen in einem Monat
+  pausieren deshalb die Kurse tagsüber bis zum Monatsende. Der Nachtlauf und Änderungen an der Seite laufen weiter.
 - **Wann eine E-Mail kommt:** wenn ein Teil länger als 48 Stunden nicht geklappt hat (Bausparen: 8 Tage) oder
   Daten älter sind als erlaubt (Tagesgeld, Festgeld, Darlehen: 4 Tage; Aktien, Anleihen, Aktienanleihen,
   Edelmetalle, Kryptowährungen, Fonds: 6 Tage; Bausparen: 10 Tage).

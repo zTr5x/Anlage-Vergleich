@@ -95,6 +95,12 @@ class BauenTest(unittest.TestCase):
         self.assertNotIn("fonts.googleapis", self.index)
         self.assertNotIn("fonts.gstatic", self.index)
 
+    def test_spotpreise_auch_tagsueber(self):
+        # Die Quellenangabe der Edelmetalle nennt den Kurslauf; die anderen Bereiche kommen weiter nur nachts
+        self.assertIn("die Spotpreise auch tagsüber etwa alle zwei Stunden.</p>", self.index)
+        vorher = (REPO / "index.html").read_text(encoding="utf-8").count("jeden Abend neu geladen")
+        self.assertEqual(self.index.count("jeden Abend neu geladen"), vorher - 1)
+
     def test_fehlende_marke(self):
         with tempfile.TemporaryDirectory() as t:
             quelle = Path(t) / "quelle"

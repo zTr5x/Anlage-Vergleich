@@ -149,12 +149,12 @@ class NachtHolenTest(unittest.TestCase):
     def aufgerufen(self, name, sub):
         return any(a[:2] == [name, sub] for a in self.aufrufe())
 
-    def holen(self, *extra, heute=MONTAG):
+    def holen(self, *extra, heute=MONTAG, code=0):
         env = {**os.environ, "NACHT_TEST_PY": sys.executable}
         r = subprocess.run([sys.executable, "-I", str(NACHT), "holen", "--stand", str(self.stand),
                             "--arbeit", str(self.arbeit), "--skripte", str(self.skripte), "--heute", heute, *extra],
                            capture_output=True, text=True, timeout=120, env=env)
-        self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr[-1500:])
+        self.assertEqual(r.returncode, code, r.stdout[-1500:] + r.stderr[-1500:])
         self.assertNotIn("Traceback", r.stderr)
         return r, lies(self.stand / "bericht.json")
 
@@ -204,6 +204,79 @@ class NachtHolenTest(unittest.TestCase):
         plan = next(a for a in self.aufrufe() if a[:2] == ["update_krypto.py", "plan"])
         self.assertEqual(plan[plan.index("--alt") + 1], str(self.stand / "krypto"))
         self.assertEqual(plan[plan.index("--kurse") + 1], str(self.stand / "krkurse"))
+
+    # ---------- Kurse tagsüber: kurzer Lauf zwischen den Nächten ----------
+
+    NACHT = {"lauf": "2026-12-21T03:23:00+01:00", "hinweise": {"tagesgeld": [{"bank": "Bank X"}], "bauspar": []}, "teile": {
+        "krypto": {"ok": False, "start": "2026-12-21T03:40:00+01:00", "dauer": 3, "ops": 0, "warnungen": [],
+                   "fehler": "finanzfluss.de antwortet nicht", "letzterErfolg": "2026-12-20T03:40:00+01:00"}}}
+
+    def vor_dem_kurslauf(self, geholt, **mehr):
+        for s in ("krypto", "edelmetalle"):
+            schreibe(self.stand / s / "liste.json", {"stand": "alt"})
+        bericht = json.loads(json.dumps(self.NACHT))
+        bericht["teile"].update(mehr)
+        schreibe(self.stand / "bericht.json", bericht)
+        self.aendere("update_maerkte.js holen", ausgabe=geholt)
+
+    def test_kurse_tagsueber(self):
+        self.vor_dem_kurslauf({"krypto": ["btc", "eth"], "rohstoffe": ["gold"], "fehler": []})
+        r, b = self.holen("--teile", "kurse")
+        # nur die Preise: keine Wertpapiere, keine Kursverläufe, keine Gebühren, keine anderen Teile
+        self.assertEqual([a[:2] for a in self.aufrufe()], [
+            ["update_maerkte.js", "holen"], ["update_edelmetall.py", "wechselkurs"],
+            ["update_krypto.py", "plan"], ["update_edelmetall.py", "plan"]])
+        markt, kurs, *plaene = self.aufrufe()
+        wert = lambda a, o: a[a.index(o) + 1]  # noqa: E731
+        self.assertEqual(wert(markt, "--teile"), "krypto,rohstoffe")
+        for a, sammlung in zip(plaene, ("krypto", "edelmetalle")):
+            self.assertEqual(wert(a, "--alt"), str(self.stand / sammlung))
+            self.assertEqual(wert(a, "--roh"), wert(markt, "--aus"))
+            self.assertEqual(wert(a, "--cache"), wert(kurs, "--cache"))
+            self.assertEqual(lies(self.stand / sammlung / "liste.json"), {"stand": "neu"})
+        self.assertNotEqual(wert(plaene[0], "--ops-dir"), wert(plaene[1], "--ops-dir"))
+        # der Bericht der Nacht bleibt, auch ihr Fehler bei den Kryptowährungen; dazu kommt ein eigener Eintrag
+        self.assertEqual(b["lauf"], self.NACHT["lauf"])
+        self.assertEqual(b["hinweise"], self.NACHT["hinweise"])
+        self.assertEqual(b["teile"]["krypto"], self.NACHT["teile"]["krypto"])
+        self.assertEqual(sorted(b["teile"]), ["krypto", "kurse"])
+        k = b["teile"]["kurse"]
+        self.assertEqual((k["ok"], k["ops"], k["fehler"]), (True, 2, ""))
+        self.assertEqual(k["letzterErfolg"], k["start"])
+        self.assertIn("Kurse tagsüber", r.stdout)
+        self.assertNotIn("Tagesgeld", r.stdout)
+
+    def test_kurse_nicht_gelesen(self):
+        # Exit 3: Der Ablauf auf GitHub hört dann auf und veröffentlicht nichts
+        self.vor_dem_kurslauf({"fehler": ["krypto: keine Kurse gelesen", "rohstoffe: Zeitlimit"]},
+                              kurse={"ok": True, "letzterErfolg": "2026-12-21T09:10:00+01:00"})
+        r, b = self.holen("--teile", "kurse", code=3)
+        self.assertEqual([a[:2] for a in self.aufrufe()], [["update_maerkte.js", "holen"]])
+        for s in ("krypto", "edelmetalle"):
+            self.assertEqual(lies(self.stand / s / "liste.json"), {"stand": "alt"})
+        k = b["teile"]["kurse"]
+        self.assertEqual((k["ok"], k["ops"], k["letzterErfolg"]), (False, 0, "2026-12-21T09:10:00+01:00"))
+        self.assertIn("keine Kurse gelesen", k["fehler"])
+        self.assertIn("keine Kurse gelesen", r.stdout)
+
+    def test_kurse_nur_eine_seite_gelesen(self):
+        self.vor_dem_kurslauf({"krypto": ["btc"], "fehler": ["rohstoffe: Zeitlimit"]})
+        _, b = self.holen("--teile", "kurse")
+        self.assertFalse(self.aufgerufen("update_edelmetall.py", "plan"))
+        self.assertEqual(lies(self.stand / "krypto" / "liste.json"), {"stand": "neu"})
+        self.assertEqual(lies(self.stand / "edelmetalle" / "liste.json"), {"stand": "alt"})
+        self.assertEqual((b["teile"]["kurse"]["ok"], b["teile"]["kurse"]["ops"]), (True, 1))
+        self.assertEqual(b["teile"]["kurse"]["warnungen"], ["rohstoffe: Zeitlimit"])
+
+    def test_nachtlauf_laesst_den_eintrag_der_kurse_stehen(self):
+        kurse = {"ok": True, "start": "2026-12-20T22:50:00+01:00", "dauer": 9, "ops": 2, "warnungen": [], "fehler": "",
+                 "letzterErfolg": "2026-12-20T22:50:00+01:00"}
+        schreibe(self.stand / "bericht.json", {"lauf": "2026-12-20T03:23:00+01:00", "hinweise": {}, "teile": {"kurse": kurse}})
+        r, b = self.holen()
+        self.assertFalse(self.aufgerufen("update_edelmetall.py", "wechselkurs"))
+        self.assertEqual(b["teile"]["kurse"], kurse)
+        self.assertNotEqual(b["lauf"], "2026-12-20T03:23:00+01:00")
+        self.assertNotIn("Kurse tagsüber", r.stdout)
 
     def test_fonds_zusatzliste(self):
         # ohne Datei fonds-extra.json neben den Skripten: kein --extra
@@ -509,6 +582,13 @@ class NachtPruefeTest(unittest.TestCase):
         self.assertTrue(any(z.startswith("Fonds:") for z in zeilen), zeilen)
         self.assertTrue(any(z.startswith("Bausparen:") for z in zeilen), zeilen)
         self.assertTrue(any(z.startswith("Aktienanleihen:") for z in zeilen), zeilen)
+
+    def test_pruefe_kurse_tagsueber_duerfen_pausieren(self):
+        # Die Kurse setzen aus, wenn Cloudflare in einem Monat schon zu oft gebaut hat: dafür keine E-Mail
+        self.bericht["teile"]["kurse"] = {"ok": False, "fehler": "keine Kurse gelesen", "letzterErfolg": "2026-12-08T12:50:00+01:00"}
+        schreibe(self.stand / "bericht.json", self.bericht)
+        code, zeilen = self.pruefe()
+        self.assertEqual(code, 0, zeilen)
 
     def test_pruefe_alte_daten(self):
         schreibe(self.stand / "meta" / "status.json", {"stand": "2026-12-16"})

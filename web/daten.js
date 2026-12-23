@@ -1,5 +1,5 @@
 /* Öffentliche Seite: Stand-in für window.claude. Die Seitenskripte lesen ihre Daten sonst aus der Claude-Datenbank,
-   hier kommen sie aus den Dateien unter /daten/ (gebaut von web/bauen.py, jede Nacht neu):
+   hier kommen sie aus den Dateien unter /daten/ (gebaut von web/bauen.py, jede Nacht neu, Preise auch tagsüber):
      /daten/<sammlung>.json       {"docs": [{"id", "data"}]}   für db.collection(name)
      /daten/<sammlung>/<id>.json  die Daten eines Dokuments    für db.doc('sammlung/id')
    Nur lesen: set, update und delete werden mit code 'permission-denied' abgelehnt. Die Seite speichert Eigenes
@@ -143,12 +143,37 @@
     return ta === 3 ? 0 : a < b ? -1 : a > b ? 1 : 0;
   }
 
-  // Lauscher: liefert einmal (die Dateien ändern sich erst mit dem nächsten Bau), nie nach dem Abmelden
-  function lauschen(lesen, ok, err) {
+  // Lauscher: liefert einmal, bei den Sammlungen in FRISCH auch später, wenn es neue Preise gibt; nie nach dem Abmelden
+  function lauschen(lesen, ok, err, gruppe) {
     let an = true;
-    lesen().then(x => { if (an) ok(x); }, e => { if (an && typeof err === 'function') err(e); });
-    return () => { an = false; };
+    const liefern = () => lesen().then(x => { if (an) ok(x); }, e => { if (an && typeof err === 'function') err(e); });
+    gruppe?.add(liefern);
+    liefern();
+    return () => { an = false; gruppe?.delete(liefern); };
   }
+
+  /* Preise ändern sich auch tagsüber (web/nacht.py --teile kurse). Eine offene Seite sieht deshalb alle 15 Minuten nach,
+     nach einer Pause im Hintergrund gleich beim Zurückkommen. Neu gezeichnet wird nur, wenn sich etwas geändert hat. */
+  const FRISCH = new Map(['krypto', 'edelmetalle'].map(name => [name, new Set()])), ABSTAND = 15 * 60e3;
+  let geprueft = Date.now();
+  async function nachsehen() {
+    if (document.hidden || Date.now() - geprueft < ABSTAND) return;
+    geprueft = Date.now();
+    for (const [name, gruppe] of FRISCH) {
+      if (!gruppe.size) continue;
+      const url = adresse(name);
+      try {
+        const alt = JSON.stringify(await vorrat.get(url)), r = await fetch(url, {credentials: 'same-origin', cache: 'no-cache'});
+        if (!r.ok) continue;
+        const neu = await r.json();
+        if (JSON.stringify(neu) === alt) continue;
+        vorrat.set(url, Promise.resolve(neu));
+        for (const liefern of gruppe) liefern();
+      } catch { /* beim nächsten Mal wieder */ }
+    }
+  }
+  setInterval(nachsehen, 5 * 60e3);
+  document.addEventListener('visibilitychange', nachsehen);
 
   function abfrage(name, ordnung = [], max = Infinity) {
     const lesen = async () => {
@@ -176,7 +201,7 @@
       orderBy: (feld, richtung = 'asc') => abfrage(name, [...ordnung, [String(feld), richtung === 'desc' ? 'desc' : 'asc']], max),
       limit: n => abfrage(name, ordnung, Math.max(0, Math.floor(Number(n)) || 0)),
       get: lesen,
-      onSnapshot: (ok, err) => lauschen(lesen, ok, err),
+      onSnapshot: (ok, err) => lauschen(lesen, ok, err, FRISCH.get(name)),
     };
   }
 

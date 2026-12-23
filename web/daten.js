@@ -15,7 +15,7 @@
 
   /* ---------- Vorgaben aus dem Admin ---------- */
   const MODI = ['auto', 'hell', 'dunkel'], THEMEN = ['blau', 'gruen', 'orange', 'tuerkis', 'violett', 'pink'];
-  const BEREICHE = ['start', 'tagesgeld', 'festgeld', 'bauspar', 'fonds', 'aktien', 'anleihen', 'aa', 'edelmetalle', 'darlehen'];
+  const BEREICHE = ['start', 'tagesgeld', 'festgeld', 'bauspar', 'fonds', 'aktien', 'anleihen', 'aa', 'edelmetalle', 'krypto', 'darlehen'];
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
   const str = (x, max) => (typeof x === 'string' ? x.slice(0, max) : '');
   // der Server prüft streng; hier nur, dass die Seite sicher damit rechnen kann (Typen, Längen)

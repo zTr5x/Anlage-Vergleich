@@ -185,7 +185,7 @@ function fuellen(el, anim) {
   // Kopfzahl
   const hl = q('-hl'), n = q('-n'), hs = q('-hs');
   if (r.steuerfrei) {
-    hl.textContent = 'Steuerfrei';
+    hl.textContent = r.brutto < 0 ? 'Nach Steuern' : 'Steuerfrei';
     zahl(n, r.brutto, anim);
     hs.textContent = o.steuerfrei === true ? `Auf ${eur2(r.brutto)} ${was}${wann} fällt keine Steuer an.` : String(o.steuerfrei);
   } else if (r.privat && r.unterFG) {

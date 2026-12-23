@@ -15,6 +15,7 @@ const BS = roh('bauspar').map(x => x.d);
 const FD = roh('fonds').map(x => x.d);
 const AA = doc('aktienanleihen', 'liste').items;
 const EM = doc('edelmetalle', 'liste').produkte;
+const KR = doc('krypto', 'liste');
 const MK = Object.fromEntries(roh('maerkte').map(x => [x.id, x.d]));
 const AN = [...MK.anleihen.bund.map(a => ({...a, gr: 'bund'})), ...MK.anleihen.firmen, ...MK.staaten.staaten, ...MK.laender.laender, ...MK.foerder.foerder, ...MK.banken.banken];
 const AK = [...new Set(MK.movers.indizes.flatMap(i => [...i.gewinner, ...i.verlierer]).map(r => r.isin).filter(Boolean))];
@@ -115,7 +116,7 @@ const abgelt = v => v / (4 + .09) * (1 + .055 + .09);  // Abgeltungsteuer, Soli 
     ok('beispiel_bleibt_nach_neuladen', r.karten.length === 5 && !r.karten.some(k => /geladen/.test(k.text)), kurz(r.karten.map(k => k.text)));
 
     /* ---------- Jedes Produkt aller Bereiche liefert vollständige Fakten ---------- */
-    const alle = {tg: TG.map(o => o.id), fg: FG.flatMap(a => Object.keys(a.z).map(m => `${a.id}:${m}`)), bs: BS.map(t => t.id), fd: FD.map(f => f.isin), aa: AA.map(a => a.isin), em: EM.map(m => m.isin).concat('phys-gold', 'phys-silber', 'phys-platin', 'phys-palladium'), an: AN.map(a => a.isin), ak: AK};
+    const alle = {tg: TG.map(o => o.id), fg: FG.flatMap(a => Object.keys(a.z).map(m => `${a.id}:${m}`)), bs: BS.map(t => t.id), fd: FD.map(f => f.isin), aa: AA.map(a => a.isin), em: EM.map(m => m.isin).concat('phys-gold', 'phys-silber', 'phys-platin', 'phys-palladium'), an: AN.map(a => a.isin), ak: AK, kr: Object.keys(KR.coins).map(c => 'coin-' + c).concat(KR.produkte.map(q => q.isin))};
     await p.evaluate(() => window.anlage.anSuche?.(['bund']));  // lädt die übrigen Gruppen der Anleihen
     await p.waitForTimeout(1200);
     const F = await faktenPruefen(p, alle);
@@ -257,12 +258,12 @@ const abgelt = v => v / (4 + .09) * (1 + .055 + .09);  // Abgeltungsteuer, Soli 
 
     // Name in der Karte führt zum Angebot in seinem Bereich
     const bs0 = BS.find(t => t.art === 'darlehen').id;
-    const ziele = [['tg:' + tgEinfach.id, 'tagesgeld'], [`fg:${fgWahl.id}:24`, 'festgeld'], ['bs:' + bs0, 'bauspar'], ['fd:' + WELT, 'detail'], ['an:' + bund.isin, 'anleihen'], ['aa:' + aaWahl.isin, 'aa'], ['em:' + XGOLD, 'edelmetalle'], ['em:phys-gold', 'edelmetalle'], ['ak:' + AK[0], 'aktien']];
+    const ziele = [['tg:' + tgEinfach.id, 'tagesgeld'], [`fg:${fgWahl.id}:24`, 'festgeld'], ['bs:' + bs0, 'bauspar'], ['fd:' + WELT, 'detail'], ['an:' + bund.isin, 'anleihen'], ['aa:' + aaWahl.isin, 'aa'], ['em:' + XGOLD, 'edelmetalle'], ['em:phys-gold', 'edelmetalle'], ['ak:' + AK[0], 'aktien'], ['kr:coin-eth', 'krypto'], ['kr:' + KR.coins.sol.ref, 'krypto']];
     for (const [key, ansicht] of ziele) {
       await mit(p, [key, 'fd:' + SP500]);
       await p.click(`#vkarten li[data-key="${key}"] .vkn`); await p.waitForTimeout(1100);
       const z = await p.evaluate(k => ({v: document.body.dataset.view, knopf: [...document.querySelectorAll('button[data-vgl]')].some(b => b.dataset.vgl === k && b.offsetParent && b.getAttribute('aria-pressed') === 'true')}), key);
-      ok('link_' + key.split(':')[0] + (key === 'em:phys-gold' ? '_barren' : ''), z.v === ansicht && z.knopf, kurz([key, z]));
+      ok('link_' + key.split(':')[0] + (key === 'em:phys-gold' ? '_barren' : key.startsWith('kr:coin') ? '_direkt' : ''), z.v === ansicht && z.knopf, kurz([key, z]));
     }
 
     // Ein Angebot, das es nicht mehr gibt

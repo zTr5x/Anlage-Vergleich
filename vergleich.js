@@ -3,10 +3,10 @@
    Teil 1: Eine gemeinsame Liste mit höchstens fünf Anlagen (localStorage anlageVergleich) für den Knopf „Vergleichen“
    (button[data-vgl], von knopf(), in allen Detailansichten), die Häkchen der Fondsliste, den Balken unten und die Zahl in
    der Seitenleiste. Ein Eintrag ist {key, name, f}: Der Anfang der Kennung nennt den Bereich
-   (tg, fg, bs, fd, ak, an, aa, em), f ist die Farbe 0 bis 4 und bleibt, wenn andere Einträge gehen.
+   (tg, fg, bs, fd, ak, an, aa, em, kr), f ist die Farbe 0 bis 4 und bleibt, wenn andere Einträge gehen.
 
    Teil 2: Die Seite #vergleich mit Suche, Karten, „Was bringt es?“ in Euro, Fragen und Eckdaten. Was sie zeigt, liefert jeder
-   Bereich selbst: window.anlage.tgVgl, fgVgl, bsvVgl, fdVgl, akVgl, anVgl, aaVgl, emVgl, je (Kennung ohne Kürzel, {A: Betrag, J: Jahre}).
+   Bereich selbst: window.anlage.tgVgl, fgVgl, bsvVgl, fdVgl, akVgl, anVgl, aaVgl, emVgl, krVgl, je (Kennung ohne Kürzel, {A: Betrag, J: Jahre}).
    Antwort: undefined, solange Daten laden; null, wenn es das Produkt nicht mehr gibt; sonst
      name, kurz, art          Texte für Karte und Zeilen
      logo(cls), zeig()        HTML des Logos; öffnet das Produkt in seinem Bereich
@@ -22,7 +22,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const LKEY = 'anlageVergleich', ALT = 'fondsVergleich', MAX = 5;
-const KENNUNG = /^(?:(?:tg|fg|bs):[A-Za-z0-9][A-Za-z0-9:._-]{0,80}|(?:fd|ak|an|aa|em):[A-Z]{2}[A-Z0-9]{9}\d|em:phys-[a-z]{4,12})$/;
+const KENNUNG = /^(?:(?:tg|fg|bs):[A-Za-z0-9][A-Za-z0-9:._-]{0,80}|(?:fd|ak|an|aa|em|kr):[A-Z]{2}[A-Z0-9]{9}\d|em:phys-[a-z]{4,12}|kr:coin-[a-z]{2,8})$/;
 
 /* ---------- Gemeinsame Liste ---------- */
 const freieFarbe = E => [0, 1, 2, 3, 4].find(f => !E.some(e => e.f === f));
@@ -181,6 +181,7 @@ const BEREICH = {
   an: ['anVgl', 'Anleihe', 'Diese Anleihe gibt es hier nicht mehr. Vielleicht ist sie schon zurückgezahlt.'],
   aa: ['aaVgl', 'Aktienanleihe', 'Diese Aktienanleihe gibt es hier nicht mehr. Vielleicht ist sie schon fällig.'],
   em: ['emVgl', 'Edelmetall', 'Dieses Produkt gibt es hier nicht mehr.'],
+  kr: ['krVgl', 'Kryptowährung', 'Diese Kryptowährung oder dieses Wertpapier gibt es hier nicht mehr.'],
 };
 const bereich = key => BEREICH[key.slice(0, key.indexOf(':'))];
 const ARTEN = {
@@ -280,10 +281,10 @@ function bringt(R) {
   const da = Object.keys(ARTEN).filter(a => Z.some(z => z.e?.art === a));
   $('vleg').innerHTML = da.map(a => `<li><i data-art="${a}"></i><span><b>${ARTEN[a][0]}:</b> ${ARTEN[a][1]}</span></li>`).join('');
   $('vbnote').textContent = [da.includes('rueck') ? 'Vergangene Wertentwicklung sagt nichts Sicheres über die Zukunft: Es kann mehr, weniger oder ein Verlust werden.' : '',
-    Z.some(z => /^(fd|an|aa|em:[A-Z])/.test(z.r.e.key) && z.e) ? 'Ordergebühren und Depotkosten deiner Bank sind nicht eingerechnet.' : ''].filter(Boolean).join(' ');
+    Z.some(z => /^(fd|an|aa|(em|kr):[A-Z])/.test(z.r.e.key) && z.e) ? 'Ordergebühren und Depotkosten deiner Bank sind nicht eingerechnet.' : ''].filter(Boolean).join(' ');
   $('vsteuer').hidden = !an;
   $('vsttext').textContent = `Nach Steuern heißt: mit Abgeltungsteuer und Soli${st.kirche ? `, ${st.satz}${NB}% Kirchensteuer` : ''} und ${euro(st.frei)} Freibetrag im Jahr`
-    + (Z.some(z => z.e?.steuer?.privat) ? `, bei Edelmetallen bis zu einem Jahr mit ${st.est}${NB}% persönlichem Steuersatz` : '') + '. Jede Anlage ist für sich gerechnet.';
+    + (Z.some(z => z.e?.steuer?.privat) ? `, bei Edelmetallen und Kryptowährungen bis zu einem Jahr mit ${st.est}${NB}% persönlichem Steuersatz` : '') + '. Jede Anlage ist für sich gerechnet.';
 }
 
 function achtung(R) {

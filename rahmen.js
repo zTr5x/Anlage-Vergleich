@@ -331,8 +331,8 @@ async function eilStart() {
 }
 
 /* ---------- 3D-Übergänge zwischen den Bereichen ---------- */
-const TIEFE = {start: 0, tagesgeld: 1, festgeld: 1, bauspar: 1, fonds: 1, aktien: 1, anleihen: 1, aa: 1, edelmetalle: 1, darlehen: 1, vergleich: 1, detail: 2};
-const REIHE = ['start', 'vergleich', 'tagesgeld', 'festgeld', 'bauspar', 'fonds', 'aktien', 'anleihen', 'aa', 'edelmetalle', 'darlehen', 'detail'];
+const TIEFE = {start: 0, tagesgeld: 1, festgeld: 1, bauspar: 1, fonds: 1, aktien: 1, anleihen: 1, aa: 1, edelmetalle: 1, krypto: 1, darlehen: 1, vergleich: 1, detail: 2};
+const REIHE = ['start', 'vergleich', 'tagesgeld', 'festgeld', 'bauspar', 'fonds', 'aktien', 'anleihen', 'aa', 'edelmetalle', 'krypto', 'darlehen', 'detail'];
 let laufend = null;
 function uebergang(neu, alt) {
   if (!bewegung() || !alt || neu === alt && neu !== 'detail') return;

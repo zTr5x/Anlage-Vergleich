@@ -4,9 +4,10 @@
 // (Welle, Münze, Glanz, Rauch; das Bild ganz links und ganz rechts). NUR=desk-dunkel,… führt einzelne Durchgänge aus, NUR=alles alle.
 const {seite, ok, ende} = require('./hilfe');
 const SEK = [['fonds', '#fonds'], ['aktien', '#aktien'], ['tagesgeld', '#tagesgeld'], ['festgeld', '#festgeld'], ['anleihen', '#anleihen'],
-  ['edelmetalle', '#edelmetalle'], ['aa', '#aktienanleihen'], ['bauspar', '#bausparen'], ['darlehen', '#darlehen']];
+  ['edelmetalle', '#edelmetalle'], ['aa', '#aktienanleihen'], ['bauspar', '#bausparen'], ['darlehen', '#darlehen'], ['krypto', '#krypto']];
 
-const METALLE = ['silber', 'platin', 'palladium'].map(m => ['edelmetalle', '#' + m]);  // andere Farben im Bild, in vier Durchgängen
+// andere Farben im Bild, in vier Durchgängen
+const FARBEN = [...['silber', 'platin', 'palladium'].map(m => ['edelmetalle', '#' + m]), ...['ethereum', 'solana', 'xrp', 'tron', 'uniswap', 'algorand'].map(c => ['krypto', '#' + c])];
 
 // Texte sammeln, dann durchsichtig machen und nur den Hintergrund fotografieren
 const texte = (p, v) => p.evaluate(v => {
@@ -84,7 +85,7 @@ async function lauf(name) {
   await p.addStyleTag({content: '.ohnetext #inhalt .view *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}.ohnetext #inhalt .view :is(svg,img,.logo){visibility:hidden!important}'});
   const schlecht = [];
   let n = 0, min = {k: 99}, probe = 0;
-  for (const [v, hash] of /^(desk|handy)-(dunkel|hell)$/.test(name) ? [...SEK, ...METALLE] : SEK) {
+  for (const [v, hash] of /^(desk|handy)-(dunkel|hell)$/.test(name) ? [...SEK, ...FARBEN] : SEK) {
     await p.evaluate(h => { location.hash = h; }, hash);
     await p.waitForTimeout(bewegt ? 1000 : 200);
     for (const [y, t, zug] of bewegt ? [[0, .27, .25], [0, .36, .75], [0, .48, .25]] : [[0], [50], [330]]) {

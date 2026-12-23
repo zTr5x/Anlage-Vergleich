@@ -9,6 +9,7 @@ const SEK = [
   {sek: 'festgeld', kachel: '.t-fg', view: 'festgeld', hash: '#festgeld'},
   {sek: 'anleihen', kachel: '.t-an', view: 'anleihen', hash: '#anleihen'},
   {sek: 'edelmetalle', kachel: '.t-em', view: 'edelmetalle', hash: '#edelmetalle'},
+  {sek: 'krypto', kachel: '.t-kr', view: 'krypto', hash: '#krypto'},
   {sek: 'aa', kachel: '.t-aa', view: 'aa', hash: '#aktienanleihen'},
   {sek: 'bauspar', kachel: '.t-bsv', view: 'bauspar', hash: '#bausparen'},
   {sek: 'darlehen', kachel: '.t-dl', view: 'darlehen', hash: '#darlehen'},

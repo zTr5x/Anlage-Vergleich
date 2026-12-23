@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--web:kopf-->
 <title>Anlage-Vergleich</title>
-<meta name="claude:search" content="Persönlicher Anlage-Vergleich für über 800 Fonds und ETFs, Tagesgeld, Festgeld, rund 2.300 Anleihen, Aktienanleihen, Edelmetalle, Bausparverträge und Darlehen, dazu Top Movers am Aktienmarkt und Markt-News. Ein Anlage-Finder gibt nach vier Fragen genau eine Empfehlung, Fonds lassen sich nach Risikoklasse filtern, eine Vergleichsseite stellt bis zu fünf Anlagen nebeneinander. Mit Suche über alle Produkte und Steuerrechner. Schlichtes Design im Apple-Stil, dunkel oder hell, mit Seitenleiste, sechs Farbthemen und ruhig bewegten Bildern im Hintergrund.">
+<meta name="claude:search" content="Persönlicher Anlage-Vergleich für über 800 Fonds und ETFs, Tagesgeld, Festgeld, rund 2.300 Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Bausparverträge und Darlehen, dazu Top Movers am Aktienmarkt und Markt-News. Ein Anlage-Finder gibt nach vier Fragen genau eine Empfehlung, Fonds lassen sich nach Risikoklasse filtern, eine Vergleichsseite stellt bis zu fünf Anlagen nebeneinander. Mit Suche über alle Produkte und Steuerrechner. Schlichtes Design im Apple-Stil, dunkel oder hell, mit Seitenleiste, sechs Farbthemen und ruhig bewegten Bildern im Hintergrund.">
 <script>try{const j=k=>{try{const x=JSON.parse(localStorage.getItem(k)||'null');return x&&typeof x==='object'?x:{}}catch(e){return{}}},o=j('anlageEinst'),r=document.documentElement,v2=o.v===2,a=typeof o.t==='number'&&o.t>0?{}:j('anlageVorgaben'),m=['auto','hell','dunkel'].includes(a.modus)?(a.modus==='auto'?'':a.modus):o.modus==='hell'||o.modus==='dunkel'?o.modus:v2&&o.modus==='auto'?'':'dunkel',t=['blau','gruen','orange','tuerkis','violett','pink'].includes(a.thema)?a.thema:v2?o.thema:{tuerkis:'tuerkis',beere:'pink'}[o.palette];if(m)r.dataset.modus=m;if(['gruen','orange','tuerkis','violett','pink'].includes(t))r.dataset.thema=t;if(o.leiste==='fest')r.dataset.leiste='fest';if(o.bewegung===false)r.dataset.bewegung='aus'}catch(e){document.documentElement.dataset.modus='dunkel'}</script>
 <script>
 /* Absturz-Protokoll (nur zur Fehlersuche): merkt sich im Browser die letzten Schritte, also welcher Bereich
@@ -473,11 +473,12 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 .t-fonds .tlive span{font-weight:700}
 /* Bilder der Vergleiche (flug.js): unten rechts in der Kachel, nach links zum Text hin ausgeblendet */
 .tile>.bild{position:absolute;z-index:-1;right:0;bottom:0;width:min(52%,200px);height:auto;pointer-events:none;-webkit-mask-image:linear-gradient(100deg,transparent 8%,#000 54%);mask-image:linear-gradient(100deg,transparent 8%,#000 54%)}
-.t-fonds>.bild,.t-em>.bild,.t-bsv>.bild{width:min(60%,230px)}
+.t-fonds>.bild,.t-em>.bild,.t-kr>.bild,.t-bsv>.bild{width:min(60%,230px)}
+@media(max-width:374px){.t-kr>.bild{width:min(50%,170px)}}
 .tiles .tgo{padding-top:44px}
 @media(max-width:759px){.t-aa .tgo{max-width:9em}}
-@media(min-width:760px){.tile>.bild{width:min(56%,270px)}.t-fonds>.bild,.t-em>.bild,.t-bsv>.bild{width:min(66%,330px)}.tiles>.tile:last-child:nth-child(odd)>.bild{width:min(40%,380px)}.tiles .tgo{padding-top:60px}}
-.b-fonds,.b-aktien,.b-edelmetalle,.b-bauspar{color:#fff}
+@media(min-width:760px){.tile>.bild{width:min(56%,270px)}.t-fonds>.bild,.t-em>.bild,.t-kr>.bild,.t-bsv>.bild{width:min(66%,330px)}.tiles>.tile:last-child:nth-child(odd)>.bild{width:min(40%,380px)}.tiles .tgo{padding-top:60px}}
+.b-fonds,.b-aktien,.b-edelmetalle,.b-krypto,.b-bauspar{color:#fff}
 .b-tagesgeld{color:var(--blue)}
 .b-festgeld{color:light-dark(#0b7373,#5ad1c3)}
 .b-anleihen{color:light-dark(#7d3cb5,#c99cf0)}
@@ -513,6 +514,17 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 .hg-satz[data-metall=silber]{color:light-dark(#5c6875,#fff);--hgf:light-dark(#8494a6,#5c6c7e)}
 .hg-satz[data-metall=platin]{color:light-dark(#36687a,#fff);--hgf:light-dark(#5b9bb0,#35718a)}
 .hg-satz[data-metall=palladium]{color:light-dark(#7f5d5a,#fff);--hgf:light-dark(#b8918a,#80605a)}
+.hg-satz.b-krypto{color:light-dark(#905100,#fff);--hgf:light-dark(#ca7402,#995600);--hoch:60}
+.hg-satz[data-krypto=eth]{color:light-dark(#5c57a4,#fff);--hgf:light-dark(#8480d6,#615ab4)}
+.hg-satz[data-krypto=sol]{color:light-dark(#7b3cba,#fff);--hgf:light-dark(#a665ed,#8436cd)}
+.hg-satz[data-krypto=xrp]{color:light-dark(#556577,#fff);--hgf:light-dark(#7d8ea2,#596b7f)}
+.hg-satz[data-krypto=ada]{color:light-dark(#2858cd,#fff);--hgf:light-dark(#4e84ff,#2359e4)}
+.hg-satz[data-krypto=ltc]{color:light-dark(#2c6b87,#fff);--hgf:light-dark(#5396b4,#237293)}
+.hg-satz[data-krypto=link]{color:light-dark(#0369a1,#fff);--hgf:light-dark(#2d94d8,#016fab)}
+.hg-satz[data-krypto=dot]{color:light-dark(#a42282,#fff);--hgf:light-dark(#d74faf,#b30e8d)}
+.hg-satz[data-krypto=trx]{color:light-dark(#af2934,#fff);--hgf:light-dark(#e45559,#c01b30)}
+.hg-satz[data-krypto=uni]{color:light-dark(#b4055c,#fff);--hgf:light-dark(#ea4185,#bf0162)}
+.hg-satz[data-krypto=algo]{color:light-dark(#636363,#fff);--hgf:light-dark(#8c8c8c,#696969)}
 .hg-satz.misch{mix-blend-mode:plus-lighter}
 .hg-satz.b-aa{--hgf:light-dark(#d1407f,#b82a68);--hoch:30}
 .hg-satz.b-bauspar{color:light-dark(#0b6a4f,#fff);--hgf:light-dark(#0b9a6e,#0d8a66);--hoch:35}
@@ -944,7 +956,7 @@ button.vkn:hover>span{text-decoration:underline}
 .vchk{width:14px;height:14px;flex:none;fill:none;stroke:var(--up);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media(prefers-reduced-motion:no-preference){.bt i{transition:width .3s ease}}
 .foot [data-fuer]{display:none}
-body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [data-fuer~=tagesgeld],body[data-view=aa] .foot [data-fuer~=aa],body[data-view=bauspar] .foot [data-fuer~=bauspar],body[data-view=festgeld] .foot [data-fuer~=festgeld],body[data-view=darlehen] .foot [data-fuer~=darlehen],body[data-view=edelmetalle] .foot [data-fuer~=edelmetalle],body[data-view=aktien] .foot [data-fuer~=aktien],body[data-view=anleihen] .foot [data-fuer~=anleihen],body[data-view=fonds] .foot [data-fuer~=fonds],body[data-view=detail] .foot [data-fuer~=fonds],body[data-view=vergleich] .foot [data-fuer~=vergleich]{display:block}
+body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [data-fuer~=tagesgeld],body[data-view=aa] .foot [data-fuer~=aa],body[data-view=bauspar] .foot [data-fuer~=bauspar],body[data-view=festgeld] .foot [data-fuer~=festgeld],body[data-view=darlehen] .foot [data-fuer~=darlehen],body[data-view=edelmetalle] .foot [data-fuer~=edelmetalle],body[data-view=krypto] .foot [data-fuer~=krypto],body[data-view=aktien] .foot [data-fuer~=aktien],body[data-view=anleihen] .foot [data-fuer~=anleihen],body[data-view=fonds] .foot [data-fuer~=fonds],body[data-view=detail] .foot [data-fuer~=fonds],body[data-view=vergleich] .foot [data-fuer~=vergleich]{display:block}
 /* Bausparen */
 .bsrech{padding:clamp(20px,3.4vw,32px)}
 .bsin{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -1161,6 +1173,81 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .t-em .tlive span{font-weight:700}
 .bsb dt.emlang{grid-column:1/-1;margin-bottom:-4px}
 .bsb dd.emlang{grid-column:1/-1;text-align:left;font-weight:400;line-height:1.4}
+/* Kryptowährungen */
+/* Farben je Währung. data-krypto steht am Bereich und am Bild im Hintergrund; --me, --m1, --m2 und --mg wie bei den Edelmetallen */
+[data-krypto]{--me:light-dark(#905100,#ff9f3e);--m1:light-dark(#b36600,#ffd5b2);--m2:light-dark(#774202,#e38303);--mg:light-dark(#fee8d6,#3c2611)}
+[data-krypto=eth]{--me:light-dark(#5c57a4,#b0afff);--m1:light-dark(#7470c0,#d9daff);--m2:light-dark(#4b4590,#9592ed);--mg:light-dark(#eaebff,#29293d)}
+[data-krypto=sol]{--me:light-dark(#7b3cba,#caa3fe);--m1:light-dark(#9457d6,#e6d5ff);--m2:light-dark(#6825a4,#b77bfe);--mg:light-dark(#f1e8ff,#312443)}
+[data-krypto=xrp]{--me:light-dark(#556577,#a9bbcf);--m1:light-dark(#6e7e90,#d6dfe9);--m2:light-dark(#445364,#8ea0b6);--mg:light-dark(#e9edf2,#282c30)}
+[data-krypto=ada]{--me:light-dark(#2858cd,#96b8ff);--m1:light-dark(#3f73eb,#cedefe);--m2:light-dark(#1643b7,#6c9bfe);--mg:light-dark(#e4edff,#1d2a48)}
+[data-krypto=ltc]{--me:light-dark(#2c6b87,#82c3e2);--m1:light-dark(#4684a1,#c5e4f3);--m2:light-dark(#155974,#62a9ca);--mg:light-dark(#e2eff6,#1f2e35)}
+[data-krypto=link]{--me:light-dark(#0369a1,#71c1ff);--m1:light-dark(#1f83c2,#c1e3ff);--m2:light-dark(#035685,#3da7f0);--mg:light-dark(#ddf0ff,#192e3d)}
+[data-krypto=dot]{--me:light-dark(#a42282,#ff8ad9);--m1:light-dark(#c1419d,#ffcdec);--m2:light-dark(#8e006f,#ef5ec4);--mg:light-dark(#ffe4f4,#3e1f34)}
+[data-krypto=trx]{--me:light-dark(#af2934,#fe9895);--m1:light-dark(#cd474c,#fed1cf);--m2:light-dark(#990922,#fd6468);--mg:light-dark(#ffe6e5,#412020)}
+[data-krypto=uni]{--me:light-dark(#b4055c,#fe93b4);--m1:light-dark(#d23375,#fed0dc);--m2:light-dark(#96004b,#ff5897);--mg:light-dark(#fee6ec,#431d29)}
+[data-krypto=algo]{--me:light-dark(#636363,#b9b9b9);--m1:light-dark(#7c7c7c,#dedede);--m2:light-dark(#515151,#9e9e9e);--mg:light-dark(#ededed,#2b2b2b)}
+.krwarn{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px;padding:14px 20px;border-radius:20px;background:color-mix(in srgb,var(--down) 13%,var(--card));font-size:16px;line-height:1.45}
+.krwarn svg{flex:none;width:22px;height:22px;margin-top:1px;fill:none;stroke:var(--down);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.krcard{scroll-margin-top:14px}
+.krwahl{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+/* gleichmäßige Reihen: 11, 6 + 5 oder 4 + 4 + 3 */
+@media(min-width:600px) and (max-width:989px){.krwahl{max-width:458px;margin-inline:auto}}
+@media(min-width:440px) and (max-width:599px){.krwahl{max-width:304px;margin-inline:auto}}
+.krwahl input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.krwahl label{display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;gap:7px;width:73px;min-height:78px;padding:10px 0;border-radius:16px;font-size:14px;font-weight:500;line-height:1.2;cursor:pointer}
+.krwahl label:hover{background:var(--field)}
+.krwahl input:checked+label{background:var(--field);box-shadow:inset 0 0 0 2px var(--me);font-weight:600}
+.krwahl input:focus-visible+label{outline:2px solid var(--blue);outline-offset:2px}
+.logo.krz{padding:0;background:none;box-shadow:none}
+.logo.krz svg{width:auto;height:100%}
+.vkk .krz{justify-content:flex-start}
+.logo.krzg{--lw:34px;--lh:34px}
+.krd{stroke:light-dark(transparent,rgba(255,255,255,.3))}
+#krpreis{font-size:clamp(36px,12vw,104px)}
+#krsub{font-variant-numeric:normal}
+.krwas{max-width:38em;margin:12px auto 0;font-size:16px;line-height:1.45;text-wrap:balance}
+#krquelle{text-wrap:balance}
+#krchart{--s1:var(--me)}
+.krtausend{margin-top:16px;font-size:clamp(17px,2vw,20px);line-height:1.4}
+.krtausend:empty,.krvgl:empty{display:none}
+.krvgl{margin-top:14px}
+.krtabk{margin-top:18px;padding:clamp(12px,2vw,20px) clamp(14px,2.6vw,28px);border-radius:22px}
+.krtab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.krtab th,.krtab td{padding:6px 0 6px 14px;border-top:1px solid var(--line);text-align:right;font-size:17px;font-weight:500;white-space:nowrap}
+.krtab thead th{padding-block:4px 10px;border-top:0;font-size:13px;font-weight:600;color:var(--mut)}
+.krtab th:first-child{padding-left:0;text-align:left}
+.krtab tbody tr{cursor:pointer}
+.krtab tbody tr:hover b{text-decoration:underline}
+.krtab button{display:flex;align-items:center;gap:12px;min-height:44px;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.krtab button:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:10px}
+.krtab button b{font-weight:600}
+.krtab button small{font-size:13px;font-weight:400;color:var(--mut)}
+.krtab tr.an button b{color:var(--me)}
+.krtab .krz{--lw:30px;--lh:30px}
+/* Handy: ohne „1 Monat“, bei Kursen ab 1.000 € ohne Cent, damit alles nebeneinander passt */
+@media(max-width:600px){.krm1,.krn,.krtab button small{display:none}.krtab th,.krtab td{padding-left:clamp(5px,2vw,10px);font-size:clamp(12.5px,3.6vw,15px)}.krtab thead th{font-size:12px}.krtab button{gap:7px}.krtab .krz{--lw:20px;--lh:20px}}
+@media(max-width:388px){.krtab .krz{display:none}}
+@media(max-width:340px){.krtabk{padding-inline:8px}}
+.krbk{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;width:100%}
+.krbank .emw dl{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;margin:0;font-size:15px;line-height:1.45}
+.krbank .emw dt{margin-top:6px;font-size:13px;font-weight:600;color:var(--mut)}
+.krbank .emw dd{margin:0}
+.krbank .emw .emq{margin-top:auto}
+.krl .bsz{grid-template-columns:8em 7.4em 6.4em 7em}
+@media(max-width:900px){.krl .bsz{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Handy: je Zeile die zwei wichtigsten Werte, die übrigen stehen in den Details; Kennzahlen zu zweit nebeneinander */
+@media(max-width:560px){.krl .bsz{grid-template-columns:repeat(2,minmax(0,1fr))}#krboersen .fk:nth-child(n+3),#krwp .fk:nth-child(2n),#krkorb .fk:nth-child(2n){display:none}
+  #krstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 8px;text-align:center}#krstats .stat{padding-inline:0}#krstats .stat:last-child:nth-child(odd){grid-column:1/-1}}
+@media(min-width:361px) and (max-width:600px){.krdauer label{flex:1 1 auto}.krdauer .fgl{position:static;width:auto;height:auto;clip-path:none}.krdauer .fgk{display:none}}
+.krwis b::before{display:none}
+#stx-kr{margin-top:18px}
+.t-kr{background:linear-gradient(150deg,#090d20,#1c2857 56%,#4d63b8);color:#fff}
+.t-kr .tk,.t-kr .tx{color:rgba(255,255,255,.86)}
+.t-kr .tgo,.t-kr .tlive,.t-kr .tlive .up,.t-kr .tlive .down,.t-kr .tbig{color:#fff}
+.t-kr .tlive span{font-weight:700}
+/* fünf- bis sechsstellige Kurse */
+.t-kr .tbig{font-size:clamp(50px,16vw,92px)}
+@media(min-width:760px){.t-kr .tbig{font-size:clamp(56px,8.2vw,92px)}}
 /* Aktien */
 .akb{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .akbi{display:flex;flex-direction:column;gap:1px;padding:14px 18px;border-radius:20px;background:var(--card)}
@@ -1686,6 +1773,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
     <a href="#anleihen" data-nav="anleihen"><span class="sbi" style="--ic:#8b45c4" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2.5 15.5h13"/><path d="M2.5 12.2c3.3-.5 4.9-2.3 6.2-4.4s3.3-3.6 6.8-4"/><circle cx="8.7" cy="7.8" r="1.5"/></svg></span>Anleihen</a>
     <a href="#aktienanleihen" data-nav="aa"><span class="sbi" style="--ic:#c93a78" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2.5 11.5h13" stroke-dasharray="2 2.2"/><path d="M2.5 7 6 9.5l3.5-4 3 2.5 3-3"/></svg></span>Aktienanleihen</a>
     <a href="#edelmetalle" data-nav="edelmetalle"><span class="sbi" style="--ic:#b07d0b" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2.5 14.5 4.6 9h8.8l2.1 5.5z"/><path d="M6 9l.9-3h4.2l.9 3"/></svg></span>Edelmetalle</a>
+    <a href="#krypto" data-nav="krypto"><span class="sbi" style="--ic:#4f6282" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 2.4 14.8 5.7v6.6L9 15.6l-5.8-3.3V5.7z"/><path d="M3.4 5.8 9 9l5.6-3.2M9 9v6.4"/></svg></span>Kryptowährungen</a>
     <p class="sbh">Finanzieren</p>
     <a href="#darlehen" data-nav="darlehen"><span class="sbi" style="--ic:#c2620e" aria-hidden="true"><svg viewBox="0 0 18 18"><circle cx="6" cy="9" r="3.2"/><path d="M9.2 9h6.3M12.6 9v2.6M15.5 9v2.2"/></svg></span>Darlehen</a>
   </nav>
@@ -1721,7 +1809,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
 <div class="view" id="v-start" hidden>
   <header class="wrap hero shero">
     <h1 tabindex="-1">Anlage-Vergleich</h1>
-    <p class="lead">Finde die Anlage, die zu dir passt. Oder vergleiche Fonds, Tagesgeld, Festgeld, Anleihen, Aktienanleihen, Edelmetalle, Bausparverträge und Darlehen direkt und sieh dir die Gewinner und Verlierer an der Börse an.</p>
+    <p class="lead">Finde die Anlage, die zu dir passt. Oder vergleiche Fonds, Tagesgeld, Festgeld, Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Bausparverträge und Darlehen direkt und sieh dir die Gewinner und Verlierer an der Börse an.</p>
     <div class="gs" id="gs">
       <label class="sr" for="gsuche">Alle Produkte durchsuchen</label>
       <div class="gsf">
@@ -1791,6 +1879,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
           <a href="#anleihen"><span class="sbi" style="--ic:#8b45c4" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2.5 15.5h13"/><path d="M2.5 12.2c3.3-.5 4.9-2.3 6.2-4.4s3.3-3.6 6.8-4"/><circle cx="8.7" cy="7.8" r="1.5"/></svg></span>Anleihen</a>
           <a href="#aktienanleihen"><span class="sbi" style="--ic:#c93a78" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2.5 11.5h13" stroke-dasharray="2 2.2"/><path d="M2.5 7 6 9.5l3.5-4 3 2.5 3-3"/></svg></span>Aktienanleihen</a>
           <a href="#edelmetalle"><span class="sbi" style="--ic:#b07d0b" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2.5 14.5 4.6 9h8.8l2.1 5.5z"/><path d="M6 9l.9-3h4.2l.9 3"/></svg></span>Edelmetalle</a>
+          <a href="#krypto"><span class="sbi" style="--ic:#4f6282" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 2.4 14.8 5.7v6.6L9 15.6l-5.8-3.3V5.7z"/><path d="M3.4 5.8 9 9l5.6-3.2M9 9v6.4"/></svg></span>Kryptowährungen</a>
           <a href="#bausparen"><span class="sbi" style="--ic:#0b7a5a" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2.5 8.5 9 3l6.5 5.5"/><path d="M4.5 7v8h9V7"/><path d="M7.5 15v-4h3v4"/></svg></span>Bausparen</a>
           <a href="#darlehen"><span class="sbi" style="--ic:#c2620e" aria-hidden="true"><svg viewBox="0 0 18 18"><circle cx="6" cy="9" r="3.2"/><path d="M9.2 9h6.3M12.6 9v2.6M15.5 9v2.2"/></svg></span>Darlehen</a>
         </div>
@@ -1849,6 +1938,14 @@ a.eila:hover #eilkopf{text-decoration:underline}
         <p class="tbig" id="t-em-zins" aria-hidden="true"></p>
         <p class="tlive" id="t-em-live"></p>
         <span class="tgo" aria-hidden="true">Edelmetalle vergleichen ›</span>
+      </li>
+      <li class="tile t-kr">
+        <p class="tk">Kryptowährungen</p>
+        <h3><a class="tcl" href="#krypto">Bitcoin und Co.</a></h3>
+        <p class="tx">Kurs, Chart und was Kauf und Steuern kosten: Hausbank, Börse oder Wertpapier.</p>
+        <p class="tbig" id="t-kr-zins" aria-hidden="true"></p>
+        <p class="tlive" id="t-kr-live"></p>
+        <span class="tgo" aria-hidden="true">Krypto vergleichen ›</span>
       </li>
       <li class="tile t-aa">
         <p class="tk">Aktienanleihen-Vergleich</p>
@@ -2205,6 +2302,15 @@ a.eila:hover #eilkopf{text-decoration:underline}
   <div id="em-inhalt"></div>
 </div>
 
+<div class="view" id="v-krypto" hidden>
+  <header class="wrap hero mitbild">
+    <h1 tabindex="-1">Kryptowährungen</h1>
+    <p class="lead">Kurs und Chart von Bitcoin, Ethereum und neun weiteren. Was kostet der Kauf bei deiner Hausbank, bei einer Börse oder als Wertpapier, und was bleibt nach Steuern?</p>
+    <p class="stand" id="krstand">Kurse werden geladen …</p>
+  </header>
+  <div id="kr-inhalt"></div>
+</div>
+
 <div class="view" id="v-darlehen" hidden>
   <header class="wrap hero mitbild">
     <h1 tabindex="-1">Darlehen-Vergleich</h1>
@@ -2233,7 +2339,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
       <div class="gsl" id="vsbox" hidden><ul id="vsliste" role="listbox" aria-label="Treffer"></ul><p class="gsn" id="vsnote"></p></div>
     </div>
     <div class="vleer" id="vleer" hidden>
-      <p class="lead">Stell bis zu fünf Anlagen nebeneinander, auch ganz verschiedene: Fonds, Aktien, Anleihen, Aktienanleihen, Tagesgeld, Festgeld, Edelmetalle und Bausparen.</p>
+      <p class="lead">Stell bis zu fünf Anlagen nebeneinander, auch ganz verschiedene: Fonds, Aktien, Anleihen, Aktienanleihen, Tagesgeld, Festgeld, Edelmetalle, Kryptowährungen und Bausparen.</p>
       <p>Such oben nach Name, ISIN oder WKN, oder tippe in einem Bereich auf „Vergleichen“. Deine Auswahl bleibt gespeichert, du findest sie links unter „Vergleich“.</p>
       <button type="button" class="pill" id="vbeispiel">Beispiel ansehen</button>
     </div>
@@ -2367,9 +2473,19 @@ a.eila:hover #eilkopf{text-decoration:underline}
       <p>Steuer: <a href="https://www.steuerschroeder.de/blog/xetra-gold-inhaberschuldverschreibungen-gewinne-aus-der-veraeusserung-oder-einloesung-sind-ein-jahr-nach-der-anschaffung-nicht-steuerbar/" target="_blank" rel="noopener">BFH VIII R 4/15</a> und <a href="https://www.beck-aktuell.de/heute-im-recht/rechtsprechung/bfh-einloesung-von-xetra-gold-inhaberschuldverschreibungen-ist-nicht-steuerbar-2018-03-14" target="_blank" rel="noopener">IX R 33/17</a> (Xetra-Gold), <a href="https://blogs.pwc.de/de/steuern-und-recht/article/228089/gewinne-aus-der-veraeusserung-von-gold-bullion-securities-inhaberschuldverschreibungen-sind-ein-jahr-nach-der-anschaffung-nicht-steuerbar/" target="_blank" rel="noopener">VIII R 7/17</a> (Gold Bullion Securities), <a href="https://www.ey.com/de_de/technical/steuernachrichten/kein-steuerfreies-gold-in-etfs" target="_blank" rel="noopener">VIII R 15/18</a> (Gold-ETF), <a href="https://extraetf.com/wissen/besteuerung-von-gold-etc" target="_blank" rel="noopener">extraETF</a>, <a href="https://www.boerse-online.de/nachrichten/geld-und-vorsorge/steuerfreie-kursgewinne-mit-gold-und-silber-nur-bei-diesen-etcs-20384333.html" target="_blank" rel="noopener">boerse-online</a>, <a href="https://www.gesetze-im-internet.de/estg/__23.html" target="_blank" rel="noopener">§ 23 EStG</a>, <a href="https://www.lohnsteuer-kompakt.de/steuerwissen/private-veraeusserungsgeschaefte-erhoehung-der-freigrenze-auf-1-000-euro/" target="_blank" rel="noopener">Freigrenze 1.000 €</a>, <a href="https://www.gesetze-im-internet.de/ustg_1980/__25c.html" target="_blank" rel="noopener">§ 25c UStG</a>, <a href="https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/solidaritaetszuschlag-2075802" target="_blank" rel="noopener">Soli-Freigrenze</a>.</p>
       <p>Angaben ohne Gewähr, keine Anlage- oder Steuerberatung. Ob ein Wertpapier einen Lieferanspruch hat, steht in seinen Bedingungen. Die Namen und Logos sind Marken der jeweiligen Anbieter.</p>
     </div>
+    <div data-fuer="krypto">
+      <h2>So wird gerechnet</h2>
+      <p>Kurs: in US-Dollar, umgerechnet mit dem Euro-Referenzkurs der Europäischen Zentralbank, also nicht auf die Sekunde genau. Chart, Kennzahlen und alle Veränderungen über den Vortag hinaus kommen von einem Wertpapier, das an der Börse gehandelt wird und der Währung folgt: in Euro und nach dessen laufenden Kosten. Direkt gekauft hätte sich die Währung also etwas besser entwickelt.</p>
+      <p>Rechner: Betrag abzüglich der Kosten beim Kauf, mal Kursentwicklung, abzüglich der Kosten beim Verkauf. Bei den Börsen gelten dafür die Gesamtkosten für 500 €, eine feste Gebühr zählt je Auftrag nur einmal. Beim Wertpapier gehen die laufenden Kosten ab, die Ordergebühr deiner Bank kommt dazu. Steuern: Direkt gekaufte Währungen sind nach mehr als einem Jahr steuerfrei; davor zählt der persönliche Steuersatz mit der Freigrenze von 1.000 € im Jahr (§ 23 EStG), vereinfacht ohne Solidaritätszuschlag. Wertpapiere: vorsichtig mit Abgeltungsteuer gerechnet.</p>
+    </div>
+    <div data-fuer="krypto start">
+      <h2>Quellen zu den Kryptowährungen</h2>
+      <p>Kurse von der Krypto-Übersicht von <a href="https://www.comdirect.de/inf/maerkte/kryptowaehrungen.html" target="_blank" rel="noopener">comdirect.de</a>, Euro-Referenzkurs der <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.de.html" target="_blank" rel="noopener">EZB</a>, Kurse und Kennzahlen der Wertpapiere von finanzfluss.de, Kosten der Börsen aus dem <a href="https://www.finanzfluss.de/vergleich/krypto-boersen/" target="_blank" rel="noopener">Vergleich von finanzfluss.de</a>. Was Volksbanken und Sparkassen anbieten und was für die Steuer gilt, steht mit den Links im Bereich Kryptowährungen (Stand 23.12.2026). Zeichen der Währungen: Paket <a href="https://www.npmjs.com/package/cryptocurrency-icons" target="_blank" rel="noopener">cryptocurrency-icons</a> (CC0).</p>
+      <p>Angaben ohne Gewähr, keine Anlageberatung und keine Steuerberatung. Kryptowährungen können ganz wertlos werden und sind nicht durch die Einlagensicherung geschützt. Die Namen und Logos sind Marken der jeweiligen Anbieter.</p>
+    </div>
     <div data-fuer="vergleich">
       <h2>So wird verglichen</h2>
-      <p>Jede Anlage wird mit deinem Betrag gerechnet, so wie in ihrem eigenen Bereich. Tagesgeld: Zinsen ohne Zinseszins, eine Neukunden-Aktion zählt nur für ihre Laufzeit. Festgeld und Anleihen: Ertrag bis zum Ende der eigenen Laufzeit. Aktienanleihen: Zins für den besten Fall. Fonds und Edelmetalle: was derselbe Betrag im gewählten Zeitraum bisher gebracht hätte. Damit sich verschiedene Laufzeiten vergleichen lassen, steht vorn der Ertrag pro Jahr, also der ganze Ertrag geteilt durch die Jahre.</p>
+      <p>Jede Anlage wird mit deinem Betrag gerechnet, so wie in ihrem eigenen Bereich. Tagesgeld: Zinsen ohne Zinseszins, eine Neukunden-Aktion zählt nur für ihre Laufzeit. Festgeld und Anleihen: Ertrag bis zum Ende der eigenen Laufzeit. Aktienanleihen: Zins für den besten Fall. Fonds, Edelmetalle und Kryptowährungen: was derselbe Betrag im gewählten Zeitraum bisher gebracht hätte. Damit sich verschiedene Laufzeiten vergleichen lassen, steht vorn der Ertrag pro Jahr, also der ganze Ertrag geteilt durch die Jahre.</p>
       <p>Die Reihenfolge ist die deiner Auswahl, keine Rangliste. Woher die Zahlen kommen, steht unten in jedem Bereich. Angaben ohne Gewähr, keine Anlage- oder Steuerberatung.</p>
     </div>
     <div data-fuer="darlehen start">
@@ -2428,8 +2544,9 @@ a.eila:hover #eilkopf{text-decoration:underline}
 <script src="vergleich.js"></script>
 <script>
 {
-/* Ansichten über den Hash: #start, #tagesgeld, #festgeld, #fonds, #fonds-ISIN, #vergleich (alte Links: #vergleich-ISIN-ISIN), #aktienanleihen, #bausparen, #darlehen, #edelmetalle (#gold, #silber, …), #aktien (#aktien-ndx, …), #anleihen (#bundesanleihen, #unternehmensanleihen, #anleihen-ISIN) */
-const V = ['start', 'tagesgeld', 'festgeld', 'fonds', 'detail', 'vergleich', 'aa', 'bauspar', 'darlehen', 'edelmetalle', 'aktien', 'anleihen'];
+/* Ansichten über den Hash: #start, #tagesgeld, #festgeld, #fonds, #fonds-ISIN, #vergleich (alte Links: #vergleich-ISIN-ISIN), #aktienanleihen, #bausparen, #darlehen, #edelmetalle (#gold, #silber, …), #krypto (#bitcoin, #ethereum, …), #aktien (#aktien-ndx, …), #anleihen (#bundesanleihen, #unternehmensanleihen, #anleihen-ISIN) */
+const V = ['start', 'tagesgeld', 'festgeld', 'fonds', 'detail', 'vergleich', 'aa', 'bauspar', 'darlehen', 'edelmetalle', 'krypto', 'aktien', 'anleihen'];
+const COIN = {bitcoin: 'btc', ethereum: 'eth', solana: 'sol', xrp: 'xrp', cardano: 'ada', litecoin: 'ltc', chainlink: 'link', polkadot: 'dot', tron: 'trx', uniswap: 'uni', algorand: 'algo', krypto: '', kryptowaehrungen: '', 'kryptowährungen': '', crypto: ''};
 const ISIN = '[a-z]{2}[a-z0-9]{9}[0-9]';
 const RD = new RegExp('^fonds-(' + ISIN + ')$'), RA = new RegExp('^anleihen?-(' + ISIN + ')$'), RV = new RegExp('^vergleich((?:-' + ISIN + '){0,4})$');
 const pos = {};
@@ -2444,6 +2561,7 @@ function ziel() {
   if (h === 'bausparen') return {v: 'bauspar', k: 'bauspar'};
   if (h === 'darlehen' || h === 'kredit' || h === 'kredite') return {v: 'darlehen', k: 'darlehen'};
   if (h === 'edelmetalle' || h === 'gold' || h === 'silber' || h === 'platin' || h === 'palladium') return {v: 'edelmetalle', k: 'edelmetalle', metall: h === 'edelmetalle' ? '' : h};
+  if (Object.hasOwn(COIN, h)) return {v: 'krypto', k: 'krypto', coin: COIN[h]};
   if (h === 'aktien' || h === 'movers' || h === 'top-movers' || h === 'topmovers') return {v: 'aktien', k: 'aktien'};
   if ((m = /^aktien-(dax|mdax|sdax|estx|dow|ndx|spx)$/.exec(h))) return {v: 'aktien', k: 'aktien', ix: m[1]};
   if (h === 'anleihen' || h === 'anleihe' || h === 'bonds') return {v: 'anleihen', k: 'anleihen'};
@@ -3393,6 +3511,7 @@ start();
 <script src="festgeld.js"></script>
 <script src="darlehen.js"></script>
 <script src="edelmetall.js"></script>
+<script src="krypto.js"></script>
 <script src="aktien.js"></script>
 <script src="anleihen.js"></script>
 <script src="start.js"></script>

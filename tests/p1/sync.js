@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path');
 const QUELLE = path.join(__dirname, '..', '..');
 const ZIEL = '/tmp/claude-0/s/621507983099/scratchpad/site7';
 const DATEIEN = ['index.html', 'aa.js', 'aktien.js', 'anleihen.js', 'bauspar.js', 'darlehen.js', 'edelmetall.js',
-  'festgeld.js', 'firmen.js', 'flug.js', 'fonds.js', 'rahmen.js', 'start.js', 'steuer.js', 'vergleich.js'];
+  'festgeld.js', 'firmen.js', 'flug.js', 'fonds.js', 'krypto.js', 'rahmen.js', 'start.js', 'steuer.js', 'vergleich.js'];
 for (const f of DATEIEN) fs.copyFileSync(path.join(QUELLE, f), path.join(ZIEL, f));
 for (const f of fs.readdirSync(ZIEL)) if (f.endsWith('.js') && !DATEIEN.includes(f)) fs.rmSync(path.join(ZIEL, f));  // Skripte, die es nicht mehr gibt
 fs.rmSync(path.join(ZIEL, 'logos'), {recursive: true, force: true});  // sonst blieben gelöschte Logos im Testordner stehen

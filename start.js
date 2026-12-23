@@ -301,13 +301,13 @@ function treffer(q, v = null) {
         p: {key: 'tg:' + o.id, name: [o.bank, o.produkt || 'Tagesgeld'].join(' ')}, go: () => D().tgZeige?.(o.id, 0, 0)};
     })});
   }
-  // Festgeld, Aktien, Anleihen, Aktienanleihen, Edelmetalle, Bausparen und Kredite liefern ihre Treffer selbst
-  for (const [k, t2] of [['fgSuche', 'Festgeld'], ['akSuche', 'Aktien'], ['anSuche', 'Anleihen'], ['aaSuche', 'Aktienanleihen'], ['emSuche', 'Edelmetalle'], ['bsvSuche', 'Bausparen'], ['dlSuche', 'Kredite']]) {
+  // Festgeld, Aktien, Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Bausparen und Kredite liefern ihre Treffer selbst
+  for (const [k, t2] of [['fgSuche', 'Festgeld'], ['akSuche', 'Aktien'], ['anSuche', 'Anleihen'], ['aaSuche', 'Aktienanleihen'], ['emSuche', 'Edelmetalle'], ['krSuche', 'Kryptowährungen'], ['bsvSuche', 'Bausparen'], ['dlSuche', 'Kredite']]) {
     const L = D()[k] && !(v && k === 'dlSuche') ? D()[k](t, q, v) : [];
     if (L.length) gruppen.push({t: t2, items: L});
   }
   if (v) for (const g of gruppen.splice(0)) { g.items = g.items.filter(it => it.p); if (g.items.length) gruppen.push(g); }
-  // Wer nach Krediten oder Edelmetallen sucht, sieht sie zuerst
+  // Wer nach Krediten, Edelmetallen oder Kryptowährungen sucht, sieht sie zuerst
   const vor = (re, gruppe) => {
     if (!re.test(t[0] || '')) return;
     const i = gruppen.findIndex(g => g.t === gruppe);
@@ -315,6 +315,7 @@ function treffer(q, v = null) {
   };
   vor(KREDIT, 'Kredite');
   vor(/^(gold|silber|platin|palladium|edelmetall|xetra|euwax|barren|muenze|munze)/, 'Edelmetalle');
+  vor(/^(krypto|crypto|bitcoin|btc$|ether|eth$|solana|xrp|ripple|cardano|ada$|litecoin|ltc$|chainlink|polkadot|tron$|trx$|uniswap|algorand|algo$|coin$|blockchain)/, 'Kryptowährungen');
   vor(/^(anleihe|bundesanl|bundesobl|bundesschatz|bundeswert|bubill|staatsanl|unternehmensanl|firmenanl|bankanl|landesanl|landeranl|laenderanl|pfandbrief|foerderbank|forderbank|kfw|rentenbank|zinskurve|rating|bond)/, 'Anleihen');
   vor(/^(aktie|top|mover|gewinner|verlierer|flop|dax|mdax|sdax|stoxx|eurostoxx|dow|nasdaq|s&p|sp500)/, 'Aktien');
   return gruppen;

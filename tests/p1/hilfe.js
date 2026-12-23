@@ -60,7 +60,7 @@ const kaputt = (p, wo) => p.evaluate(async wo => {
 const SCHLIMM = /undefined|\bNaN\b|\bnull\b|\[object|Infinity|\$\{|–\s*€/;
 // Fakten für den Vergleich: prüft in der Seite jedes Produkt eines Bereichs (alle = {tg: [ids], fd: [isins] …}) auf Vollständigkeit und saubere Texte
 const faktenPruefen = (p, alle) => p.evaluate(({alle, schlimm}) => {
-  const S = new RegExp(schlimm), NAME = {tg: 'tgVgl', fg: 'fgVgl', bs: 'bsvVgl', fd: 'fdVgl', aa: 'aaVgl', em: 'emVgl', an: 'anVgl', ak: 'akVgl'};
+  const S = new RegExp(schlimm), NAME = {tg: 'tgVgl', fg: 'fgVgl', bs: 'bsvVgl', fd: 'fdVgl', aa: 'aaVgl', em: 'emVgl', an: 'anVgl', ak: 'akVgl', kr: 'krVgl'};
   const FRAGEN = ['zusage', 'sicher', 'frei', 'kosten', 'steuer'], ARTEN = ['fest', 'offen', 'max', 'rueck'], out = {};
   const text = (v, n) => typeof v === 'string' && v.trim() === v && v.length > 0 && v.length <= n && !S.test(v) && !/ {2}|\.\.(?!\.)| [.,;:!?](?!\d)|,,/.test(v);
   for (const [a, L] of Object.entries(alle)) {

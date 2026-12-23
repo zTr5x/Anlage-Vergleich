@@ -325,3 +325,40 @@ test('holen: Detailseiten laufen zu dritt und hören auf, wenn die Zeit um ist',
   assert.equal(b.log.details.length, 0);
   assert.equal(erg2.spaeter_firmen, 40);
 });
+
+const {holeKrypto} = createRequire(import.meta.url)(path.join(REPO, 'update_maerkte.js'));
+// Zeile der Tabelle „Kryptowährungen“ bei comdirect: zuerst eine Zelle nur fürs Handy (Name und Preis), am Ende „Details“
+const kz = (name, isin, kurs, d, m, j) => [{t: `${name} ${kurs}`, ti: '', href: '', label: ''},
+  {t: name, ti: '', href: isin ? `https://www.comdirect.de/inf/kryptowaehrungen/${isin}` : '', label: 'Kürzel'},
+  {t: kurs, ti: '', href: '', label: 'Aktuell'}, {t: d, ti: '', href: '', label: 'Perf.. Diff.%'}, {t: m, ti: '', href: '', label: 'Perf.. 1 Monat'},
+  {t: j, ti: '', href: '', label: 'Perf.. 1 Jahr'}, {t: 'Details', ti: '', href: '', label: ''}];
+const kryptoSeite = (...zeilen) => {
+  const T = [{kopf: [], zeilen: [[{t: 'DAX 25.940 +0,593 %', ti: 'DAX', href: '', label: ''}]]}, {kopf: ['Zusammenfassung', 'Kürzel', 'Aktuell', 'Performance', 'Diff.%', '1 Monat', '1 Jahr'], zeilen}];
+  const log = [];
+  return {log, page: {goto: async u => { log.push(u); return {status: () => 200}; }, waitForSelector: async () => {}, waitForTimeout: async () => {}, $$eval: async () => T}};
+};
+
+test('Kryptowährungen: Kurs in US-Dollar und Veränderungen je Währung, auch ohne Link', async () => {
+  const {page, log} = kryptoSeite(
+    kz('Bitcoin (USD)', 'XC000A2YY636', '47.317,49', '-1,38 %', '-21,59 %', '-45,73 %'), kz('Ethereum (USD)', 'XC000A2YY651', '1.522,85', '-1,53\u00a0%', '-10,17 %', '-48,48 %'),
+    kz('Ripple (USD)', 'XC000A2YY644', '0,7681', '-1,35 %', '-15,99 %', '-59,03 %'), kz('ChainLink (LINKUSD)', 'XC000A3DJUE9', '7,6660', '-2,74 %', '-10,70 %', '-37,37 %'),
+    kz('TRON (TRX) USD', 'XC000A4AWCR6', '0,2848', '+0,41 %', '-7,31 %', '-0,42 %'), kz('Algorand (USD)', '', '0,1068', '-3,29 %', '+46,45 %', '-0,84 %'),
+    kz('Irgendeine (USD)', 'XC000A0000X0', '1,00', '0,00 %', '0,00 %', '0,00 %'));
+  const k = await holeKrypto(page);
+  assert.deepEqual(log, ['https://www.comdirect.de/inf/maerkte/kryptowaehrungen.html']);
+  assert.deepEqual(Object.keys(k).sort(), ['algo', 'btc', 'eth', 'link', 'trx', 'xrp']);
+  assert.deepEqual(k.btc, {usd: 47317.49, diffPz: -1.38, m1: -21.59, y1: -45.73});
+  assert.deepEqual(k.trx, {usd: 0.2848, diffPz: 0.41, m1: -7.31, y1: -0.42});
+  assert.deepEqual(k.algo, {usd: 0.1068, diffPz: -3.29, m1: 46.45, y1: -0.84});
+});
+
+test('Kryptowährungen: nur Kurse in US-Dollar, leere Felder bleiben weg', async () => {
+  const {page} = kryptoSeite(kz('Bitcoin (EUR)', 'XC000A2YY636', '44.263,32', '-1,38 %', '-21,59 %', '-45,73 %'),
+    kz('Solana (USD)', 'XC000A3D1PB0', '58,835', '--', '--', '--'), kz('Cardano (USD)', 'XC000A3DJU27', '--', '-3,06 %', '-10,07 %', '-64,81 %'));
+  assert.deepEqual(await holeKrypto(page), {sol: {usd: 58.835}});
+});
+
+test('Kryptowährungen: eine leere Seite ist ein Fehler, kein leeres Ergebnis', async () => {
+  const {page} = kryptoSeite();
+  await assert.rejects(() => holeKrypto(page), /keine Kurse/);
+});

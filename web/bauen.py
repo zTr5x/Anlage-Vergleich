@@ -7,7 +7,7 @@
 - baut index.html um: data-ort="web" am <html>, web/daten.js statt der Claude-Datenbank (Marke <!--web:kopf-->),
   die eigene Schrift statt Google Fonts (zwischen <!--web:schrift--> und <!--/web:schrift-->)
 - schreibt die Daten nach PUBLIC/daten/: je Sammlung ein Bündel <sammlung>.json ({"docs": [{"id", "data"}]})
-  und je Dokument <sammlung>/<id>.json; Kursverläufe (kurse, fondsinfo, emkurse) nur einzeln
+  und je Dokument <sammlung>/<id>.json; Kursverläufe (kurse, fondsinfo, emkurse, krkurse) nur einzeln
 - schreibt _headers mit den Prüfsummen der eingebetteten Skripte (Content-Security-Policy ohne 'unsafe-inline')
 
 Nur Standardbibliothek.
@@ -34,8 +34,8 @@ WEB = [("robots.txt", "robots.txt"), ("daten.js", "daten.js"), ("404.html", "404
        ("schrift/OFL.txt", "schrift/OFL.txt"),
        ("admin/index.html", "admin/index.html"), ("admin/admin.js", "admin/admin.js"), ("admin/admin.css", "admin/admin.css")]
 SAMMLUNGEN = ("angebote", "meta", "news", "log", "fonds", "fondsinfo", "kurse", "aktienanleihen", "bauspar",
-              "maerkte", "edelmetalle", "emkurse", "festgeld", "darlehen")
-NUR_EINZELN = {"kurse", "fondsinfo", "emkurse"}
+              "maerkte", "edelmetalle", "emkurse", "krypto", "krkurse", "festgeld", "darlehen")
+NUR_EINZELN = {"kurse", "fondsinfo", "emkurse", "krkurse"}
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$")
 INLINE = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S)
 TZ = ZoneInfo("Europe/Berlin")

@@ -74,11 +74,12 @@ REIHENFOLGE = [
     ["update_biallo.py", "holen"], ["update_biallo.py", "plan"],
     ["update_maerkte.js", "holen"], ["update_maerkte.js", "plan"],
     ["update_edelmetall.py", "holen"], ["update_edelmetall.py", "plan"],
+    ["update_krypto.py", "holen"], ["update_krypto.py", "plan"],
     ["update_aa.js", "holen"], ["update_aa.js", "plan"],
     ["update_fonds.py", "liste"], ["update_fonds.py", "holen"], ["update_fonds.py", "kurse"], ["update_fonds.py", "plan"],
     ["update_bauspar.py", "pruefen"], ["update_bauspar.py", "plan"],
 ]
-TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "aktienanleihen", "fonds", "bauspar"]
+TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "krypto", "aktienanleihen", "fonds", "bauspar"]
 
 
 def schreibe(pfad: Path, daten) -> Path:
@@ -103,6 +104,7 @@ def grund_verhalten():
                                           {"pfad": "darlehen/liste", "daten": {"stand": "neu"}}]},
         "update_maerkte.js plan": {"ops": [{"pfad": "maerkte/movers", "daten": {"stand": "neu"}}]},
         "update_edelmetall.py plan": {"ops": [{"pfad": "edelmetalle/liste", "daten": {"stand": "neu"}}]},
+        "update_krypto.py plan": {"ops": [{"pfad": "krypto/liste", "daten": {"stand": "neu"}}]},
         "update_aa.js plan": {"ops": [{"pfad": "aktienanleihen/liste", "daten": {"stand": "neu"}}]},
         "update_fonds.py plan": {"ops": [{"pfad": "fonds/DE0000000001", "daten": {"name": "Neu"}}]},
         "update_bauspar.py pruefen": {"ausgabe": {"geaendert": [], "neu": [], "weg": [], "fehler": [],
@@ -121,7 +123,7 @@ class NachtHolenTest(unittest.TestCase):
         schreibe(self.stand / "meta" / "bauspar.json", {"geprueft": "2026-12-19"})
         self.skripte.mkdir()
         (self.skripte / "stellvertreter.py").write_text(STELLVERTRETER, encoding="utf-8")
-        for name in ("update_tvn.py", "update_biallo.py", "update_edelmetall.py", "update_fonds.py", "update_bauspar.py"):
+        for name in ("update_tvn.py", "update_biallo.py", "update_edelmetall.py", "update_krypto.py", "update_fonds.py", "update_bauspar.py"):
             (self.skripte / name).write_text(PY_HUELLE, encoding="utf-8")
         for name in ("update_maerkte.js", "update_aa.js"):
             (self.skripte / name).write_text(JS_HUELLE, encoding="utf-8")
@@ -169,25 +171,39 @@ class NachtHolenTest(unittest.TestCase):
             self.assertEqual(t["letzterErfolg"], t["start"], teil)
             self.assertIsInstance(t["dauer"], (int, float))
         self.assertEqual({k: b["teile"][k]["ops"] for k in TEILE},
-                         {"tagesgeld": 2, "festgeld_darlehen": 2, "maerkte": 1, "edelmetalle": 1,
+                         {"tagesgeld": 2, "festgeld_darlehen": 2, "maerkte": 1, "edelmetalle": 1, "krypto": 1,
                           "aktienanleihen": 1, "fonds": 1, "bauspar": 1})
         self.assertEqual(lies(self.stand / "angebote" / "neu1.json"), {"bank": "Neu"})
         self.assertEqual(lies(self.stand / "angebote" / "a1.json"), {"bank": "Alt"})
-        for pfad in ("festgeld/liste", "darlehen/liste", "maerkte/movers", "edelmetalle/liste",
+        for pfad in ("festgeld/liste", "darlehen/liste", "maerkte/movers", "edelmetalle/liste", "krypto/liste",
                      "aktienanleihen/liste", "fonds/DE0000000001", "bauspar/t1"):
             self.assertTrue((self.stand / (pfad + ".json")).exists(), pfad)
         self.assertEqual(b["hinweise"]["tagesgeld"],
                          [{"bank": "Bank X", "grund": "Produktseite zeigt geänderte Zinsen", "quelle": "https://example.test/x1"}])
         self.assertEqual(b["hinweise"]["bauspar"], [])
         self.assertTrue(b["lauf"].startswith("20"))
-        # Edelmetalle bekommen die Rohdaten der Märkte aus demselben Lauf
-        em = next(a for a in self.aufrufe() if a[:2] == ["update_edelmetall.py", "plan"])
-        self.assertIn("--roh", em)
-        self.assertTrue(Path(em[em.index("--roh") + 1]).exists())
+        # Edelmetalle und Kryptowährungen bekommen die Rohdaten der Märkte aus demselben Lauf
+        for skript in ("update_edelmetall.py", "update_krypto.py"):
+            em = next(a for a in self.aufrufe() if a[:2] == [skript, "plan"])
+            self.assertIn("--roh", em)
+            self.assertTrue(Path(em[em.index("--roh") + 1]).exists())
+        ma = next(a for a in self.aufrufe() if a[:2] == ["update_maerkte.js", "holen"])
+        self.assertEqual(ma[ma.index("--teile") + 1], "rohstoffe,krypto,movers,anleihen")
         tvn = next(a for a in self.aufrufe() if a[:2] == ["update_tvn.py", "plan"])
         self.assertEqual(tvn[tvn.index("--angebote") + 1], str(self.stand / "angebote"))
         self.assertIn("Tagesgeld", r.stdout)
         self.assertIn("in Ordnung", r.stdout)
+
+    def test_krypto_kennt_den_gespeicherten_stand(self):
+        self.holen()   # erster Lauf: noch nichts gespeichert
+        plan = next(a for a in self.aufrufe() if a[:2] == ["update_krypto.py", "plan"])
+        self.assertNotIn("--alt", plan)
+        (self.skripte / "aufrufe.jsonl").unlink()
+        schreibe(self.stand / "krkurse" / "GB00BJYDH287.json", {"isin": "GB00BJYDH287"})
+        self.holen()
+        plan = next(a for a in self.aufrufe() if a[:2] == ["update_krypto.py", "plan"])
+        self.assertEqual(plan[plan.index("--alt") + 1], str(self.stand / "krypto"))
+        self.assertEqual(plan[plan.index("--kurse") + 1], str(self.stand / "krkurse"))
 
     def test_fonds_zusatzliste(self):
         # ohne Datei fonds-extra.json neben den Skripten: kein --extra
@@ -238,7 +254,7 @@ class NachtHolenTest(unittest.TestCase):
         self.assertEqual(f["ops"], 0)
         self.assertFalse(self.aufgerufen("update_fonds.py", "plan"))
         self.assertFalse((self.stand / "fonds" / "DE0000000001.json").exists())
-        for teil in ("tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "aktienanleihen"):
+        for teil in ("tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "krypto", "aktienanleihen"):
             self.assertIs(b["teile"][teil]["ok"], True, teil)
         self.assertTrue((self.stand / "aktienanleihen" / "liste.json").exists())
 
@@ -455,6 +471,7 @@ class NachtPruefeTest(unittest.TestCase):
         schreibe(s / "darlehen" / "liste.json", {"stand": "2026-12-21T03:22:12+01:00"})
         schreibe(s / "aktienanleihen" / "liste.json", {"stand": "2026-12-19T18:07:28.079Z"})
         schreibe(s / "edelmetalle" / "liste.json", {"stand": "2026-12-20T09:25:16+01:00"})
+        schreibe(s / "krypto" / "liste.json", {"stand": "2026-12-20T09:25:40+01:00"})
         schreibe(s / "maerkte" / "movers.json", {"stand": "2026-12-20T08:52:56.043Z"})
         schreibe(s / "maerkte" / "anleihen.json", {"stand": "2026-12-20T09:23:13.819Z"})
         schreibe(s / "fonds" / "DE0000000001.json", {"aktualisiert": "2026-12-10T18:04:18+01:00"})

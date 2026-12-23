@@ -5,7 +5,7 @@ Aufrufe:
   python3 -I web/nacht.py holen --stand STAND --arbeit ARBEIT [--teile alle|a,b] [--skripte DIR]
                                 [--heute JJJJ-MM-TT] [--zeitlimit SEK]
         Führt die Update-Skripte Teil für Teil aus (tagesgeld, festgeld_darlehen, maerkte, edelmetalle,
-        aktienanleihen, fonds, bauspar), wendet ihre "dateien" auf STAND an (web/anwenden.py), kürzt log
+        krypto, aktienanleihen, fonds, bauspar), wendet ihre "dateien" auf STAND an (web/anwenden.py), kürzt log
         und news auf die 300 neuesten Dokumente und schreibt STAND/bericht.json. Druckt eine kurze
         Zusammenfassung (Markdown). Ein Teil, der scheitert, ändert nichts; die anderen laufen weiter.
         Bausparen läuft sonntags (Europe/Berlin), wenn meta/bauspar.geprueft älter als 7 Tage ist oder wenn
@@ -44,9 +44,10 @@ except Exception:  # noqa: BLE001 – ohne Zeitzonendaten gilt Winterzeit
     BERLIN = timezone(timedelta(hours=1))
 
 REPO = Path(__file__).resolve().parents[1]
-TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "aktienanleihen", "fonds", "bauspar"]
+TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "krypto", "aktienanleihen", "fonds", "bauspar"]
 NAMEN = {"tagesgeld": "Tagesgeld", "festgeld_darlehen": "Festgeld und Darlehen", "maerkte": "Aktien und Anleihen",
-         "edelmetalle": "Edelmetalle", "aktienanleihen": "Aktienanleihen", "fonds": "Fonds", "bauspar": "Bausparen"}
+         "edelmetalle": "Edelmetalle", "krypto": "Kryptowährungen", "aktienanleihen": "Aktienanleihen", "fonds": "Fonds",
+         "bauspar": "Bausparen"}
 HINWEISE = ("tagesgeld", "bauspar")
 ZEIT, ZEIT_FONDS_HOLEN = 15 * 60, 25 * 60
 BEHALTE = 300
@@ -55,7 +56,8 @@ BAUSPAR_TAGE = 7
 # Datenalter in Tagen: Sammlung, Dokument, Feld, Grenze, Name
 ALTER = [("meta", "status", "stand", 4, "Tagesgeld"), ("festgeld", "liste", "stand", 4, "Festgeld"),
          ("darlehen", "liste", "stand", 4, "Darlehen"), ("aktienanleihen", "liste", "stand", 6, "Aktienanleihen"),
-         ("edelmetalle", "liste", "stand", 6, "Edelmetalle"), ("maerkte", "movers", "stand", 6, "Top Movers"),
+         ("edelmetalle", "liste", "stand", 6, "Edelmetalle"), ("krypto", "liste", "stand", 6, "Kryptowährungen"),
+         ("maerkte", "movers", "stand", 6, "Top Movers"),
          ("maerkte", "anleihen", "stand", 6, "Anleihen"), ("meta", "bauspar", "geprueft", 10, "Bausparen")]
 FONDS_TAGE = 6
 ERFOLG_STUNDEN = {"bauspar": 8 * 24}
@@ -293,22 +295,31 @@ def teil_festgeld_darlehen(lauf: Lauf, t: Teil):
 def teil_maerkte(lauf: Lauf, t: Teil):
     roh = t.datei("roh.json")
     alt = ["--alt", lauf.s("maerkte")] if lauf.gibt("maerkte") else []
-    lauf.befehl(t, "update_maerkte.js", "holen", "--aus", roh, "--teile", "rohstoffe,movers,anleihen", *alt)
+    lauf.befehl(t, "update_maerkte.js", "holen", "--aus", roh, "--teile", "rohstoffe,krypto,movers,anleihen", *alt)
     lauf.roh_maerkte = roh
     return lauf.befehl(t, "update_maerkte.js", "plan", "--roh", roh, "--ops-dir", t.ops, *alt, plan=True)
 
 
-def teil_edelmetalle(lauf: Lauf, t: Teil):
+def mit_marktpreisen(lauf: Lauf, t: Teil, skript: str, sammlung: str, kurse: str):
+    """Edelmetalle und Kryptowährungen: eigene Abrufe, dazu die Preise aus dem Teil Märkte desselben Laufs."""
     cache = t.unter("cache")
-    lauf.befehl(t, "update_edelmetall.py", "holen", "--cache", cache)
+    lauf.befehl(t, skript, "holen", "--cache", cache)
     args = ["plan", "--cache", cache, "--ops-dir", t.ops]
     if lauf.roh_maerkte and Path(lauf.roh_maerkte).is_file():
         args += ["--roh", lauf.roh_maerkte]
-    if lauf.gibt("edelmetalle"):
-        args += ["--alt", lauf.s("edelmetalle")]
-    if lauf.gibt("emkurse"):
-        args += ["--kurse", lauf.s("emkurse")]
-    return lauf.befehl(t, "update_edelmetall.py", *args, plan=True)
+    if lauf.gibt(sammlung):
+        args += ["--alt", lauf.s(sammlung)]
+    if lauf.gibt(kurse):
+        args += ["--kurse", lauf.s(kurse)]
+    return lauf.befehl(t, skript, *args, plan=True)
+
+
+def teil_edelmetalle(lauf: Lauf, t: Teil):
+    return mit_marktpreisen(lauf, t, "update_edelmetall.py", "edelmetalle", "emkurse")
+
+
+def teil_krypto(lauf: Lauf, t: Teil):
+    return mit_marktpreisen(lauf, t, "update_krypto.py", "krypto", "krkurse")
 
 
 def teil_aktienanleihen(lauf: Lauf, t: Teil):
@@ -386,8 +397,8 @@ def teil_bauspar(lauf: Lauf, t: Teil):
 
 
 AUFGABEN = {"tagesgeld": teil_tagesgeld, "festgeld_darlehen": teil_festgeld_darlehen, "maerkte": teil_maerkte,
-            "edelmetalle": teil_edelmetalle, "aktienanleihen": teil_aktienanleihen, "fonds": teil_fonds,
-            "bauspar": teil_bauspar}
+            "edelmetalle": teil_edelmetalle, "krypto": teil_krypto, "aktienanleihen": teil_aktienanleihen,
+            "fonds": teil_fonds, "bauspar": teil_bauspar}
 
 
 def bauspar_faellig(lauf: Lauf) -> bool:

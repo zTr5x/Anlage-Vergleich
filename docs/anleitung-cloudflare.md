@@ -136,7 +136,7 @@ offen ist.
   Bauspar-Tarifblatt. Die ausführliche Fassung steht auf GitHub unter „Actions“ → letzter Lauf → „Summary“.
 - **Wann eine E-Mail kommt:** wenn ein Teil länger als 48 Stunden nicht geklappt hat (Bausparen: 8 Tage) oder
   Daten älter sind als erlaubt (Tagesgeld, Festgeld, Darlehen: 4 Tage; Aktien, Anleihen, Aktienanleihen,
-  Edelmetalle, Fonds: 6 Tage; Bausparen: 10 Tage).
+  Edelmetalle, Kryptowährungen, Fonds: 6 Tage; Bausparen: 10 Tage).
 - **Bauspar-Tarifblatt geändert:** Die Seite aktualisiert Bauspartarife dann nicht von selbst; die Werte müssen von
   Hand übertragen werden. Nach 10 Tagen kommt deshalb jede Nacht eine E-Mail, bis das erledigt ist. Bitte dafür
   Claude, die Tarife zu übertragen.

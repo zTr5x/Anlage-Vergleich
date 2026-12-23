@@ -10,7 +10,7 @@ Was die Seite von wem nutzt:
 | biallo.de | Festgeld-Zinsen, Ratenkredite, Baufinanzierungen, Durchschnittszinsen für Tagesgeld; Schlagzeilen und Kurztexte von Zins-Nachrichten, jeweils mit Link zum Artikel |
 | tagesgeldvergleich.net | Tagesgeld-Angebote mit Zinsen und Bedingungen (z. B. für Neukunden, Einlagensicherung) |
 | finanzfluss.de | Fondsdaten (Stammdaten, Kosten, Kursverläufe) |
-| comdirect.de | Kurse zu Aktien (Top Movers), Anleihen, Aktienanleihen und Edelmetallen |
+| comdirect.de | Kurse zu Aktien (Top Movers), Anleihen, Aktienanleihen, Edelmetallen und Kryptowährungen |
 
 Logos: Die Bank-Logos sind Dateien von finanzrechner.org, einige Logos stammen von Wikimedia Commons. Sie wurden
 einmal geladen, nicht jede Nacht. Die Logos gehören den jeweiligen Unternehmen. Lass beim rechtlichen Check vor dem

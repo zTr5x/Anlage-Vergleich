@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-/* Marktdaten von comdirect.de für den "Anlage-Vergleich": Edelmetallpreise, Top Movers und Anleihen.
+/* Marktdaten von comdirect.de für den "Anlage-Vergleich": Edelmetallpreise, Kryptowährungen, Top Movers und Anleihen.
 
    Die öffentlichen Informer-Seiten von comdirect brauchen JavaScript, deshalb werden sie im Browser
    (Playwright/Chromium) geladen. Gelesen werden nur die Tabellen, die auf den Seiten stehen.
 
    Aufruf:
-     node update_maerkte.js holen --aus ROH.json [--teile rohstoffe,movers,anleihen]
-          schreibt {zeit, rohstoffe, movers, band, anleihen, fehler} als JSON.
+     node update_maerkte.js holen --aus ROH.json [--teile rohstoffe,krypto,movers,anleihen]
+          schreibt {zeit, rohstoffe, krypto, movers, band, anleihen, fehler} als JSON.
           rohstoffe: {gold|silber|platin|palladium: {usd, diff, diffPz}, eurusd}  (USD je Feinunze)
+          krypto:    {btc|eth|…: {usd, diffPz, m1, y1}}  (USD je Coin, Veränderungen in US-Dollar; weiter mit update_krypto.py)
           movers:    [{id, name, whg, gewinner: [...], verlierer: [...]}]  (je Index die 10 stärksten
                      und 10 schwächsten Aktien des letzten Handelstags, aus den Top/Flop-Listen)
           band:      [{id, name, wert, pz}]  (Indexstände aus der Kursleiste oben auf jeder Seite)
@@ -93,6 +94,29 @@ async function holeRohstoffe(page) {
   const leiste = await page.evaluate(() => document.body.innerText.slice(0, 4000));
   const m = /EUR\/USD\s+([\d.,]+)/.exec(leiste);
   if (m) out.eurusd = zahl(m[1]);
+  return out;
+}
+
+/* ---------- Kryptowährungen ---------- */
+const URL_KRYPTO = 'https://www.comdirect.de/inf/maerkte/kryptowaehrungen.html';
+// Name auf der Seite (ohne Zusatz in Klammern) -> ID wie in update_krypto.py
+const KRYPTO = {bitcoin: 'btc', ethereum: 'eth', solana: 'sol', ripple: 'xrp', xrp: 'xrp', cardano: 'ada', litecoin: 'ltc', chainlink: 'link', polkadot: 'dot',
+  tron: 'trx', uniswap: 'uni', algorand: 'algo'};
+async function holeKrypto(page) {
+  await laden(page, URL_KRYPTO, 'table');
+  await page.waitForTimeout(1500);
+  const out = {};
+  for (const t of await tabellen(page)) for (const z of t.zeilen) {
+    // jede Zelle trägt ihre Bezeichnung: „Kürzel“, „Aktuell“, „Perf.. Diff.%“, „Perf.. 1 Monat“, „Perf.. 1 Jahr“
+    const feld = wort => z.find(c => c.label.endsWith(wort))?.t || '';
+    const name = feld('Kürzel'), id = KRYPTO[name.toLowerCase().split(/[\s(]/)[0]];
+    if (!id || out[id] || !/USD/.test(name)) continue;
+    const usd = zahl(feld('Aktuell'));
+    if (!(usd > 0)) continue;
+    out[id] = {usd};
+    for (const [k, wort] of [['diffPz', 'Diff.%'], ['m1', '1 Monat'], ['y1', '1 Jahr']]) { const v = zahl(feld(wort)); if (v !== null) out[id][k] = v; }
+  }
+  if (!Object.keys(out).length) throw new Error('keine Kurse gelesen');
   return out;
 }
 
@@ -510,7 +534,7 @@ async function holen() {
     return ['image', 'font', 'stylesheet', 'media'].includes(q.resourceType()) || host !== 'www.comdirect.de' ? r.abort() : r.continue();
   });
   const erg = {zeit: new Date().toISOString(), fehler: []};
-  const schritte = {rohstoffe: holeRohstoffe, movers: holeMovers, anleihen: holeAnleihen};
+  const schritte = {rohstoffe: holeRohstoffe, krypto: holeKrypto, movers: holeMovers, anleihen: holeAnleihen};
   for (const t of teile) {
     if (!schritte[t]) { erg.fehler.push(`${t}: unbekannter Teil`); continue; }
     try {
@@ -524,6 +548,7 @@ async function holen() {
   fs.writeFileSync(aus, JSON.stringify(erg, null, 1));
   const kurz = {zeit: erg.zeit, fehler: erg.fehler};
   if (erg.rohstoffe) kurz.rohstoffe = Object.keys(erg.rohstoffe);
+  if (erg.krypto) kurz.krypto = Object.keys(erg.krypto);
   if (erg.movers) kurz.movers = erg.movers.map(x => `${x.id}:${x.gewinner.length}/${x.verlierer.length}`);
   if (erg.band) kurz.band = erg.band.length;
   if (erg.anleihen) kurz.anleihen = {treffer: erg.anleihen.treffer, bund: erg.anleihen.bund?.length, firmen: erg.anleihen.firmen?.length,
@@ -683,9 +708,9 @@ function planen() {
   console.log(JSON.stringify(res, null, 1));
 }
 
-module.exports = {holeAnleihen};
+module.exports = {holeAnleihen, holeKrypto};
 const cmd = require.main === module ? process.argv[2] : null;
 if (require.main !== module) { /* als Modul geladen: nichts ausführen */ }
 else if (cmd === 'holen') holen().catch(e => { console.error(e); process.exit(1); });
 else if (cmd === 'plan') planen();
-else { console.error('Aufruf: node update_maerkte.js holen --aus ROH.json [--teile rohstoffe,movers,anleihen] | plan --roh ROH.json --ops-dir OPS [--alt EXPORT.json]'); process.exit(2); }
+else { console.error('Aufruf: node update_maerkte.js holen --aus ROH.json [--teile rohstoffe,krypto,movers,anleihen] | plan --roh ROH.json --ops-dir OPS [--alt EXPORT.json]'); process.exit(2); }

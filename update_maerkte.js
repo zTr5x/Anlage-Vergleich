@@ -5,10 +5,12 @@
    (Playwright/Chromium) geladen. Gelesen werden nur die Tabellen, die auf den Seiten stehen.
 
    Aufruf:
-     node update_maerkte.js holen --aus ROH.json [--teile rohstoffe,krypto,movers,anleihen]
-          schreibt {zeit, rohstoffe, krypto, movers, band, anleihen, fehler} als JSON.
+     node update_maerkte.js holen --aus ROH.json [--teile rohstoffe,krypto,kryptoverlauf,movers,anleihen] [--alt-verlauf EXPORT]
+          schreibt {zeit, rohstoffe, krypto, kryptoverlauf, movers, band, anleihen, fehler} als JSON.
           rohstoffe: {gold|silber|platin|palladium: {usd, diff, diffPz}, eurusd}  (USD je Feinunze)
           krypto:    {btc|eth|…: {usd, diffPz, m1, y1}}  (USD je Coin, Veränderungen in US-Dollar; weiter mit update_krypto.py)
+          kryptoverlauf: {btc|eth|…: [[Tag, USD], …]}  (Schlusskurse je Tag, aufsteigend, bis zu zehn Jahre zurück; mit --alt-verlauf
+                     (die Sammlung krkurse) nur die Tage seit dem letzten gespeicherten Kurs)
           movers:    [{id, name, whg, gewinner: [...], verlierer: [...]}]  (je Index die 10 stärksten
                      und 10 schwächsten Aktien des letzten Handelstags, aus den Top/Flop-Listen)
           band:      [{id, name, wert, pz}]  (Indexstände aus der Kursleiste oben auf jeder Seite)
@@ -117,6 +119,42 @@ async function holeKrypto(page) {
     for (const [k, wort] of [['diffPz', 'Diff.%'], ['m1', '1 Monat'], ['y1', '1 Jahr']]) { const v = zahl(feld(wort)); if (v !== null) out[id][k] = v; }
   }
   if (!Object.keys(out).length) throw new Error('keine Kurse gelesen');
+  return out;
+}
+// Tageskurse je Währung: „Historische Kurse“ auf den Detailseiten gibt je Abruf 100 Tage als Datei aus, die neuesten zuerst.
+// Kennung (ID_NOTATION) des Handelsplatzes, der am weitesten zurückreicht: Bitstamp, sonst Bitfinex
+const VERLAUF = {btc: 213086262, eth: 213086261, sol: 325191038, xrp: 213086265, ada: 325191580, ltc: 213086266, link: 325191744, dot: 325192668, trx: 234033231, uni: 325191213, algo: 325191189};
+const VERLAUF_SEITE = 100, VERLAUF_MONATE = 121;  // zehn Jahre und ein Monat: damit gibt es den Kurs von vor genau zehn Jahren
+// [[JJJJ-MM-TT, Schlusskurs in US-Dollar], …] einer Datei, neueste zuerst
+function verlaufZeilen(csv) {
+  const z = String(csv).split(/\r?\n/).map(x => x.split(';').map(f => f.trim().replace(/^"|"$/g, ''))), k = z.findIndex(x => x[0] === 'Datum'), i = k < 0 ? -1 : z[k].indexOf('Schluss');
+  if (i < 0 || !/USD/.test(z[0].join(' '))) throw new Error('keine Kurse in US-Dollar');
+  return z.slice(k + 1).flatMap(x => { const m = /^(\d\d)\.(\d\d)\.(\d{4})$/.exec(x[0]), v = zahl(x[i]); return m && v > 0 ? [[`${m[3]}-${m[2]}-${m[1]}`, v]] : []; });
+}
+// opt.alt: gespeicherte Verläufe (krkurse). Gibt es einen, kommen nur die Tage danach dazu, mit zehn Tagen Überschneidung: Der letzte
+// gespeicherte Kurs war vielleicht noch kein Schlusskurs. Ist der von gestern schon da, gibt es bis morgen nichts Neues.
+// {btc: [[Tag, US-Dollar], …] aufsteigend, …, fehler: []}
+async function holeKryptoVerlauf(page, opt = {}) {
+  const alt = opt.alt || ladeExport(arg('alt-verlauf')), heute = new Date(opt.heute || new Date().toLocaleDateString('sv-SE', {timeZone: 'Europe/Berlin'}));
+  const tag = t => new Date(t).toISOString().slice(0, 10), beginn = tag(new Date(heute).setUTCMonth(heute.getUTCMonth() - VERLAUF_MONATE)), out = {fehler: []};
+  const letzter = c => { const a = alt[c]?.data; return Array.isArray(a?.p) && a.p.length ? Date.parse(a.t0) + a.p[a.p.length - 1][0] * 864e5 : NaN; };
+  const offen = (opt.nur || Object.keys(VERLAUF)).filter(c => !(letzter(c) >= heute - 864e5));
+  if (offen.length && !String(page.url()).startsWith('https://www.comdirect.de/')) await laden(page, URL_KRYPTO, 'table');
+  for (const c of offen) {
+    try {
+      const ab = isFinite(letzter(c)) ? tag(letzter(c) - 10 * 864e5) : beginn, tage = new Map();
+      for (let o = 0; o < 60; o++) {
+        const z = verlaufZeilen(await page.evaluate(async u => (await fetch(u)).text(),
+          `/inf/kursdaten/historic.csv?DATETIME_TZ_START_RANGE_FORMATED=01.01.2010&ID_NOTATION=${VERLAUF[c]}&INTERVALL=16&WITH_EARNINGS=false&OFFSET=${o}`));
+        for (const [t, v] of z) if (t >= ab && !tage.has(t)) tage.set(t, v);
+        await page.waitForTimeout(400);
+        if (z.length < VERLAUF_SEITE || z[z.length - 1][0] <= ab) break;
+      }
+      if (!tage.size) throw new Error('keine neuen Tage');
+      out[c] = [...tage].sort((x, y) => x[0] < y[0] ? -1 : 1);
+    } catch (e) { out.fehler.push(`${c}: ${String(e.message || e).slice(0, 120)}`); }
+  }
+  if (offen.length && Object.keys(out).length < 2) throw new Error(out.fehler.join('; '));
   return out;
 }
 
@@ -534,7 +572,7 @@ async function holen() {
     return ['image', 'font', 'stylesheet', 'media'].includes(q.resourceType()) || host !== 'www.comdirect.de' ? r.abort() : r.continue();
   });
   const erg = {zeit: new Date().toISOString(), fehler: []};
-  const schritte = {rohstoffe: holeRohstoffe, krypto: holeKrypto, movers: holeMovers, anleihen: holeAnleihen};
+  const schritte = {rohstoffe: holeRohstoffe, krypto: holeKrypto, kryptoverlauf: holeKryptoVerlauf, movers: holeMovers, anleihen: holeAnleihen};
   for (const t of teile) {
     if (!schritte[t]) { erg.fehler.push(`${t}: unbekannter Teil`); continue; }
     try {
@@ -549,6 +587,7 @@ async function holen() {
   const kurz = {zeit: erg.zeit, fehler: erg.fehler};
   if (erg.rohstoffe) kurz.rohstoffe = Object.keys(erg.rohstoffe);
   if (erg.krypto) kurz.krypto = Object.keys(erg.krypto);
+  if (erg.kryptoverlauf) kurz.kryptoverlauf = Object.fromEntries(Object.entries(erg.kryptoverlauf).map(([c, t]) => [c, t.length]));
   if (erg.movers) kurz.movers = erg.movers.map(x => `${x.id}:${x.gewinner.length}/${x.verlierer.length}`);
   if (erg.band) kurz.band = erg.band.length;
   if (erg.anleihen) kurz.anleihen = {treffer: erg.anleihen.treffer, bund: erg.anleihen.bund?.length, firmen: erg.anleihen.firmen?.length,
@@ -708,9 +747,9 @@ function planen() {
   console.log(JSON.stringify(res, null, 1));
 }
 
-module.exports = {holeAnleihen, holeKrypto};
+module.exports = {holeAnleihen, holeKrypto, holeKryptoVerlauf};
 const cmd = require.main === module ? process.argv[2] : null;
 if (require.main !== module) { /* als Modul geladen: nichts ausführen */ }
 else if (cmd === 'holen') holen().catch(e => { console.error(e); process.exit(1); });
 else if (cmd === 'plan') planen();
-else { console.error('Aufruf: node update_maerkte.js holen --aus ROH.json [--teile rohstoffe,krypto,movers,anleihen] | plan --roh ROH.json --ops-dir OPS [--alt EXPORT.json]'); process.exit(2); }
+else { console.error('Aufruf: node update_maerkte.js holen --aus ROH.json [--teile rohstoffe,krypto,kryptoverlauf,movers,anleihen] | plan --roh ROH.json --ops-dir OPS [--alt EXPORT.json]'); process.exit(2); }

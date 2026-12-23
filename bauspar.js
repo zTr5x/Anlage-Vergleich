@@ -20,7 +20,9 @@ const D = () => window.anlage || (window.anlage = {});
 const DAUER_J = [1, 1, 2, 4, 7, 15];
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
-const KURZ = {'Alte Leipziger': 'AL', 'Bausparkasse Mainz': 'BKM', 'Schwäbisch Hall': 'SH', 'Signal Iduna': 'SI'};
+// Bilder in logos/bsv-*.webp; ohne Bild steht der Name in der Kachel (docs/logos-quellen.md)
+const LOGO = {BHW: 'bhw', Debeka: 'debeka', 'Schwäbisch Hall': 'schwaebisch-hall', 'Signal Iduna': 'signal-iduna', 'Wüstenrot': 'wuestenrot'};
+const KURZ = {'Alte Leipziger': 'AL', 'Bausparkasse Mainz': 'BKM'};
 const ART_TAG = {sparen: 'Spartarif', sofort: 'Sofortfinanzierung', riester: 'Wohn-Riester', energie: 'nur energetisch'};
 const ZIELE = [['', 'Alle'], ['darlehen', 'Günstiges Darlehen'], ['sparen', 'Sparen mit Bonus'], ['riester', 'Wohn-Riester'], ['sofort', 'Sofortfinanzierung']];
 const SORT = [['sz', 'Niedrigster Darlehenszins'], ['eff', 'Niedrigster Effektivzins'], ['zut', 'Schnellste Zuteilung'], ['gz', 'Höchster Guthabenzins'], ['rp', 'Niedrigste Rückzahlung im Jahr'], ['kasse', 'Bausparkasse (A–Z)']];
@@ -80,7 +82,8 @@ const passtKasse = t => !S.kasse || t.kasse === S.kasse || (S.kasse === 'LBS' &&
 const und = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1];
 const eurG = v => Number.isInteger(v) ? eur0(v) : nf(2).format(v) + NB + '€';
 function logo(t, cls) {
-  const k = t.kasse, txt = istLbs(k) ? 'LBS' : KURZ[k] || k;
+  const k = t.kasse, bild = istLbs(k) ? 'lbs' : Object.hasOwn(LOGO, k) ? LOGO[k] : '', txt = KURZ[k] || k;
+  if (bild) return `<span class="logo ${cls}"><img src="logos/bsv-${bild}.webp" alt="" loading="lazy" decoding="async"></span>`;
   return `<span class="logo mono kvg ${cls}${txt.length > 7 ? ' lang' : ''}" style="--h:${hue(k)}" aria-hidden="true">${esc(txt)}</span>`;
 }
 

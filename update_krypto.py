@@ -2,23 +2,26 @@
 """Kryptowährungen für den "Anlage-Vergleich" (Datenbank des Artifacts).
 
 Quellen:
-  - Kurse der Währungen in US-Dollar aus update_maerkte.js (comdirect.de), umgerechnet in Euro mit dem Referenzkurs
-    der Europäischen Zentralbank (www.ecb.europa.eu),
+  - Kurse der Währungen in US-Dollar aus update_maerkte.js (comdirect.de), der Preis von jetzt und die Schlusskurse je
+    Tag, umgerechnet in Euro mit dem Referenzkurs der Europäischen Zentralbank vom selben Tag (www.ecb.europa.eu),
   - Stammdaten und Kursverläufe der Börsen-Wertpapiere auf Kryptowährungen von hippoverse.finanzfluss.de (in Euro),
   - Gebühren der Anbieter für echte Coins von www.finanzfluss.de/vergleich/krypto-boersen/ (feste Auswahl, nur mit
     Zulassung nach der EU-Verordnung MiCA).
 
-Die Kursverläufe der Quelle haben Fehler: Kurse, die monatelang stehen bleiben, Ausreißer für einen Tag und Sprünge, wenn
+Chart und Kennzahlen einer Währung kommen aus ihren eigenen Tageskursen der letzten zehn Jahre (krkurse/btc, krkurse/eth, …).
+Jeder Lauf hängt nur die neuen Tage an den gespeicherten Verlauf an.
+
+Die Kursverläufe der Wertpapiere haben Fehler: Kurse, die monatelang stehen bleiben, Ausreißer für einen Tag und Sprünge, wenn
 Anteile umgestellt werden. saeubern() behält nur den sauberen Teil bis heute; Wertentwicklung, Rückgang und Schwankung
 werden daraus selbst gerechnet (die fertigen Werte der Quelle enthalten dieselben Fehler).
 
 Aufrufe:
-  python3 -I update_krypto.py holen --cache DIR
+  python3 -I update_krypto.py holen --cache DIR [--roh MAERKTE.json]
         je Wertpapier DIR/ISIN.json (Stammdaten) und DIR/ISIN.kurse.json (alle Tageskurse), dazu DIR/ezb.json und
-        DIR/anbieter.json. Ist ein Host gesperrt, bricht der jeweilige Teil ohne Fehler ab ("gesperrt" in der Ausgabe).
+        DIR/anbieter.json. Mit --roh auch DIR/ezb-verlauf.json: die Euro-Kurse zu den Tagen in "kryptoverlauf". Ist ein Host gesperrt, bricht der jeweilige Teil ohne Fehler ab ("gesperrt" in der Ausgabe).
   python3 -I update_krypto.py plan --cache DIR --ops-dir OPS [--roh MAERKTE.json] [--alt EXPORT] [--kurse EXPORT]
-        baut krypto/liste (Preise, Wertpapiere, Anbieter) und krkurse/ISIN (Kursverläufe) und schreibt nur, was sich
-        geändert hat. EXPORT wie bei update_edelmetall.py. Fehlen die Kurse von comdirect, bleiben die gespeicherten
+        baut krypto/liste (Preise, Wertpapiere, Anbieter) und krkurse/btc, krkurse/eth, … (Kursverläufe der Währungen) und
+        schreibt nur, was sich geändert hat. Verläufe, die nicht zu einer Währung gehören, werden gelöscht. EXPORT wie bei update_edelmetall.py. Fehlen die Kurse von comdirect, bleiben die gespeicherten
         Preise stehen, wenn sie höchstens 7 Tage alt sind. Ohne Anbieterseite bleibt die gespeicherte Liste.
         Ausgabe: JSON mit "dateien" (Listen zu je höchstens 50 Operationen für db_write_files).
 
@@ -39,9 +42,10 @@ from datetime import date, datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from update_edelmetall import (TZ, dateien, dok_von, ezb_kurs, get, heute, hv, lade_export, r2, sha,  # noqa: E402
-                               text, verduennen)
+                               text)
 
 SEITE_ANBIETER = "https://www.finanzfluss.de/vergleich/krypto-boersen/"
+EZB_VERLAUF = "https://www.ecb.europa.eu/stats/eurofxref/"  # die letzten 90 Tage oder alle Kurse seit 1999
 COINS = {"btc": "Bitcoin", "eth": "Ethereum", "sol": "Solana", "xrp": "XRP", "ada": "Cardano", "ltc": "Litecoin",
          "link": "Chainlink", "dot": "Polkadot", "trx": "TRON", "uni": "Uniswap", "algo": "Algorand"}
 
@@ -111,6 +115,8 @@ FRISCH = 10          # so viele Tage alt darf der letzte Kurs eines Wertpapiers 
 STILL = 8            # so viele gleiche Kurse hintereinander sind ein Stillstand, kein Handel
 LUECKE = 20          # Tage ohne Kurs, nach denen die Reihe neu beginnt
 ZEITRAEUME = {"m1": (0, 1), "m6": (0, 6), "y1": (1, 0), "y3": (3, 0), "y5": (5, 0)}
+VERLAUF_JAHRE = 10  # so weit reicht der Verlauf einer Währung höchstens zurück (und einen Monat, für den Kurs von vor zehn Jahren)
+EZB_ALT = 7         # so viele Tage alt darf der Euro-Kurs zu einem Tag sein (Wochenenden, Feiertage)
 
 
 # ------------------------------------------------------------------ Kursreihen
@@ -191,13 +197,13 @@ def am(p, stichtag, hoechstens=15):
     return p[i] if i >= 0 and (stichtag - p[i][0]).days <= hoechstens else None
 
 
-def leistung(p):
+def leistung(p, zeitraeume=ZEITRAEUME):
     """Wertentwicklung in Prozent je Zeitraum, dazu pro Jahr."""
     ende, w = p[-1]
     perf, pa = {}, {}
     if len(p) > 1 and (ende - p[-2][0]).days <= 5:
         perf["d1"] = r2((w / p[-2][1] - 1) * 100)
-    for k, (j, m) in ZEITRAEUME.items():
+    for k, (j, m) in zeitraeume.items():
         x = am(p, vor(ende, j, m))
         if not x:
             continue
@@ -208,38 +214,72 @@ def leistung(p):
 
 
 def rueckgang(p):
-    """Größter Rückgang vom Hoch zum späteren Tief: (Prozent, Hoch, Tief)."""
-    hoch, best = p[0], (0.0, p[0], p[0])
-    for x in p:
-        if x[1] > hoch[1]:
-            hoch = x
-        q = (x[1] / hoch[1] - 1) * 100
-        if q < best[0]:
-            best = (q, hoch, x)
-    return best
+    """Größter Rückgang vom Hoch zum späteren Tief in Prozent."""
+    hoch, tief = 0.0, 0.0
+    for _, w in p:
+        hoch = max(hoch, w)
+        tief = min(tief, (w / hoch - 1) * 100)
+    return tief
 
 
 def risiko(p):
     ende = p[-1][0]
-    aus = {"ddmax": r2(rueckgang(p)[0])}
+    aus = {"ddmax": r2(rueckgang(p))}
     x = am(p, vor(ende, 1))
     if x:
         jahr = p[p.index(x):]
-        aus["dd1"] = r2(rueckgang(jahr)[0])
+        aus["dd1"] = r2(rueckgang(jahr))
         s = [math.log(b[1] / a[1]) for a, b in zip(jahr, jahr[1:])]
         if len(s) >= 100:
             aus["v1"] = r2(statistics.pstdev(s) * math.sqrt(len(s) / ((ende - x[0]).days / 365.25)) * 100)
     return aus
 
 
-def duenn(p):
-    """Reihe für den Chart: ausgedünnt, aber mit den genauen Stichtagen der Kennzahlen, dem Hoch und dem Tief."""
-    ende = p[-1][0]
-    punkte = set(verduennen(p))
-    punkte.update(x for x in (am(p, vor(ende, j, m)) for j, m in ZEITRAEUME.values()) if x)
-    _, hoch, tief = rueckgang(p)
-    punkte.update((hoch, tief, max(p, key=lambda x: x[1]), min(p, key=lambda x: x[1])))
-    return sorted(punkte)
+# ------------------------------------------------------------------ Verlauf der Währungen
+def ezb_tage(body):
+    """Alle Referenzkurse US-Dollar je Euro aus einer Datei der EZB: {Tag: Kurs}."""
+    aus = {}
+    for tag, teil in re.findall(r"<Cube\s+time=['\"](\d{4}-\d\d-\d\d)['\"]>(.*?)</Cube>", body or "", flags=re.S):
+        m = re.search(r"currency=['\"]USD['\"]\s+rate=['\"]([\d.]+)['\"]", teil)
+        if m and 0.5 < float(m.group(1)) < 2.5:
+            aus[tag] = float(m.group(1))
+    return aus
+
+
+def ezb_datei(roh_verlauf, heute_):
+    """Adresse der Datei, die alle Tage des geholten Verlaufs abdeckt, oder None ohne Verlauf."""
+    tage = [t[0][0] for t in (roh_verlauf or {}).values() if isinstance(t, list) and t]
+    if not tage:
+        return None
+    return EZB_VERLAUF + ("eurofxref-hist-90d.xml" if min(tage) >= (heute_ - timedelta(days=80)).isoformat() else "eurofxref-hist.xml")
+
+
+def in_euro(tage, kurse):
+    """[[Tag, US-Dollar], …] als [(Datum, Euro), …] mit dem letzten Kurs der EZB an diesem Tag oder davor."""
+    fx = sorted((date.fromisoformat(t), k) for t, k in kurse.items())
+    fx_tage, aus = [t for t, _ in fx], []
+    for tag, usd in tage or []:
+        try:
+            d = date.fromisoformat(str(tag))
+        except ValueError:
+            continue
+        i = bisect.bisect_right(fx_tage, d) - 1
+        if i >= 0 and (d - fx_tage[i]).days <= EZB_ALT and isinstance(usd, (int, float)) and kurszahl(usd / fx[i][1]):
+            aus.append((d, kurszahl(usd / fx[i][1])))
+    return aus
+
+
+def verlauf(gespeichert, neu):
+    """Der gespeicherte Verlauf einer Währung mit den neuen Tagen: Neue ersetzen gespeicherte, zu alte fallen weg."""
+    punkte = {}
+    try:
+        t0 = date.fromisoformat(gespeichert["t0"])
+        punkte = {t0 + timedelta(days=t): float(v) for t, v in gespeichert["p"]}
+    except (TypeError, ValueError, KeyError):
+        pass
+    punkte.update(neu)
+    p = sorted(punkte.items())
+    return [x for x in p if x[0] >= vor(p[-1][0], VERLAUF_JAHRE, 1)] if p else []
 
 
 # ------------------------------------------------------------------ Anbieter für echte Coins
@@ -345,6 +385,14 @@ def holen(a):
         if z:
             ablegen("ezb.json", z)
             res["ezb"] = z
+        adresse = ezb_datei((lies(a.roh) or {}).get("kryptoverlauf") if a.roh else None, heute())
+        if adresse:
+            tage = ezb_tage(get(adresse, accept="application/xml"))
+            res["ezbTage"] = len(tage)
+            if tage:
+                ablegen("ezb-verlauf.json", tage)
+            else:
+                res["fehler"].append({"ezb": "Verlauf nicht lesbar"})
     except PermissionError:
         res["gesperrt"].append("www.ecb.europa.eu")
     except Exception as e:  # noqa: BLE001
@@ -442,7 +490,7 @@ def plan(a):
         if p:
             roh_p[isin], roh_k[isin] = p, k or {}
             reihen[isin] = [(date.fromisoformat(d), v) for d, v in ((x[0], kurszahl(x[1])) for x in (k or {}).get("p") or []) if v]
-    produkte, kdocs, refs = [], {}, {}
+    produkte, refs = [], {}
     for isin, coin in PRODUKTE:
         if isin not in roh_p:
             # nicht geholt: gespeicherten Stand behalten
@@ -462,16 +510,32 @@ def plan(a):
         if not punkte:
             res["ohneKurse"].append(isin)
         produkte.append(produkt(isin, coin, roh_p[isin], roh_k[isin], punkte))
-        if punkte:
-            d = duenn(punkte)
-            t0 = d[0][0]
-            kdocs[isin] = {"isin": isin, "whg": roh_k[isin].get("whg") or "EUR", "t0": t0.isoformat(), "p": [[(t - t0).days, v] for t, v in d]}
     res["produkte"] = len(produkte)
-    # Bezug je Währung (Chart und Kennzahlen): die längste saubere Kursreihe, bei Gleichstand die günstigere
+    # Wertpapier je Währung für den Rechner: das mit der längsten sauberen Kursreihe, bei Gleichstand das günstigere
     for p in sorted(produkte, key=lambda x: (x.get("ab") or "9999", x.get("ter") or 0)):
         if p.get("ab") and p["coin"] != "korb":
             refs.setdefault(p["coin"], p["isin"])
-    coins = {c: {**preise.get(c, {}), **({"ref": refs[c]} if c in refs else {})} for c in COINS if c in preise or c in refs}
+    # Verlauf und Kennzahlen je Währung aus ihren eigenen Tageskursen; ohne neue Tage bleibt der gespeicherte
+    kdocs, zahlen = {}, {}
+    neue, kurse_ezb = (roh or {}).get("kryptoverlauf") or {}, lies(os.path.join(a.cache, "ezb-verlauf.json")) or {}
+    try:
+        spot_tag = datetime.fromisoformat(str(spot_zeit).replace("Z", "+00:00")).astimezone(TZ).date()
+    except ValueError:
+        spot_tag = None
+    for c in COINS:
+        p = verlauf((alt_k.get(c) or {}).get("data"), in_euro(neue.get(c), kurse_ezb))
+        if len(p) < 2:
+            alt_c = (alt_doc.get("coins") or {}).get(c)
+            zahlen[c] = {k: alt_c[k] for k in ("perf", "dd", "ab") if k in alt_c} if isinstance(alt_c, dict) else {}
+            continue
+        kdocs[c] = {"coin": c, "whg": "EUR", "t0": p[0][0].isoformat(), "p": [[(t - p[0][0]).days, v] for t, v in p]}
+        # alle Veränderungen gehen bis zum Preis von jetzt
+        if spot_tag and spot_tag >= p[-1][0] and (preise.get(c) or {}).get("eur"):
+            p = [x for x in p if x[0] < spot_tag] + [(spot_tag, preise[c]["eur"])]
+        perf = leistung(p, {**ZEITRAEUME, "y10": (10, 0)})[0]
+        perf.pop("d1", None)
+        zahlen[c] = {"perf": perf, "dd": r2(rueckgang(p)), "ab": p[0][0].isoformat()}
+    coins = {c: {**preise.get(c, {}), **({"ref": refs[c]} if c in refs else {}), **zahlen[c]} for c in COINS if c in preise or c in refs or zahlen[c]}
     if not produkte and not coins:
         print(json.dumps({**res, "fehler": res["fehler"] + ["keine Daten"]}, ensure_ascii=False))
         return
@@ -497,13 +561,16 @@ def plan(a):
             op["ifVersion"] = vorher["version"]
         ops.append(op)
     vormerken("krypto", "liste", liste, alt_l.get("liste"))
-    for isin, kd in kdocs.items():
-        vormerken("krkurse", isin, kd, alt_k.get(isin))
+    for c, kd in kdocs.items():
+        vormerken("krkurse", c, kd, alt_k.get(c))
     res["ops"] = len(ops)
     res["coins"] = {c: v.get("eur") for c, v in coins.items()}
     res["ref"] = refs
     if a.ops_dir:
         res["dateien"] = dateien(ops, a.ops_dir)
+        weg = [{"op": "delete", "path": f"krkurse/{i}", "collection": "krkurse", "doc_id": i} for i in sorted(alt_k) if i not in COINS]
+        if weg:
+            res["dateien"].append(weg)
     print(json.dumps(res, ensure_ascii=False, indent=1))
 
 
@@ -512,6 +579,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     h = sub.add_parser("holen")
     h.add_argument("--cache", required=True)
+    h.add_argument("--roh")
     p = sub.add_parser("plan")
     p.add_argument("--cache", required=True)
     for o in ("--ops-dir", "--roh", "--alt", "--kurse"):

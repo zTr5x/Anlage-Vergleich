@@ -10,7 +10,7 @@ const COINS = [['btc', 'Bitcoin'], ['eth', 'Ethereum'], ['sol', 'Solana'], ['xrp
   ['link', 'Chainlink'], ['dot', 'Polkadot'], ['trx', 'Tron'], ['uni', 'Uniswap'], ['algo', 'Algorand']];
 const NAME = Object.fromEntries(COINS), IDS = COINS.map(c => c[0]);
 const PER = {m1: 1, m6: 6, y1: 12, y3: 36, y5: 60}, TAG = 864e5;
-const produkt = isin => DOC.produkte.find(p => p.isin === isin), ref = c => produkt(DOC.coins[c].ref);
+const produkt = isin => DOC.produkte.find(p => p.isin === isin), ref = c => produkt(DOC.coins[c].ref);  // ref: Wertpapier im Rechner
 const RUHIG = {lokal: {v: 2, modus: 'dunkel', bewegung: false, t: 5}};
 const kurz = x => JSON.stringify(x).slice(0, 1100);
 const glatt = s => String(s ?? '').replace(/[\u00a0\s]+/g, ' ').trim();
@@ -23,11 +23,14 @@ const spz = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '±') + nf(Math.abs(v),
 const volumen = v => v >= 1e9 ? nf(v / 1e9, 1) + ' Mrd. €' : v >= 1e6 ? nf(v / 1e6, 0) + ' Mio. €' : 'unter 1 Mio. €';
 const zahl = s => { const m = /([+−-]?)\s*([\d.]+(?:,\d+)?)/.exec(glatt(s)); return m ? (m[1] === '−' || m[1] === '-' ? -1 : 1) * Number(m[2].replace(/\./g, '').replace(',', '.')) : NaN; };
 
-/* ---------- Kursreihe: Stichtag und Veränderung ---------- */
-const reihe = isin => { const k = KURSE[isin], t0 = Date.parse(k.t0 + 'T00:00:00Z'); return k.p.map(([d, v]) => [t0 + d * TAG, v]).sort((a, b) => a[0] - b[0]); };
+const STAND = new Intl.DateTimeFormat('de-DE', {timeZone: 'Europe/Berlin', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'}).format(Date.parse(DOC.spotZeit)) + ' Uhr';
+
+/* ---------- Kursreihe: Tageskurse der Währung, am Ende der Kurs von jetzt; Stichtag und Veränderung ---------- */
+const HEUTE = Date.parse(new Date(DOC.spotZeit).toLocaleDateString('sv-SE', {timeZone: 'Europe/Berlin'}) + 'T00:00:00Z');
+const reihe = c => { const k = KURSE[c], t0 = Date.parse(k.t0 + 'T00:00:00Z'); return [...k.p.map(([d, v]) => [t0 + d * TAG, v]).filter(x => x[0] < HEUTE).sort((a, b) => a[0] - b[0]), [HEUTE, DOC.coins[c].eur]]; };
 const stichtag = (t, n) => { const d = new Date(t), m = d.getUTCFullYear() * 12 + d.getUTCMonth() - n, j = Math.floor(m / 12), mo = m % 12; return Date.UTC(j, mo, Math.min(d.getUTCDate(), new Date(Date.UTC(j, mo + 1, 0)).getUTCDate())); };
-function teil(isin, per) {
-  const P = reihe(isin);
+function teil(c, per) {
+  const P = reihe(c);
   if (per === 'max') return P;
   const z = stichtag(P[P.length - 1][0], PER[per]), i = P.findLastIndex(x => x[0] <= z);
   return i >= 0 && z - P[i][0] <= 15 * TAG ? P.slice(i) : null;
@@ -41,10 +44,10 @@ const geh = async (p, h, ms = 900) => { await p.evaluate(h => { location.hash = 
 const lies = p => p.evaluate(() => {
   const t = i => { const e = document.getElementById(i); return e ? e.innerText.replace(/[\u00a0\s]+/g, ' ').trim() : '(fehlt)'; };
   return {titel: t('krk'), preis: t('krpreis'), einheit: t('kreinh'), sub: t('krsub'), klasse: document.querySelector('#krsub span')?.className || '', was: t('krwas'), quelle: t('krquelle'),
-    note: t('krcnote'), noteKlasse: document.querySelector('#krcnote b')?.className || '', tausend: t('krtausend'), linie: !!document.querySelector('#krchart path.ln'), ref: document.getElementById('krref')?.value || '',
+    note: t('krcnote'), noteKlasse: document.querySelector('#krcnote b')?.className || '', tausend: t('krtausend'), linie: !!document.querySelector('#krchart path.ln'), chart: document.getElementById('krchart')?.getAttribute('aria-label') || '', achse: [...document.querySelectorAll('#krchart text.ax')].map(e => e.textContent).filter(x => /€/.test(x)),
     wahl: document.querySelector('input[name=krcoin]:checked')?.value || '', per: document.querySelector('input[name=krper]:checked')?.value || '', zuPer: [...document.querySelectorAll('input[name=krper]')].filter(i => i.disabled).map(i => i.value),
     stats: [...document.querySelectorAll('#krstats .stat')].map(s => [s.querySelector('b').innerText, s.querySelector('span').innerText].map(x => x.replace(/[\u00a0\s]+/g, ' ').trim())),
-    bereich: document.getElementById('v-krypto')?.dataset.krypto || '', stand: t('krstand'), alles: document.getElementById('v-krypto')?.innerText || ''};
+    bereich: document.getElementById('v-krypto')?.dataset.krypto || '', stand: t('krstand'), alles: document.getElementById('v-krypto')?.innerText || '', auswahl: !!document.querySelector('.krcard select, #v-krypto [data-chart]')};
 });
 const zeilen = (p, liste) => p.evaluate(id => [...document.querySelectorAll(`#${id} > li.bsr`)].map(li => ({id: li.querySelector('.bsk').dataset.id, name: li.querySelector('.bsm b').innerText.trim(),
   sub: li.querySelector('.bsm small').innerText.replace(/\u00a0/g, ' ').trim(), logo: !!li.querySelector('.bsk > .logo'), werte: [...li.querySelectorAll('.bsz .fk')].map(f => [f.querySelector(':scope > span').innerText, f.querySelector(':scope > b').innerText].map(x => x.replace(/[\u00a0\s]+/g, ' ').trim()))})), liste);
@@ -116,7 +119,9 @@ const LAEUFE = {
       if (x.preis !== kurs(d.eur)) nein('preis', [x.preis, kurs(d.eur)]);
       if (!/^für 1 \S/.test(x.einheit)) nein('einheit', x.einheit);
       if (!x.sub.includes(`${d.diffPz > 0 ? '▲' : '▼'} ${nf(Math.abs(d.diffPz), 2)} % zum Vortag (in US-Dollar)`) || x.klasse !== (d.diffPz > 0 ? 'up' : 'down')) nein('vortag', [x.sub, x.klasse]);
-      if (!x.quelle.includes(kurs(d.usd, 'US-$')) || !/EZB vom 22\.12\.2026 \(1 € = 1,0690 US-\$\)/.test(x.quelle) || !/23\.12\.2026, 08:41 Uhr/.test(x.quelle)) nein('quelle', x.quelle);
+      // beim Kurs steht nur der Stand; woran gemessen wird, ist kein Thema mehr: Alles gilt für die Währung selbst
+      if (x.quelle !== 'Stand ' + STAND) nein('stand', x.quelle);
+      if (/gemessen/i.test(x.alles) || x.auswahl) nein('gemessen an', /.{60}gemessen.{60}/i.exec(x.alles)?.[0]);
       if (x.was.length < 40 || x.was.length > 200) nein('was', x.was);
       if (SCHLIMM.test(x.alles)) nein('text', SCHLIMM.exec(x.alles)?.[0] + x.alles.slice(0, 200));
       was.add(x.was);
@@ -126,52 +131,58 @@ const LAEUFE = {
     const w = await p.evaluate(() => { const e = document.querySelector('#v-krypto .krwarn'), k = document.querySelector('.krcard'); return e && {t: e.innerText, oben: e.getBoundingClientRect().bottom <= k.getBoundingClientRect().top + 1, h: e.getBoundingClientRect().height}; });
     ok('warnung_steht_oben', !!w && /wertlos/.test(w.t) && /Einlagensicherung/.test(w.t) && w.oben && w.h > 20, kurz(w));
     const st = (await lies(p)).stand;
-    ok('stand', /11 Kryptowährungen/.test(st) && /51 Wertpapiere/.test(st) && /23\.12\.2026/.test(st), st);
+    ok('stand', /11 Kryptowährungen/.test(st) && /51 Wertpapiere/.test(st) && st.includes(STAND), st);
+    // Kurs, Stand, darunter gleich die Grafik mit den Zeiträumen
+    const lage = await p.evaluate(() => ['krpreis', 'krquelle', 'krchart', 'krcnote'].map(i => Math.round(document.getElementById(i).getBoundingClientRect().top)));
+    ok('kurs_stand_grafik', lage.every((y, i) => !i || y > lage[i - 1]) && lage[2] - lage[1] < 160, lage.join());
     await s.zu('kurse');
   },
 
-  // Linie, Prozentzahl, Tabelle und Kennzahlen meinen dieselben Tage; ein Zeitraum, den es noch nicht gibt, lässt sich nicht wählen
+  // Der Chart zeigt den Kurs der Währung in Euro bis zu dem Kurs, der darüber steht. Linie, Prozentzahl, Tabelle und Kennzahlen meinen dieselben Tage
   async chart() {
     const s = await seite({hash: '#bitcoin', w: 1280, h: 900, warte: 2200}, RUHIG), p = s.page;
-    const fehl = [], geld = [];
+    const fehl = [], geld = [], tipp = [];
     let n = 0;
     for (const c of IDS) {
       await waehle(p, c);
-      const r = ref(c);
+      const d = DOC.coins[c];
       for (const per of [...Object.keys(PER), 'max']) {
-        const T = teil(r.isin, per);
-        if (!T) { const z = await lies(p); if (!z.zuPer.includes(per)) fehl.push(`${c} ${per} wählbar ohne Kurse`); continue; }
+        const T = teil(c, per);
+        if (!T) { fehl.push(`${c} ${per} ohne Kurse`); continue; }
         await zeitraum(p, per);
         const x = await lies(p), v = wandel(T);
         n++;
-        if (per !== 'max' && Math.abs(v - r.perf[per]) > .011) fehl.push(`${c} ${per} Rohdaten ${v} ${r.perf[per]}`);
-        if (x.per !== per || x.ref !== r.isin || !x.linie || !x.note.includes(spz(v)) || !x.note.includes(r.name) || !/in Euro/.test(x.note) || x.noteKlasse !== (v > 0 ? 'up' : 'down')) fehl.push(`${c} ${per} ${spz(v)}: ${kurz([x.per, x.linie, x.note, x.noteKlasse])}`);
+        if (per !== 'max' && Math.abs(v - d.perf[per]) > .011) fehl.push(`${c} ${per} Rohdaten ${v} ${d.perf[per]}`);
+        if (x.per !== per || !x.linie || !x.note.includes(spz(v)) || x.noteKlasse !== (v > 0 ? 'up' : 'down') || !x.chart.startsWith(NAME[c] + '-Kurs ') || !x.chart.includes(spz(v, 1).replace(' ', '\u00a0'))) fehl.push(`${c} ${per} ${spz(v)}: ${kurz([x.per, x.linie, x.note, x.noteKlasse, x.chart])}`);
+        // die Achse zählt in Euro, vom tiefsten bis zum höchsten Kurs
+        const A = x.achse.map(zahl), W = T.map(q => q[1]), lo = Math.min(...W), hi = Math.max(...W), rand = (hi - lo) * .09;
+        if (A.length < 2 || new Set(x.achse).size !== A.length || !A.every(a => a >= lo - rand && a <= hi + rand)) fehl.push(`${c} ${per} Achse ${lo}–${hi}: ${x.achse.join(' ')}`);
         // „Aus 1.000 € wären … geworden“, mit dem tiefsten Stand dazwischen
-        const heute = 1000 * T[T.length - 1][1] / T[0][1], tief = 1000 * Math.min(...T.map(q => q[1])) / T[0][1];
+        const heute = 1000 * T[T.length - 1][1] / T[0][1], tief = 1000 * lo / T[0][1];
         if (!x.tausend.includes('1.000 €') || !x.tausend.includes(nf(heute, 0) + ' €')) geld.push(`${c} ${per} ${heute.toFixed(0)}: ${x.tausend}`);
         if (tief < Math.min(1000, heute) * .97 && !x.tausend.includes(nf(tief, 0) + ' €')) geld.push(`${c} ${per} tief ${tief.toFixed(0)}: ${x.tausend}`);
       }
+      // am rechten Rand steht derselbe Kurs wie oben
+      await p.focus('#krchart');
+      const t = await p.evaluate(() => { const e = document.querySelector('#krchart .tip'), r = e.innerText.replace(/[\u00a0\s]+/g, ' '); document.activeElement.blur(); return r; });
+      if (!t.includes(kurs(d.eur)) || !t.includes(String(new Date(HEUTE).getUTCDate()) + '. Dez. 2026')) tipp.push(`${c} ${t}`);
     }
-    ok('veraenderung_stimmt', n >= 60 && !fehl.length, `${n} · ${fehl.join(' | ')}`.slice(0, 1200));
+    ok('veraenderung_stimmt', n === 66 && !fehl.length, `${n} · ${fehl.join(' | ')}`.slice(0, 1200));
     ok('tausend_euro', !geld.length, geld.join(' | ').slice(0, 900));
-    // Chainlink und Uniswap gibt es noch keine fünf Jahre als Wertpapier
-    await waehle(p, 'btc'); await zeitraum(p, 'y5');
-    const a = await lies(p);
-    await waehle(p, 'link');
-    const b = await lies(p);
-    await waehle(p, 'btc');
-    const d = await lies(p);
-    ok('zeitraum_ohne_kurse', a.per === 'y5' && !a.zuPer.length && b.zuPer.join() === 'y5' && b.per === 'max' && /Seit Beginn/.test(b.note) && d.per === 'y5', kurz([a.per, a.zuPer, b.zuPer, b.per, b.note, d.per]));
-    // anderes Wertpapier: Name und Veränderung wechseln mit
-    await zeitraum(p, 'y1');
-    await p.selectOption('#krref', 'DE000A27Z304'); await p.waitForTimeout(300);
-    const e = await lies(p), v = wandel(teil('DE000A27Z304', 'y1'));
-    ok('anderes_wertpapier', e.note.includes('ETC Group Physical Bitcoin') && e.note.includes(spz(v)) && spz(v) !== spz(ref('btc').perf.y1), kurz([e.note, v]));
-    // ein Wertpapier, das es noch kein Jahr gibt
-    await p.selectOption('#krref', 'XS3332092090'); await p.waitForTimeout(300);
-    const j = await lies(p);
-    ok('junges_wertpapier', j.zuPer.join() === 'y1,y3,y5' && j.per === 'max' && j.linie, kurz([j.zuPer, j.per, j.note]));
+    ok('chart_endet_beim_kurs', !tipp.length, tipp.join(' | ').slice(0, 900));
+    const x = await lies(p);
+    ok('umrechnung_steht_unter_dem_chart', /US-Dollar/.test(x.note) && /EZB vom 22\.12\.2026 \(1 € = 1,0690 US-\$\)/.test(x.note), x.note);
     await s.zu('chart');
+    // Eine Währung mit kurzem Verlauf: Was es noch nicht gibt, lässt sich nicht wählen; der gewünschte Zeitraum gilt danach wieder
+    const j = await verdreht({hash: '#bitcoin', w: 1280, h: 900}, 'd => { for (const k of ["y1", "y3", "y5"]) delete d.coins.link.perf[k]; return d; }', `(d, id) => id === 'link' ? {...d, p: d.p.slice(-300)} : d`), q = j.page;
+    await zeitraum(q, 'y5');
+    const a = await lies(q);
+    await waehle(q, 'link');
+    const b = await lies(q);
+    await waehle(q, 'btc');
+    const e = await lies(q);
+    ok('zeitraum_ohne_kurse', a.per === 'y5' && !a.zuPer.length && b.zuPer.join() === 'y1,y3,y5' && b.per === 'max' && b.linie && /Seit Beginn/.test(b.note) && e.per === 'y5', kurz([a.per, a.zuPer, b.zuPer, b.per, b.note, e.per]));
+    await j.zu('kurzer_verlauf');
   },
 
   async kennzahlen() {
@@ -179,11 +190,11 @@ const LAEUFE = {
     const fehl = [];
     for (const c of IDS) {
       await waehle(p, c);
-      const x = await lies(p), r = ref(c), soll = [];
+      const x = await lies(p), r = DOC.coins[c], soll = [];
       if (r.perf.y1 !== undefined) soll.push([spz(r.perf.y1, 1), 'in einem Jahr']);
       if (r.perf.y3 !== undefined) soll.push([spz(r.perf.y3, 1), 'in 3 Jahren']);
       if (r.perf.y5 !== undefined) soll.push([spz(r.perf.y5, 1), 'in 5 Jahren']);
-      soll.push([`−${nf(Math.abs(r.risk.ddmax), 1)} %`, `größter Rückgang seit ${r.ab.slice(0, 4)}`]);
+      soll.push([`−${nf(Math.abs(r.dd), 1)} %`, `größter Rückgang seit ${r.ab.slice(0, 4)}`]);
       if (JSON.stringify(x.stats) !== JSON.stringify(soll)) fehl.push(c + ' ' + kurz([x.stats, soll]));
     }
     ok('kennzahlen', !fehl.length, fehl.join(' | ').slice(0, 900));
@@ -202,7 +213,7 @@ const LAEUFE = {
     const t = await p.evaluate(() => { const x = document.getElementById('krtab'); return x && {kopf: [...x.tHead.rows[0].cells].map(c => c.innerText.trim()), z: [...x.tBodies[0].rows].map(r => [r.dataset.coin, ...[...r.cells].map(c => c.innerText.replace(/[\u00a0\s]+/g, ' ').trim()), !!r.querySelector('.logo svg'), [...r.cells].slice(2).map(c => c.className.match(/up|down/)?.[0] || '').join()])}; });
     ok('tabelle_kopf', t?.kopf.join('|') === 'Währung|Kurs|1 Tag|1 Monat|1 Jahr', kurz(t?.kopf));
     const fehl = COINS.map(([c, name], i) => {
-      const d = DOC.coins[c], r = ref(c), soll = [c, `${name} ${c.toUpperCase()}`, kurs(d.eur), spz(d.diffPz), spz(r.perf.m1), spz(r.perf.y1), true, [d.diffPz, r.perf.m1, r.perf.y1].map(v => v > 0 ? 'up' : 'down').join()];
+      const d = DOC.coins[c], soll = [c, `${name} ${c.toUpperCase()}`, kurs(d.eur), spz(d.diffPz), spz(d.perf.m1), spz(d.perf.y1), true, [d.diffPz, d.perf.m1, d.perf.y1].map(v => v > 0 ? 'up' : 'down').join()];
       return JSON.stringify(t?.z[i]) === JSON.stringify(soll) ? null : kurz([t?.z[i], soll]);
     }).filter(Boolean);
     ok('tabelle_werte', t?.z.length === 11 && !fehl.length, fehl.join(' | ').slice(0, 900));
@@ -257,13 +268,10 @@ const LAEUFE = {
       if (a.auszahlung === false ? !/nicht möglich/.test(d.text) : a.auszahlungBtc === 0 ? !/kostenlos/.test(d.text) : !d.text.includes(nf(a.auszahlungBtc, 2) + ' €')) det.push(a.id + ' Auszahlung ' + d.text);
     }
     ok('boersen_details', !det.length, det.join(' | ').slice(0, 900));
-    // Wertpapier aufgeklappt: Kennnummern, Verwahrung, Unterlagen, Knopf für Diagramm und Vergleich
+    // Wertpapier aufgeklappt: Kennnummern, Verwahrung, Unterlagen, Knopf für den Vergleich
     const x = await auf(p, 'krwp', 'DE000A28M8D0');
     ok('wertpapier_details', x.offen && ['DE000A28M8D0', 'A28M8D', 'Bank Frick', '6 von 7'].every(t => x.text.includes(t)) && x.links.some(l => /Basisinformationsblatt/.test(l[0])) && x.knopf && /kein Sondervermögen/.test(x.text), kurz(x));
-    await p.click('#krwp button[data-chart="DE000A28M8D0"]'); await p.waitForTimeout(700);
-    const c2 = await lies(p), oben = await p.evaluate(() => document.querySelector('.krcard').getBoundingClientRect().top);
-    ok('im_chart_zeigen', c2.ref === 'DE000A28M8D0' && c2.note.includes('VanEck Bitcoin ETN') && oben > -30 && oben < 200, kurz([c2.ref, c2.note, oben]));
-    // Körbe: immer da, auch hier „Im Chart zeigen“
+    // Körbe: immer da
     const K = await zeilen(p, 'krkorb');
     ok('koerbe', K.length === 5 && K.every(z => produkt(z.id).coin === 'korb' && z.logo), kurz(K.map(z => [z.id, z.name])));
     const kd = await auf(p, 'krkorb', 'CH0445689208');
@@ -303,6 +311,8 @@ const LAEUFE = {
     ok('steuer_direkt', !a.stZu && /steuerfrei/i.test(a.steuer) && /§ 23 EStG/.test(a.steuer) && /Einkommensteuer 35 %/.test(b.steuer), kurz([a.steuer, b.steuer]));
     ok('verlust_zaehlt_nicht', !/Steuerfrei/.test(v.steuer) && /Verlust/.test(v.steuer) && /zählt/.test(v.steuer) && !/späteren Gewinnen verrechnen/.test(v.steuer), kurz(v.steuer));
     ok('steuer_wertpapier', /Abgeltungsteuer/.test(w.steuer) && /vorsichtig/.test(w.steuer) && w.z.find(z => z[0] === ref('btc').isin)[6] === 'true', kurz(w.steuer));
+    const h = await p.evaluate(() => document.getElementById('krhist').innerText.replace(/[\u00a0\s]+/g, ' '));
+    ok('rechner_rueckblick', h.includes(`im letzten Jahr ${spz(DOC.coins.btc.perf.y1, 0)}`) && h.includes(`in den letzten 3 Jahren zusammen ${spz(DOC.coins.btc.perf.y3, 0)}`), h);
     ok('rechner_hinweise', /Ordergebühr/.test(w.note) && /Volksbanken/.test(w.note) && /Sparkassen/.test(w.note), w.note);
     // Eingaben bleiben gespeichert
     await setze(2500, 100, 'm6');
@@ -350,10 +360,11 @@ const LAEUFE = {
     const F = await faktenPruefen(p, {kr: [...IDS.map(c => 'coin-' + c), ...DOC.produkte.map(q => q.isin)]});
     ok('fakten_kr', F.kr.da === 62 && !F.kr.fehler.length && !F.kr.laedt && !F.kr.fehlt, kurz(F));
     const f = (id, o) => p.evaluate(([id, o]) => { const x = window.anlage.krVgl(id, o); return x && JSON.parse(JSON.stringify(x)); }, [id, o]);
-    const btc = await f('coin-btc', {A: 10000, J: 5}), j1 = await f('coin-btc', {A: 10000, J: 1}), pap = await f('GB00BJYDH287', {A: 10000, J: 3}), zehn = await f('coin-btc', {A: 10000, J: 10}), weg = await f('XX0000000000', {A: 1, J: 1});
-    ok('fakten_direkt', Math.abs(btc.ertrag.summe - 100 * ref('btc').perf.y5) < 1 && btc.ertrag.steuer.steuerfrei === true && j1.ertrag.steuer.privat === true && btc.ertrag.art === 'rueck' && /Wertpapier/.test(btc.ertrag.wie) && /wertlos/.test(btc.warn.join()) && /mehr als einem Jahr/.test(btc.fragen.steuer.join()) && /nicht beschlossen/.test(btc.fragen.steuer.join()), kurz(btc));
+    const btc = await f('coin-btc', {A: 10000, J: 5}), j1 = await f('coin-btc', {A: 10000, J: 1}), pap = await f('GB00BJYDH287', {A: 10000, J: 3}), zehn = await f('coin-eth', {A: 10000, J: 10}), lang = await f('coin-btc', {A: 10000, J: 10}), weg = await f('XX0000000000', {A: 1, J: 1});
+    ok('fakten_direkt', Math.abs(btc.ertrag.summe - 100 * DOC.coins.btc.perf.y5) < 1 && btc.ertrag.steuer.steuerfrei === true && j1.ertrag.steuer.privat === true && btc.ertrag.art === 'rueck' && !/Wertpapier|gemessen/.test(kurz(btc)) && /wertlos/.test(btc.warn.join()) && /mehr als einem Jahr/.test(btc.fragen.steuer.join()) && /nicht beschlossen/.test(btc.fragen.steuer.join()), kurz(btc));
     ok('fakten_wertpapier', Math.abs(pap.ertrag.summe - 100 * produkt('GB00BJYDH287').perf.y3) < 1 && !pap.ertrag.steuer.steuerfrei && !pap.ertrag.steuer.privat && pap.fragen.steuer[0] === 'Vor dem Kauf prüfen' && !/\bETF\b/.test(pap.art), kurz(pap));
-    ok('fakten_ohne_zahlen', zehn.ertrag === null && /10 Jahre/.test(zehn.warum) && weg === null, kurz([zehn.warum, weg]));
+    ok('fakten_ohne_zahlen', zehn.ertrag === null && /10 Jahre/.test(zehn.warum) && /15\.3\.2018/.test(zehn.warum) && weg === null, kurz([zehn.warum, weg]));
+    ok('fakten_zehn_jahre', Math.abs(lang.ertrag?.summe - 100 * DOC.coins.btc.perf.y10) < 1, kurz(lang.ertrag));
     // die Seite „Vergleich“ mit Währung, Wertpapier und Gold
     await p.evaluate(() => { localStorage.setItem('anlageVergleich', JSON.stringify([{key: 'kr:coin-btc', name: 'Bitcoin', f: 0}, {key: 'kr:GB00BJYDH287', name: 'WisdomTree', f: 1}, {key: 'em:phys-gold', name: 'Gold', f: 2}, {key: 'kr:coin-abc', name: 'Alte Währung', f: 3}])); localStorage.setItem('anlageVergleichRechnung', JSON.stringify({A: 10000, J: 5})); location.hash = 'vergleich'; });
     await p.reload(); await p.waitForTimeout(3000);
@@ -472,12 +483,12 @@ const LAEUFE = {
         await auf(p, 'krwp', 'CH1114873776');
         ok('leer_details', !SCHLIMM.test(await p.evaluate(() => document.getElementById('krwp').innerText)), 'Programmrest');
       }),
-      eins('ohne_reihe', '#bitcoin', 'd => { d.produkte = d.produkte.filter(p => p.coin !== "trx"); delete d.coins.trx.ref; return d; }', '() => undefined', async p => {
+      eins('ohne_reihe', '#bitcoin', 'd => { d.produkte = d.produkte.filter(p => p.coin !== "trx"); delete d.coins.trx.ref; delete d.coins.trx.perf; delete d.coins.trx.dd; delete d.coins.trx.ab; return d; }', '() => undefined', async p => {
         const x = await lies(p);
         await gut(p, 'leer_ohne_reihe', !x.linie, x.tausend === '', /Kursverlauf/);
         await waehle(p, 'trx');
-        const y = await lies(p), t = await p.evaluate(() => [document.getElementById('krref').disabled, document.querySelectorAll('#krres button.emr').length, document.getElementById('krwp').innerText].join('|'));
-        ok('leer_ohne_wertpapier', y.preis === kurs(DOC.coins.trx.eur) && /^true\|2\|.*keine Wertpapiere/s.test(t) && !SCHLIMM.test(y.alles), kurz([y.preis, t]));
+        const y = await lies(p), t = await p.evaluate(() => [document.querySelectorAll('#krres button.emr').length, document.getElementById('krwp').innerText].join('|'));
+        ok('leer_ohne_wertpapier', y.preis === kurs(DOC.coins.trx.eur) && /^2\|.*keine Wertpapiere/s.test(t) && !y.stats.length && !SCHLIMM.test(y.alles), kurz([y.preis, y.stats, t]));
       }),
     ]);
   },

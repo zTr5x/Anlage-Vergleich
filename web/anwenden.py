@@ -3,7 +3,7 @@
 
 Die Update-Skripte (update_*.py, update_*.js) lesen diesen Ordner wie einen Export der Artifact-Datenbank
 ("Ordner mit einer JSON-Datei je Dokument") und geben ihre Änderungen als "dateien" aus: Listen von
-Einträgen mit op (set, update, merge), collection, doc_id und file_path. Dieses Werkzeug wendet sie an.
+Einträgen mit op (set, update, merge, delete), collection, doc_id und file_path (bei delete ohne file_path). Dieses Werkzeug wendet sie an.
 
 Aufrufe:
   python3 -I anwenden.py dateien --stand STAND PLAN.json
@@ -29,7 +29,7 @@ from pathlib import Path
 
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$")
 MAX_BYTES = 5 * 1024 * 1024
-OPS = ("set", "update", "merge")
+OPS = ("set", "update", "merge", "delete")
 
 
 class Fehler(Exception):
@@ -100,6 +100,8 @@ def _pruefe(eintrag):
         sammlung, doc_id = teile
     _name(sammlung, "Sammlung")
     _name(doc_id, "Dokument-id")
+    if op == "delete":
+        return op, sammlung, doc_id, None
     datei = eintrag.get("file_path")
     if not isinstance(datei, str) or not datei:
         raise Fehler("file_path fehlt")
@@ -115,6 +117,9 @@ def wende_an(stand: Path, eintraege) -> int:
     geprueft = [_pruefe(e) for e in eintraege]
     for op, sammlung, doc_id, daten in geprueft:
         ziel = _pfad(stand, sammlung, doc_id)
+        if op == "delete":
+            ziel.unlink(missing_ok=True)
+            continue
         if op == "set":
             neu = daten
         else:

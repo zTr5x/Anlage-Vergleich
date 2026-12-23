@@ -1182,3 +1182,20 @@ Die Logos von Unternehmen stehen neben ihrem Namen (Top Movers, Anleihen, Aktien
 | fa-zoom | Zoom Communications | ganzes Logo | Commons | Zoom Communications Logo.svg | gemeinfrei |
 | fa-zscaler | Zscaler | ganzes Logo | Commons | Zscaler logo.png | gemeinfrei |
 | fa-zurichinsurance | Zurich Insurance | ganzes Logo | Commons | Zurich Insurance Group logo.svg | gemeinfrei |
+
+## Bausparkassen
+
+Die Logos der Bausparkassen sind einzelne Dateien, `logos/bsv-*.webp` (höchstens 320 × 128 Pixel, weißer Grund, ohne Rand). Welche Bausparkasse welche Datei bekommt, steht in `bauspar.js` (`LOGO`) und für ihre Festgelder und Baufinanzierungen in `index.html` (`LOGO_BSV`). Geprüft am 23.12.2026: Lizenz bei Wikimedia Commons, Aussehen im Vergleich mit den Logos auf bausparkassen.de und lbs.de.
+
+- LBS: Ein Logo für alle fünf Landesbausparkassen, ohne die Zeile „Bausparkasse der Sparkassen“, so wie heute auf lbs.de.
+- Schwäbisch Hall: nur das Zeichen (rote Steine auf Gelb). Der ganze Schriftzug ist fast zehnmal so breit wie hoch und wäre in den Listen nicht lesbar.
+- Ohne Logo: Badenia (kein freies Logo gefunden), Alte Leipziger (frei ist nur das frühere Logo) und Bausparkasse Mainz (das heutige Logo steht unter CC BY-SA 4.0). Dort steht der Name oder das Kürzel in der Kachel.
+
+| Datei | Bausparkasse | Gezeigt | Quelle | Eintrag bei Wikimedia Commons | Lizenz dort |
+| --- | --- | --- | --- | --- | --- |
+| bsv-bhw | BHW | ganzes Logo | Commons | BHW Bausparkasse logo.svg | gemeinfrei |
+| bsv-debeka | Debeka | ganzes Logo | Commons | Debeka 2023 logo.svg | gemeinfrei |
+| bsv-lbs | LBS | ohne Zusatzzeile | Commons | Landesbausparkassen.svg | gemeinfrei |
+| bsv-schwaebisch-hall | Schwäbisch Hall | nur das Zeichen | Commons | Bausparkasse Schwäbisch Hall Logo 07.2021.svg | gemeinfrei |
+| bsv-signal-iduna | Signal Iduna | ganzes Logo | Commons | Signal Iduna logo.svg | gemeinfrei |
+| bsv-wuestenrot | Wüstenrot | ganzes Logo | Commons | Logo Wüstenrot Bausparkasse AG.svg | gemeinfrei |

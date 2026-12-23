@@ -81,6 +81,11 @@ class BauenTest(unittest.TestCase):
         self.assertEqual({q for _, _, q in liste}, {"Commons", "Paket"})   # direkt von Wikimedia oder als Zeichnung aus einem npm-Paket
         self.assertIn("Seitenverhältnis", quellen)       # so wurde verglichen
         self.assertNotIn("fa-hpe", firmen)          # allein nur ein leerer Rahmen, sieht aus wie ein fehlendes Bild
+        # Logos der Bausparkassen: einzelne Dateien, jede mit Quelle, und jede wird auf der Seite gebraucht
+        kassen = sorted(p.stem for p in (self.aus / "logos").glob("bsv-*"))
+        self.assertEqual(sorted(re.findall(r"^\| (bsv-[a-z-]+) \| [^|]+ \| (?:ganzes Logo|ohne Zusatzzeile|nur das Zeichen) \| Commons \| [^|]+ \| gemeinfrei \|$", quellen, re.M)), kassen)
+        self.assertEqual(kassen, ["bsv-bhw", "bsv-debeka", "bsv-lbs", "bsv-schwaebisch-hall", "bsv-signal-iduna", "bsv-wuestenrot"])
+        self.assertIn("bsv-*.webp", text)
 
     def test_manifest_deckt_skripte(self):
         quelle = (REPO / "index.html").read_text(encoding="utf-8")

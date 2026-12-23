@@ -1,6 +1,6 @@
 // Bausparen, Landesbausparkassen: Rechnung gegen die amtlichen Beispiele, Bundesland, Bonus, Gebühren, Finder, Suche.
 process.env.EXPORT = process.env.EXPORT_ANL || 'live-export-anl';
-const {seite, ok, ende} = require('./hilfe');
+const {seite, datei, ok, ende} = require('./hilfe');
 const setze = async (p, bs, rate, ein) => {  // rate '' heißt: Regelsparbeitrag
   for (const [id, v] of [['#bsum', bs], ['#brate', rate], ['#bein', ein]]) await p.fill(id, String(v));
   await p.waitForTimeout(450);
@@ -93,8 +93,8 @@ const LBS = i => i.startsWith('lbs-');
     ok('hinweis_wahl', /Bundesland/.test(a.hinweis) && /zuständig/.test(a.hinweis), a.hinweis);
     const sub = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#bsl > li.bsr')].map(li => [li.id.slice(4), li.querySelector('.bsm small').textContent])));
     ok('regional_steht_dabei', Object.entries(sub).every(([i, t]) => LBS(i) === /regional/.test(t)) && Object.keys(sub).some(LBS), JSON.stringify(sub).slice(0, 600));
-    const logos = await p.evaluate(() => [...document.querySelectorAll('#bsl > li.bsr[id^=bsr-lbs] .logo')].map(e => e.textContent));
-    ok('kuerzel_lbs', logos.length > 20 && logos.every(t => t === 'LBS'), JSON.stringify(logos.slice(0, 5)));
+    const logos = await p.evaluate(() => [...document.querySelectorAll('#bsl > li.bsr[id^=bsr-lbs] .logo')].map(e => e.outerHTML));
+    ok('logo_lbs', logos.length > 20 && logos.every(h => datei(h) === 'bsv-lbs'), JSON.stringify(logos.slice(0, 5)));
     // alle Landesbausparkassen auf einmal
     await p.selectOption('#bskasse', {label: 'Alle Landesbausparkassen (LBS)'}); await p.waitForTimeout(300);
     const nur = await lage(p);

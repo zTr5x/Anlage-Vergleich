@@ -1,8 +1,7 @@
 /* Anlage-Vergleich: Kryptowährungen (#krypto).
    Alles aus krypto/liste: Kurse von comdirect.de (US-Dollar, mit dem EZB-Referenzkurs in Euro umgerechnet), Wertpapiere mit Kursen und
-   Kennzahlen von hippoverse.finanzfluss.de, Gebühren der Börsen von finanzfluss.de. Kursverläufe der Wertpapiere aus krkurse/ISIN.
-   Eine Kurshistorie der Währungen selbst gibt es in den Quellen nicht: Chart, Kennzahlen und alle Veränderungen über den Vortag hinaus
-   kommen von einem Wertpapier, das der Währung folgt (in Euro, nach dessen Kosten). Das steht überall dabei.
+   Kennzahlen von hippoverse.finanzfluss.de, Gebühren der Börsen von finanzfluss.de. Tageskurse je Währung aus krkurse/btc, krkurse/eth, …
+   Chart, Kennzahlen und alle Veränderungen gelten für die Währung selbst, in Euro und bis zum Kurs von jetzt.
    Zeigt Kurs und Chart je Währung, vergleicht die drei Kaufwege (Hausbank, Börse, Wertpapier) und rechnet, was nach Kosten und Steuern bleibt. */
 (() => {
 'use strict';
@@ -144,7 +143,7 @@ const IQ = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 6.2a2 2 0 1 
 const CHEV = '<svg class="bsch" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 /* ---------- Zustand ---------- */
-const S = {doc: null, da: false, fehler: '', coin: 'btc', per: 'y1', ref: {}, betrag: 1000, dauer: 'j1', entw: 0, wahl: '', offen: new Set(), gebaut: false, kurse: new Map(), db: null, chartNr: 0};
+const S = {doc: null, da: false, fehler: '', coin: 'btc', per: 'y1', betrag: 1000, dauer: 'j1', entw: 0, wahl: '', offen: new Set(), gebaut: false, kurse: new Map(), db: null, chartNr: 0};
 try {
   const x = JSON.parse(localStorage.getItem(SKEY) || 'null');
   if (x && typeof x === 'object') {
@@ -161,13 +160,8 @@ const speichern = () => { try { localStorage.setItem(SKEY, JSON.stringify({coin:
 const produkte = () => S.doc ? S.doc.produkte : [];
 const produkt = isin => produkte().find(p => p.isin === isin) || null;
 const boersen = () => S.doc?.anbieter?.liste || [];
-// Wertpapier, an dem eine Währung gemessen wird: das mit der längsten Kursreihe (update_krypto.py), sonst irgendeines
+// Wertpapier einer Währung für den Rechner: das mit der längsten Kursreihe (update_krypto.py), sonst irgendeines
 const refVon = c => { const r = produkt(S.doc?.coins[c]?.ref); return r && r.coin === c ? r : produkte().find(p => p.coin === c) || null; };
-// Im Chart gewählt: eins der Währung oder ein Korb
-function refPapier() {
-  const w = produkt(S.ref[S.coin]);
-  return w && (w.coin === S.coin || w.coin === 'korb') ? w : refVon(S.coin);
-}
 
 /* ---------- Aufbau ---------- */
 const geld = el => { const s = String(el?.value || '').replace(/[^\d,]/g, '').replace(',', '.'); return s === '' ? null : Math.max(0, Number(s) || 0); };
@@ -191,7 +185,6 @@ function bauen() {
       </div>
       <div class="emchartkopf">
         <div class="seg fglz emper" role="radiogroup" aria-label="Zeitraum">${PER.map(p => `<input type="radio" name="krper" id="krp-${p[0]}" value="${p[0]}"${p[0] === S.per ? ' checked' : ''}><label for="krp-${p[0]}">${fglz(p)}</label>`).join('')}</div>
-        <div class="ctl emrefctl"><label for="krref">Gemessen an</label><select id="krref"></select></div>
       </div>
       <div class="chart" id="krchart"><p class="leer">Der Chart wird geladen …</p></div>
       <p class="cnote" id="krcnote"></p>
@@ -208,7 +201,7 @@ function bauen() {
         <tbody></tbody>
       </table>
     </div>
-    <p class="cnote">1 Tag: Veränderung zum Vortag in US-Dollar. 1 Monat und 1 Jahr: in Euro, gemessen an einem Börsen-Wertpapier auf die Währung, nach dessen Kosten.</p>
+    <p class="cnote">1 Tag: Veränderung zum Vortag in US-Dollar. 1 Monat und 1 Jahr: in Euro.</p>
   </section>
   <section class="wrap sec" aria-labelledby="krkh">
     <h2 id="krkh">So kaufst du Kryptowährungen</h2>
@@ -254,7 +247,6 @@ function bauen() {
 
   el.querySelector('.krwahl').addEventListener('change', e => { if (e.target.name === 'krcoin') coinWahl(e.target.value); });
   el.querySelector('.emper').addEventListener('change', e => { if (e.target.name === 'krper') { S.per = e.target.value; speichern(); chart(); } });
-  $('krref').addEventListener('change', e => { S.ref[S.coin] = e.target.value; chart(); rechner(); });
   $('krtab').tBodies[0].addEventListener('click', e => {
     const z = e.target.closest('tr[data-coin]');
     if (!z) return;
@@ -284,13 +276,6 @@ function bauen() {
   for (const id of ['krboersen', 'krwp', 'krkorb']) $(id).addEventListener('click', klickListe);
 }
 function klickListe(e) {
-  const zeig = e.target.closest('button[data-chart]');
-  if (zeig) {
-    S.ref[S.coin] = zeig.dataset.chart;
-    chart(); rechner();
-    karteZeigen();
-    return;
-  }
   const b = e.target.closest('button.bsk');
   if (!b) return;
   const id = b.dataset.id, auf = !S.offen.has(id);
@@ -340,11 +325,7 @@ function preis(anim) {
   }
   zahl(b, x.eur, anim);
   $('krsub').innerHTML = ok(x.diffPz) ? `<span class="${klasse(x.diffPz)}">${esc(pfeil(x.diffPz) + pz(Math.abs(x.diffPz)))}</span> zum Vortag (in US-Dollar)` : '';
-  const fx = S.doc.eurusd, q = [];
-  if (ok(x.usd)) q.push(`Kurs ${kurs(x.usd, 'US-$')}`);
-  if (fx) q.push(`umgerechnet mit dem ${fx.quelle === 'EZB' ? 'Euro-Referenzkurs der EZB' : 'Devisenkurs'} vom ${dmy(fx.datum)} (1${NB}€${NB}=${NB}${nf(4).format(fx.wert)}${NB}US-$)`);
-  if (S.doc.spotZeit) q.push('Stand ' + zeitText(S.doc.spotZeit));
-  $('krquelle').textContent = q.join(NB + '· ');
+  $('krquelle').textContent = S.doc.spotZeit ? 'Stand ' + zeitText(S.doc.spotZeit) : '';
 }
 // Kurs zählt sanft zum neuen Wert, aber nur bei gleich vielen Nachkommastellen (sonst würde die Zahl unterwegs zu breit)
 function zahl(n, v, anim) {
@@ -358,16 +339,10 @@ function zahl(n, v, anim) {
 }
 
 /* ---------- Chart ---------- */
-function refOptionen() {
-  const sel = $('krref'), ref = refPapier(), L = produkte().filter(p => p.coin === S.coin);
-  if (ref && !L.includes(ref)) L.push(ref);
-  sel.innerHTML = L.map(p => `<option value="${esc(p.isin)}"${p === ref ? ' selected' : ''}>${esc(p.name)}</option>`).join('') || '<option value="">kein Wertpapier</option>';
-  sel.disabled = L.length < 2;
-}
-function holeKurse(isin) {
-  if (!S.db || !isin) return Promise.resolve(null);
-  if (!S.kurse.has(isin)) S.kurse.set(isin, S.db.doc('krkurse/' + isin).get().then(s => (s.exists ? s.data() : null), () => { S.kurse.delete(isin); return null; }));
-  return S.kurse.get(isin);
+function holeKurse(c) {
+  if (!S.db) return Promise.resolve(null);
+  if (!S.kurse.has(c)) S.kurse.set(c, S.db.doc('krkurse/' + c).get().then(s => (s.exists ? s.data() : null), () => { S.kurse.delete(c); return null; }));
+  return S.kurse.get(c);
 }
 const tag = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
 function reihe(k) {
@@ -377,12 +352,17 @@ function reihe(k) {
   out.sort((a, b) => a[0] - b[0]);
   return out.length > 1 ? out : null;
 }
+// Tageskurse der Währung und am Ende der Kurs, der oben steht: Er zählt für seinen Tag, wie in update_krypto.py
+function verlauf(k, c) {
+  const pts = reihe(k), wert = S.doc.coins[c]?.eur, heute = S.doc.spotZeit ? tag(new Date(S.doc.spotZeit).toLocaleDateString('sv-SE', {timeZone: 'Europe/Berlin'})) : NaN;
+  return pts && ok(wert) && heute >= pts[pts.length - 1][0] ? [...pts.filter(p => p[0] < heute), [heute, wert]] : pts;
+}
 // n Monate vor dem Tag t; gibt es den Tag dort nicht (31. Februar), zählt der letzte des Monats
 function vor(t, n) {
   const d = new Date(t), m = d.getUTCFullYear() * 12 + d.getUTCMonth() - n, j = Math.floor(m / 12), mo = m - j * 12;
   return Date.UTC(j, mo, Math.min(d.getUTCDate(), new Date(Date.UTC(j, mo + 1, 0)).getUTCDate()));
 }
-// Kurse eines Zeitraums ab dem letzten Kurs am oder vor dem Stichtag, genau wie in update_krypto.py. null: so lange gibt es das Wertpapier noch nicht
+// Kurse eines Zeitraums ab dem letzten Kurs am oder vor dem Stichtag, genau wie in update_krypto.py. null: so weit reichen die Kurse nicht zurück
 function ausschnitt(pts, per) {
   if (per === 'max') return pts;
   const z = vor(pts[pts.length - 1][0], MONATE[per]);
@@ -397,31 +377,34 @@ function zeitraeume(pts) {
   return per;
 }
 const datumLang = t => { const d = new Date(t); return `${d.getUTCDate()}. ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const klein = t => t[0].toLowerCase() + t.slice(1);
 async function chart() {
   const box = $('krchart');
   if (!box || !S.doc) return;
-  const nr = ++S.chartNr;
-  refOptionen();
-  const p = refPapier();
-  kennzahlen(p);
-  const leer = t => { zeitraeume(null); box.innerHTML = `<p class="leer">${esc(t)}</p>`; $('krcnote').textContent = ''; $('krtausend').textContent = ''; };
-  if (!p) { leer(`Für ${NAME[S.coin]} gibt es noch keinen Kursverlauf.`); return; }
-  const k = await holeKurse(p.isin);
+  const nr = ++S.chartNr, c = S.coin, n = NAME[c];
+  kennzahlen();
+  const pts = verlauf(await holeKurse(c), c), linie = D().chartLinie;
   if (nr !== S.chartNr || !box.isConnected) return;
-  const pts = reihe(k), linie = D().chartLinie;
-  if (!pts || !linie) { leer('Der Kursverlauf folgt mit der nächsten Aktualisierung.'); return; }
+  if (!pts || !linie) {
+    zeitraeume(null);
+    box.innerHTML = '<p class="leer">Der Kursverlauf folgt mit der nächsten Aktualisierung.</p>';
+    $('krcnote').textContent = $('krtausend').textContent = '';
+    return;
+  }
   const per = zeitraeume(pts), s = ausschnitt(pts, per), v0 = s[0][1], v1 = s[s.length - 1][1], chg = (v1 / v0 - 1) * 100, satz = PERSATZ[per];
-  linie(box, [{name: p.name, cls: 's1', pts: s.map(([t, v]) => [t, (v / v0 - 1) * 100])}], {flaeche: true, proz: true, fmt: v => spz(v, 1), tick: v => spz(v, 0), tl: datumLang,
-    label: `${p.name} ${satz.toLowerCase()}: ${spz(chg, 1)}`});
-  $('krcnote').innerHTML = `${esc(satz)}: <b class="${klasse(chg)}">${esc(spz(chg))}</b> · Wertentwicklung von ${esc(p.name)} in Euro, nach den laufenden Kosten des Wertpapiers`;
-  const heute = 1000 * v1 / v0, tief = 1000 * Math.min(...s.map(x => x[1])) / v0, e = v => `<b>${esc(nf(0).format(v) + NB + '€')}</b>`;
-  $('krtausend').innerHTML = `Aus ${e(1000)} wären ${per === 'max' ? `seit ${esc(MON[new Date(s[0][0]).getUTCMonth()])} ${new Date(s[0][0]).getUTCFullYear()}` : esc(satz.replace('In', 'in'))} ${e(heute)} geworden`
-    + (tief < .97 * Math.min(1000, heute) ? `, zwischendurch waren es nur ${e(tief)}.` : '.');
+  const W = s.map(x => x[1]), tief = Math.min(...W), weite = Math.max(...W) - tief, d = weite >= 20 ? 0 : weite >= 2 ? 1 : weite >= .2 ? 2 : weite >= .02 ? 3 : 4;
+  linie(box, [{name: n, cls: 's1', pts: s}], {flaeche: true, fmt: v => kurs(v), tick: v => nf(d).format(v) + NB + '€', tl: datumLang, label: `${n}-Kurs ${klein(satz)}: ${spz(chg, 1)}`});
+  const fx = S.doc.eurusd;
+  $('krcnote').innerHTML = `${esc(satz)}: <b class="${klasse(chg)}">${esc(spz(chg))}</b> · Umgerechnet aus US-Dollar`
+    + (fx ? `, zuletzt mit dem ${fx.quelle === 'EZB' ? 'Euro-Referenzkurs der EZB' : 'Devisenkurs'} vom ${esc(dmy(fx.datum))} (1${NB}€${NB}=${NB}${esc(nf(4).format(fx.wert))}${NB}US-$)` : '');
+  const heute = 1000 * v1 / v0, unten = 1000 * tief / v0, e = v => `<b>${esc(nf(0).format(v) + NB + '€')}</b>`;
+  $('krtausend').innerHTML = `Aus ${e(1000)} wären ${per === 'max' ? `seit ${esc(MON[new Date(s[0][0]).getUTCMonth()])} ${new Date(s[0][0]).getUTCFullYear()}` : esc(klein(satz))} ${e(heute)} geworden`
+    + (unten < .97 * Math.min(1000, heute) ? `, zwischendurch waren es nur ${e(unten)}.` : '.');
 }
-function kennzahlen(p) {
-  const st = [], z = (wert, text, cls) => st.push(`<div class="stat"><b class="${cls}">${esc(wert)}</b><span>${esc(text)}</span></div>`);
-  for (const [k, t] of [['y1', 'in einem Jahr'], ['y3', 'in 3 Jahren'], ['y5', 'in 5 Jahren']]) if (ok(p?.perf[k])) z(spz(p.perf[k], 1), t, klasse(p.perf[k]));
-  if (ok(p?.risk.ddmax) && p.ab) z(spz(p.risk.ddmax, 1), 'größter Rückgang seit ' + p.ab.slice(0, 4), 'down');
+function kennzahlen() {
+  const x = S.doc.coins[S.coin], st = [], z = (wert, text, cls) => st.push(`<div class="stat"><b class="${cls}">${esc(wert)}</b><span>${esc(text)}</span></div>`);
+  for (const [k, t] of [['y1', 'in einem Jahr'], ['y3', 'in 3 Jahren'], ['y5', 'in 5 Jahren']]) if (ok(x?.perf[k])) z(spz(x.perf[k], 1), t, klasse(x.perf[k]));
+  if (ok(x?.dd) && x.ab) z(spz(x.dd, 1), 'größter Rückgang seit ' + x.ab.slice(0, 4), 'down');
   $('krstats').innerHTML = st.join('');
 }
 
@@ -430,8 +413,8 @@ function tabelle() {
   const z = (v, cls = '') => `<td class="${[cls, klasse(v)].filter(Boolean).join(' ')}">${esc(spz(v))}</td>`;
   const k = v => esc(kurs(v)).replace(v >= 1000 ? /(,\d+)/ : '', v >= 1000 ? '<span class="krn">$1</span>' : '');
   $('krtab').tBodies[0].innerHTML = COINS.map(([c, n]) => {
-    const x = S.doc.coins[c], r = refVon(c);
-    return `<tr data-coin="${c}"><th scope="row"><button type="button">${zeichen(c, 'lg-opt')}<span><b>${esc(n)}</b> <small>${c.toUpperCase()}</small></span></button></th><td>${k(x?.eur)}</td>${z(x?.diffPz)}${z(r?.perf.m1, 'krm1')}${z(r?.perf.y1)}</tr>`;
+    const x = S.doc.coins[c];
+    return `<tr data-coin="${c}"><th scope="row"><button type="button">${zeichen(c, 'lg-opt')}<span><b>${esc(n)}</b> <small>${c.toUpperCase()}</small></span></button></th><td>${k(x?.eur)}</td>${z(x?.diffPz)}${z(x?.perf.m1, 'krm1')}${z(x?.perf.y1)}</tr>`;
   }).join('');
   tabelleWahl();
 }
@@ -495,7 +478,7 @@ function details(id) {
     + block('Das Wertpapier', [['ISIN', p.isin], ['WKN', p.wkn], ['Marke', p.marke], ['Dahinter steckt', p.hinterlegt ? (korb ? 'die Währungen selbst' : NAME[p.coin]) : 'beim Anbieter nachlesen'], ['Verwahrstelle', p.verwahrer], ['Aufgelegt', dmy(p.seit)], ['Volumen', ok(p.vol) ? volText(p.vol) : null],
       ['Risikoklasse', ok(p.sri) ? `${p.sri} von 7` : null], ['Kurs', p.kurs ? `${kurs(p.kurs.wert)} vom ${dmy(p.kurs.datum)}` : null]])
     + block('Wertentwicklung', [...[['m1', '1 Monat'], ['m6', '6 Monate'], ['y1', '1 Jahr'], ['y3', '3 Jahre'], ['y5', '5 Jahre']].map(([k, t]) => [t, ok(pf[k]) ? spz(pf[k], 1) : null]), ['Schwankung 1\u00a0Jahr', ok(rk.v1) ? pz(rk.v1, 1) : null], ['Größter Rückgang', ok(rk.ddmax) && p.ab ? `${spz(rk.ddmax, 1)} seit ${p.ab.slice(0, 4)}` : null]])
-    + `</div><div class="fglinks"><button type="button" class="linkbtn" data-chart="${esc(p.isin)}">Im Chart zeigen</button>${vglKnopf(p.isin, p.name)}${p.dok.kid ? link('Basisinformationsblatt (PDF)', p.dok.kid) : ''}${p.dok.factsheet ? link('Factsheet (PDF)', p.dok.factsheet) : ''}</div>`;
+    + `</div><div class="fglinks">${vglKnopf(p.isin, p.name)}${p.dok.kid ? link('Basisinformationsblatt (PDF)', p.dok.kid) : ''}${p.dok.factsheet ? link('Factsheet (PDF)', p.dok.factsheet) : ''}</div>`;
 }
 const vglKnopf = (id, name) => window.anlageVergleich?.knopf({key: 'kr:' + id, name}) || '';
 
@@ -518,7 +501,7 @@ function rechneWeg(w, A, T, g) {
   return r;
 }
 function wegeRechner() {
-  const L = boersen(), W = [], p = refPapier()?.coin === S.coin ? refPapier() : refVon(S.coin);
+  const L = boersen(), W = [], p = refVon(S.coin);
   if (L.length) W.push({id: L[0].id, a: L[0], name: L[0].name, rolle: L.length > 1 ? 'günstigste Börse hier' : 'Börse'});
   if (L.length > 1) W.push({id: L[L.length - 1].id, a: L[L.length - 1], name: L[L.length - 1].name, rolle: 'teuerste Börse hier'});
   if (p && ok(p.ter)) W.push({id: p.isin, p, name: p.name, rolle: 'Wertpapier im Depot'});
@@ -530,7 +513,7 @@ function rechner() {
   const R = wegeRechner().map(w => rechneWeg(w, A, T, S.entw)), wert = r => an ? r.netto : r.ende;
   R.sort((a, b) => wert(b) - wert(a));
   if (!R.some(r => r.id === S.wahl)) S.wahl = R[0]?.id || '';
-  const pf = refVon(S.coin)?.perf || {}, hist = [];
+  const pf = S.doc.coins[S.coin]?.perf || {}, hist = [];
   if (ok(pf.y1)) hist.push(`im letzten Jahr ${spz(pf.y1, 0)}`);
   if (ok(pf.y3)) hist.push(`in den letzten 3 Jahren zusammen ${spz(pf.y3, 0)}`);
   $('krhist').textContent = hist.length ? `Zum Vergleich ${n}: ${hist.join(', ')}. Das sagt nichts über die Zukunft.` : '';
@@ -661,24 +644,23 @@ function suche(tok, _, v) {
 // id: coin-KENNUNG (direkt gekauft) oder ISIN. undefined: lädt noch, null: gibt es nicht mehr
 function vglFakten(id, {A, J}) {
   if (!S.doc) return S.da ? null : undefined;
-  const V = window.anlageVergleich, direkt = id.startsWith('coin-'), c = direkt ? id.slice(5) : produkt(id)?.coin, p = direkt ? (hatCoin(c) ? refVon(c) : null) : produkt(id);
-  const x = direkt && hatCoin(c) ? S.doc.coins[c] : null;
+  const V = window.anlageVergleich, direkt = id.startsWith('coin-'), p = direkt ? null : produkt(id), c = direkt ? id.slice(5) : p?.coin, x = direkt && hatCoin(c) ? S.doc.coins[c] : null;
   if (direkt ? !x : !p) return null;
-  const n = direkt ? NAME[c] : p.name, v = p?.perf['y' + J], zeit = J === 1 ? 'im letzten Jahr' : `in den letzten ${J} Jahren zusammen`, dd = p?.risk.ddmax, jahr = p?.ab?.slice(0, 4), L = boersen();
+  const n = direkt ? NAME[c] : p.name, {perf, ab} = x || p, v = perf['y' + J], zeit = J === 1 ? 'im letzten Jahr' : `in den letzten ${J} Jahren zusammen`, dd = x ? x.dd : p.risk.ddmax, jahr = ab?.slice(0, 4), L = boersen();
   const tief = ok(dd) && jahr ? ` Seit ${jahr} ging es vom höchsten zum tiefsten Stand schon einmal um ${pz(Math.abs(dd), 0)} nach unten.` : '';
   return {
     name: n, kurz: V.kuerze(n, 60), art: direkt ? 'Kryptowährung, direkt gekauft' : `Krypto-Wertpapier${p.art ? ` (${p.art})` : ''}`, logo: cls => direkt ? zeichen(c, cls) : logoPapier(p, cls),
     zeig: () => zeige(direkt ? {coin: c} : {isin: id}),
     zahl: direkt ? (ok(x.eur) ? {v: kurs(x.eur), t: 'Kurs für 1 ' + EINHEIT[c]} : {v: 'kein Kurs', t: 'gerade keiner da'}) : ok(p.perf.y1) ? {v: spz(p.perf.y1), t: 'im letzten Jahr'} : {v: p.kurs ? kurs(p.kurs.wert) : 'kein Kurs', t: 'Kurs'},
-    ertrag: ok(v) ? {summe: A * v / 100, jahre: J, art: 'rueck', wie: `${spz(v)} ${zeit}${direkt ? `, gemessen am Wertpapier ${V.kuerze(p.name, 60)}` : ''}`, steuer: !direkt ? {} : J > 1 ? {steuerfrei: true} : {privat: true}} : null,
-    warum: `Es gibt noch keine Zahlen für ${J === 1 ? 'ein Jahr' : J + ' Jahre'}${p?.ab ? `: Kurse haben wir erst seit dem ${dmy(p.ab)}` : ''}.`,
+    ertrag: ok(v) ? {summe: A * v / 100, jahre: J, art: 'rueck', wie: `${spz(v)} ${zeit}`, steuer: !direkt ? {} : J > 1 ? {steuerfrei: true} : {privat: true}} : null,
+    warum: `Es gibt noch keine Zahlen für ${J === 1 ? 'ein Jahr' : J + ' Jahre'}${ab ? `: Kurse haben wir erst seit dem ${dmy(ab)}` : ''}.`,
     warn: ['Kryptowährungen schwanken extrem und können ganz wertlos werden. Nimm nur Geld, auf das du verzichten kannst.'],
     fragen: {
       zusage: ['Nichts', 'Kryptowährungen zahlen von sich aus keine Zinsen. Du verdienst nur, wenn der Kurs steigt.' + tief],
       sicher: direkt ? ['Keine Einlagensicherung', 'Es gibt keine gesetzliche Einlagensicherung. Im schlimmsten Fall ist alles weg: wenn die Währung wertlos wird, der Anbieter pleitegeht oder jemand an deine Zugangsdaten kommt.']
         : ['Kursrisiko und Risiko des Herausgebers', `Das Wertpapier ist eine Schuldverschreibung, kein Sondervermögen wie ein Fonds. Geht der Herausgeber pleite, kann Geld verloren gehen.${p.verwahrer ? ` Verwahrt werden die Kryptowerte bei ${V.satz(p.verwahrer)}` : ''}${ok(p.sri) ? ` Risikoklasse ${p.sri} von 7.` : ''}`],
       frei: direkt ? ['Jederzeit, zum Kurs des Augenblicks', 'Gehandelt wird rund um die Uhr, auch am Wochenende. Du bekommst, was deine Währung in dem Moment wert ist.'] : ['Jeden Börsentag', 'Du kannst an jedem Handelstag an der Börse verkaufen, zum Kurs des Tages.'],
-      kosten: direkt ? (L.length > 1 ? [`${eur2(L[0].kosten500)} bis ${eur2(L[L.length - 1].kosten500)} je 500 €`, `So viel kosten Gebühr und Kursaufschlag beim Kauf für 500 €, je nach Börse. Beim Verkauf fällt das noch einmal an.${p ? ' In der Wertentwicklung stecken stattdessen die laufenden Kosten des Wertpapiers.' : ''}`] : ['Gebühr und Kursaufschlag', 'Beim Kauf und beim Verkauf zahlst du eine Gebühr und meist einen Aufschlag auf den Kurs. Wie viel, steht beim Anbieter.'])
+      kosten: direkt ? (L.length > 1 ? [`${eur2(L[0].kosten500)} bis ${eur2(L[L.length - 1].kosten500)} je 500 €`, `So viel kosten Gebühr und Kursaufschlag beim Kauf für 500 €, je nach Börse. Beim Verkauf fällt das noch einmal an. In der Wertentwicklung sind diese Kosten nicht abgezogen.`] : ['Gebühr und Kursaufschlag', 'Beim Kauf und beim Verkauf zahlst du eine Gebühr und meist einen Aufschlag auf den Kurs. Wie viel, steht beim Anbieter.'])
         : [ok(p.ter) ? (p.ter ? `${pz(p.ter)} im Jahr` : 'Keine laufenden Kosten') : 'Siehe Anbieter', (ok(p.ter) && p.ter ? `${pz(p.ter)} laufende Kosten laut Anbieter, in der Wertentwicklung schon abgezogen.` : 'Die Kosten stehen im Basisinformationsblatt.') + ' Ordergebühren und Depotkosten hängen von deiner Bank ab.'],
       steuer: direkt ? ['Nach mehr als einem Jahr steuerfrei', 'Nach mehr als einem Jahr ist der Gewinn steuerfrei (§ 23 EStG). Verkaufst du früher, zählt dein persönlicher Steuersatz, sobald alle privaten Verkaufsgewinne im Jahr zusammen 1.000 € erreichen. Für neue Käufe soll sich das ändern, das ist aber nicht beschlossen (Stand 23.12.2026).']
         : ['Vor dem Kauf prüfen', 'Ob der Gewinn nach mehr als einem Jahr steuerfrei ist, ist bei diesen Wertpapieren umstritten. Nach Steuern rechnen wir hier vorsichtig mit Abgeltungsteuer.'],
@@ -699,7 +681,7 @@ function aufbereiten(doc) {
   const coins = {};
   for (const [c] of COINS) {
     const x = doc.coins?.[c];
-    if (x && typeof x === 'object') coins[c] = {eur: zahl(x.eur, 1e-9, 1e8), usd: zahl(x.usd, 1e-9, 1e8), diffPz: zahl(x.diffPz, -100, 1000), ref: t(x.ref, 12)};
+    if (x && typeof x === 'object') coins[c] = {eur: zahl(x.eur, 1e-9, 1e8), usd: zahl(x.usd, 1e-9, 1e8), diffPz: zahl(x.diffPz, -100, 1000), ref: t(x.ref, 12), perf: zahlen(x.perf), dd: zahl(x.dd, -100, 0), ab: tagText(x.ab)};
   }
   const P = [];
   for (const p of Array.isArray(doc.produkte) ? doc.produkte : []) {

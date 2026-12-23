@@ -2475,12 +2475,12 @@ a.eila:hover #eilkopf{text-decoration:underline}
     </div>
     <div data-fuer="krypto">
       <h2>So wird gerechnet</h2>
-      <p>Kurs: in US-Dollar, umgerechnet mit dem Euro-Referenzkurs der Europäischen Zentralbank, also nicht auf die Sekunde genau. Chart, Kennzahlen und alle Veränderungen über den Vortag hinaus kommen von einem Wertpapier, das an der Börse gehandelt wird und der Währung folgt: in Euro und nach dessen laufenden Kosten. Direkt gekauft hätte sich die Währung also etwas besser entwickelt.</p>
+      <p>Kurs: in US-Dollar, umgerechnet mit dem Euro-Referenzkurs der Europäischen Zentralbank, also nicht auf die Sekunde genau. Der Chart zeigt den Schlusskurs jedes Tages, umgerechnet mit dem Referenzkurs von diesem Tag, und am Ende den Kurs von jetzt; er reicht höchstens zehn Jahre zurück. Daraus kommen auch die Kennzahlen und die Veränderungen über den Vortag hinaus. Kosten für Kauf und Verkauf sind dort nicht abgezogen.</p>
       <p>Rechner: Betrag abzüglich der Kosten beim Kauf, mal Kursentwicklung, abzüglich der Kosten beim Verkauf. Bei den Börsen gelten dafür die Gesamtkosten für 500 €, eine feste Gebühr zählt je Auftrag nur einmal. Beim Wertpapier gehen die laufenden Kosten ab, die Ordergebühr deiner Bank kommt dazu. Steuern: Direkt gekaufte Währungen sind nach mehr als einem Jahr steuerfrei; davor zählt der persönliche Steuersatz mit der Freigrenze von 1.000 € im Jahr (§ 23 EStG), vereinfacht ohne Solidaritätszuschlag. Wertpapiere: vorsichtig mit Abgeltungsteuer gerechnet.</p>
     </div>
     <div data-fuer="krypto start">
       <h2>Quellen zu den Kryptowährungen</h2>
-      <p>Kurse von der Krypto-Übersicht von <a href="https://www.comdirect.de/inf/maerkte/kryptowaehrungen.html" target="_blank" rel="noopener">comdirect.de</a>, Euro-Referenzkurs der <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.de.html" target="_blank" rel="noopener">EZB</a>, Kurse und Kennzahlen der Wertpapiere von finanzfluss.de, Kosten der Börsen aus dem <a href="https://www.finanzfluss.de/vergleich/krypto-boersen/" target="_blank" rel="noopener">Vergleich von finanzfluss.de</a>. Was Volksbanken und Sparkassen anbieten und was für die Steuer gilt, steht mit den Links im Bereich Kryptowährungen (Stand 23.12.2026). Zeichen der Währungen: Paket <a href="https://www.npmjs.com/package/cryptocurrency-icons" target="_blank" rel="noopener">cryptocurrency-icons</a> (CC0).</p>
+      <p>Kurse und Tageskurse der Währungen von der Krypto-Übersicht von <a href="https://www.comdirect.de/inf/maerkte/kryptowaehrungen.html" target="_blank" rel="noopener">comdirect.de</a>, Euro-Referenzkurs der <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.de.html" target="_blank" rel="noopener">EZB</a>, Kurse und Kennzahlen der Wertpapiere von finanzfluss.de, Kosten der Börsen aus dem <a href="https://www.finanzfluss.de/vergleich/krypto-boersen/" target="_blank" rel="noopener">Vergleich von finanzfluss.de</a>. Was Volksbanken und Sparkassen anbieten und was für die Steuer gilt, steht mit den Links im Bereich Kryptowährungen (Stand 23.12.2026). Zeichen der Währungen: Paket <a href="https://www.npmjs.com/package/cryptocurrency-icons" target="_blank" rel="noopener">cryptocurrency-icons</a> (CC0).</p>
       <p>Angaben ohne Gewähr, keine Anlageberatung und keine Steuerberatung. Kryptowährungen können ganz wertlos werden und sind nicht durch die Einlagensicherung geschützt. Die Namen und Logos sind Marken der jeweiligen Anbieter.</p>
     </div>
     <div data-fuer="vergleich">
@@ -2493,7 +2493,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
       <p>Konditionen aus dem <a href="https://www.biallo.de/kredit/" target="_blank" rel="noopener">Kreditvergleich</a> und dem <a href="https://www.biallo.de/baufinanzierung/" target="_blank" rel="noopener">Baufinanzierungsvergleich von biallo.de</a>, jeden Abend neu geladen. Regionale Banken bei der Baufinanzierung für München (80331) und Nürnberg (90402).</p>
       <p>Angaben ohne Gewähr, keine Finanzierungsberatung. Der Zins hängt von deiner Bonität und der Immobilie ab; verbindlich ist erst das Angebot der Bank. Die Namen und Logos sind Marken der jeweiligen Banken.</p>
     </div>
-    <div data-fuer="fonds aa aktien anleihen vergleich start">
+    <div data-fuer="fonds aa aktien anleihen bauspar vergleich start">
       <h2>Firmenlogos</h2>
       <p>Gezeigt werden Logos, die bei <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a> als gemeinfrei oder CC0 geführt werden; das Logo von Nvidia steht unter der <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache-Lizenz 2.0</a>. Alle Namen und Logos sind Marken ihrer Inhaber. Fehlt ein Logo, stehen dort Buchstaben.<span class="nur-web"> <a href="/logos/LIZENZEN.txt">Lizenztexte</a></span></p>
     </div>
@@ -2641,8 +2641,9 @@ function kuerzel(s) {
 }
 const monoHtml = (t, h, cls, grau) => `<span class="logo mono ${cls}${grau ? ' grau' : ''}" style="--h:${h | 0}" aria-hidden="true">${esc(t)}</span>`;
 let logoBank = new Map();
+const LOGO_BSV = new Map([['debekabausparkasse', 'bsv-debeka'], ['wüstenrot', 'bsv-wuestenrot']]);  // Bausparkassen mit Festgeld oder Baufinanzierung (bauspar.js)
 function logoHtml(o, cls) {
-  const f = LOGO[o.id] || logoBank.get(normB(o.bank));
+  const f = LOGO[o.id] || logoBank.get(normB(o.bank)) || LOGO_BSV.get(normB(o.bank));
   return f ? `<span class="logo ${cls}"><img src="logos/${esc(f)}.webp" alt="" loading="lazy" decoding="async"></span>` : monoHtml(kuerzel(o.bank), hue(o.bank), cls);
 }
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');

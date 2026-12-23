@@ -489,14 +489,15 @@ function linie(box, reihen, opt) {
   if (ok(opt.ref)) { y0 = Math.min(y0, opt.ref); y1 = Math.max(y1, opt.ref); }
   if (y1 - y0 < 1e-9) { y1 += Math.abs(y1) * .01 || 1; y0 -= Math.abs(y0) * .01 || 1; }
   const pad = (y1 - y0) * .08; y0 -= pad; y1 += pad;
+  const yt = nice(y0, y1, W < 560 ? 3 : 4), yl = yt.map(v => opt.tick ? opt.tick(v) : opt.fmt(v));
+  M.r = Math.max(M.r, 13 + Math.max(...yl.map(s => [...s].reduce((n, c) => n + (/[\s.,]/.test(c) ? 3.5 : 7), 0))));  // Platz für lange Beschriftungen wie „100.000 €“
   const pw = W - M.l - M.r, ph = H - M.t - M.b;
   const X = t => M.l + (t1 === t0 ? pw / 2 : (t - t0) / (t1 - t0) * pw);
   const Y = v => M.t + (1 - (v - y0) / (y1 - y0)) * ph;
-  const yt = nice(y0, y1, W < 560 ? 3 : 4);
   const xt = xTicks(t0, t1, W < 560 ? 3 : 5, opt.zeit);
   const f1 = v => Math.round(v * 10) / 10;
   let g = '';
-  for (const v of yt) g += `<line class="gl" x1="${M.l}" x2="${W - M.r + 6}" y1="${f1(Y(v))}" y2="${f1(Y(v))}"/><text class="ax" x="${W - M.r + 10}" y="${f1(Y(v) + 4)}">${esc(opt.tick ? opt.tick(v) : opt.fmt(v))}</text>`;
+  yt.forEach((v, i) => { g += `<line class="gl" x1="${M.l}" x2="${W - M.r + 6}" y1="${f1(Y(v))}" y2="${f1(Y(v))}"/><text class="ax" x="${W - M.r + 10}" y="${f1(Y(v) + 4)}">${esc(yl[i])}</text>`; });
   if (opt.proz) g += `<line class="bl" x1="${M.l}" x2="${W - M.r + 6}" y1="${f1(Y(0))}" y2="${f1(Y(0))}"/>`;
   if (ok(opt.ref)) g += `<line class="rl" x1="${M.l}" x2="${W - M.r + 6}" y1="${f1(Y(opt.ref))}" y2="${f1(Y(opt.ref))}"/>`;
   xt.forEach(([t, s], i) => { g += `<text class="ax" x="${f1(X(t))}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === xt.length - 1 ? 'end' : 'middle'}">${esc(s)}</text>`; });

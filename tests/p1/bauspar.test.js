@@ -1,6 +1,6 @@
-// Bausparen: Tarifgrenzen, Riester mit Fristen (blenden sich selbst aus), Hinweise, kleine Bildschirme.
+// Bausparen: Tarifgrenzen, Riester mit Fristen (blenden sich selbst aus), Hinweise, Logos der Bausparkassen, kleine Bildschirme.
 process.env.EXPORT = process.env.EXPORT_ANL || 'live-export-anl';
-const {seite, ok, ende} = require('./hilfe');
+const {seite, ok, ende, datei, kaputt} = require('./hilfe');
 const tag = async (s, zeit) => {  // Seite an einem festen Tag öffnen; der gespeicherte Rechner bleibt erhalten
   await s.page.clock.setFixedTime(new Date(zeit));
   await s.page.reload();
@@ -19,6 +19,10 @@ const text = (p, id) => p.evaluate(id => {
 // Tarife der Landesbausparkassen mit Riester-Variante (neu nur bis 31.12.2026)
 const LBS_R = ['lbs-ht-home-l', 'lbs-ht-home-m', 'lbs-ht-home-xl', 'lbs-nw-fin-10v1', 'lbs-nw-fin-10v2', 'lbs-nw-fin-15v1', 'lbs-nw-fin-15v2', 'lbs-nw-fin-spezial',
   'lbs-nw-mod-ecoflex', 'lbs-nw-mod-flex', 'lbs-saar-klimafit', 'lbs-saar-toprate', 'lbs-saar-topzins', 'lbs-sued-sprinter'];
+// Logo je Bausparkasse; für Alte Leipziger, Badenia und Mainz gibt es kein aktuelles gemeinfreies Logo, dort bleibt die Schrift
+const LOGO = {BHW: 'bsv-bhw', Debeka: 'bsv-debeka', 'Schwäbisch Hall': 'bsv-schwaebisch-hall', 'Signal Iduna': 'bsv-signal-iduna', 'Wüstenrot': 'bsv-wuestenrot'};
+const logoVon = kasse => kasse.startsWith('LBS ') ? 'bsv-lbs' : LOGO[kasse] || '';
+const SCHRIFT = {'Alte Leipziger': 'AL', Badenia: 'Badenia', 'Bausparkasse Mainz': 'BKM'};
 const summe = async (p, v) => { await p.fill('#bsum', String(v)); await p.waitForTimeout(500); };
 (async () => {
   {
@@ -59,6 +63,27 @@ const summe = async (p, v) => { await p.fill('#bsum', String(v)); await p.waitFo
     const n = await lage(p), x2 = await text(p, 'sh-xp');
     ok('riester_vorbei', !n.riester && n.ziel === '' && n.ids.length > 30 && !n.ids.includes('bhw-wr1') && !/Riester/.test(x2.text) && parseInt(n.stand) === parseInt(a.stand) - 1, JSON.stringify([n.riester, n.ziel, n.ids.length, n.stand, x2.text.slice(-400)]));
     await s.zu('rechner');
+  }
+  {
+    // Logos: in der Liste, in der Suche, im Vergleich, im Finder und bei anderen Angeboten derselben Bausparkassen
+    const s = await seite({hash: '#bausparen', warte: 1800}), p = s.page;
+    const L = await p.evaluate(() => [...document.querySelectorAll('#bsl > li.bsr')].map(li => { const e = li.querySelector('.logo'); return {kasse: li.querySelector('.bsm small').textContent.split(' · ')[0], html: e.outerHTML, text: e.textContent, stumm: e.getAttribute('aria-hidden') === 'true' || e.querySelector('img')?.alt === ''}; }));
+    const falsch = L.filter(z => datei(z.html) !== logoVon(z.kasse) || (logoVon(z.kasse) ? z.text !== '' : z.text !== SCHRIFT[z.kasse]) || !z.stumm);
+    ok('logos_liste', new Set(L.map(z => z.kasse)).size === 13 && !falsch.length, JSON.stringify([new Set(L.map(z => z.kasse)).size, falsch.slice(0, 5)]));
+    const weg = await kaputt(p, '#bsl');
+    ok('logos_laden', !weg.length, weg.slice(0, 5).join(' | '));
+    // das Bild füllt die Kachel: groß genug, um es zu erkennen, und ohne sie zu sprengen
+    const G = await p.evaluate(() => [...document.querySelectorAll('#bsl .logo img')].map(i => { const k = i.parentElement.getBoundingClientRect(), f = Math.min(i.clientWidth / i.naturalWidth, i.clientHeight / i.naturalHeight); return [i.getAttribute('src'), Math.round(i.naturalWidth * f), Math.round(i.naturalHeight * f), Math.round(k.width), Math.round(k.height)]; }));
+    ok('logos_groesse', G.length > 20 && G.every(([, b, h, kb, kh]) => b * h >= 600 && h >= 10 && b <= kb && h <= kh), JSON.stringify([...new Set(G.map(g => g.join()))]));
+    const X = await p.evaluate(() => {
+      const d = window.anlage, such = w => d.bsvSuche(w).filter(x => !x.mehr).map(x => x.html), vgl = id => d.bsvVgl(id, {A: 10000, J: 5}).logo('lg-vk'), best = d.bsvBeste({dauer: 4}, 0, 300, 9);
+      return {suche: [such(['schwabisch', 'hall']), such(['lbs', 'sud'])], vgl: [vgl('sh-xp'), vgl('lbs-sued-sprinter'), vgl('bhw-wr1')], finder: [...best].map(r => [r.t.kasse, d.bsvZeile(r)]), andere: ['Debeka Bausparkasse', 'Wüstenrot', 'Alte Leipziger'].map(bank => d.tgLogo({id: '', bank}, 'lg-row'))};
+    });
+    ok('logos_suche', X.suche[0].length > 1 && X.suche[0].every(h => datei(h) === 'bsv-schwaebisch-hall') && X.suche[1].length > 1 && X.suche[1].every(h => datei(h) === 'bsv-lbs'), JSON.stringify(X.suche.map(l => l.map(datei))));
+    ok('logos_vergleich', X.vgl.map(datei).join() === 'bsv-schwaebisch-hall,bsv-lbs,bsv-bhw' && X.vgl.every(h => h.includes('lg-vk')), JSON.stringify(X.vgl));
+    ok('logos_finder', X.finder.length > 3 && X.finder.every(([k, h]) => datei(h) === logoVon(k)), JSON.stringify(X.finder.map(([k, h]) => [k, datei(h)])));
+    ok('logos_andere_angebote', X.andere.map(datei).join() === 'bsv-debeka,bsv-wuestenrot,', JSON.stringify(X.andere));
+    await s.zu('logos');
   }
   {
     // über die Startseite geöffnet: Die Auswahl der Bausparkassen ist trotzdem gefüllt

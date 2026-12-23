@@ -53,6 +53,17 @@ class AnwendenTest(unittest.TestCase):
         anwenden.wende_an(self.stand, [self.eintrag("merge", "meta", "neu", {"k": 3}, "op2.json")])
         self.assertEqual(lies(self.stand / "meta" / "neu.json"), {"k": 3})
 
+    def test_delete_entfernt_dokument(self):
+        schreibe(self.stand / "krkurse" / "alt.json", {"a": 1})
+        schreibe(self.stand / "krkurse" / "neu.json", {"a": 2})
+        # ein zweites Mal ist kein Fehler; eine Datei mit Inhalt gehört nicht dazu
+        weg = {"op": "delete", "collection": "krkurse", "doc_id": "alt"}
+        self.assertEqual(anwenden.wende_an(self.stand, [weg]), 1)
+        self.assertEqual(anwenden.wende_an(self.stand, [weg, {"op": "delete", "path": "krkurse/gibtsnicht"}]), 2)
+        self.assertEqual([p.name for p in (self.stand / "krkurse").iterdir()], ["neu.json"])
+        with self.assertRaises(anwenden.Fehler):
+            anwenden.wende_an(self.stand, [{"op": "delete", "collection": "krkurse", "doc_id": "../angebote/x"}])
+
     def test_ungueltige_id(self):
         for sammlung, doc_id in (("angebote", "../x"), ("angebote", "a/b"), ("angebote", ".git"),
                                  ("angebote", ""), ("x/y", "ok")):
@@ -64,7 +75,7 @@ class AnwendenTest(unittest.TestCase):
 
     def test_unbekannte_op(self):
         with self.assertRaises(anwenden.Fehler):
-            anwenden.wende_an(self.stand, [self.eintrag("delete", "angebote", "x", {"k": 1})])
+            anwenden.wende_an(self.stand, [self.eintrag("leeren", "angebote", "x", {"k": 1})])
         self.assertFalse((self.stand / "angebote" / "x.json").exists())
 
     def test_import_jsonl(self):

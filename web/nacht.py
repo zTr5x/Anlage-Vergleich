@@ -299,18 +299,18 @@ def teil_festgeld_darlehen(lauf: Lauf, t: Teil):
 def teil_maerkte(lauf: Lauf, t: Teil):
     roh = t.datei("roh.json")
     alt = ["--alt", lauf.s("maerkte")] if lauf.gibt("maerkte") else []
-    lauf.befehl(t, "update_maerkte.js", "holen", "--aus", roh, "--teile", "rohstoffe,krypto,movers,anleihen", *alt)
+    verlauf = ["--alt-verlauf", lauf.s("krkurse")] if lauf.gibt("krkurse") else []
+    lauf.befehl(t, "update_maerkte.js", "holen", "--aus", roh, "--teile", "rohstoffe,krypto,kryptoverlauf,movers,anleihen", *alt, *verlauf)
     lauf.roh_maerkte = roh
     return lauf.befehl(t, "update_maerkte.js", "plan", "--roh", roh, "--ops-dir", t.ops, *alt, plan=True)
 
 
-def mit_marktpreisen(lauf: Lauf, t: Teil, skript: str, sammlung: str, kurse: str):
+def mit_marktpreisen(lauf: Lauf, t: Teil, skript: str, sammlung: str, kurse: str, roh_holen=False):
     """Edelmetalle und Kryptowährungen: eigene Abrufe, dazu die Preise aus dem Teil Märkte desselben Laufs."""
     cache = t.unter("cache")
-    lauf.befehl(t, skript, "holen", "--cache", cache)
-    args = ["plan", "--cache", cache, "--ops-dir", t.ops]
-    if lauf.roh_maerkte and Path(lauf.roh_maerkte).is_file():
-        args += ["--roh", lauf.roh_maerkte]
+    roh = ["--roh", lauf.roh_maerkte] if lauf.roh_maerkte and Path(lauf.roh_maerkte).is_file() else []
+    lauf.befehl(t, skript, "holen", "--cache", cache, *(roh if roh_holen else []))
+    args = ["plan", "--cache", cache, "--ops-dir", t.ops, *roh]
     if lauf.gibt(sammlung):
         args += ["--alt", lauf.s(sammlung)]
     if lauf.gibt(kurse):
@@ -323,7 +323,7 @@ def teil_edelmetalle(lauf: Lauf, t: Teil):
 
 
 def teil_krypto(lauf: Lauf, t: Teil):
-    return mit_marktpreisen(lauf, t, "update_krypto.py", "krypto", "krkurse")
+    return mit_marktpreisen(lauf, t, "update_krypto.py", "krypto", "krkurse", roh_holen=True)
 
 
 def teil_kurse(lauf: Lauf, t: Teil):
@@ -338,8 +338,9 @@ def teil_kurse(lauf: Lauf, t: Teil):
     lauf.befehl(t, "update_edelmetall.py", "wechselkurs", "--cache", cache)
     dateien = []
     for skript, sammlung in neu:
+        verlauf = ["--kurse", lauf.s("krkurse")] if sammlung == "krypto" and lauf.gibt("krkurse") else []
         dateien += dateien_von(lauf.befehl(t, skript, "plan", "--cache", cache, "--ops-dir", t.unter("ops-" + sammlung),
-                                           "--roh", roh, "--alt", lauf.s(sammlung), plan=True))
+                                           "--roh", roh, "--alt", lauf.s(sammlung), *verlauf, plan=True))
     return {"dateien": [dateien]}
 
 

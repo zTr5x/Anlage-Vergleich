@@ -362,3 +362,73 @@ test('Kryptowährungen: eine leere Seite ist ein Fehler, kein leeres Ergebnis', 
   const {page} = kryptoSeite();
   await assert.rejects(() => holeKrypto(page), /keine Kurse/);
 });
+
+const {holeKryptoVerlauf} = createRequire(import.meta.url)(path.join(REPO, 'update_maerkte.js'));
+// Seite, die auf jeden Abruf der historischen Kurse antwortet wie comdirect: 100 Tage je Seite, neueste zuerst, Zahlen deutsch.
+// reihen: {ID_NOTATION: [[ISO-Tag, Schlusskurs], …] aufsteigend}, sonst Fehlermeldung statt Datei
+const verlaufSeite = (reihen, ort = 'https://www.comdirect.de/inf/maerkte/kryptowaehrungen.html') => {
+  const log = [], de = v => v.toLocaleString('de-DE', {maximumFractionDigits: 4});
+  return {log, page: {url: () => ort, goto: async u => { log.push(u); return {status: () => 200}; }, waitForSelector: async () => {}, waitForTimeout: async () => {},
+    evaluate: async (_, url) => {
+      const q = new URL(url, 'https://www.comdirect.de').searchParams, id = q.get('ID_NOTATION'), o = +q.get('OFFSET');
+      log.push(`${id}/${o}`);
+      if (!reihen[id]) return '<html>Fehler</html>';
+      const z = [...reihen[id]].reverse().slice(o * 100, o * 100 + 100);
+      return ['"Bitcoin (BTC/USD)(WKN: A2YY63 Börse: Bitstamp Currencies)"', '', '"Datum";"Eröffnung";"Hoch";"Tief";"Schluss";"Volumen"',
+        ...z.map(([t, v]) => `"${t.split('-').reverse().join('.')}";"1,00";"9,00";"0,50";"${de(v)}";"45.213,00"`), ''].join('\r\n');
+    }}};
+};
+const tageBis = (ende, n, wert = i => 1000 + i) => Array.from({length: n}, (_, i) => [new Date(Date.parse(ende) - (n - 1 - i) * 864e5).toISOString().slice(0, 10), wert(i)]);
+
+test('Tageskurse der Kryptowährungen: ohne gespeicherten Verlauf alles, höchstens zehn Jahre', async () => {
+  const btc = tageBis('2026-12-22', 4000), algo = tageBis('2026-12-22', 230, i => (1000 + i) / 1e4);
+  const {page, log} = verlaufSeite({213086262: btc, 325191189: algo});
+  const v = await holeKryptoVerlauf(page, {heute: '2026-12-23', nur: ['btc', 'algo']});
+  assert.deepEqual(v.fehler, []);
+  assert.equal(v.algo.length, 230);
+  assert.deepEqual([v.algo[0], v.algo.at(-1)], [algo[0], algo.at(-1)]);
+  // zehn Jahre und ein Monat, damit der Kurs von vor genau zehn Jahren dabei ist; ältere Seiten werden gar nicht erst geladen
+  assert.equal(v.btc[0][0], '2016-11-23');
+  assert.equal(v.btc.at(-1)[1], 4999);
+  assert.equal(new Set(v.btc.map(x => x[0])).size, v.btc.length);
+  assert.equal(log.filter(x => x.startsWith('213086262/')).length, 37);
+  assert.equal(log.filter(x => x.startsWith('325191189/')).length, 3);
+});
+
+test('Tageskurse der Kryptowährungen: mit gespeichertem Verlauf nur die letzten Tage', async () => {
+  const btc = tageBis('2026-12-22', 900);
+  const {page, log} = verlaufSeite({213086262: btc});
+  const alt = {btc: {data: {t0: '2016-12-01', p: [[0, 700], [3667, 41000], [3668, 42000]]}}};  // letzter Tag: 17.12.2026
+  const v = await holeKryptoVerlauf(page, {heute: '2026-12-23', nur: ['btc'], alt});
+  assert.deepEqual(log, ['213086262/0']);
+  // zehn Tage Überschneidung: der letzte gespeicherte Kurs war vielleicht noch kein Schlusskurs
+  assert.deepEqual([v.btc[0][0], v.btc.at(-1)[0]], ['2026-12-07', '2026-12-22']);
+  // der Kurs von gestern ist schon da: Tagsüber fragt ein zweiter Lauf nicht noch einmal, und das ist kein Fehler
+  const {page: p3, log: l3} = verlaufSeite({213086262: btc});
+  const u = await holeKryptoVerlauf(p3, {heute: '2026-12-23', nur: ['btc'], alt: {btc: {data: {t0: '2026-12-20', p: [[0, 700], [2, 41000]]}}}});
+  assert.deepEqual([l3, u], [[], {fehler: []}]);
+  // eine lange Pause schließt die Lücke
+  const lange = {btc: {data: {t0: '2026-01-01', p: [[0, 700], [60, 41000]]}}};
+  const {page: p2, log: l2} = verlaufSeite({213086262: btc});
+  const w = await holeKryptoVerlauf(p2, {heute: '2026-12-23', nur: ['btc'], alt: lange});
+  assert.equal(l2.length, 4);
+  assert.equal(w.btc[0][0], '2026-02-20');
+});
+
+test('Tageskurse der Kryptowährungen: eine Währung ohne Datei stört die anderen nicht, ganz ohne Kurse ist es ein Fehler', async () => {
+  const {page, log} = verlaufSeite({213086262: tageBis('2026-12-22', 50)}, 'about:blank');
+  const v = await holeKryptoVerlauf(page, {heute: '2026-12-23', nur: ['btc', 'eth']});
+  assert.equal(log[0], 'https://www.comdirect.de/inf/maerkte/kryptowaehrungen.html');
+  assert.equal(v.btc.length, 50);
+  assert.equal(v.eth, undefined);
+  assert.equal(v.fehler.length, 1);
+  assert.match(v.fehler[0], /^eth: /);
+  await assert.rejects(() => holeKryptoVerlauf(verlaufSeite({}).page, {heute: '2026-12-23', nur: ['btc', 'eth']}), /btc: .*eth: /s);
+});
+
+test('Tageskurse der Kryptowährungen: jede der elf Währungen hat eine Kennung', async () => {
+  const {page, log} = verlaufSeite(new Proxy({}, {get: () => tageBis('2026-12-22', 5)}));
+  const v = await holeKryptoVerlauf(page, {heute: '2026-12-23'});
+  assert.deepEqual(Object.keys(v).filter(k => k !== 'fehler').sort(), ['ada', 'algo', 'btc', 'dot', 'eth', 'link', 'ltc', 'sol', 'trx', 'uni', 'xrp']);
+  assert.equal(new Set(log).size, 11);
+});

@@ -104,7 +104,7 @@ class Quelle(unittest.TestCase):
         return (f"<table>{t}<tr><td>Für wen gilt der Zins?</td><td>{fuer}</td></tr><tr><td>Mindesteinlage</td><td>{grenzen[0]}</td></tr>"
                 f"<tr><td>Maximaleinlage</td><td>{grenzen[1]}</td></tr></table>")
 
-    def lauf(self, liste="", seite=None):
+    def lauf(self, liste="", seite=None, *optionen):
         """Ein Lauf: ändert self.d -> (Hinweise zum Prüfen, Nachrichten im Verlauf, wird gleich noch einmal nachgesehen)."""
         def get(url):
             if url == tvn.LISTE:
@@ -116,7 +116,7 @@ class Quelle(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "bank-x.json").write_text(json.dumps(self.d), encoding="utf-8")
             aus, argv = io.StringIO(), sys.argv
-            sys.argv = ["update_tvn.py", "plan", "--angebote", tmp, "--heute", self.HEUTE]
+            sys.argv = ["update_tvn.py", "plan", "--angebote", tmp, "--heute", self.HEUTE, *optionen]
             try:
                 with contextlib.redirect_stdout(aus):
                     tvn.main()
@@ -405,6 +405,18 @@ class GeprueftTest(Quelle):
         self.geprueft(abdruck=self.d["src"]["fp"], felder={"src": {"manuell": True}, "stufen": [[None, 2]], "max": 20000})
         self.assertEqual(len(self.lauf(self.liste(alt))[1]), 1)
         self.assertEqual((self.d["stufen"], self.d["bedingungen"], self.d["neukunde"]), ([[None, 2]], *texte))
+
+    def test_geprueft_wartet_nicht_auf_die_produktseite(self):
+        # Die Produktseiten sind einmal am Tag dran. Was seitdem geprüft wurde, gilt beim nächsten Lauf und nicht erst morgen
+        aktion, ohne = {"zins": 3.95, "max": None, "monate": 3, "bis": None, "fuer": "Neukunden"}, ("", None, "--ohne-produktseiten")
+        self.angebot({"manuell": True, "pfp": "a" * 12}, aktion=aktion, stufen=[[None, 1.35]])
+        felder = {"aktion": {**aktion, "zins": 4.01}}
+        self.geprueft(abdruck="b" * 12, felder=felder)  # für einen anderen Stand der Seite
+        self.assertEqual((self.lauf(*ohne), self.ops), (([], [], []), []))
+        self.geprueft(abdruck="a" * 12, felder=felder)
+        self.assertEqual(self.lauf(*ohne), ([], ["Aktionszins 3,95 % → 4,01 % (Angabe berichtigt)"], []))
+        self.assertEqual((self.d["aktion"], self.d["src"]), (felder["aktion"], {"tvn_slug": "bank-x-tagesgeld", "manuell": True, "pfp": "a" * 12}))
+        self.assertEqual((self.lauf(*ohne), self.ops), (([], [], []), []))
 
     def test_geprueft_und_nichts_zu_aendern(self):
         self.angebot(self.in_liste(self.ALT, True), stufen=[[None, 3.1]])

@@ -806,26 +806,32 @@ def plan(a):
                             "url": d.get("quelle"), "art": "zins"})
 
     # Angebote, die nicht oder nicht vollständig in der Liste stehen: Produktseite beobachten
-    for i, (d, v) in docs.items() if not a.ohne_produktseiten else ():
+    for i, (d, v) in docs.items():
         s = d.get("src") or {}
         if not s.get("tvn_slug") or (s.get("tvn_name") and not s.get("pfp")) or d.get("aktiv") is False or i in sets:
             continue
         url = LISTE + s["tvn_slug"] + ".html"
-        try:
-            p = parse_prod(get(url))
-            time.sleep(1)
-        except Exception as e:
-            res["fehler"].append(f"{d['bank']}: {e}")
-            continue
-        if not p["zinsen"]:
-            res["fehler"].append(f"{d['bank']}: keine Zinstabelle auf {url} gefunden")
-            continue
-        nd, text, von_hand = abgleichen(d, pfp(p), seite_inhalt(p), geprueft.get(i), heute)
+        if a.ohne_produktseiten:  # heute schon angesehen: Nur was seitdem geprüft wurde, gilt gleich
+            if i not in geprueft or geprueft[i]["abdruck"] != s.get("pfp"):
+                continue
+            abdruck, inhalt = s["pfp"], None
+        else:
+            try:
+                p = parse_prod(get(url))
+                time.sleep(1)
+            except Exception as e:
+                res["fehler"].append(f"{d['bank']}: {e}")
+                continue
+            if not p["zinsen"]:
+                res["fehler"].append(f"{d['bank']}: keine Zinstabelle auf {url} gefunden")
+                continue
+            abdruck, inhalt = pfp(p), seite_inhalt(p)
+        nd, text, von_hand = abgleichen(d, abdruck, inhalt, geprueft.get(i), heute)
         if von_hand:
             res["pruefen"].append({
                 "id": i, "bank": d["bank"], "grund": "Produktseite zeigt geänderte Zinsen",
                 "gespeichert": {k: d.get(k) for k in (*WERTE, "stufenart")},
-                "produktseite": p, "quelle": url, "pfp": pfp(p)})
+                "produktseite": p, "quelle": url, "pfp": abdruck})
         if nd["src"].get("wartet"):
             res["offen"].append(i)
         if text:

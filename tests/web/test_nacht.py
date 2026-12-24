@@ -294,6 +294,14 @@ class NachtHolenTest(unittest.TestCase):
         self.assertFalse(ohne())
         self.assertEqual(b["hinweise"]["tagesgeld"], [])
 
+    def test_produktseiten_gleich_noch_einmal(self):
+        # Eine Änderung gilt erst, wenn die Quelle sie zweimal zeigt: Dann nicht bis morgen warten
+        for offen, danach in ((["bank-x"], False), ([], True)):
+            self.aendere("update_tvn.py plan", ausgabe={"fehler": [], "pruefen": [], "offen": offen})
+            self.holen(uhr="02:41")
+            self.holen(uhr="04:41")
+            self.assertIs("--ohne-produktseiten" in self.aufrufe()[0], danach)
+
     def test_produktseiten_noch_einmal_nach_einem_fehler(self):
         self.aendere("update_tvn.py plan", exit=1)
         self.holen(uhr="02:41")

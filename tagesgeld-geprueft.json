@@ -1,0 +1,159 @@
+{
+  "bankb": {
+    "abdruck": "171c94afd143",
+    "felder": {
+      "src": {"manuell": true},
+      "stufen": [[100000, 2.75]],
+      "quelle": "https://www.finanzfluss.de/vergleich/tagesgeld/",
+      "quelle_name": "finanzfluss.de"
+    }
+  },
+  "c24": {
+    "abdruck": "c0ca3e59680b",
+    "felder": {
+      "src": {"manuell": true},
+      "stufen": [[100000, 1]],
+      "quelle": "https://www.finanzfluss.de/vergleich/tagesgeld/",
+      "quelle_name": "finanzfluss.de"
+    }
+  },
+  "commerzbank": {
+    "abdruck": "c792337c3c38",
+    "felder": {
+      "bedingungen": "Aktionszins nur für neues Geld (auch für Bestandskunden). Mit neuem Girokonto gibt es mehr Zinsen (eigener Eintrag)."
+    }
+  },
+  "deutsche-bank": {
+    "abdruck": "322507e1967f",
+    "felder": {
+      "min": 0,
+      "bedingungen": "",
+      "neukunde": "Der Zinssatz gilt für alle Kunden."
+    }
+  },
+  "euroextra": {
+    "abdruck": "5b665b4cff62",
+    "felder": {
+      "src": {"manuell": true},
+      "stufen": [[1000000, 2.45]],
+      "quelle": "https://www.finanzfluss.de/vergleich/tagesgeld/",
+      "quelle_name": "finanzfluss.de"
+    }
+  },
+  "ferratum": {
+    "abdruck": "5bf2733e16bb",
+    "text": "3,60 % gelten nur für die ersten vier Monate, danach 3,00 % (Angabe berichtigt)",
+    "felder": {
+      "src": {"manuell": false},
+      "bedingungen": "Maltesische Bank.",
+      "neukunde": "Der Aktionszins gilt ausschließlich für Neukunden."
+    }
+  },
+  "grenke": {
+    "abdruck": "7ee14fa7377d",
+    "felder": {
+      "neukunde": "Der Aktionszins gilt für Kunden, die das Tagesgeld zum ersten Mal eröffnen."
+    }
+  },
+  "ikb": {
+    "abdruck": "f5a9fa343685",
+    "felder": {
+      "src": {"manuell": true},
+      "stufen": [[100000, 2], [null, 0.1]],
+      "quelle": "https://www.ikb.de/de/service/konditionen",
+      "quelle_name": "ikb.de"
+    }
+  },
+  "ing": {
+    "abdruck": "6bad96f4a7c5",
+    "felder": {
+      "bedingungen": "Gilt für das erste Extra-Konto. Mit neuem ING-Girokonto gibt es mehr Zinsen (eigener Eintrag)."
+    }
+  },
+  "ing-giro": {
+    "abdruck": "605830cea6b6",
+    "felder": {
+      "neukunde": "Der Top-Zins gilt für das erste eröffnete Extra-Konto. Als Neukunde gilt, wer in den letzten 12 Monaten kein Extra-Konto geführt hat."
+    }
+  },
+  "klarna": {
+    "abdruck": "038da772b2df",
+    "felder": {
+      "bedingungen": "Konto in der Klarna-App.",
+      "neukunde": null
+    }
+  },
+  "nibc": {
+    "abdruck": "83be8c90a2a8",
+    "felder": {
+      "bedingungen": "Aktionszins auch für Bestandskunden mit neuem Geld."
+    }
+  },
+  "opel-direktbank": {
+    "abdruck": "8f3278256a5d",
+    "felder": {
+      "aktion": {"zins": 4.01, "max": 1000000, "monate": 3, "bis": null, "fuer": "Neukunden"},
+      "neukunde": "Neukunde ist, wer in den letzten 24 Monaten keine Geldanlage bei der Opel Direktbank hatte.",
+      "quelle": "https://www.finanzfluss.de/vergleich/tagesgeld/",
+      "quelle_name": "finanzfluss.de"
+    }
+  },
+  "psd-rns": {
+    "abdruck": "e2db901d7bf1",
+    "felder": {
+      "src": {"manuell": true, "pfp": "7c92894bee43"},
+      "aktion": {"zins": 3.35, "max": 250000, "monate": 10, "bis": null, "fuer": "Neukunden"}
+    }
+  },
+  "quirion": {
+    "abdruck": "47ddeb69f87a",
+    "felder": {
+      "neukunde": null
+    }
+  },
+  "smartbroker": {
+    "abdruck": "537410d9048b",
+    "felder": {
+      "src": {"manuell": true},
+      "stufen": [[100000, 2.5], [1000000, 2.25]],
+      "quelle": "https://www.finanzfluss.de/vergleich/tagesgeld/",
+      "quelle_name": "finanzfluss.de"
+    }
+  },
+  "stellantis-direktbank": {
+    "abdruck": "a5ffebc6888b",
+    "felder": {
+      "quelle": "https://www.finanzfluss.de/vergleich/tagesgeld/",
+      "quelle_name": "finanzfluss.de"
+    }
+  },
+  "traders-place": {
+    "abdruck": "c91b29d0cdbd",
+    "felder": {
+      "src": {"manuell": true},
+      "stufen": [[1000000, 2.5]],
+      "quelle": "https://www.finanzfluss.de/vergleich/tagesgeld/",
+      "quelle_name": "finanzfluss.de"
+    }
+  },
+  "umweltbank": {
+    "abdruck": "9dc3e663021a",
+    "felder": {
+      "src": {"manuell": true},
+      "stufen": [[100000, 1], [null, 0.75]],
+      "neukunde": "Der Zinssatz gilt für Neukunden. Als Neukunden gelten Kunden, die in den letzten drei Monaten vor Kontoeröffnung kein Tagesgeldkonto bei der UmweltBank geführt haben.",
+      "quelle": "https://www.finanzfluss.de/vergleich/tagesgeld/",
+      "quelle_name": "finanzfluss.de"
+    }
+  },
+  "vr-niederbayern": {
+    "abdruck": "277d21117f09",
+    "felder": {
+      "src": {"manuell": true},
+      "aktion": {"zins": 3, "max": null, "monate": 12, "bis": null, "fuer": "Neukunden"},
+      "bedingungen": "Volksbank. Neukunden 3,00 % für 12 Monate, Bestandskunden gestaffelt 0,05–1,00 % je nach Guthaben.",
+      "quelle": "https://www.finanztip.de/tagesgeld/meine-bank-no-tagesgeld/",
+      "quelle_name": "finanztip.de"
+    }
+  }
+}

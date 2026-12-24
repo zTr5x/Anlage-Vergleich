@@ -9,9 +9,9 @@ von db_list mit as_file (JSONL mit id, data und version).
 
   ops       fertige db_write-Operationen (mit ifVersion): in dieser Reihenfolge senden,
             höchstens 50 je Aufruf, 2 Sekunden Pause dazwischen
-  pruefen   Angebote mit von Hand gepflegten Zahlen, bei denen sich die Quelle geändert hat:
-            Quelle lesen, dann mit "patch" schreiben (fp/pfp aus dem Eintrag mitgeben).
-            Reine Zinsänderungen stecken schon in ops (siehe nur_saetze)
+  pruefen   Angebote mit von Hand gepflegten Zahlen, bei denen die Quelle etwas anderes zeigt: Quelle lesen und das
+            Ergebnis in tagesgeld-geprueft.json eintragen, der nächste Lauf übernimmt es (siehe abgleichen)
+  offen     Angebote, deren Produktseite eine Zinsänderung zeigt; sie gilt, wenn der nächste Lauf sie auch sieht
   neu       Angebote, die neu in der Liste sind (stecken schon in ops)
   log       Einträge für die Nachrichten der Seite (stecken schon in ops)
   news      neue Nachrichten (Sammlung "news", stecken schon in ops)
@@ -43,6 +43,7 @@ import subprocess
 import sys
 import time
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 LISTE = "https://www.tagesgeldvergleich.net/tagesgeldvergleich/"
@@ -54,6 +55,7 @@ ZINSTHEMA = re.compile(r"zins|tagesgeld|festgeld|sparbuch|sparkonto|sparbrief|le
 ALLGEMEIN = {"deutsche", "bank", "banca", "banco", "volksbank", "sparkasse", "die", "der", "das", "neue"}
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 TZ = ZoneInfo("Europe/Berlin")
+GEPRUEFT = Path(__file__).resolve().with_name("tagesgeld-geprueft.json")
 TYPEN = ("Direktbank", "Filial-/Hausbank", "Neobank/Broker", "Zinsplattform")
 TAGS = ("girokonto", "depot", "aktivitaet", "abo", "neugeld", "plattform", "steuer")
 RATING = {"Deutschland": "AAA", "Niederlande": "AAA", "Schweden": "AAA", "Norwegen": "AAA",
@@ -100,8 +102,12 @@ def sha(v):
     return hashlib.sha1(json.dumps(v, ensure_ascii=False).encode("utf-8")).hexdigest()[:12]
 
 
+def komma(v):
+    return f"{v:.2f}".replace(".", ",")
+
+
 def pz(v):
-    return "–" if v is None else f"{v:.2f}".replace(".", ",") + " %"
+    return "–" if v is None else komma(v) + " %"
 
 
 def eur(v):
@@ -418,7 +424,8 @@ def beschreibe(alt, neu):
     return "; ".join(t) or "Zinsstaffel geändert"
 
 
-# ---------------------------------------------------------------- von Hand gepflegte Angebote
+# ---------------------------------------------------------------- gespeichertes Angebot und Quelle
+WERTE = ("aktion", "stufen", "min", "max")
 SATZ = re.compile(r"((?<![\d.,])\d{1,2}(?:,\d{1,2})?(?=\s*%))")
 SATZ_IM_TEXT = re.compile(r"(?<![\d.,])\d{1,2}(?:,\d{1,2})?(?=(?:\s*[–-]\s*\d{1,2}(?:,\d{1,2})?)?[\s-]*%)")  # auch „0,05–1,00 %“
 
@@ -439,10 +446,9 @@ def nur_saetze(d, inhalt, abdruck):
     eigene = eigene_saetze(d)
     teile = SATZ.split(json.dumps(inhalt, ensure_ascii=False))  # an jeder zweiten Stelle steht ein Satz
     jetzt = sorted(set(teile[1::2]))
-    wie = lambda z: f"{z:.2f}".replace(".", ",")  # noqa: E731
-    auswahl = sorted({wie(z) for z in eigene})
+    auswahl = sorted({komma(z) for z in eigene})
     for alt in itertools.chain(itertools.islice(itertools.product(*([s, *auswahl] for s in jetzt)), 200_000),
-                               ([wie(n / 100) if s == einer else s for s in jetzt] for einer in jetzt for n in range(1000))):
+                               ([komma(n / 100) if s == einer else s for s in jetzt] for einer in jetzt for n in range(1000))):
         damals = dict(zip(jetzt, alt))
         if hashlib.sha1("".join(damals[t] if i % 2 else t for i, t in enumerate(teile)).encode("utf-8")).hexdigest()[:12] == abdruck:
             break
@@ -472,12 +478,101 @@ def nur_saetze(d, inhalt, abdruck):
     nd["stufen"] = [[grenze, tausch.get(z, z)] for grenze, z in nd.get("stufen") or []]
     for k in ("bedingungen", "neukunde"):
         text = nd.get(k) or ""
-        neu = SATZ_IM_TEXT.sub(lambda m: wie(tausch[num(m.group())]) if num(m.group()) in tausch else m.group(), text)
+        neu = SATZ_IM_TEXT.sub(lambda m: komma(tausch[num(m.group())]) if num(m.group()) in tausch else m.group(), text)
         if neu != text:
             if re.search(r"\d{1,2}\.\d{1,2}\.|\b20\d\d\b", text):
                 return None  # der Text nennt ein Datum, die Zahl galt für diesen Tag
             nd[k] = neu
     return nd
+
+
+def werte(x):
+    """Was die Vergleichsliste zu einem Angebot sagt."""
+    aktion, stufen = parse_tiers(x)
+    return {"aktion": aktion, "stufen": stufen, "min": num(x.get("minimal")) or 0, "max": num(x.get("maximal"))}
+
+
+def wie_liste(d, liste):
+    """Steht im Angebot dasselbe wie in der Liste? Für wen eine Aktion gilt, sagt die Liste nicht."""
+    kern = lambda a: {k: v for k, v in (a or {}).items() if k != "fuer" and v is not None}  # noqa: E731
+    return kern(d.get("aktion")) == kern(liste["aktion"]) and all(d.get(k) == liste[k] for k in WERTE[1:])
+
+
+SATZENDE = re.compile(r"(?<=[.!?])(?<!\d\.)(?<!\W\w\.)" + "".join(rf"(?<!\b{k}\.)" for k in ("bzw", "ggf", "inkl", "max", "mind")) + r"\s+(?=[A-ZÄÖÜ])")
+BETRAG_IM_TEXT = re.compile(r"\d{1,3}(?:\.\d{3})+")
+
+
+def texte_danach(alt, neu):
+    """Bedingungen und Kundenkreis, nachdem sich die Zahlen geändert haben: Zinssätze, die eindeutig ersetzt wurden, wandern mit.
+    Sätze mit Zahlen, die nicht mehr gelten oder zu keiner Zahl des Angebots gehören, fallen weg."""
+    a, b = alt.get("aktion") or {}, neu["aktion"] or {}
+    stufen_alt, stufen_neu = dict(alt.get("stufen") or []), dict(neu["stufen"])
+    selbe_aktion = all(a.get(k) == b.get(k) for k in ("monate", "bis", "max")) and bool(a) == bool(b)
+    paare = [(z, z) for z in eigene_saetze(neu) if z not in eigene_saetze(alt)]
+    if selbe_aktion:
+        paare += [(a.get("zins"), b.get("zins")), (a.get("rest"), b.get("rest"))]
+    if stufen_alt.keys() == stufen_neu.keys():
+        paare += [(z, stufen_neu[grenze]) for grenze, z in stufen_alt.items()]
+    else:
+        paare += [(z, z) for z in stufen_alt.values() if z in stufen_neu.values()]
+    ziel = {}
+    for x, y in paare:
+        if x is not None and y is not None:
+            ziel.setdefault(x, set()).add(y)
+    if not selbe_aktion:
+        ziel.pop(a.get("zins"), None)
+    betraege = lambda d, aktion, stufen: {d.get("min"), d.get("max"), aktion.get("max"), *stufen}  # noqa: E731
+    vorbei = betraege(alt, a, stufen_alt) - betraege(neu, b, stufen_neu)
+
+    def gilt(satz):
+        return (all(len(ziel.get(num(z), ())) == 1 for z in SATZ_IM_TEXT.findall(satz))
+                and not any(num(z) in vorbei for z in BETRAG_IM_TEXT.findall(satz))
+                and not (a.get("monate") != b.get("monate") and re.search(rf"\b{a.get('monate')} Monate\b", satz))
+                and not (a and not b and re.search("aktion|danach|garantie", satz, re.I)))
+    bedingungen, neukunde = (" ".join(SATZ_IM_TEXT.sub(lambda m: komma(min(ziel[num(m.group())])), satz) for satz in SATZENDE.split(alt.get(k) or "") if gilt(satz))
+                             for k in ("bedingungen", "neukunde"))
+    return {"bedingungen": bedingungen, "neukunde": neukunde if neukunde and bool(a) == bool(b) else None}
+
+
+def abgleichen(d, abdruck, inhalt, geprueft, heute, liste=None):
+    """Gespeichertes Angebot und was seine Quelle heute zeigt (inhalt und dessen Fingerabdruck) -> (Angebot, Nachricht für den Verlauf
+    oder None, True = von Hand prüfen). liste sind die Werte der Vergleichsliste; ohne sie kommt der Inhalt von der Produktseite.
+
+    - Angebote aus der Liste zeigen, was dort steht. Weicht etwas ab, wird es berichtigt, auch wenn sich die Liste nicht geändert hat.
+    - Von Hand gepflegt sind nur Angebote, zu denen die Quelle nicht alles sagt. Hat sich dort nur ein Zinssatz geändert (nur_saetze),
+      gilt er, sobald zwei Läufe hintereinander ihn sehen: Die Quelle zeigt beim Umstellen manchmal erst die halbe Wahrheit.
+    - tagesgeld-geprueft.json hat das letzte Wort: {id: {"abdruck": …, "felder": {…}, "text": …}}. Der Eintrag gilt, solange die Quelle
+      zeigt, was beim Prüfen dort stand (fp oder pfp aus dem Hinweis); ohne felder heißt er: geprüft, hier bleibt alles, wie es ist.
+      Hinkt die Quelle hinterher, gehört "src": {"manuell": true} dazu: Dann gilt der geprüfte Wert, bis sie nachzieht."""
+    nd = copy.deepcopy(d)
+    src, art = nd.setdefault("src", {}), "pfp" if liste is None else "fp"
+    vorher, wartet = src.get(art), src.pop("wartet", None)
+    geprueft = geprueft if geprueft and geprueft["abdruck"] == abdruck else None
+    felder = dict((geprueft or {}).get("felder") or {})
+    src.update(felder.pop("src", {}))
+    nd.update(felder)
+    if liste is not None and (not src.get("manuell") or wie_liste(nd, liste)):
+        src["manuell"] = False
+        if not wie_liste(nd, liste):
+            nd.update(copy.deepcopy(liste))
+            if nd["aktion"] and (d.get("aktion") or {}).get("fuer"):
+                nd["aktion"]["fuer"] = d["aktion"]["fuer"]
+            nd.update(felder)
+    elif not geprueft and vorher not in (None, abdruck):
+        gleich = nur_saetze(nd, inhalt, vorher)
+        if not gleich:
+            return nd, None, True
+        if wartet != abdruck:
+            src["wartet"] = abdruck
+            return nd, None, False
+        nd = gleich
+    nd["src"][art] = abdruck
+    if all(nd.get(k) == d.get(k) for k in WERTE):
+        return nd, None, False
+    nd["stand"] = heute
+    if liste is not None and not nd["src"].get("manuell"):
+        nd.update({k: text for k, text in texte_danach(d, nd).items() if k not in felder})
+    return nd, (geprueft or {}).get("text") or beschreibe(d, nd) + (" (Angabe berichtigt)" if abdruck == vorher else ""), False
 
 
 # ---------------------------------------------------------------- Datensätze
@@ -634,12 +729,19 @@ def plan(a):
     docs = load_docs(a.angebote)
     mdocs = load_docs(a.meta) if a.meta else {}
     meta, meta_v = mdocs.get("status", ({}, None))
-    res = {"heute": heute, "ops": [], "pruefen": [], "neu": [], "log": [], "news": [], "fehler": []}
+    res = {"heute": heute, "ops": [], "pruefen": [], "neu": [], "log": [], "news": [], "fehler": [], "offen": []}
     sets, log, nops = {}, [], []
+    geprueft = {}
+    try:
+        if GEPRUEFT.is_file():
+            geprueft = json.loads(GEPRUEFT.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        res["fehler"].append(f"{GEPRUEFT.name}: {e}")
 
     liste, stand = None, None
     try:
         liste, stand = parse_list(get(LISTE))
+        liste = [x for x in liste if x["tiers"] and all(num(zins) is not None for _, zins in x["tiers"])]  # sonst gilt es als nicht gelistet
         if len(liste) < 60:
             res["fehler"].append(f"Vergleichsliste: nur {len(liste)} Angebote gelesen, Seitenaufbau geändert? "
                                  "Angebote aus der Liste bleiben unverändert.")
@@ -670,38 +772,24 @@ def plan(a):
                 continue
             gesehen.add(i)
             d, v = docs[i]
-            nd = copy.deepcopy(d)
-            src = nd.setdefault("src", {})
-            f = fp(x)
-            geaendert = False
-            if d.get("aktiv") is False and src.get("fehlt_seit"):
-                nd["aktiv"], geaendert = True, True
-                src.pop("fehlt_seit", None)
+            alt = copy.deepcopy(d)
+            if d.get("aktiv") is False and (d.get("src") or {}).get("fehlt_seit"):
+                alt["aktiv"] = True
+                del alt["src"]["fehlt_seit"]
                 log.append({"id": i, "bank": d["bank"], "text": "wieder im Vergleich", "url": d.get("quelle"), "art": "angebot"})
-            if src.get("fp") is None:
-                src["fp"], geaendert = f, True
-            elif src["fp"] != f:
-                aktion, stufen = parse_tiers(x)
-                neu = {"aktion": aktion, "stufen": stufen, "min": num(x.get("minimal")) or 0, "max": num(x.get("maximal"))}
-                gleich = nur_saetze(nd, liste_inhalt(x), src["fp"]) if src.get("manuell") else None
-                if gleich:
-                    nd, geaendert = gleich, True
-                    nd["src"]["fp"] = f
-                    if eigene_saetze(nd) != eigene_saetze(d):
-                        nd["stand"] = heute
-                        log.append({"id": i, "bank": d["bank"], "text": beschreibe(d, nd), "url": d.get("quelle"), "art": "zins"})
-                elif src.get("manuell"):
-                    res["pruefen"].append({
-                        "id": i, "bank": d["bank"], "grund": "tagesgeldvergleich.net zeigt neue Zinsstufen",
-                        "gespeichert": {k: d.get(k) for k in ("aktion", "stufen", "stufenart", "min", "max")},
-                        "liste": neu, "zinsstufen_roh": x.get("tiers"), "quelle": d.get("quelle"), "fp": f})
-                else:
-                    if aktion and (d.get("aktion") or {}).get("fuer"):
-                        aktion["fuer"] = d["aktion"]["fuer"]
-                    nd.update(neu)
-                    nd["stand"], src["fp"], geaendert = heute, f, True
-                    log.append({"id": i, "bank": d["bank"], "text": beschreibe(d, nd), "url": d.get("quelle"), "art": "zins"})
-            if geaendert:
+            if alt["src"].get("pfp"):  # die Liste nennt hier nicht alles: Das Angebot folgt seiner Produktseite (unten)
+                if alt != d:
+                    sets[i] = (alt, v)
+                continue
+            nd, text, von_hand = abgleichen(alt, fp(x), liste_inhalt(x), geprueft.get(i), heute, werte(x))
+            if von_hand:
+                res["pruefen"].append({
+                    "id": i, "bank": d["bank"], "grund": "tagesgeldvergleich.net zeigt neue Zinsstufen",
+                    "gespeichert": {k: d.get(k) for k in (*WERTE, "stufenart")},
+                    "liste": werte(x), "zinsstufen_roh": x.get("tiers"), "quelle": d.get("quelle"), "fp": fp(x)})
+            if text:
+                log.append({"id": i, "bank": d["bank"], "text": text, "url": nd.get("quelle"), "art": "zins"})
+            if nd != d:
                 sets[i] = (nd, v)
         weg = [i for i, (d, v) in docs.items()
                if (d.get("src") or {}).get("tvn_name") and i not in gesehen and d.get("aktiv") is not False]
@@ -717,10 +805,10 @@ def plan(a):
                 log.append({"id": i, "bank": d["bank"], "text": "nicht mehr im Vergleich gelistet, vorerst ausgeblendet",
                             "url": d.get("quelle"), "art": "zins"})
 
-    # Angebote außerhalb der Liste: Produktseite beobachten
+    # Angebote, die nicht oder nicht vollständig in der Liste stehen: Produktseite beobachten
     for i, (d, v) in docs.items() if not a.ohne_produktseiten else ():
         s = d.get("src") or {}
-        if s.get("tvn_name") or not s.get("tvn_slug") or d.get("aktiv") is False:
+        if not s.get("tvn_slug") or (s.get("tvn_name") and not s.get("pfp")) or d.get("aktiv") is False or i in sets:
             continue
         url = LISTE + s["tvn_slug"] + ".html"
         try:
@@ -732,21 +820,18 @@ def plan(a):
         if not p["zinsen"]:
             res["fehler"].append(f"{d['bank']}: keine Zinstabelle auf {url} gefunden")
             continue
-        f = pfp(p)
-        if s.get("pfp") == f:
-            continue
-        nd = copy.deepcopy(d) if s.get("pfp") is None else nur_saetze(d, seite_inhalt(p), s["pfp"])
-        if nd:
-            nd["src"]["pfp"] = f
-            if eigene_saetze(nd) != eigene_saetze(d):
-                nd["stand"] = heute
-                log.append({"id": i, "bank": d["bank"], "text": beschreibe(d, nd), "url": d.get("quelle") or url, "art": "zins"})
+        nd, text, von_hand = abgleichen(d, pfp(p), seite_inhalt(p), geprueft.get(i), heute)
+        if von_hand:
+            res["pruefen"].append({
+                "id": i, "bank": d["bank"], "grund": "Produktseite zeigt geänderte Zinsen",
+                "gespeichert": {k: d.get(k) for k in (*WERTE, "stufenart")},
+                "produktseite": p, "quelle": url, "pfp": pfp(p)})
+        if nd["src"].get("wartet"):
+            res["offen"].append(i)
+        if text:
+            log.append({"id": i, "bank": d["bank"], "text": text, "url": nd.get("quelle") or url, "art": "zins"})
+        if nd != d:
             sets[i] = (nd, v)
-            continue
-        res["pruefen"].append({
-            "id": i, "bank": d["bank"], "grund": "Produktseite zeigt geänderte Zinsen",
-            "gespeichert": {k: d.get(k) for k in ("aktion", "stufen", "stufenart", "min", "max")},
-            "produktseite": p, "quelle": url, "pfp": f})
 
     # EZB
     lz = meta.get("leitzins") or {}

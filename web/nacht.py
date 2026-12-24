@@ -319,7 +319,7 @@ def teil_tagesgeld(lauf: Lauf, t: Teil):
                   for p in j.get("pruefen") or [] if isinstance(p, dict)]
     if ohne_seiten:  # was die Produktseiten heute schon ergaben, gilt weiter
         t.hinweise += [h for h in t.alt_hinweise if isinstance(h, dict) and str(h.get("grund")).startswith("Produktseite")]
-    else:
+    elif not j.get("offen"):  # sonst sieht der nächste Lauf gleich noch einmal nach
         t.merk["produktseiten"] = heute
     return j
 

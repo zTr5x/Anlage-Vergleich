@@ -2879,12 +2879,13 @@ function renderCalc(f, A, x, auto, rank, n) {
 }
 
 function renderInfo(o, r) {
-  const tg = Array.isArray(o.tags) ? o.tags : [];
+  const tg = Array.isArray(o.tags) ? o.tags : [], mind = zahl(o.min, 2, 1e9) ? 'Mindestanlage ' + eur0(o.min) : '';
   const facts = [r.akt?.fuer ? 'Aktion für ' + r.akt.fuer : '',
     o.land ? 'Einlagensicherung ' + o.land + (o.rating ? ' (Rating ' + o.rating + ')' : '') : '',
-    o.gutschrift ? 'Zinsgutschrift ' + o.gutschrift : '', zahl(o.min, 2, 1e9) ? 'Mindestanlage ' + eur0(o.min) : '',
+    o.gutschrift ? 'Zinsgutschrift ' + o.gutschrift : '', mind,
     ...tg.filter(t => TAG[t]).map(t => TAG[t])].filter(Boolean);
-  const text = String(o.neukunde || o.bedingungen || '');
+  // die Mindestanlage steht schon in der Zeile darüber
+  const text = String(o.neukunde || o.bedingungen || '').replace(/Mindestanlage ([\d.]+)\s€\.\s*/, (s, b) => mind === `Mindestanlage ${b}\u00a0€` ? '' : s).trim();
   const kurz = text.length > 220 ? text.slice(0, 218).replace(/\s+\S*$/, '') + ' …' : text;
   $('info').innerHTML = (r.warn.length ? `<p class="warn">${esc(r.warn.join(' '))}</p>` : '')
     + `<p>${esc(facts.join(' · '))}</p>` + (kurz && !infoOpen ? `<p>${esc(kurz)}</p>` : '')
@@ -3087,6 +3088,17 @@ function renderMeta() {
 }
 
 /* ---------- Nachrichten ---------- */
+// Frist in einer Überschrift („noch bis 21.12.2026“, „bis zum 4. Januar“): Ist der letzte genannte Tag vorbei, ist die Meldung überholt.
+// Ohne Jahreszahl gilt der nächste solche Tag ab der Meldung.
+const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const FRIST = new RegExp('\\b[Bb]is\\s(?:zum\\s)?(\\d{1,2})\\.\\s?(?:(\\d{1,2})\\.(\\d{4})?|(' + MONATE.join('|') + ')(?:\\s(\\d{4}))?)', 'g');
+function fristVorbei(titel, datum) {
+  const von = pd(datum), L = [...titel.matchAll(FRIST)].map(m => {
+    const tag = j => new Date(j, m[4] ? MONATE.indexOf(m[4]) : m[2] - 1, +m[1]), j = +(m[3] || m[5]);
+    return j ? tag(j) : tag(von.getFullYear()) < von ? tag(von.getFullYear() + 1) : tag(von.getFullYear());
+  });
+  return L.length > 0 && L.every(d => d < T0);
+}
 function newsListe() {
   const out = [];
   for (const n of newsDocs) {
@@ -3095,18 +3107,22 @@ function newsListe() {
       art: ART[n.art] ? n.art : 'markt', bank: typeof n.bank === 'string' ? n.bank : null, prio: n.quelle === 'EZB' ? 0 : 2});
   }
   const ezb = out.filter(n => n.quelle === 'EZB').map(n => pd(n.datum).getTime());
+  // Wurde eine Angabe berichtigt, sind ältere Meldungen zu dieser Bank überholt
+  const berichtigt = new Map(), zeit = d => Date.parse(d.zeit) || pd(d.datum).getTime();
+  for (const d of logs) if (d && isDate(d.datum) && Array.isArray(d.eintraege)) for (const e of d.eintraege)
+    if (e && e.id && typeof e.text === 'string' && e.text.includes('(Angabe berichtigt)')) berichtigt.set(e.id, Math.max(berichtigt.get(e.id) || 0, zeit(d)));
   for (const d of logs) {
     if (!d || !isDate(d.datum)) continue;
     for (const e of Array.isArray(d.eintraege) ? d.eintraege : []) {
-      if (!e || typeof e.text !== 'string' || !e.text || (!e.id && e.bank !== 'EZB')) continue;
+      if (!e || typeof e.text !== 'string' || !e.text || (!e.id && e.bank !== 'EZB') || zeit(d) < berichtigt.get(e.id)) continue;
       const art = ART[e.art] ? e.art : e.bank === 'EZB' ? 'leitzins' : /^(neu|wieder) im Vergleich/.test(e.text) ? 'angebot' : 'zins';
       if (art === 'leitzins' && ezb.some(t => Math.abs(t - pd(d.datum).getTime()) <= 4 * 864e5)) continue;
-      const bank = typeof e.bank === 'string' ? e.bank : '';
+      const bank = typeof e.bank === 'string' ? e.bank.replace(/\s\(.*\)$/, '') : '';  // ohne Zusatz wie „(Liechtensteinische Landesbank)“
       out.push({datum: d.datum, titel: bank && !e.text.startsWith(bank) ? bank + ' ' + e.text : e.text, text: '', url: okUrl(e.url), quelle: e.url ? host(e.url) : '',
         art, bank: typeof e.id === 'string' ? e.id : null, prio: 1});
     }
   }
-  return out.sort((a, b) => b.datum.localeCompare(a.datum) || a.prio - b.prio);
+  return out.filter(n => !fristVorbei(n.titel, n.datum)).sort((a, b) => b.datum.localeCompare(a.datum) || a.prio - b.prio);
 }
 function tagDatum(s) {
   if (s === HEUTE) return 'Heute';

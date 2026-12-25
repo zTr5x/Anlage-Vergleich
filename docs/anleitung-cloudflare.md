@@ -151,6 +151,11 @@ offen ist.
   48 Stunden nicht geklappt hat (Aktienanleihen: 4 Tage, Bausparen: 8 Tage) oder Daten älter sind als erlaubt
   (Tagesgeld, Festgeld, Darlehen: 4 Tage; Aktien, Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Fonds:
   6 Tage; Bausparen: 10 Tage).
+- **Wenn lange nichts geändert wird:** GitHub schaltet Läufe nach Zeitplan in öffentlichen Projekten von selbst ab, wenn
+  sich dort 60 Tage nichts getan hat
+  ([GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)). Ob die
+  eigenen Läufe der Seite als Änderung zählen, steht dort nicht. Bleibt der Stand unten auf der Seite stehen: GitHub →
+  „Actions“ → links „Seite bauen“ → „Enable workflow“. Jede Änderung an der Seite lässt die 60 Tage neu beginnen.
 - **Bauspar-Tarifblatt geändert:** Die Seite aktualisiert Bauspartarife dann nicht von selbst; die Werte müssen von
   Hand übertragen werden. Nach 10 Tagen kommt deshalb jede Nacht eine E-Mail, bis das erledigt ist. Bitte dafür
   Claude, die Tarife zu übertragen.

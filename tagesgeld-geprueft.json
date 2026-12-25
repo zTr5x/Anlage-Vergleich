@@ -1,4 +1,13 @@
 {
+  "akf": {
+    "abdruck": "5757101ee2f4",
+    "felder": {
+      "src": {"manuell": true},
+      "stufen": [[500000, 2.25]],
+      "quelle": "https://www.biallo.de/tagesgeld/news/diese-anbieter-geben-die-ezb-zinserhoehung-weiter/",
+      "quelle_name": "biallo.de"
+    }
+  },
   "bankb": {
     "abdruck": "171c94afd143",
     "felder": {
@@ -154,6 +163,15 @@
       "bedingungen": "Volksbank. Neukunden 3,00 % für 12 Monate, Bestandskunden gestaffelt 0,05–1,00 % je nach Guthaben.",
       "quelle": "https://www.finanztip.de/tagesgeld/meine-bank-no-tagesgeld/",
       "quelle_name": "finanztip.de"
+    }
+  },
+  "willbe": {
+    "abdruck": "1947df2e729b",
+    "felder": {
+      "src": {"manuell": true},
+      "stufen": [[150000, 2.65]],
+      "quelle": "https://www.biallo.de/tagesgeld/news/diese-anbieter-geben-die-ezb-zinserhoehung-weiter/",
+      "quelle_name": "biallo.de"
     }
   }
 }

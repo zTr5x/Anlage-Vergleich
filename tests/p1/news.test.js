@@ -44,6 +44,40 @@ const hoehe = p => p.evaluate(() => Math.round(document.getElementById('nachrich
     await s.zu('computer');
   }
   {
+    // Was nicht mehr stimmt, steht nicht mehr da: Meldungen vor einer Berichtigung derselben Bank und solche mit abgelaufener Frist in der Überschrift
+    const log = (datum, zeit, ...e) => ({datum, zeit, quelle: 'Test', eintraege: e.map(([id, text]) => ({id, bank: 'Prüfbank (Mutterhaus AG)', text}))});
+    const news = (datum, titel) => ({datum, titel, text: '', art: 'angebot', quelle: 'biallo.de', url: 'https://www.biallo.de/'});
+    const s = await seite({hash: '#tagesgeld', warte: 500, dazu: {
+      log: {
+        t1: log('2027-03-08', '2027-03-08T09:00:00+01:00', ['ing', 'P1 Zinsticker nennt 3,75 %'], ['dkb', 'P2 erhöht auf 1,10 %']),
+        t2: log('2027-03-09', '2027-03-09T09:00:00+01:00', ['ing', 'P3 Dauerzins 3,00 % → 3,60 %']),
+        t3: log('2027-03-09', '2027-03-09T14:30:00+01:00', ['ing', 'P4 Aktionszins 3,75 % → 3,50 % (Angabe berichtigt)']),
+        t4: log('2027-03-09', '2027-03-09T14:00:00.000Z', ['ing', 'P5 Dauerzins 0,75 % → 0,80 %'], ['dkb', 'P6 zahlt 3,00 % bis 12.3.2027 (bis 20.000 €)']),
+      },
+      news: {
+        n1: news('2027-03-01', 'P7 Festgeld noch bis 4. März'), n2: news('2027-03-01', 'P8 Neugeld-Aktion: Bis 10.03.2027 einzahlen'),
+        n3: news('2027-03-02', 'P9 Zinsen bis 10.000 € und bis zu 4 % für alle'), n4: news('2027-12-30', 'P10 Aktion bis zum 4. Januar'),
+        n5: news('2027-03-01', 'P11 Abschluss bis 5.3., dafür 3,10 % bis 30. Juni 2027'),
+      },
+    }});
+    const am = async zeit => {
+      await s.page.clock.setFixedTime(new Date(zeit));
+      await s.page.reload();
+      await s.page.waitForTimeout(1500);
+      return s.page.evaluate(() => [...document.querySelectorAll('#news .nzt')].map(e => /\bP(\d+) /.exec(e.textContent)?.[1]).filter(Boolean).sort((a, b) => a - b).join());
+    };
+    const a = await am('2027-03-10T10:00:00+01:00');
+    // der Zusatz in Klammern hinter dem Namen der Bank würde in der schmalen Zeile die Meldung verdecken
+    const n = await s.page.evaluate(() => [...document.querySelectorAll('#news .nzt')].map(e => e.firstChild.textContent).filter(x => / P\d+ /.test(x) && x.startsWith('Prüf')));
+    ok('name_kurz', n.length === 4 && n.every(x => /^Prüfbank P\d+ /.test(x)), JSON.stringify(n));
+    ok('nach_berichtigung', a === '2,4,5,6,8,9,10,11', a);
+    const b = await am('2027-03-11T10:00:00+01:00');
+    ok('frist_vorbei', b === '2,4,5,6,9,10,11', b);
+    const c = await am('2028-01-04T10:00:00+01:00'), d = await am('2028-01-05T10:00:00+01:00');
+    ok('frist_ueber_jahreswechsel', c === '2,4,5,9,10' && d === '2,4,5,9', JSON.stringify([c, d]));
+    await s.zu('veraltet');
+  }
+  {
     const s = await seite({device: 'iPhone 13', hash: '#tagesgeld', warte: 2500});
     const h = await hoehe(s.page);
     ok('klein_handy', h > 0 && h <= 150, `hoehe=${h}`);

@@ -201,7 +201,7 @@ function bauen() {
       <ul>
         <li><b>Wohnungsbauprämie:</b> 10 % auf bis zu 700 € Einzahlungen im Jahr (Paare 1.400 €), wenn dein zu versteuerndes Einkommen höchstens 35.000 € beträgt (Paare 70.000 €).</li>
         <li><b>Arbeitnehmersparzulage:</b> 9 % auf bis zu 470 € vermögenswirksame Leistungen im Jahr, bis 40.000 € zu versteuerndem Einkommen (Paare 80.000 €).</li>
-        <li><b>Wohn-Riester:</b> Neue Verträge mit der alten Förderung gibt es nur bis 31. Dezember 2026, bestehende laufen weiter (<a href="https://www.bundesfinanzministerium.de/Content/DE/FAQ/reform-der-privaten-altersvorsorge.html" target="_blank" rel="noopener">Bundesfinanzministerium</a>). Ab 2027 heißt der Nachfolger Eigenheimrente (<a href="https://www.schwaebisch-hall.de/foerderungen/altersvorsorgereformgesetz/eigenheimrente.html" target="_blank" rel="noopener">Schwäbisch Hall</a>).</li>
+        <li><b>Wohn-Riester:</b> Neue Verträge mit der alten Förderung gibt es ${gilt('2026-12-31') ? 'nur bis 31. Dezember 2026' : 'seit 1. Januar 2027 nicht mehr'}, bestehende laufen weiter (<a href="https://www.bundesfinanzministerium.de/Content/DE/FAQ/reform-der-privaten-altersvorsorge.html" target="_blank" rel="noopener">Bundesfinanzministerium</a>). ${gilt('2026-12-31') ? 'Ab 2027 heißt der Nachfolger' : 'Der Nachfolger heißt'} Eigenheimrente (<a href="https://www.schwaebisch-hall.de/foerderungen/altersvorsorgereformgesetz/eigenheimrente.html" target="_blank" rel="noopener">Schwäbisch Hall</a>).</li>
       </ul>
       <p class="cnote">Damit du die Förderung behältst, musst du das Geld meist fürs Wohnen verwenden. Die genauen Bedingungen nennt die Bausparkasse.</p>
     </div>

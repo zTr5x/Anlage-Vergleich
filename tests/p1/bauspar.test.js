@@ -62,6 +62,8 @@ const summe = async (p, v) => { await p.fill('#bsum', String(v)); await p.waitFo
     await tag(s, '2027-01-01T10:00:00+01:00');  // der Testbrowser rechnet in UTC
     const n = await lage(p), x2 = await text(p, 'sh-xp');
     ok('riester_vorbei', !n.riester && n.ziel === '' && n.ids.length > 30 && !n.ids.includes('bhw-wr1') && !/Riester/.test(x2.text) && parseInt(n.stand) === parseInt(a.stand) - 1, JSON.stringify([n.riester, n.ziel, n.ids.length, n.stand, x2.text.slice(-400)]));
+    const fn = await p.evaluate(() => document.querySelector('.bsfoerd').innerText);
+    ok('foerderung_neues_jahr', /Neue Verträge mit der alten Förderung gibt es seit 1\. Januar 2027 nicht mehr/.test(fn) && /Eigenheimrente/.test(fn) && !/nur bis 31\. Dezember 2026/.test(fn), fn.slice(0, 900));
     await s.zu('rechner');
   }
   {

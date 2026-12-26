@@ -1,0 +1,84 @@
+{
+ "lauf": "2026-12-26T23:13:19+01:00",
+ "teile": {
+  "tagesgeld": {
+   "ok": true,
+   "start": "2026-12-26T23:13:19+01:00",
+   "dauer": 8.7,
+   "ops": 1,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2026-12-26T23:13:19+01:00",
+   "merk": {
+    "produktseiten": "2026-12-26"
+   }
+  },
+  "festgeld_darlehen": {
+   "ok": true,
+   "start": "2026-12-26T23:13:27+01:00",
+   "dauer": 36.8,
+   "ops": 2,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2026-12-26T23:13:27+01:00"
+  },
+  "maerkte": {
+   "ok": true,
+   "start": "2026-12-26T23:14:04+01:00",
+   "dauer": 5.5,
+   "ops": 0,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2026-12-26T23:14:04+01:00"
+  },
+  "edelmetalle": {
+   "ok": true,
+   "start": "2026-12-26T23:14:10+01:00",
+   "dauer": 21.3,
+   "ops": 1,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2026-12-26T23:14:10+01:00"
+  },
+  "krypto": {
+   "ok": true,
+   "start": "2026-12-26T23:14:31+01:00",
+   "dauer": 16.5,
+   "ops": 1,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2026-12-26T23:14:31+01:00"
+  },
+  "aktienanleihen": {
+   "ok": true,
+   "start": "2026-12-25T23:23:55+01:00",
+   "dauer": 30.6,
+   "ops": 1,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2026-12-25T23:23:55+01:00"
+  },
+  "fonds": {
+   "ok": true,
+   "start": "2026-12-26T23:14:47+01:00",
+   "dauer": 67.3,
+   "ops": 0,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2026-12-26T23:14:47+01:00"
+  },
+  "bauspar": {
+   "ok": true,
+   "start": "2026-12-22T08:52:16+01:00",
+   "dauer": 107.0,
+   "ops": 39,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2026-12-22T08:52:16+01:00"
+  }
+ },
+ "hinweise": {
+  "tagesgeld": [],
+  "bauspar": []
+ }
+}

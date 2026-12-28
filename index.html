@@ -454,37 +454,43 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 
 .shero{padding-top:clamp(22px,3.6vw,46px);padding-bottom:clamp(24px,3.4vw,38px)}
 .tsec{container-type:inline-size}
-#v-start>.wrap{max-width:1284px}
-/* Kacheln der Startseite: glatte, kräftige Farbe, Name, eine Zahl, ein paar Worte und das Bild des Bereichs (flug.js) auf dem Boden der Kachel.
-   Immer drei nebeneinander, auch am Handy; alle Maße hängen an der Breite der Liste. Bleibt in der letzten Reihe Platz, füllt ihn die letzte Kachel.
-   Name, Zahl und Worte einer Reihe stehen auf einer Höhe (subgrid). Schrift schwarz oder weiß, je nach Farbe mindestens 7:1 */
-.tiles{--tl:clamp(8px,1.3cqi,16px);--tb:clamp(140px,21cqi,264px);list-style:none;margin:0;padding:0;display:grid;gap:var(--tl);grid-template-columns:repeat(3,minmax(0,1fr))}
-.tile{--kt:#fff;position:relative;isolation:isolate;overflow:hidden;display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0;grid-template-columns:minmax(0,1fr);padding:clamp(11px,1.9cqi,24px) clamp(9px,1.9cqi,24px) calc(var(--tb)*.52);border-radius:clamp(10px,1.3cqi,16px);background:var(--kf);color:var(--kt)}
-.tile:last-child:nth-child(3n+2){grid-column:span 2}
-.tile:last-child:nth-child(3n+1){grid-column:1/-1}
-.tile h3{font-size:clamp(14px,2.35cqi,28px);line-height:1.15;font-weight:700;letter-spacing:-.01em;align-self:start}
+/* Kacheln der Startseite: groß, glatte, kräftige Farbe, Name, eine Zahl, ein paar Worte und unten das Bild des Bereichs (flug.js).
+   Drei nebeneinander, jede bis 482 px breit; am Handy ist dafür kein Platz, dort stehen sie untereinander. Alle Maße hängen an der Breite der Liste.
+   Bleibt in der letzten Reihe Platz, füllt ihn die letzte Kachel. Schrift schwarz oder weiß, je nach Farbe mindestens 7:1 */
+#v-start>.tsec{max-width:1522px}
+.tiles{--tb:clamp(240px,80cqi,350px);list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.tile{--kt:#fff;position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;min-height:clamp(320px,98cqi,400px);padding:24px;border-radius:24px;background:var(--kf);color:var(--kt)}
+.tile h3{font-size:clamp(30px,9.8cqi,40px);line-height:1.1;font-weight:700;letter-spacing:-.02em}
 .tcl,.tcl:hover{color:inherit;text-decoration:none}
 .tcl::after{content:'';position:absolute;inset:0;z-index:2;border-radius:inherit}
 .tcl:focus-visible{outline:none}
 .tcl:focus-visible::after{outline:3px solid currentColor;outline-offset:-6px}
-.tbig{margin-top:clamp(4px,.7cqi,8px);font-size:clamp(17px,5.1cqi,62px);font-weight:800;letter-spacing:-.035em;line-height:1.05;white-space:nowrap}
-.tbig.lang{font-size:clamp(14px,4.1cqi,49px)}
+.tbig{margin-top:6px;font-size:clamp(50px,18cqi,76px);font-weight:800;letter-spacing:-.04em;line-height:1.05;white-space:nowrap}
+.tbig.lang{font-size:clamp(42px,15cqi,64px)}
 .tbig small{font-size:.5em;font-weight:700;letter-spacing:0}
-.tlive{margin-top:clamp(1px,.3cqi,4px);font-size:clamp(13px,1.3cqi,16px);line-height:1.25;font-weight:500}
+.tlive{margin-top:6px;font-size:17px;line-height:1.25;font-weight:500}
 .tile>.bild{--b:calc(var(--tb)*var(--bk,1));position:absolute;z-index:-1;right:calc(var(--b)*-.012);bottom:calc(var(--b)*-.038);width:var(--b);height:auto;color:inherit;pointer-events:none}
-@container (min-width:640px){.tile{padding-bottom:clamp(20px,1.9cqi,24px);min-height:calc(var(--tb)*.5 + 76px)}.tlive{max-width:calc(100% - var(--tb)*.52)}}
+@container (min-width:540px){
+  .tiles{--tb:32.4cqi;gap:clamp(10px,1.1cqi,16px);grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tile{min-height:clamp(270px,44cqi,520px);padding:clamp(14px,2.35cqi,34px);border-radius:clamp(16px,1.9cqi,28px)}
+  .tile:last-child:nth-child(3n+2){--bk:1.8;grid-column:span 2}
+  .tile:last-child:nth-child(3n+1){--bk:1.9;grid-column:1/-1}
+  .tile h3{font-size:clamp(19px,3.6cqi,50px)}
+  .tbig{margin-top:clamp(2px,.5cqi,8px);font-size:clamp(32px,6.7cqi,94px)}
+  .tbig.lang{font-size:clamp(27px,5.6cqi,78px)}
+  .tlive{margin-top:clamp(3px,.75cqi,10px);font-size:clamp(13px,1.6cqi,21px)}
+}
 .t-fonds{--kf:#0a4bd1}
-.t-tg{--kf:#35c95a;--kt:#0b0b0f}
-.t-ak{--kf:#4a2fc9}
-.t-fg{--kf:#2bc4bd;--kt:#0b0b0f}
-.t-an{--kf:#7b2aa8;--bk:.9}
-.t-em{--kf:#ffc21f;--kt:#0b0b0f;--bk:1.24}
-.t-kr{--kf:#3a4b70;--bk:.94}
-.t-aa{--kf:#ff7fb2;--kt:#0b0b0f}
-.t-bsv{--kf:#0b5f3c}
-.t-dl{--kf:#ff8a1f;--kt:#0b0b0f}
-.t-vg{--kf:#ad1c12}
-.t-vg .tlive{grid-row:2}
+.t-tg{--kf:#35c95a;--kt:#0b0b0f;--bk:1.4}
+.t-ak{--kf:#4a2fc9;--bk:1.05}
+.t-fg{--kf:#2bc4bd;--kt:#0b0b0f;--bk:1.3}
+.t-an{--kf:#7b2aa8;--bk:1.1}
+.t-em{--kf:#ffc21f;--kt:#0b0b0f;--bk:1.5}
+.t-kr{--kf:#3a4b70;--bk:1.25}
+.t-aa{--kf:#ff7fb2;--kt:#0b0b0f;--bk:1.2}
+.t-bsv{--kf:#0b5f3c;--bk:1.15}
+.t-dl{--kf:#ff8a1f;--kt:#0b0b0f;--bk:1.5}
+.t-vg{--kf:#ad1c12;--bk:1.3}
 .b-fonds,.b-aktien,.b-edelmetalle,.b-krypto,.b-bauspar{color:#fff}
 .b-tagesgeld{color:var(--blue)}
 .b-festgeld{color:light-dark(#0b7373,#5ad1c3)}

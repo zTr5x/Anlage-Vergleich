@@ -1,4 +1,5 @@
-// Kacheln der Startseite: alle farbig, immer drei nebeneinander, je Kachel nur Name, eine Zahl und ein paar Worte, viel Kontrast,
+// Kacheln der Startseite: alle farbig und groß, drei nebeneinander (am Handy ist dafür kein Platz, dort stehen sie untereinander),
+// je Kachel nur Name, eine Zahl und ein paar Worte, viel Kontrast,
 // keine Verläufe, kein Leuchten. TEIL=1|2|3 führt nur einen Teil aus (1 Raster, 2 Aussehen, 3 Zahlen und Ziele), ohne TEIL alles.
 const {seite, ok, ende, SCHLIMM} = require('./hilfe');
 const KACHELN = [['t-fonds', '#fonds', 'Fonds'], ['t-tg', '#tagesgeld', 'Tagesgeld'], ['t-ak', '#aktien', 'Aktien'], ['t-fg', '#festgeld', 'Festgeld'],
@@ -63,14 +64,25 @@ const verdeckt = p => p.evaluate(() => {
 
 (async () => {
   if (teil(1)) await Promise.all([[320, 700], [390, 844], [600, 900], [820, 1100], [1100, 800], [1440, 900], [1920, 1080]].map(async ([w, h]) => {
-    const s = await seite({w, h}, AUS), x = await lies(s.page), K = x.kacheln, [li, , re] = x.breite, R = {};
+    const s = await seite({w, h}, AUS), x = await lies(s.page), K = x.kacheln, [li, , re] = x.breite, R = {}, jeReihe = w < 600 ? 1 : 3;
     for (const k of K) (R[k.r[1]] ??= []).push(k);
     const reihen = Object.values(R).map(r => r.sort((a, b) => a.r[0] - b.r[0])).sort((a, b) => a[0].r[1] - b[0].r[1]);
-    // jede Reihe voll besetzt: drei gleich breite, nur in der letzten darf eine breiter sein, damit rechts nichts leer bleibt
+    // jede Reihe voll besetzt: gleich breite, nur in der letzten darf eine breiter sein, damit rechts nichts leer bleibt
     const voll = reihen.map((r, i) => { const b = r.map(k => k.r[2] - k.r[0]), l = r.map((k, j) => j ? k.r[0] - r[j - 1].r[2] : k.r[0] - li);
-      return Math.abs(r[0].r[0] - li) < 1 && Math.abs(r.at(-1).r[2] - re) < 1 && l.slice(1).every(d => d >= 6 && d <= 24) && (i === reihen.length - 1 ? r.length <= 3 : r.length === 3 && Math.max(...b) - Math.min(...b) < 1); });
-    ok('drei_nebeneinander_' + w, K.length === KACHELN.length && reihen.length === Math.ceil(KACHELN.length / 3) && voll.every(Boolean), JSON.stringify({n: K.length, reihen: reihen.map(r => r.map(k => [k.k, k.r[0], k.r[2]])), breite: x.breite}));
+      return Math.abs(r[0].r[0] - li) < 1 && Math.abs(r.at(-1).r[2] - re) < 1 && l.slice(1).every(d => d >= 6 && d <= 24) && (i === reihen.length - 1 ? r.length <= jeReihe : r.length === jeReihe && Math.max(...b) - Math.min(...b) < 1); });
+    ok((jeReihe === 3 ? 'drei_nebeneinander_' : 'untereinander_') + w, K.length === KACHELN.length && reihen.length === Math.ceil(KACHELN.length / jeReihe) && voll.every(Boolean), JSON.stringify({n: K.length, reihen: reihen.map(r => r.map(k => [k.k, k.r[0], k.r[2]])), breite: x.breite}));
     ok('kein_ueberlauf_' + w, x.sw <= x.iw, `${x.sw} > ${x.iw}`);
+    // Größe wie in der Fassung vor dem 28.12.: am Computer 482 breit (bei schmaleren Fenstern so breit, wie drei nebeneinander passen) und rund 500 hoch, am Handy die ganze Breite und mindestens 320 hoch
+    const [mb, mh, xh] = {320: [276, 320, 400], 390: [346, 320, 400], 600: [170, 260, 340], 820: [235, 320, 400], 1100: [300, 420, 540], 1440: [425, 480, 540], 1920: [480, 480, 540]}[w];
+    const mass = K.map(k => [k.k, Math.round(k.r[2] - k.r[0]), Math.round(k.r[3] - k.r[1])]);
+    ok('groesse_wie_frueher_' + w, mass.every(([, b, h]) => b >= mb && h >= mh && h <= xh) && (w < 1600 || mass.slice(0, 9).every(([, b]) => b <= 486)), JSON.stringify(mass));
+    // Die Kachel wirkt nicht leer: das Bild nimmt mindestens ein Achtel der Fläche ein, zwischen Schrift und Bild bleibt höchstens die halbe Höhe frei
+    const leerer = K.map(k => { const m = k.bild.motiv, B = k.r[2] - k.r[0], H = k.r[3] - k.r[1];
+      return [k.k, Math.round(100 * (Math.min(m[2], k.r[2]) - Math.max(m[0], k.r[0])) * (Math.min(m[3], k.r[3]) - m[1]) / (B * H)), Math.round(100 * (m[1] - Math.max(...k.T.map(t => t.r[3]))) / H)]; }).filter(([, f, l]) => f < 12.5 || l > 50);
+    ok('kachel_gefuellt_' + w, leerer.length === 0, JSON.stringify(leerer));
+    // Der Anlage-Finder und seine Auswahlfelder behalten ihre Breite
+    const fi = await s.page.evaluate(() => { document.getElementById('fizu').click(); const b = e => Math.round(e.getBoundingClientRect().width), x = [b(document.getElementById('fibox')), b(document.querySelector('#fiform .zk label')), b(document.querySelector('#fiform .fiseg label'))]; document.getElementById('fizu').click(); return x; });
+    ok('finder_wie_frueher_' + w, w < 1100 || (fi[0] === 980 && Math.abs(fi[1] - 288) <= 1 && Math.abs(fi[2] - 174) <= 1), JSON.stringify(fi));
     // Text bleibt in der Kachel, ist nirgends winzig und liegt nicht unter dem Bild; die Zahlen einer Reihe stehen auf einer Höhe
     const raus = K.flatMap(k => k.T.filter(t => t.r[0] < k.r[0] + 5 || t.r[2] > k.r[2] - 5 || t.r[1] < k.r[1] + 5 || t.r[3] > k.r[3] - 5).map(t => [k.k, t.t, t.r, k.r]));
     ok('text_passt_' + w, raus.length === 0, JSON.stringify(raus));

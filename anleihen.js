@@ -1252,7 +1252,7 @@ async function verbinde() {
   if (!C?.use) { fehler('Die Anleihen können hier nicht geladen werden.'); return; }
   const timer = setTimeout(() => { if (!S.da && !S.doc) fehler('Die Anleihen antworten gerade nicht. Bitte später noch einmal öffnen.'); }, 10000);
   let db = null;
-  try { db = await C.use('db'); } catch {}
+  try { db = window.anlageDb ? window.anlageDb() : await C.use('db'); } catch {}
   if (!db) { clearTimeout(timer); fehler('Die Anleihen können hier gerade nicht geladen werden.'); return; }
   const roh = {};
   const neu = () => {

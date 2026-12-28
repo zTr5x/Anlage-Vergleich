@@ -156,7 +156,7 @@ async function verbinde() {
   if (!C?.use) { S.fehler = 'Die Fondsdaten können hier nicht geladen werden.'; zeige(); return; }
   const timer = setTimeout(() => { if (!S.da) { S.fehler = S.fonds.size ? '' : 'Die Fondsdaten antworten gerade nicht. Bitte später noch einmal öffnen.'; zeige(); } }, 10000);
   let db = null;
-  try { db = await C.use('db'); } catch {}
+  try { db = window.anlageDb ? window.anlageDb() : await C.use('db'); } catch {}
   if (!db) { clearTimeout(timer); S.fehler = 'Die Fondsdaten können hier gerade nicht geladen werden.'; zeige(); return; }
   S.db = db;
   db.collection('fonds').onSnapshot(snap => {

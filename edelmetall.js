@@ -714,7 +714,7 @@ async function verbinde() {
   if (!C?.use) { S.fehler = 'Die Edelmetallpreise können hier nicht geladen werden.'; stand(); return; }
   const timer = setTimeout(() => { if (!S.da && !S.doc) { S.fehler = 'Die Edelmetallpreise antworten gerade nicht. Bitte später noch einmal öffnen.'; stand(); } }, 10000);
   let db = null;
-  try { db = await C.use('db'); } catch {}
+  try { db = window.anlageDb ? window.anlageDb() : await C.use('db'); } catch {}
   if (!db) { clearTimeout(timer); S.fehler = 'Die Edelmetallpreise können hier gerade nicht geladen werden.'; stand(); return; }
   S.db = db;
   db.collection('edelmetalle').onSnapshot(snap => {

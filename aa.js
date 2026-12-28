@@ -363,7 +363,7 @@ async function verbinde() {
   if (!C?.use) { S.fehler = 'Die Aktienanleihen können hier nicht geladen werden.'; liste(); return; }
   const timer = setTimeout(() => { if (!S.da && !S.liste.length) { S.fehler = 'Die Aktienanleihen antworten gerade nicht. Bitte später noch einmal öffnen.'; liste(); } }, 10000);
   let db = null;
-  try { db = await C.use('db'); } catch {}
+  try { db = window.anlageDb ? window.anlageDb() : await C.use('db'); } catch {}
   if (!db) { clearTimeout(timer); S.fehler = 'Die Aktienanleihen können hier gerade nicht geladen werden.'; liste(); return; }
   db.collection('aktienanleihen').onSnapshot(snap => {
     let doc = null;

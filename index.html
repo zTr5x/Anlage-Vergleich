@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--web:kopf-->
 <title>Anlage-Vergleich</title>
-<meta name="claude:search" content="Persönlicher Anlage-Vergleich für über 800 Fonds und ETFs, Tagesgeld, Festgeld, rund 2.300 Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Bausparverträge und Darlehen, dazu Top Movers am Aktienmarkt und Markt-News. Ein Anlage-Finder gibt nach vier Fragen genau eine Empfehlung, Fonds lassen sich nach Risikoklasse filtern, eine Vergleichsseite stellt bis zu fünf Anlagen nebeneinander. Mit Suche über alle Produkte und Steuerrechner. Schlichtes Design im Apple-Stil, dunkel oder hell, mit Seitenleiste, sechs Farbthemen und ruhig bewegten Bildern im Hintergrund.">
+<meta name="claude:search" content="Persönlicher Anlage-Vergleich für über 900 Fonds und ETFs, Tagesgeld, Festgeld, rund 2.300 Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Bausparverträge und Darlehen, dazu Top Movers am Aktienmarkt und Markt-News. Ein Anlage-Finder gibt nach vier Fragen genau eine Empfehlung, Fonds lassen sich nach Risikoklasse filtern, eine Vergleichsseite stellt bis zu fünf Anlagen nebeneinander. Mit Suche über alle Produkte und Steuerrechner. Schlichtes Design im Apple-Stil, dunkel oder hell, mit Seitenleiste, sechs Farbthemen und ruhig bewegten Bildern im Hintergrund.">
 <script>try{const j=k=>{try{const x=JSON.parse(localStorage.getItem(k)||'null');return x&&typeof x==='object'?x:{}}catch(e){return{}}},o=j('anlageEinst'),r=document.documentElement,v2=o.v===2,a=typeof o.t==='number'&&o.t>0?{}:j('anlageVorgaben'),m=['auto','hell','dunkel'].includes(a.modus)?(a.modus==='auto'?'':a.modus):o.modus==='hell'||o.modus==='dunkel'?o.modus:v2&&o.modus==='auto'?'':'dunkel',t=['blau','gruen','orange','tuerkis','violett','pink'].includes(a.thema)?a.thema:v2?o.thema:{tuerkis:'tuerkis',beere:'pink'}[o.palette];if(m)r.dataset.modus=m;if(['gruen','orange','tuerkis','violett','pink'].includes(t))r.dataset.thema=t;if(o.leiste==='fest')r.dataset.leiste='fest';if(o.bewegung===false)r.dataset.bewegung='aus'}catch(e){document.documentElement.dataset.modus='dunkel'}</script>
 <script>
 /* Absturz-Protokoll (nur zur Fehlersuche): merkt sich im Browser die letzten Schritte, also welcher Bereich
@@ -3522,6 +3522,7 @@ renderNews();
 start();
 }
 </script>
+<!--claude:daten--><script src="claude-daten.js"></script><!--/claude:daten-->
 <script src="firmen.js"></script>
 <script src="fonds.js"></script>
 <script src="aa.js"></script>

@@ -97,6 +97,7 @@ jobs:
           node tests/web/seite.pw.js
           node tests/web/frisch.pw.js
           node tests/web/admin.pw.js
+          node tests/web/claude.pw.js
 
       - name: Daten holen
         if: env.HOLEN != 'nichts'

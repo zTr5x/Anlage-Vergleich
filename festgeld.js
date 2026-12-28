@@ -587,7 +587,7 @@ async function verbinde() {
   if (!C?.use) { S.fehler = 'Die Festgeld-Angebote können hier nicht geladen werden.'; liste(); return; }
   const timer = setTimeout(() => { if (!S.da && !S.doc) { S.fehler = 'Die Festgeld-Angebote antworten gerade nicht. Bitte später noch einmal öffnen.'; liste(); } }, 10000);
   let db = null;
-  try { db = await C.use('db'); } catch {}
+  try { db = window.anlageDb ? window.anlageDb() : await C.use('db'); } catch {}
   if (!db) { clearTimeout(timer); S.fehler = 'Die Festgeld-Angebote können hier gerade nicht geladen werden.'; liste(); return; }
   db.collection('festgeld').onSnapshot(snap => {
     let doc = null;

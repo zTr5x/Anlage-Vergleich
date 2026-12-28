@@ -90,7 +90,8 @@ class BauenTest(unittest.TestCase):
     def test_manifest_deckt_skripte(self):
         quelle = (REPO / "index.html").read_text(encoding="utf-8")
         for src in re.findall(r'<script[^>]*\bsrc="([^"]+)"', quelle):
-            self.assertIn(src, bauen.SEITE)
+            if src != "claude-daten.js":   # nur im Artifact, siehe test_ohne_daten_dateien_der_claude_version
+                self.assertIn(src, bauen.SEITE)
 
     def test_index_umgebaut(self):
         self.assertIn('<html lang="de" data-ort="web">', self.index)
@@ -111,6 +112,13 @@ class BauenTest(unittest.TestCase):
             m = re.search(r".{0,60}(jeden Abend|am Abend|jede Nacht|täglich aktualisiert|Nachtlauf|tagsüber).{0,40}", text, re.I)
             self.assertIsNone(m, f"{name}: {m and m.group(0)}")
 
+    def test_ohne_daten_dateien_der_claude_version(self):
+        # claude-daten.js gehört nur ins Artifact: Die öffentliche Seite hat ihre eigenen Dateien (web/daten.js)
+        self.assertIn('<script src="claude-daten.js"></script>', (REPO / "index.html").read_text(encoding="utf-8"))
+        self.assertNotIn("claude-daten", self.index)
+        self.assertNotIn("claude:daten", self.index)
+        self.assertFalse((self.aus / "claude-daten.js").exists())
+
     def test_fehlende_marke(self):
         with tempfile.TemporaryDirectory() as t:
             quelle = Path(t) / "quelle"
@@ -120,9 +128,13 @@ class BauenTest(unittest.TestCase):
             for d in ("logos", "karte", "web"):
                 shutil.copytree(REPO / d, quelle / d, ignore=shutil.ignore_patterns("__pycache__"))
             idx = quelle / "index.html"
-            idx.write_text(idx.read_text(encoding="utf-8").replace("<!--web:kopf-->", ""), encoding="utf-8")
-            with self.assertRaises(bauen.BauFehler):
-                bauen.baue(STAND, Path(t) / "public", quelle)
+            ganz = idx.read_text(encoding="utf-8")
+            for marke in ("<!--web:kopf-->", "<!--claude:daten-->", "<!--/claude:daten-->"):
+                with self.subTest(marke):
+                    self.assertEqual(ganz.count(marke), 1)
+                    idx.write_text(ganz.replace(marke, ""), encoding="utf-8")
+                    with self.assertRaises(bauen.BauFehler):
+                        bauen.baue(STAND, Path(t) / "public", quelle)
 
     def test_daten(self):
         n = len(list((STAND / "angebote").glob("*.json")))

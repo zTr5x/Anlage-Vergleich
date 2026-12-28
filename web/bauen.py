@@ -5,7 +5,8 @@
 
 - kopiert index.html, die Seitenskripte, logos/ und karte/ und die Dateien der öffentlichen Seite aus web/
 - baut index.html um: data-ort="web" am <html>, web/daten.js statt der Claude-Datenbank (Marke <!--web:kopf-->),
-  die eigene Schrift statt Google Fonts (zwischen <!--web:schrift--> und <!--/web:schrift-->)
+  die eigene Schrift statt Google Fonts (zwischen <!--web:schrift--> und <!--/web:schrift-->), ohne claude-daten.js
+  (zwischen <!--claude:daten--> und <!--/claude:daten-->)
 - schreibt die Daten nach PUBLIC/daten/: je Sammlung ein Bündel <sammlung>.json ({"docs": [{"id", "data"}]})
   und je Dokument <sammlung>/<id>.json; Kursverläufe (kurse, fondsinfo, emkurse, krkurse) nur einzeln
 - schreibt version.json: wann gebaut wurde (daran merkt eine offene Seite, dass es Neues gibt) und wann die Daten
@@ -61,6 +62,9 @@ def umbauen(html: str) -> str:
     html = html[:a] + '<link rel="stylesheet" href="/schrift/inter.css">' + html[b + len(zu):]
     if "fonts.googleapis" in html or "fonts.gstatic" in html:
         raise BauFehler("index.html lädt noch Google Fonts")
+    html, n = re.subn(r"<!--claude:daten-->.*?<!--/claude:daten-->\n?", "", html, flags=re.S)
+    if n != 1 or "claude:daten" in html:
+        raise BauFehler("index.html: Marken für die Daten-Dateien der Claude-Version fehlen")
     return html
 
 

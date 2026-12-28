@@ -522,7 +522,7 @@ async function verbinde() {
   if (!C?.use) { S.fehler = 'Die Bauspartarife können hier nicht geladen werden.'; liste(); return; }
   const timer = setTimeout(() => { if (!S.da && !S.tarife.size) { S.fehler = 'Die Bauspartarife antworten gerade nicht. Bitte später noch einmal öffnen.'; liste(); } }, 10000);
   let db = null;
-  try { db = await C.use('db'); } catch {}
+  try { db = window.anlageDb ? window.anlageDb() : await C.use('db'); } catch {}
   if (!db) { clearTimeout(timer); S.fehler = 'Die Bauspartarife können hier gerade nicht geladen werden.'; liste(); return; }
   db.collection('bauspar').onSnapshot(snap => {
     const m = new Map();

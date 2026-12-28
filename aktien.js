@@ -358,7 +358,7 @@ async function verbinde() {
   if (!C?.use) { S.fehler = 'Die Kurse können hier nicht geladen werden.'; kopf(); listen(false); return; }
   const timer = setTimeout(() => { if (!S.da && !S.doc) { S.fehler = 'Die Kurse antworten gerade nicht. Bitte später noch einmal öffnen.'; kopf(); listen(false); } }, 10000);
   let db = null;
-  try { db = await C.use('db'); } catch {}
+  try { db = window.anlageDb ? window.anlageDb() : await C.use('db'); } catch {}
   if (!db) { clearTimeout(timer); S.fehler = 'Die Kurse können hier gerade nicht geladen werden.'; kopf(); listen(false); return; }
   db.doc('maerkte/movers').onSnapshot(snap => {
     const x = snap?.exists ? aufbereiten(snap.data()) : null;

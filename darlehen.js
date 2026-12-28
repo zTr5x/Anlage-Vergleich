@@ -1070,7 +1070,7 @@ async function verbinde() {
   if (!C?.use) { S.fehler = 'Die Kredite können hier nicht geladen werden.'; alles(); return; }
   const timer = setTimeout(() => { if (!S.da && !S.doc) { S.fehler = 'Die Kredite antworten gerade nicht. Bitte später noch einmal öffnen.'; alles(); } }, 10000);
   let db = null;
-  try { db = await C.use('db'); } catch {}
+  try { db = window.anlageDb ? window.anlageDb() : await C.use('db'); } catch {}
   if (!db) { clearTimeout(timer); S.fehler = 'Die Kredite können hier gerade nicht geladen werden.'; alles(); return; }
   db.collection('darlehen').onSnapshot(snap => {
     let doc = null;

@@ -454,22 +454,25 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 
 .shero{padding-top:clamp(22px,3.6vw,46px);padding-bottom:clamp(24px,3.4vw,38px)}
 .tsec{container-type:inline-size}
-/* Kacheln der Startseite: groß, glatte, kräftige Farbe, Name, eine Zahl, ein paar Worte und unten das Bild des Bereichs (flug.js).
+/* Kacheln der Startseite: groß, weicher Farbverlauf (--k0 dunkel unter der Schrift, --k1 Mitte, --k2 hell), Name, eine Zahl, ein paar
+   Worte und unten rechts das leuchtende Bild des Bereichs (flug.js, Farbe --kb), nach links zum Text hin ausgeblendet.
    Drei nebeneinander, jede bis 482 px breit; am Handy ist dafür kein Platz, dort stehen sie untereinander. Alle Maße hängen an der Breite der Liste.
-   Bleibt in der letzten Reihe Platz, füllt ihn die letzte Kachel. Schrift schwarz oder weiß, je nach Farbe mindestens 7:1 */
+   Bleibt in der letzten Reihe Platz, füllt ihn die letzte Kachel. */
 #v-start>.tsec{max-width:1522px}
 .tiles{--tb:clamp(240px,80cqi,350px);list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
-.tile{--kt:#fff;position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;min-height:clamp(320px,98cqi,400px);padding:24px;border-radius:24px;background:var(--kf);color:var(--kt)}
+.tile{--kf:var(--k1);position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;min-height:clamp(320px,98cqi,400px);padding:24px;border-radius:24px;background:linear-gradient(150deg,var(--k0),var(--k1) 56%,var(--k2)) var(--k1);color:#fff}
+.tile::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;background:radial-gradient(520px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.16),transparent 46%);opacity:0}
+.tile.kipp::before{opacity:1}
 .tile h3{font-size:clamp(30px,9.8cqi,40px);line-height:1.1;font-weight:700;letter-spacing:-.02em}
 .tcl,.tcl:hover{color:inherit;text-decoration:none}
 .tcl::after{content:'';position:absolute;inset:0;z-index:2;border-radius:inherit}
 .tcl:focus-visible{outline:none}
 .tcl:focus-visible::after{outline:3px solid currentColor;outline-offset:-6px}
-.tbig{margin-top:6px;font-size:clamp(50px,18cqi,76px);font-weight:800;letter-spacing:-.04em;line-height:1.05;white-space:nowrap}
+.tbig{margin-top:6px;font-size:clamp(50px,18cqi,76px);font-weight:700;letter-spacing:-.045em;line-height:1.05;white-space:nowrap}
 .tbig.lang{font-size:clamp(42px,15cqi,64px)}
-.tbig small{font-size:.5em;font-weight:700;letter-spacing:0}
+.tbig small{font-size:.5em;font-weight:600;letter-spacing:0}
 .tlive{margin-top:6px;font-size:17px;line-height:1.25;font-weight:500}
-.tile>.bild{--b:calc(var(--tb)*var(--bk,1));position:absolute;z-index:-1;right:calc(var(--b)*-.012);bottom:calc(var(--b)*-.038);width:var(--b);height:auto;color:inherit;pointer-events:none}
+.tile>.bild{--b:calc(var(--tb)*var(--bk,1));position:absolute;z-index:-1;right:0;bottom:0;width:var(--b);height:auto;color:var(--kb,#fff);pointer-events:none;-webkit-mask-image:linear-gradient(100deg,transparent 8%,#000 54%);mask-image:linear-gradient(100deg,transparent 8%,#000 54%)}
 @container (min-width:540px){
   .tiles{--tb:32.4cqi;gap:clamp(10px,1.1cqi,16px);grid-template-columns:repeat(3,minmax(0,1fr))}
   .tile{min-height:clamp(270px,44cqi,520px);padding:clamp(14px,2.35cqi,34px);border-radius:clamp(16px,1.9cqi,28px)}
@@ -480,17 +483,17 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
   .tbig.lang{font-size:clamp(27px,5.6cqi,78px)}
   .tlive{margin-top:clamp(3px,.75cqi,10px);font-size:clamp(13px,1.6cqi,21px)}
 }
-.t-fonds{--kf:#0a4bd1}
-.t-tg{--kf:#35c95a;--kt:#0b0b0f;--bk:1.4}
-.t-ak{--kf:#4a2fc9;--bk:1.05}
-.t-fg{--kf:#2bc4bd;--kt:#0b0b0f;--bk:1.3}
-.t-an{--kf:#7b2aa8;--bk:1.1}
-.t-em{--kf:#ffc21f;--kt:#0b0b0f;--bk:1.5}
-.t-kr{--kf:#3a4b70;--bk:1.25}
-.t-aa{--kf:#ff7fb2;--kt:#0b0b0f;--bk:1.2}
-.t-bsv{--kf:#0b5f3c;--bk:1.15}
-.t-dl{--kf:#ff8a1f;--kt:#0b0b0f;--bk:1.5}
-.t-vg{--kf:#ad1c12;--bk:1.3}
+.t-fonds{--k0:#05214f;--k1:#0a4aa8;--k2:#2f86e8}
+.t-tg{--k0:#14300a;--k1:#2f7a1d;--k2:#7cc447;--kb:#e9fbd2;--bk:1.4}
+.t-ak{--k0:#0d1030;--k1:#2c2a8a;--k2:#5e5ce6;--bk:1.05}
+.t-fg{--k0:#032b2b;--k1:#07696a;--k2:#2fbdb1;--kb:#ddfcf6;--bk:1.3}
+.t-an{--k0:#230a38;--k1:#64279c;--k2:#ac66dc;--kb:#f5e8ff;--bk:1.1}
+.t-em{--k0:#2b1d03;--k1:#7a5508;--k2:#c99a2e;--bk:1.5}
+.t-kr{--k0:#090d20;--k1:#1c2857;--k2:#4d63b8;--bk:1.25}
+.t-aa{--k0:#3a0522;--k1:#a11b62;--k2:#ee61a4;--kb:#ffe6f1;--bk:1.2}
+.t-bsv{--k0:#062b22;--k1:#0b6a4f;--k2:#2aa67b;--bk:1.15}
+.t-dl{--k0:#3a1502;--k1:#a4510b;--k2:#ef8f35;--kb:#fff0dd;--bk:1.5}
+.t-vg{--k0:#2b0407;--k1:#780d14;--k2:#c22d34;--kb:#ffe9e4;--bk:1.3}
 .b-fonds,.b-aktien,.b-edelmetalle,.b-krypto,.b-bauspar{color:#fff}
 .b-tagesgeld{color:var(--blue)}
 .b-festgeld{color:light-dark(#0b7373,#5ad1c3)}
@@ -583,8 +586,8 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 .flug{position:fixed;inset:0;z-index:2147483000;overflow:hidden;contain:strict;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .flug>*{position:absolute;pointer-events:none}
 .flug-grund{inset:0}
-.flug-licht{left:50%;top:50%;width:110vmax;height:110vmax;margin:-55vmax 0 0 -55vmax;border-radius:50%;background:radial-gradient(closest-side,#fff,transparent);opacity:0}
-.flug>.bild{display:block;color:inherit}
+.flug-licht{left:50%;top:50%;width:110vmax;height:110vmax;margin:-55vmax 0 0 -55vmax;border-radius:50%;background:radial-gradient(closest-side,currentColor,transparent);opacity:0}
+.flug>.bild{display:block;color:inherit;-webkit-mask-image:linear-gradient(100deg,transparent 8.5%,#000 45.5%);mask-image:linear-gradient(100deg,transparent 8.5%,#000 45.5%)}
 .flug-funke{left:50%;top:50%;width:34px;height:3px;margin-top:-1.5px;border-radius:3px;background:linear-gradient(90deg,transparent,currentColor);box-shadow:0 0 10px currentColor;transform-origin:0 50%;opacity:0}
 .tile.fliegt>.bild{visibility:hidden}
 .tsec{margin-top:clamp(48px,7vw,72px)}
@@ -1680,7 +1683,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
 .rv-warte{opacity:0;transform:perspective(1100px) translate3d(0,28px,0) rotateX(5deg)}
 #inhalt{overflow-x:clip}
 .rv-da{transition:opacity .75s cubic-bezier(.2,.7,.2,1),transform .85s cubic-bezier(.2,.7,.2,1)}
-@media(prefers-reduced-motion:no-preference){.tile{transition:transform .6s cubic-bezier(.2,.8,.2,1)}.tile.kipp{transition:transform .14s linear}}
+@media(prefers-reduced-motion:no-preference){.tile{transition:transform .6s cubic-bezier(.2,.8,.2,1)}.tile.kipp{transition:transform .14s linear}.tile::before{transition:opacity .35s ease}}
 /* ---------- Steuerrechner (steuer.js) ---------- */
 @property --stxw{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes stxdreh{to{--stxw:360deg}}

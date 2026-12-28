@@ -1,10 +1,14 @@
 // Kacheln der Startseite: alle farbig und groß, drei nebeneinander (am Handy ist dafür kein Platz, dort stehen sie untereinander),
-// je Kachel nur Name, eine Zahl und ein paar Worte, viel Kontrast,
-// keine Verläufe, kein Leuchten. TEIL=1|2|3 führt nur einen Teil aus (1 Raster, 2 Aussehen, 3 Zahlen und Ziele), ohne TEIL alles.
+// je Kachel nur Name, eine Zahl und ein paar Worte, weiße Schrift auf einem weichen Farbverlauf und ein leuchtendes Bild.
+// TEIL=1|2|3 führt nur einen Teil aus (1 Raster, 2 Aussehen, 3 Zahlen und Ziele), ohne TEIL alles.
 const {seite, ok, ende, SCHLIMM} = require('./hilfe');
 const KACHELN = [['t-fonds', '#fonds', 'Fonds'], ['t-tg', '#tagesgeld', 'Tagesgeld'], ['t-ak', '#aktien', 'Aktien'], ['t-fg', '#festgeld', 'Festgeld'],
   ['t-an', '#anleihen', 'Anleihen'], ['t-em', '#edelmetalle', 'Edelmetalle'], ['t-kr', '#krypto', 'Krypto'], ['t-aa', '#aktienanleihen', 'Aktienanleihen'],
   ['t-bsv', '#bausparen', 'Bausparen'], ['t-dl', '#darlehen', 'Darlehen'], ['t-vg', '#vergleich', 'Vergleich']];
+// Verläufe, die es seit dem Anfang gibt
+const ANFANG = {'t-fonds': '#05214f,#0a4aa8,#2f86e8', 't-ak': '#0d1030,#2c2a8a,#5e5ce6', 't-em': '#2b1d03,#7a5508,#c99a2e', 't-kr': '#090d20,#1c2857,#4d63b8', 't-bsv': '#062b22,#0b6a4f,#2aa67b'};
+const stufen = v => { const m = /^linear-gradient\(150deg, (.*)\)$/.exec(v); return m ? [...m[1].matchAll(/rgb\((\d+), (\d+), (\d+)\)/g)].map(q => [+q[1], +q[2], +q[3]]) : []; };
+const hex = f => '#' + f.map(v => v.toString(16).padStart(2, '0')).join('');
 const TEIL = process.env.TEIL || '';
 const teil = n => !TEIL || TEIL === String(n);
 const AUS = {lokal: {v: 2, bewegung: false, t: 5}};
@@ -31,6 +35,29 @@ const lies = p => p.evaluate(() => {
 });
 const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
 const hell = ([a, b, d]) => .2126 * lin(a) + .7152 * lin(b) + .0722 * lin(d);
+// Kontrast jeder Schrift gegen den Verlauf und den Schein des Bildes, je Text an den ungünstigsten 2 % der Punkte
+const kontraste = async (p, x) => {
+  await p.addStyleTag({content: '.ohnetext .tile :is(h3,h3 *,.tbig,.tbig *,.tlive){color:transparent!important}'});
+  await p.evaluate(() => { document.documentElement.classList.add('ohnetext'); scrollTo({top: 0, behavior: 'instant'}); });
+  const bild = (await p.locator('.tiles').screenshot()).toString('base64');
+  await p.evaluate(() => document.documentElement.classList.remove('ohnetext'));
+  const [ox, oy] = x.breite, L = x.kacheln.flatMap(k => k.T.map(t => ({k0: k.k, t: t.t, f: t.f.slice(0, 3), r: [t.r[0] - ox, t.r[1] - oy, t.r[2] - t.r[0], t.r[3] - t.r[1]].map(Math.round)})));
+  return p.evaluate(async ({bild, L}) => {
+    const i = new Image();
+    i.src = 'data:image/png;base64,' + bild;
+    await i.decode();
+    const c = Object.assign(document.createElement('canvas'), {width: i.width, height: i.height}).getContext('2d', {willReadFrequently: true});
+    c.drawImage(i, 0, 0);
+    const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, hell = (a, b, d) => .2126 * lin(a) + .7152 * lin(b) + .0722 * lin(d);
+    return L.map(t => {
+      const d = c.getImageData(...t.r).data, H = [];
+      for (let k = 0; k < d.length; k += 4) H.push(hell(d[k], d[k + 1], d[k + 2]));
+      H.sort((a, b) => a - b);
+      const h = hell(...t.f), g = H[Math.floor((H.length - 1) * (h < H[H.length >> 1] ? .02 : .98))];
+      return {w: t.k0, t: t.t, f: t.f, k: Math.round((Math.max(h, g) + .05) / (Math.min(h, g) + .05) * 10) / 10};
+    });
+  }, {bild, L});
+};
 const kontrast = (a, b) => { const [x, y] = [hell(a), hell(b)]; return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 const oklab = ([r, g, b]) => { [r, g, b] = [lin(r), lin(g), lin(b)];
   const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
@@ -111,18 +138,22 @@ const verdeckt = p => p.evaluate(() => {
   }));
   if (teil(2)) await Promise.all(['dunkel', 'hell'].map(async m => {
     const s = await seite({w: 1280, h: 900, theme: m === 'hell' ? 'light' : 'dark'}, modus(m)), x = await lies(s.page), K = x.kacheln;
-    ok('alle_farbig_' + m, K.length > 0 && K.every(k => k.f[3] === 255 && bunt(k.f) >= 4 && abstand(k.f, x.seite) >= 20), JSON.stringify(K.map(k => [k.k, k.f, Math.round(bunt(k.f)), Math.round(abstand(k.f, x.seite))]).filter(k => k[1][3] !== 255 || k[2] < 4 || k[3] < 20)));
-    ok('ohne_verlauf_' + m, K.every(k => k.verlauf === 'none'), K.filter(k => k.verlauf !== 'none').map(k => k.k).join());
-    // Nachbarn neben- und untereinander klar verschieden, keine Farbe doppelt
-    const paare = K.flatMap((a, i) => K.slice(i + 1).map((b, j) => [a.k, b.k, Math.round(abstand(a.f, b.f) * 10) / 10, j === 0 && i % 3 < 2 || j === 2]));
+    // weicher Verlauf von dunkel (oben links, unter der Schrift) nach hell; bei den fünf, die ihn schon immer hatten, genau derselbe
+    const V = K.map(k => ({k: k.k, f: stufen(k.verlauf)}));
+    ok('verlauf_ueberall_' + m, V.every(({f}) => f.length === 3 && hell(f[0]) < hell(f[1]) && hell(f[1]) < hell(f[2]) && bunt(f[1]) >= 4 && abstand(f[1], x.seite) >= 20), JSON.stringify(V.filter(({f}) => f.length !== 3 || bunt(f[1]) < 4)));
+    ok('verlauf_wie_am_anfang_' + m, Object.entries(ANFANG).every(([k, h]) => V.find(v => v.k === k).f.map(hex).join() === h), JSON.stringify(V.filter(v => ANFANG[v.k]).map(v => [v.k, v.f.map(hex).join()])));
+    // Nachbarn neben- und untereinander klar verschieden, keine Farbe doppelt (Mitte und helles Ende des Verlaufs)
+    const paare = V.flatMap((a, i) => V.slice(i + 1).map((b, j) => [a.k, b.k, Math.round((abstand(a.f[1] || [0, 0, 0], b.f[1] || [0, 0, 0]) + abstand(a.f[2] || [0, 0, 0], b.f[2] || [0, 0, 0])) * 5) / 10, j === 0 && i % 3 < 2 || j === 2]));
     ok('farben_verschieden_' + m, paare.every(([, , d, nah]) => d >= (nah ? 15 : 6)), JSON.stringify(paare.filter(([, , d, nah]) => d < (nah ? 15 : 6))));
-    const schwach = K.flatMap(k => k.T.map(t => [k.k, t.t, Math.round(kontrast(t.f, k.f) * 10) / 10])).filter(t => t[2] < 7 || t[2] !== t[2]);
-    ok('viel_kontrast_' + m, K.some(k => k.T.length) && schwach.length === 0, JSON.stringify(schwach));
+    // weiße Schrift, gemessen gegen das, was wirklich dahinter gezeichnet ist
+    const kon = await kontraste(s.page, x), schwach = kon.filter(t => !(t.k >= 4.5) || t.f.some(v => v < 250));
+    ok('schrift_weiss_und_lesbar_' + m, kon.length > K.length * 2 && schwach.length === 0, JSON.stringify(schwach));
     // Name, Zahl und ein paar Worte, sonst nichts
     const lang = K.filter(k => glatt(k.text).length > 48 || glatt(k.text) !== glatt(k.T.map(t => t.t).join(' ')) || k.T.length > 3 || SCHLIMM.test(k.text)).map(k => [k.k, glatt(k.text)]);
     ok('wenig_text_' + m, lang.length === 0, JSON.stringify(lang));
-    const deko = K.filter(k => k.bild && (k.bild.maske !== 'none' || k.bild.leuchtet || k.bild.sterne)).map(k => [k.k, k.bild.maske.slice(0, 30), k.bild.leuchtet, k.bild.sterne]);
-    ok('bild_ohne_schein_' + m, K.every(k => k.bild) && deko.length === 0, JSON.stringify(deko) + ' ohne Bild: ' + K.filter(k => !k.bild).map(k => k.k));
+    // leuchtendes Bild mit Funken, nach links zum Text hin ausgeblendet
+    const matt = K.filter(k => !k.bild || !/linear-gradient/.test(k.bild.maske) || !k.bild.leuchtet || k.bild.sterne < 2).map(k => [k.k, k.bild?.maske.slice(0, 30), k.bild?.leuchtet, k.bild?.sterne]);
+    ok('bild_leuchtet_' + m, matt.length === 0, JSON.stringify(matt));
     const zeile = await s.page.evaluate(() => { window.anlageStand('2026-12-28T09:33:00+01:00'); const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(document.getElementById('aktstand')).color; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data]; });
     ok('zeile_lesbar_' + m, kontrast(zeile, x.seite) >= 4.5, JSON.stringify([zeile, x.seite, kontrast(zeile, x.seite)]));
     await s.zu('aussehen_' + m);

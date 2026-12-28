@@ -1,6 +1,6 @@
 /* Anlage-Vergleich: Bilder der Vergleiche, der Flug in sie hinein und das Bild als ruhiger Hintergrund.
-   Jeder Vergleich hat ein eigenes, gezeichnetes Bild (SVG, keine Fotos): auf seiner farbigen Kachel der Startseite nur das
-   Motiv, glatt und ohne Schein, und groß im Hintergrund seiner Seite, dort nach links ruhig weitergezeichnet. */
+   Jeder Vergleich hat ein eigenes, gezeichnetes Bild (SVG, keine Fotos): unten rechts auf seiner farbigen Kachel der
+   Startseite und groß im Hintergrund seiner Seite. Dort ist es dasselbe Bild, nach links ruhig weitergezeichnet. */
 (() => {
 'use strict';
 // Bereich → Kachel-Klasse auf der Startseite und Ansicht (#v-…)
@@ -34,8 +34,13 @@ function glatt(P) {
   }
   return d;
 }
-// Glanzlicht: schmaler weißer Lichtstreif, ganz auf dem Motiv (am Rand sähe es auf hellem Grund aus wie ein fehlendes Stück)
-const blitz = (x, y, r) => `<path d="M${R(x)} ${R(y - r)}Q${R(x + r * .24)} ${R(y)} ${R(x)} ${R(y + r)}Q${R(x - r * .24)} ${R(y)} ${R(x)} ${R(y - r)}Z" fill="#fff"/>`;
+const funkeln = (x, y, s, o = .9, farbe = 'currentColor') => {
+  const [a, b] = [R(x), R(y)];
+  return `<path d="M${a} ${R(y - s)}Q${a} ${b} ${R(x + s)} ${b}Q${a} ${b} ${a} ${R(y + s)}Q${a} ${b} ${R(x - s)} ${b}Q${a} ${b} ${a} ${R(y - s)}Z" fill="${farbe}" opacity="${o}"/>`;
+};
+// Glanzlicht: kleiner weißer Stern in einem weichen Schein, ganz auf dem Motiv (am Rand sähe es auf hellem Grund aus wie ein fehlendes Stück)
+const blitz = (g, x, y, r) => `<circle cx="${R(x)}" cy="${R(y)}" r="${R(r * 1.9)}" fill="url(#${g('bl')})"/>` + funkeln(x, y, r, 1, '#fff');
+const schein = g => `<radialGradient id="${g('bl')}"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".45" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`;
 const welle = (x, y, r) => `<circle cx="${R(x)}" cy="${R(y)}" r="${r}" fill="none" stroke="currentColor" stroke-width="1.8"/>`;
 const schatten = (cx, cy, rx, ry, o = .22) => `<ellipse cx="${R(cx)}" cy="${R(cy)}" rx="${rx}" ry="${ry}" fill="#000" opacity="${o}"/>`;
 const glanz = (g, farbe = 'currentColor', o = .5) =>
@@ -47,7 +52,7 @@ const deckung = (x, ox, i) => R(ox > 0 ? klemm(.22 + .7 * x / ox, .22, .92) : kl
 function muenze(cx, y, rx, ry, d, farbe = 'currentColor') {
   const l = R(cx - rx);
   return `<path d="M${l} ${R(y)}v${d}a${rx} ${ry} 0 0 0 ${R(2 * rx)} 0v${-d}Z" fill="${farbe}" fill-opacity=".52"/>` +
-    `<path d="M${l} ${R(y + d)}a${rx} ${ry} 0 0 0 ${R(2 * rx)} 0" fill="none" stroke="${farbe}" stroke-width="1.3"/>` +
+    `<path d="M${l} ${R(y + d)}a${rx} ${ry} 0 0 0 ${R(2 * rx)} 0" fill="none" style="stroke:var(--kf,${farbe})" stroke-width="1.3"/>` +
     `<ellipse cx="${R(cx)}" cy="${R(y)}" rx="${rx}" ry="${ry}" fill="${farbe}" fill-opacity=".92"/>` +
     `<ellipse cx="${R(cx)}" cy="${R(y)}" rx="${R(rx * .72)}" ry="${R(ry * .68)}" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.2"/>`;
 }
@@ -144,12 +149,13 @@ const ZEICHNE = {
       zb: `<g fill="none" stroke="currentColor" stroke-opacity=".1">${gitter}</g>` +
         `<path d="${glatt(B)}L${W + 40} 220L-20 220Z" fill="url(#${g('hu')})"/>`,
       zl: leuchten(g, fx, fy, 86),
-      zm: `<path d="${linie}L${R(P[P.length - 1][0])} 220L${R(P[0][0])} 220Z" fill="${ox > 0 ? `url(#${g('fl')})` : 'currentColor'}"${ox > 0 ? '' : ' fill-opacity=".24"'}/>` +
+      zm: `<path d="${linie}L${R(P[P.length - 1][0])} 220L${R(P[0][0])} 220Z" fill="url(#${g('fl')})"/>` +
         `<path d="${linie}" fill="none" stroke="url(#${g('li')})" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>` +
         [P.length - 13, P.length - 9, P.length - 5].filter(i => i > 0).map(i => `<circle cx="${R(P[i][0])}" cy="${R(P[i][1])}" r="2.8" fill="currentColor" opacity=".8"/>`).join(''),
       zf: `<circle cx="${fx}" cy="${fy}" r="22" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="1.2"/>` +
         `<circle cx="${fx}" cy="${fy}" r="12.5" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1.6"/>` +
-        `<circle cx="${fx}" cy="${fy}" r="6.5" fill="currentColor"/>`,
+        `<circle cx="${fx}" cy="${fy}" r="6.5" fill="currentColor"/>` +
+        funkeln(ox + 292, 30, 6, .85) + funkeln(ox + 346, 84, 4, .7) + funkeln(ox + 266, 66, 3, .55),
       zx: ['puls', fx, fy, welle(fx, fy, 12)],
     };
   },
@@ -182,7 +188,7 @@ const ZEICHNE = {
       zm: K.map(kerze).join('') +
         `<path d="${glatt(S)}" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.8" stroke-linecap="round"/>`,
       zf: `<circle cx="${R(fx)}" cy="${fy}" r="10" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.4"/>` +
-        `<circle cx="${R(fx)}" cy="${fy}" r="4.5" fill="currentColor"/>`,
+        `<circle cx="${R(fx)}" cy="${fy}" r="4.5" fill="currentColor"/>` + funkeln(ox + 300, 34, 5.5, .85) + funkeln(ox + 346, 74, 3.5, .7),
       zx: ['puls', fx, fy, welle(fx, fy, 10)],
     };
   },
@@ -201,7 +207,7 @@ const ZEICHNE = {
       zm: stapel(ox + 192, 206, 3) + stapel(ox + 250, 206, 6) + stapel(ox + 312, 206, 10) +
         `<path d="M${ox + 150} 176C${ox + 196} 136 ${a[0]} ${a[1]} ${b[0]} ${b[1]}" fill="none" stroke="currentColor" stroke-opacity=".85" stroke-width="2.6" stroke-linecap="round"/>` +
         `<path d="${pfeilspitze(a, b)}" fill="currentColor" opacity=".85"/>`,
-      zf: '',
+      zf: funkeln(ox + 340, 100, 6) + funkeln(ox + 290, 90, 3.5, .7) + funkeln(ox + 352, 136, 3, .6),
       zx: ['muenze', ox + 312, 112.5, muenze(ox + 312, 112.5, 24, 7.5, 8.5)],
     };
   },
@@ -230,7 +236,7 @@ const ZEICHNE = {
         `<rect x="${tx + tw - 4}" y="${ty + 26}" width="8" height="18" rx="2"/><rect x="${tx + tw - 4}" y="${ty + th - 44}" width="8" height="18" rx="2"/>` +
         `<rect x="${tx + 14}" y="${ty + th}" width="20" height="6" rx="2"/><rect x="${tx + tw - 34}" y="${ty + th}" width="20" height="6" rx="2"/></g>` +
         `<circle cx="${tx + tw - 32}" cy="${ty + 30}" r="8" fill="none" stroke="currentColor" stroke-opacity=".7" stroke-width="1.6"/><path d="M${tx + tw - 32} ${ty + 30}V${ty + 24}" stroke="currentColor" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/>`,
-      zf: '',
+      zf: funkeln(ox + 342, 46, 6) + funkeln(ox + 320, 30, 3.5, .7) + funkeln(tx + 20, ty + 22, 3, .6),
       zx: ['dreh', cx, cy, `<circle cx="${cx}" cy="${cy}" r="36" fill="none" stroke="currentColor" stroke-opacity=".9" stroke-width="3.4"/>` +
         `<circle cx="${cx}" cy="${cy}" r="27" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.2"/>` +
         `<path d="${speichen}" stroke="currentColor" stroke-opacity=".9" stroke-width="3.4" stroke-linecap="round"/>` +
@@ -259,7 +265,7 @@ const ZEICHNE = {
         `<path d="${rosette(cx, 132, 19, 16, 16)}" fill="currentColor" fill-opacity=".92"/>` +
         `<circle cx="${cx}" cy="132" r="11" fill="none" style="stroke:var(--kf,#fff)" stroke-opacity=".6" stroke-width="1.3"/>` +
         `<path d="M${ox + 204} 170H${ox + 320}" stroke="currentColor" stroke-opacity=".55" stroke-dasharray="3 3"/>${scheine}</g>`,
-      zf: '',
+      zf: funkeln(ox + 296, 116, 5.5) + funkeln(ox + 230, 148, 3.2, .7) + funkeln(ox + 346, 62, 3.5, .7),
       zx: ['puls', cx, 132, welle(cx, 132, 19)],
     };
   },
@@ -285,13 +291,13 @@ const ZEICHNE = {
       links += r < .4 ? liegend(x, 205, 14, o) : r < .75 ? stehend(x, 193, 12, o) : barren(x - 24, 206, o, .6);
     }
     return {fx: ox + 270, fy: 147,
-      defs: glanz(g, F.l, .62) + verlauf('gv', F.v) + verlauf('gs', F.s) + verlauf('gt', F.t, 'x2="1" y2="1"') +
+      defs: glanz(g, F.l, .62) + schein(g) + verlauf('gv', F.v) + verlauf('gs', F.s) + verlauf('gt', F.t, 'x2="1" y2="1"') +
         `<radialGradient id="${g('mu')}" cx=".38" cy=".34" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="${F.m[0]}"/><stop offset="1" stop-color="${F.m[1]}"/></radialGradient>`,
       zb: schatten(ox + 262, 207, 104, 7, .28) + links,
       zl: leuchten(g, ox + 268, 150, 98),
       zm: barren(ox + 178, 204) + barren(ox + 262, 204) + barren(ox + 224, 176) + stehend(ox + 166, 186, 20) + liegend(ox + 318, 208, 17),
-      zf: '',
-      zx: ['blitz', ox + 282, 153, blitz(ox + 282, 153, 10)],
+      zf: funkeln(ox + 300, 134, 7, .95) + funkeln(ox + 246, 154, 4, .8) + funkeln(ox + 340, 174, 3.5, .7) + funkeln(ox + 184, 166, 3, .6),
+      zx: ['blitz', ox + 282, 153, blitz(g, ox + 282, 153, 10)],
     };
   },
   krypto(W, g, coin) { // Kette aus Blöcken, davor eine große Münze mit dem Zeichen der Währung (krypto.js)
@@ -323,7 +329,7 @@ const ZEICHNE = {
         `<path d="M${cx - dick / 2} ${cy - r}a${r} ${r} 0 0 0 0 ${2 * r}" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="${dick + 4}" stroke-dasharray="1.3 3.4" clip-path="url(#${g('kr')})"/>` +
         `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${g('kf')})" stroke="${rand}" stroke-width="1.4"/>` +
         `<circle cx="${cx}" cy="${cy}" r="${R(r * .885)}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.8"/>` + zeichen(1.6, 2.2, rand) + zeichen(0, 0, '#fff'),
-      zf: '',
+      zf: funkeln(ox + 312, 74, 6.5, .95) + funkeln(ox + 336, 116, 3.6, .7) + funkeln(ox + 172, 92, 4, .7),
       zx: ['puls', ox + 334, 174, welle(ox + 334, 174, 13)],
     };
   },
@@ -348,7 +354,8 @@ const ZEICHNE = {
         `<path d="M${ox + 198} 172H${ox + 332}" stroke="currentColor" stroke-opacity=".55" stroke-dasharray="3 3"/>${scheine}` +
         `<circle cx="${ox + 336}" cy="56" r="18" fill="currentColor" fill-opacity=".95"/>` +
         `<g fill="none" style="stroke:var(--kf,#fff)" stroke-width="2.2" stroke-linecap="round"><circle cx="${ox + 330}" cy="50" r="3.2"/><circle cx="${ox + 342}" cy="62" r="3.2"/><path d="M${ox + 329} 65L${ox + 343} 47"/></g>`,
-      zf: `<circle cx="${fx}" cy="${fy}" r="10" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.4"/><circle cx="${fx}" cy="${fy}" r="5" fill="currentColor"/>`,
+      zf: `<circle cx="${fx}" cy="${fy}" r="10" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.4"/><circle cx="${fx}" cy="${fy}" r="5" fill="currentColor"/>` +
+        funkeln(ox + 300, 84, 5) + funkeln(ox + 354, 96, 3.2, .7) + funkeln(ox + 214, 100, 3, .5),
       zx: ['puls', fx, fy, welle(fx, fy, 10)],
     };
   },
@@ -376,7 +383,7 @@ const ZEICHNE = {
         `<rect x="${ox + 284}" y="136" width="22" height="22" rx="2" fill="${LICHT}" stroke="currentColor" stroke-opacity=".85" stroke-width="1.6"/>` + kreuz(ox + 284, 136, 22, 22) +
         `<circle cx="${ox + 262}" cy="96" r="10" fill="${LICHT}" stroke="currentColor" stroke-opacity=".9" stroke-width="2"/>` + kreuz(ox + 252, 86, 20, 20) +
         baum(ox + 346, 16, .95),
-      zf: '',
+      zf: funkeln(ox + 232, 84, 4.5, .85) + funkeln(ox + 344, 108, 4, .8) + funkeln(ox + 286, 52, 2.8, .6),
       zx: ['rauch', ox + 297, 52, `<path d="M${ox + 297} 70c-9-8 7-13-1-21s7-12 1-19" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="2" stroke-linecap="round"/>`],
     };
   },
@@ -391,8 +398,8 @@ const ZEICHNE = {
     const bogen = `M${cx - 42} ${cy}a42 42 0 1 0 84 0a42 42 0 1 0 -84 0Z` +
       `M${cx} ${cy - 24}L${cx + 21} ${cy - 5}H${cx + 15}V${cy + 21}H${cx - 15}V${cy - 5}H${cx - 21}Z`;
     return {fx: cx, fy: cy + 4,
-      defs: glanz(g, 'currentColor', .55),
-      zb: `<path d="M0 206H${W + 40}" stroke="currentColor" stroke-opacity=".25"/>` + strasse + schatten(ox + 250, 188, 96, 7, .18),
+      defs: glanz(g, 'currentColor', .55) + schein(g),
+      zb: (ox > 0 ? `<path d="M0 206H${W + 40}" stroke="currentColor" stroke-opacity=".25"/>` + strasse : '') + schatten(ox + 250, 188, 96, 7, .18),
       zl: leuchten(g, cx, cy + 2, 88),
       zm: `<rect x="${ox + 168}" y="110" width="96" height="12" rx="4" fill="currentColor" fill-opacity=".95"/>` +
         `<path d="M${ox + 170} 122v26h9v-9h9v14h9v-11h12v-20Z" fill="currentColor" fill-opacity=".95"/>` +
@@ -401,17 +408,24 @@ const ZEICHNE = {
         `<circle cx="${cx}" cy="${cy}" r="35" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.2"/>` +
         `<circle cx="${ox + 332}" cy="80" r="16" fill="none" stroke="currentColor" stroke-opacity=".8" stroke-width="3.2"/>` +
         `<path d="M${ox + 178} 113.5H${ox + 238}" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>`,
-      zf: '',
-      zx: ['blitz', cx - 21, cy - 21, blitz(cx - 21, cy - 21, 11)],
+      zf: funkeln(ox + 258, 70, 5.5) + funkeln(ox + 350, 130, 3.6, .7) + funkeln(ox + 222, 92, 3, .55),
+      zx: ['blitz', cx - 21, cy - 21, blitz(g, cx - 21, cy - 21, 11)],
     };
   },
-  vergleich(W) { // drei Produkte nebeneinander, jedes mit Zeichen, Zeilen und Balken; nur für die Kachel
-    const ox = W - 360;
-    const karte = (x, h, b) => `<rect x="${ox + x}" y="${206 - h}" width="50" height="${h}" rx="6" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="2.2"/>` +
-      `<circle cx="${ox + x + 25}" cy="${206 - h + 20}" r="9" fill="currentColor"/>` +
-      `<path d="M${ox + x + 11} ${206 - h + 40}h28M${ox + x + 11} ${206 - h + 48}h18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>` +
-      `<rect x="${ox + x + 11}" y="${198 - b}" width="28" height="${b}" rx="2" fill="currentColor"/>`;
-    return {fx: ox + 260, fy: 120, defs: '', zb: '', zl: '', zm: karte(170, 104, 30) + karte(228, 142, 72) + karte(286, 122, 50), zf: '', zx: ['', 0, 0, '']};
+  vergleich(W, g) { // drei Produkte nebeneinander, jedes mit Zeichen, Zeilen und Balken, das beste in der Mitte; nur für die Kachel
+    const ox = W - 360, cx = ox + 258;
+    const karte = (x, h, b, o, zeichen) => { const mx = ox + x + 26, my = 206 - h + 23; return `<rect x="${ox + x}" y="${206 - h}" width="52" height="${h}" rx="8" fill="currentColor" fill-opacity="${o}" stroke="currentColor" stroke-opacity=".85" stroke-width="2"/>` +
+      `<circle cx="${mx}" cy="${my}" r="12" fill="currentColor" fill-opacity=".92"/><g transform="translate(${mx} ${my})" fill="none" style="stroke:var(--kf,#fff)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${zeichen}</g>` +
+      `<path d="M${ox + x + 12} ${206 - h + 46}h28M${ox + x + 12} ${206 - h + 54}h18" stroke="currentColor" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>` +
+      `<path d="M${ox + x + 12} 198V${201.5 - b}q0-3.5 3.5-3.5h21q3.5 0 3.5 3.5V198Z" fill="url(#${g('ba')})" stroke="currentColor" stroke-opacity=".7" stroke-width="1.4" stroke-linejoin="round"/>`; };
+    const prozent = '<circle cx="-3.6" cy="-3.4" r="2"/><circle cx="3.6" cy="3.4" r="2"/><path d="M-4.4 5L4.4 -5"/>', kurs = '<path d="M-6 4L-2 -.5L1 2L6 -4M2.4 -4H6V-.4"/>', stueck = '<circle r="6"/><path d="M0 -3V3M-3 0H3"/>';
+    return {fx: cx, fy: 83,
+      defs: glanz(g, 'currentColor', .5) + `<linearGradient id="${g('ba')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".85"/><stop offset="1" stop-color="currentColor" stop-opacity=".25"/></linearGradient>`,
+      zb: schatten(cx, 208, 98, 6.5),
+      zl: leuchten(g, cx, 104, 92),
+      zm: karte(170, 104, 30, .1, prozent) + karte(232, 146, 76, .2, kurs) + karte(294, 122, 50, .1, stueck),
+      zf: funkeln(ox + 306, 62, 6, .9) + funkeln(ox + 208, 80, 4, .7) + funkeln(ox + 352, 66, 3.2, .6),
+      zx: ['', 0, 0, '']};
   },
 };
 
@@ -421,11 +435,11 @@ function zeichnung(sek, art, W, variante) {
   const pre = `fb-${sek}-${art}${++nr}`;
   return ZEICHNE[sek](W, n => pre + '-' + n, variante);
 }
-// Bild für Kachel und Flug als SVG-Text: nur das Motiv. rand: Einheiten Luft oben, unten und (doppelt) rechts um das Bild
+// Bild für Kachel und Flug als SVG-Text. rand: Einheiten Luft oben, unten und (doppelt) rechts um das Bild
 function bild(sek, art = 'k', rand = 0) {
   const b = zeichnung(sek, art, 360), steht = /dreh|rauch/.test(b.zx[0]) ? b.zx[3] : '';
   return `<svg class="bild b-${sek}" viewBox="0 ${-rand} ${360 + 2 * rand} ${220 + 2 * rand}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false" ` +
-    `data-fx="${R(b.fx)}" data-fy="${R(b.fy)}"><defs>${b.defs}</defs><g class="zm">${b.zm}${steht}</g><g class="zf">${b.zf}</g></svg>`;
+    `data-fx="${R(b.fx)}" data-fy="${R(b.fy)}"><defs>${b.defs}</defs><g class="zb">${b.zb}</g><g class="zl">${b.zl}</g><g class="zm">${b.zm}${steht}</g><g class="zf">${b.zf}</g></svg>`;
 }
 
 for (const [sek, kachel] of [...Object.entries(SEK).map(([k, o]) => [k, o.kachel]), ...Object.entries(NUR_KACHEL)]) {
@@ -435,7 +449,7 @@ for (const [sek, kachel] of [...Object.entries(SEK).map(([k, o]) => [k, o.kachel
 
 /* ---------- Das Bild als Hintergrund ----------
    #hg liegt hinter dem Inhalt. Je Bereich ein Satz: Bühne mit dem Bild in fünf Ebenen (hinten, Licht, Motiv, das Teil mit der
-   eigenen Bewegung, Punkte vorn), ein Schleier, der es hinter dem Text dämpft, und die Farbstimmung. Lage und Bewegung stehen im CSS.
+   eigenen Bewegung, Funken), ein Schleier, der es hinter dem Text dämpft, und die Farbstimmung. Lage und Bewegung stehen im CSS.
    Am Computer steht das Bild fest und tritt beim Weiterlesen zurück (fern), am Handy scrollt es mit der Überschrift weg. */
 const RAND = 16;  // px, die das Bild seitlich übersteht, damit beim ruhigen Ziehen kein Rand sichtbar wird
 const LUFT = 26;  // Einheiten rechts neben dem Motiv, damit es ganz zu sehen ist
@@ -545,11 +559,12 @@ function starten(a, tile, sek) {
   root.className = 'flug b-' + sek;
   root.setAttribute('aria-hidden', 'true');
   const f = flug = {sek, view: SEK[sek].view, href: a.getAttribute('href'), tile, root, nav: false, gelandet: false, anim: []};
-  // Grund in der Farbe der Kachel, Licht in der Mitte, das Bild der Kachel, Streifen, an denen man vorbeifliegt
+  // Grund in der Farbe der Kachel, Licht in der Mitte, das Bild der Kachel, Funken
   const grund = document.createElement('div');
   grund.className = 'flug-grund';
-  root.style.cssText = `color:${cs.color};--kf:${cs.backgroundColor}`;  // Motiv in denselben Farben wie auf der Kachel
+  root.style.cssText = `color:${kb ? getComputedStyle(kb).color : cs.color};--kf:${cs.backgroundColor}`;  // Bild in denselben Farben wie auf der Kachel
   grund.style.backgroundColor = cs.backgroundColor;
+  grund.style.backgroundImage = cs.backgroundImage;
   const licht = document.createElement('div');
   licht.className = 'flug-licht';
   root.append(grund, licht);

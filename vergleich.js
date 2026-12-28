@@ -181,7 +181,7 @@ const BEREICH = {
   an: ['anVgl', 'Anleihe', 'Diese Anleihe gibt es hier nicht mehr. Vielleicht ist sie schon zurückgezahlt.'],
   aa: ['aaVgl', 'Aktienanleihe', 'Diese Aktienanleihe gibt es hier nicht mehr. Vielleicht ist sie schon fällig.'],
   em: ['emVgl', 'Edelmetall', 'Dieses Produkt gibt es hier nicht mehr.'],
-  kr: ['krVgl', 'Kryptowährung', 'Diese Kryptowährung oder dieses Wertpapier gibt es hier nicht mehr.'],
+  kr: ['krVgl', 'Kryptowährung', 'Das gibt es hier bei den Kryptowährungen nicht mehr.'],
 };
 const bereich = key => BEREICH[key.slice(0, key.indexOf(':'))];
 const ARTEN = {

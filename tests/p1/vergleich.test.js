@@ -41,7 +41,7 @@ const setze = (p, k, v) => p.evaluate(([k, v]) => { if (v === null) localStorage
       ['Tagesgeld', 'tagesgeld', null, 'tg:'], ['Festgeld', 'festgeld', '#fgl button.bsk', 'fg:'], ['Bausparen', 'bausparen', '#bsl button.bsk', 'bs:'],
       ['Fonds', 'fonds-' + WELT.toLowerCase(), null, 'fd:'], ['Aktien', 'aktien', '#ak-inhalt button.akk', 'ak:'], ['Anleihen', 'bundesanleihen', '#anl button.bsk', 'an:'],
       ['Aktienanleihen', 'aktienanleihen', '#aal button.bsk', 'aa:'], ['Edelmetalle', 'gold', '#eml-phys button.bsk', 'em:'],
-      ['Kryptowährungen', 'bitcoin', null, 'kr:coin-btc'], ['Krypto-Wertpapiere', 'ethereum', '#krwp button.bsk', 'kr:GB']];
+      ['Kryptowährungen', 'bitcoin', null, 'kr:coin-btc']];
     const MA = 'Meine Anlagen|meinen Anlagen|data-merk', spuren = [];  // den Bereich „Meine Anlagen“ gibt es nicht mehr
     const maSpur = async wo => { if (await p.evaluate(m => new RegExp(m, 'i').test(document.querySelector('.app').outerHTML), MA)) spuren.push(wo); };
     for (const [name, hash, oeffne, pre] of WEGE) {

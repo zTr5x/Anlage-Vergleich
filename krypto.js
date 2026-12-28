@@ -1,8 +1,9 @@
 /* Anlage-Vergleich: Kryptowährungen (#krypto).
-   Alles aus krypto/liste: Kurse von comdirect.de (US-Dollar, mit dem EZB-Referenzkurs in Euro umgerechnet), Wertpapiere mit Kursen und
-   Kennzahlen von hippoverse.finanzfluss.de, Gebühren der Börsen von finanzfluss.de. Tageskurse je Währung aus krkurse/btc, krkurse/eth, …
+   Alles aus krypto/liste: Kurse von comdirect.de (US-Dollar, mit dem EZB-Referenzkurs in Euro umgerechnet), Gebühren der Börsen von
+   finanzfluss.de. Tageskurse je Währung aus krkurse/btc, krkurse/eth, …
    Chart, Kennzahlen und alle Veränderungen gelten für die Währung selbst, in Euro und bis zum Kurs von jetzt.
-   Zeigt Kurs und Chart je Währung, vergleicht die drei Kaufwege (Hausbank, Börse, Wertpapier) und rechnet, was nach Kosten und Steuern bleibt. */
+   Zeigt Kurs und Chart je Währung, vergleicht die zwei Kaufwege (Hausbank, Börse) und rechnet, was nach Kosten und Steuern bleibt.
+   Wertpapiere auf Kryptowährungen (ETC, ETN, ETP) gehören nicht dazu, auch wenn sie in älteren Daten noch stehen. */
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -26,7 +27,6 @@ const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u030
 const D = () => window.anlage || (window.anlage = {});
 const ST = () => window.anlageSteuer;
 const bewegt = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.bewegung !== 'aus';
-const okUrl = u => typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u) ? u : null;
 const MON = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
 const dmy = s => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? `${+m[3]}.${+m[2]}.${m[1]}` : ''; };
 const ZEIT = new Intl.DateTimeFormat('de-DE', {timeZone: 'Europe/Berlin', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'});
@@ -42,7 +42,6 @@ const ZEICHEN = {
   xrp: '<path d="M23.07 8h2.89l-6.015 5.957a5.621 5.621 0 01-7.89 0L6.035 8H8.93l4.57 4.523a3.556 3.556 0 004.996 0L23.07 8zM8.895 24.563H6l6.055-5.993a5.621 5.621 0 017.89 0L26 24.562h-2.895L18.5 20a3.556 3.556 0 00-4.996 0l-4.61 4.563z"/>',
   ada: '<path d="M15.725 6.06c.479-.247 1.064.324.81.795-.149.384-.71.486-.996.193-.303-.28-.204-.836.186-.989zm-5.155.546c.291-.118.66.144.63.457.03.338-.39.588-.687.427-.393-.15-.348-.778.057-.884zm10.558.893c-.455-.054-.527-.758-.09-.9.34-.162.652.143.702.46-.072.27-.302.518-.612.44zm-9.385 1.265c.487-.303 1.181.148 1.106.705-.025.561-.783.887-1.211.507-.414-.298-.351-.982.105-1.212zm7.43.322c.217-.55 1.097-.568 1.344-.032.245.417-.056.934-.491 1.076-.577.106-1.124-.508-.853-1.044zm-4.069 1.013c-.005-.474.433-.826.89-.859.304.06.634.187.764.488.243.416.027.987-.41 1.178-.2.11-.438.069-.656.056-.333-.16-.614-.477-.588-.863zm-7.666.69c.445-.27 1.045.22.876.696-.092.411-.654.578-.975.316-.343-.246-.289-.837.1-1.013zm16.462-.002c.377-.288 1 .043.954.511.026.427-.513.75-.887.53-.412-.183-.455-.807-.067-1.04zm-6.64.851c.622-.22 1.362.043 1.716.59.468.667.22 1.683-.507 2.066-.752.453-1.851.07-2.13-.758-.315-.74.145-1.666.92-1.898zm-3.653.073c.69-.32 1.619-.052 1.952.642.392.676.089 1.617-.612 1.966-.702.393-1.693.095-2.032-.63-.381-.702-.043-1.655.692-1.978zM9.95 12.94c.053-.437.472-.722.895-.752a.98.98 0 01.87.857c-.03.45-.383.888-.867.886-.533.045-1-.477-.898-.991zm10.802-.656c.547-.313 1.306.142 1.282.76.037.655-.803 1.116-1.347.732-.566-.32-.522-1.22.065-1.492zm-8.63 2.307c.638-.173 1.37.123 1.683.701.343.582.203 1.39-.33 1.818-.685.626-1.946.374-2.31-.48-.419-.783.09-1.833.956-2.04zm6.927-.003c.621-.175 1.351.06 1.685.617.442.637.231 1.588-.426 1.998-.69.477-1.756.227-2.136-.519-.46-.771.003-1.861.877-2.096zm-11.04.726c.552-.205 1.164.394.94.933-.136.49-.839.672-1.202.31-.425-.34-.268-1.095.262-1.243zm14.969.782a.836.836 0 01.788-.874c.378.06.746.36.716.765.035.535-.62.898-1.084.647-.217-.109-.328-.328-.42-.538zM5.294 15.58c.332-.143.743.14.667.503-.018.411-.635.57-.861.226-.2-.239-.08-.606.194-.73zm20.949-.009c.234-.163.61-.046.702.223.157.294-.131.696-.467.647-.472.042-.624-.665-.235-.87zm-12.317 1.973c.874-.223 1.814.494 1.82 1.38.056.895-.87 1.688-1.764 1.482-.692-.11-1.235-.766-1.212-1.453-.002-.658.502-1.27 1.156-1.409zm3.462-.001c.887-.244 1.855.486 1.841 1.392.047.878-.85 1.645-1.726 1.47-.825-.104-1.433-.995-1.203-1.783.116-.524.562-.95 1.088-1.08zm-6.676.545c.614-.103 1.19.57.941 1.144-.182.612-1.086.777-1.486.278-.468-.48-.118-1.356.545-1.422zm10.154.027c.548-.226 1.22.24 1.178.825.022.643-.808 1.087-1.343.711-.607-.337-.496-1.33.165-1.536zm2.838 2.8c-.214-.393.175-.914.62-.841.22-.004.375.167.516.311.029.233.078.511-.119.69-.267.333-.872.238-1.017-.16zm-16.268-.732c.415-.271 1.012.134.918.61-.05.423-.59.664-.945.424-.382-.217-.368-.836.027-1.034zm8.193.883c.543-.235 1.235.23 1.183.818.04.65-.815 1.1-1.346.71-.59-.335-.491-1.321.163-1.528zm-3.794.871c.462-.239 1.082.174 1.04.684.014.418-.4.774-.82.712-.347-.007-.573-.314-.685-.605.006-.317.139-.67.465-.79zm7.686.008c.476-.29 1.152.126 1.107.67.012.57-.752.934-1.195.56-.428-.293-.376-.997.088-1.23zm1.337 3.25c-.212-.314.037-.693.38-.765.277.055.57.26.511.574-.04.427-.674.557-.891.192zm-10.611-.273c.084-.25.288-.497.587-.432.435.03.564.676.183.875-.342.227-.74-.084-.77-.443zm5.12.287c.083-.37.568-.549.888-.353.212.09.274.322.328.52a8.822 8.822 0 00-.08.31c-.131.152-.3.305-.518.3-.405.047-.771-.404-.619-.777z"/>',
   ltc: '<path fill-rule="evenodd" d="M10.427 19.214L9 19.768l.688-2.759 1.444-.58L13.213 8h5.129l-1.519 6.196 1.41-.571-.68 2.75-1.427.571-.848 3.483H23L22.127 24H9.252z"/>',
-  link: '<path d="M16 6l-1.799 1.055L9.3 9.945 7.5 11v10l1.799 1.055 4.947 2.89L16.045 26l1.799-1.055 4.857-2.89L24.5 21V11l-1.799-1.055-4.902-2.89L16 6zm-4.902 12.89v-5.78L16 10.22l4.902 2.89v5.78L16 21.78l-4.902-2.89z"/>',
   dot: '<path d="M16.272 6.625c-3.707 0-6.736 3.012-6.736 6.736 0 .749.124 1.48.356 2.192a.95.95 0 001.194.589.95.95 0 00.588-1.194 4.745 4.745 0 01-.267-1.73c.071-2.512 2.103-4.58 4.616-4.704a4.86 4.86 0 015.115 4.847 4.862 4.862 0 01-4.58 4.848s-.945.053-1.408.125c-.232.035-.41.071-.535.089-.054.018-.107-.036-.09-.09l.161-.783.873-4.028a.934.934 0 00-.712-1.105.934.934 0 00-1.105.713s-2.103 9.802-2.121 9.909a.934.934 0 00.713 1.105.934.934 0 001.105-.713c.017-.107.303-1.408.303-1.408a2.367 2.367 0 011.996-1.854 21.43 21.43 0 011.051-.089 6.744 6.744 0 006.22-6.719c0-3.724-3.03-6.736-6.737-6.736zm.481 15.505a1.122 1.122 0 00-1.336.873c-.125.606.25 1.212.873 1.337a1.122 1.122 0 001.337-.874c.124-.623-.25-1.212-.874-1.336z"/>',
   trx: '<path d="M21.932 9.913L7.5 7.257l7.595 19.112 10.583-12.894-3.746-3.562zm-.232 1.17l2.208 2.099-6.038 1.093 3.83-3.192zm-5.142 2.973l-6.364-5.278 10.402 1.914-4.038 3.364zm-.453.934l-1.038 8.58L9.472 9.487l6.633 5.502zm.96.455l6.687-1.21-7.67 9.343.983-8.133z"/>',
   uni: '<path d="M12.261 5.767c-.285-.044-.297-.05-.163-.07.257-.04.865.015 1.284.114.977.233 1.866.828 2.816 1.885l.252.28.36-.057c1.52-.245 3.067-.05 4.36.547.356.164.917.491.987.576.023.026.064.199.091.383.096.637.048 1.125-.146 1.49-.106.198-.112.26-.041.43a.416.416 0 00.372.236c.322 0 .668-.52.828-1.243l.064-.287.126.143c.692.784 1.235 1.853 1.328 2.613l.025.199-.117-.18c-.2-.31-.4-.522-.658-.693-.464-.307-.955-.411-2.255-.48-1.174-.062-1.839-.162-2.497-.377-1.121-.365-1.686-.852-3.018-2.599-.591-.776-.957-1.205-1.32-1.55-.827-.786-1.639-1.198-2.678-1.36z"/><path d="M22.422 7.5c.03-.52.1-.863.242-1.176.056-.124.109-.226.117-.226a.773.773 0 01-.055.204c-.103.304-.12.72-.049 1.203.09.614.142.702.79 1.365.305.311.659.703.787.872l.233.306-.233-.219c-.285-.267-.941-.79-1.086-.864-.097-.05-.112-.049-.172.01-.055.056-.067.138-.074.529-.012.608-.095 1-.296 1.39-.108.21-.125.166-.027-.073.073-.178.08-.256.08-.845 0-1.184-.141-1.468-.966-1.956a9.046 9.046 0 00-.764-.396 2.916 2.916 0 01-.374-.182c.023-.023.827.211 1.15.336.482.185.561.209.62.186.039-.015.058-.129.077-.464zm-9.607 2.025c-.579-.797-.937-2.02-.86-2.934l.024-.283.132.024c.248.045.675.204.875.326.548.333.786.772 1.027 1.898.071.33.164.703.207.83.068.203.328.678.54.987.152.222.05.327-.286.297-.514-.047-1.21-.527-1.659-1.145zm8.905 5.935c-2.707-1.09-3.66-2.036-3.66-3.632 0-.235.008-.427.017-.427.01 0 .115.077.233.172.549.44 1.164.628 2.865.876 1.001.147 1.565.265 2.085.437 1.652.548 2.674 1.66 2.918 3.174.07.44.029 1.265-.086 1.7-.09.344-.367.963-.44.987-.02.006-.04-.071-.046-.178-.028-.568-.315-1.122-.798-1.537-.549-.471-1.286-.847-3.089-1.572zm-1.9.452a4.808 4.808 0 00-.131-.572l-.07-.206.129.144c.177.2.318.454.436.794.091.259.101.336.1.757 0 .414-.011.5-.095.734a2.32 2.32 0 01-.571.908c-.495.504-1.13.782-2.048.898-.16.02-.624.054-1.033.075-1.03.054-1.707.164-2.316.378a.488.488 0 01-.174.042c-.024-.025.39-.272.733-.437.483-.233.963-.36 2.04-.539.532-.089 1.082-.196 1.221-.239 1.318-.404 1.995-1.446 1.778-2.737z"/><path d="M21.06 18.116c-.36-.773-.442-1.52-.245-2.216.021-.074.055-.135.075-.135a.73.73 0 01.189.102c.166.112.498.3 1.383.782 1.105.603 1.735 1.07 2.164 1.602.375.467.607.999.719 1.647.063.367.026 1.25-.068 1.62-.297 1.166-.988 2.082-1.972 2.616a2.53 2.53 0 01-.288.143c-.014 0 .038-.133.117-.297.33-.692.369-1.366.118-2.116-.153-.459-.466-1.02-1.097-1.966-.734-1.1-.914-1.394-1.095-1.782zm-10.167 4.171c1.005-.848 2.254-1.45 3.393-1.635.49-.08 1.308-.048 1.762.068.728.186 1.38.604 1.719 1.101.33.486.473.91.62 1.852.06.372.123.745.142.83.11.488.327.879.595 1.075.425.311 1.158.33 1.878.05a.981.981 0 01.236-.074c.026.026-.336.269-.592.397a2.014 2.014 0 01-.983.238c-.66 0-1.208-.335-1.665-1.02-.09-.135-.292-.538-.45-.897-.482-1.1-.72-1.436-1.28-1.803-.489-.32-1.118-.377-1.591-.145-.622.305-.795 1.1-.35 1.603.177.2.507.373.777.406a.83.83 0 00.939-.83c0-.332-.128-.52-.448-.665-.437-.197-.907.033-.905.444.001.175.077.285.253.365.113.05.115.055.023.036-.401-.084-.495-.567-.172-.888.387-.386 1.188-.216 1.463.31.116.221.129.662.028.928-.225.595-.883.907-1.55.737-.454-.116-.639-.241-1.186-.805-.951-.98-1.32-1.17-2.692-1.384l-.263-.041.3-.253z"/><path fill-rule="evenodd" d="M6.196 3.35l.096.117c3.708 4.54 5.624 6.896 5.746 7.064.2.278.125.527-.219.723-.191.109-.585.219-.781.219-.223 0-.474-.107-.657-.28-.129-.123-.65-.901-1.853-2.768a188.53 188.53 0 00-1.712-2.633c-.049-.046-.048-.045 1.618 2.936 1.046 1.872 1.4 2.533 1.4 2.622 0 .18-.05.274-.272.522-.37.413-.535.877-.655 1.837-.134 1.077-.51 1.837-1.554 3.138-.61.762-.71.902-.865 1.209-.194.386-.247.603-.269 1.091-.023.516.022.85.18 1.343.138.432.282.718.65 1.288.318.493.501.859.501 1.002 0 .114.022.114.515.003 1.179-.266 2.136-.735 2.675-1.309.333-.355.411-.551.414-1.038.001-.318-.01-.385-.096-.568-.14-.298-.395-.546-.957-.93-.737-.504-1.051-.91-1.138-1.467-.072-.457.011-.78.419-1.634.421-.884.526-1.26.597-2.151.045-.576.108-.803.274-.985.172-.19.328-.255.755-.313.696-.095 1.139-.275 1.503-.61.316-.292.448-.573.468-.995l.016-.32-.177-.206c-.254-.296-2.355-2.614-6.304-6.956l-.106-.115-.212.165zM7.91 19.732a.566.566 0 00-.174-.746c-.228-.152-.583-.08-.583.118 0 .06.033.104.108.143.127.065.136.139.037.288-.101.152-.093.286.023.377.186.146.45.065.59-.18zm5.524-7.176c-.327.1-.644.447-.743.81-.06.221-.026.61.064.73.145.194.286.245.666.242.744-.005 1.39-.324 1.466-.723.062-.327-.223-.78-.614-.98-.202-.102-.631-.143-.839-.079zm.87.68c.115-.163.064-.34-.13-.458-.372-.227-.934-.04-.934.312 0 .174.293.365.561.365.18 0 .424-.107.503-.219z"/>',
@@ -56,7 +55,6 @@ const COINS = [
   ['xrp', 'XRP', 'XRP', '#23292f', 'ripple', 'Gemacht für schnelle und günstige Überweisungen ins Ausland, seit 2012. Höchstens 100 Milliarden Stück.'],
   ['ada', 'Cardano', 'Ada', '#0033ad', '', 'Blockchain für Programme (Smart Contracts), die Währung dazu heißt Ada. Höchstens 45 Milliarden Stück.'],
   ['ltc', 'Litecoin', 'Litecoin', '#345d9d', '', 'Eine der ältesten Kryptowährungen, dem Bitcoin sehr ähnlich. Höchstens 84 Millionen Stück.'],
-  ['link', 'Chainlink', 'LINK', '#2a5ada', '', 'Versorgt Programme auf Blockchains mit Daten von außen, zum Beispiel mit Kursen.'],
   ['dot', 'Polkadot', 'DOT', '#e6007a', '', 'Verbindet verschiedene Blockchains miteinander.'],
   ['trx', 'Tron', 'TRX', '#ef0027', '', 'Blockchain für Anwendungen, ausgelegt auf viele Buchungen in kurzer Zeit.'],
   ['uni', 'Uniswap', 'UNI', '#ff007a', '', 'Token der Handelsplattform Uniswap. Sie läuft über Programme auf Ethereum statt über eine klassische Börse.'],
@@ -73,13 +71,12 @@ const MONATE = Object.fromEntries(PER.map(p => [p[0], p[3]]));
 const PERSATZ = {m1: 'In einem Monat', m6: 'In 6 Monaten', y1: 'In einem Jahr', y3: 'In 3 Jahren', y5: 'In 5 Jahren', max: 'Seit Beginn der Kursreihe'};
 // Haltedauer: [Schlüssel, Text, kurz, Jahre, „nach …“]
 const DAUER = [['m6', '6 Monate', '6 M.', .5, '6 Monaten'], ['j1', '1 Jahr und 1 Tag', '1 J.+1 T.', 1 + 1 / 365, '1 Jahr und 1 Tag'], ['j3', '3 Jahre', '3 J.', 3, '3 Jahren']];
-const ENTW = [-50, 0, 50, 100];
+const RENDITE = {min: -100, max: 300, step: 5};  // Regler im Rechner, in Prozent bis zum Verkauf
 const SKEY = 'kryptoRechner';
 
 /* ---------- Quellen ---------- */
 const Q = {
   tip: ['Finanztip: Bitcoin', 'https://www.finanztip.de/bitcoin/'],
-  tipKauf: ['Finanztip: Bitcoin kaufen', 'https://www.finanztip.de/bitcoin/bitcoin-kaufen/'],
   tipSteuer: ['Finanztip: Steuern auf Bitcoin', 'https://www.finanztip.de/bitcoin-steuer/'],
   fluss: ['Finanzfluss: Steuern auf Kryptowährungen', 'https://www.finanzfluss.de/bitcoin-handbuch/steuern/'],
   bafin: ['BaFin: Risiken von Kryptowerten', 'https://www.bafin.de/DE/verbraucherinnen-verbraucher/themen-finanzprodukte/geldanlage/kryptowerte/kryptowerte_node.html'],
@@ -90,8 +87,6 @@ const Q = {
   reform: ['Winheller: Krypto-Reform ohne Kabinettsbeschluss', 'https://winheller.com/blog/kryptoreform-2026-gescheitert-kein-kabinettsbeschluss/'],
   reform2: ['anwalt.de: Was für Käufe ab Januar 2027 gilt', 'https://www.anwalt.de/rechtstipps/krypto-steuer-kein-kabinettsbeschluss-am-16-dezember-was-das-fuer-kaeufe-ab-januar-2027-bedeutet-294582.html'],
   melden: ['Steuerberater Horak: Meldepflicht ab 2026', 'https://www.steuerberater-horakvb.de/kryptowerte-steuertransparenzgesetz-meldepflicht-ab-2026/'],
-  etn: ['Winheller: Krypto-ETNs, steuerfrei oder nicht?', 'https://winheller.com/blog/krypto-etns-steuerfrei-oder-abgeltungsteuer/'],
-  etp: ['Bitcoin2Go: Steuern bei Krypto-ETPs', 'https://bitcoin-2go.de/wissen/steuern/etp-steuern'],
   vr: ['VR.de: Kryptowährungen', 'https://www.vr.de/privatkunden/ihre-ziele/geld-anlegen/kryptowaehrung.html'],
   vrDz: ['DZ Bank: Zulassung für den Handel', 'https://www.dzbank.de/content/dzbank/de/home/die-dz-bank/presse/pressemitteilungen/2026/dz-bank-erhaelt-micar-zulassung-fuer-handel-mit-kryptowerten.html'],
   vrPreis: ['CryptoTicker: Preise von meinKrypto', 'https://cryptoticker.io/de/hausbank-krypto-provision-spread/'],
@@ -102,7 +97,7 @@ const link = (text, url) => `<a href="${esc(url)}" target="_blank" rel="noopener
 const quellen = keys => keys.map(k => `<li>${link(...Q[k])}</li>`).join('');
 
 /* ---------- Hausbanken und Börsen ---------- */
-// Was die Hausbanken anbieten (Stand 23.12.2026). coins: welche der elf Währungen es dort gibt (Polygon der Sparkassen zeigen wir nicht)
+// Was die Hausbanken anbieten (Stand 23.12.2026). coins: welche der zehn Währungen es dort gibt (Polygon der Sparkassen zeigen wir nicht)
 const BANKEN = [
   {id: 'vr', name: 'Volksbanken und Raiffeisenbanken', coins: ['btc', 'eth', 'ltc', 'ada'], logo: cls => D().firma?.({name: 'DZ Bank'}, cls) || '', q: ['vr', 'vrDz', 'vrPreis'],
     zeilen: [['Angebot', '„meinKrypto“ in der VR Banking App, ab 10 €: Bitcoin, Ethereum, Litecoin und Cardano.'],
@@ -135,15 +130,13 @@ function logoBoerse(a, cls) {
   if (a.id === 'trade-republic' || a.id === 'revolut') return D().tgLogo?.({id: a.id, bank: a.name}, cls) || '';
   return (FIRMA[a.id] && D().firma?.({name: FIRMA[a.id]}, cls)) || D().fondsLogo?.({kvg: a.name.split(' ')[0]}, cls) || '';
 }
-const logoPapier = (p, cls) => D().fondsLogo?.({kvg: p.marke || p.name.split(' ')[0]}, cls) || '';
 
 const ICH = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l2.9 2.9 6.1-6.6"/></svg>';
 const IX = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>';
-const IQ = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 6.2a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6 1v.6"/><path d="M8 11.6v.1"/></svg>';
 const CHEV = '<svg class="bsch" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 /* ---------- Zustand ---------- */
-const S = {doc: null, da: false, fehler: '', coin: 'btc', per: 'y1', betrag: 1000, dauer: 'j1', entw: 0, wahl: '', offen: new Set(), gebaut: false, kurse: new Map(), db: null, chartNr: 0};
+const S = {doc: null, da: false, fehler: '', coin: 'btc', per: 'y1', betrag: 1000, dauer: 'j1', entw: 0, boerse: '', halt: null, offen: new Set(), gebaut: false, kurse: new Map(), db: null, chartNr: 0};
 try {
   const x = JSON.parse(localStorage.getItem(SKEY) || 'null');
   if (x && typeof x === 'object') {
@@ -151,17 +144,14 @@ try {
     if (PER.some(p => p[0] === x.per)) S.per = x.per;
     if (ok(x.betrag) && x.betrag > 0 && x.betrag <= 1e8) S.betrag = x.betrag;
     if (DAUER.some(d => d[0] === x.dauer)) S.dauer = x.dauer;
-    if (ENTW.includes(x.entw)) S.entw = x.entw;
+    if (ok(x.entw) && x.entw >= RENDITE.min && x.entw <= RENDITE.max) S.entw = Math.round(x.entw / RENDITE.step) * RENDITE.step;
+    if (typeof x.boerse === 'string') S.boerse = x.boerse.slice(0, 30);
   }
 } catch {}
-const speichern = () => { try { localStorage.setItem(SKEY, JSON.stringify({coin: S.coin, per: S.per, betrag: S.betrag, dauer: S.dauer, entw: S.entw})); } catch {} };
+const speichern = () => { try { localStorage.setItem(SKEY, JSON.stringify({coin: S.coin, per: S.per, betrag: S.betrag, dauer: S.dauer, entw: S.entw, boerse: S.boerse})); } catch {} };
 (window.anlageGeld ||= {}).krbetrag = {max: 1e6, chips: [100, 500, 1e3, 5e3, 1e4]};
 
-const produkte = () => S.doc ? S.doc.produkte : [];
-const produkt = isin => produkte().find(p => p.isin === isin) || null;
 const boersen = () => S.doc?.anbieter?.liste || [];
-// Wertpapier einer Währung für den Rechner: das mit der längsten Kursreihe (update_krypto.py), sonst irgendeines
-const refVon = c => { const r = produkt(S.doc?.coins[c]?.ref); return r && r.coin === c ? r : produkte().find(p => p.coin === c) || null; };
 
 /* ---------- Aufbau ---------- */
 const geld = el => { const s = String(el?.value || '').replace(/[^\d,]/g, '').replace(',', '.'); return s === '' ? null : Math.max(0, Number(s) || 0); };
@@ -205,38 +195,31 @@ function bauen() {
   </section>
   <section class="wrap sec" aria-labelledby="krkh">
     <h2 id="krkh">So kaufst du Kryptowährungen</h2>
-    <p class="lead2">Drei Wege: über deine Hausbank, über eine Börse oder als Wertpapier im Depot.</p>
+    <p class="lead2">Zwei Wege: über deine Hausbank oder über eine Börse.</p>
     <h3 class="emteil">Bei deiner Hausbank</h3>
     <ul class="emweg krbank" id="krbank"></ul>
     <h3 class="emteil">Bei einer Börse oder App</h3>
     <ol class="bsl eml krl" id="krboersen"><li class="leer">Wird geladen …</li></ol>
     <p class="cnote" id="krbnote"></p>
-    <h3 class="emteil" id="krwph">Als Wertpapier im Depot</h3>
-    <ul class="emweg" id="krwweg"></ul>
-    <ol class="bsl eml krl" id="krwp"><li class="leer">Wird geladen …</li></ol>
-    <h3 class="emteil">Mehrere Währungen in einem Wertpapier</h3>
-    <ol class="bsl eml krl" id="krkorb"><li class="leer">Wird geladen …</li></ol>
-    <p class="cnote" id="krwnote"></p>
   </section>
   <section class="wrap sec" aria-labelledby="krrh">
     <h2 id="krrh">Was bleibt dir?</h2>
     <p class="lead2">Rechne durch, was Kauf, Verkauf und Steuern ausmachen. Wie sich der Kurs entwickelt, weiß niemand.</p>
     <div class="card emrech">
       <form class="controls emform" id="krform" autocomplete="off" novalidate>
+        <div class="ctl"><label for="krwaehrung">Währung</label><select id="krwaehrung">${COINS.map(([c, n]) => `<option value="${c}"${c === S.coin ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
         <div class="ctl"><label for="krbetrag">Betrag</label><div class="unit"><input type="text" id="krbetrag" inputmode="numeric" autocomplete="off" value="${fmt(S.betrag)}"><span>€</span></div></div>
-        <fieldset class="ctl"><legend>Kurs beim Verkauf</legend>
-          <div class="seg krentw">${ENTW.map(v => `<input type="radio" name="krentw" id="kre-${v}" value="${v}"${v === S.entw ? ' checked' : ''}><label for="kre-${v}">${v ? esc(spz(v, 0)) : 'gleich'}</label>`).join('')}</div>
-        </fieldset>
-        <fieldset class="ctl emdauerctl"><legend>Wie lange du es behältst</legend>
+        ${window.anlageRegler.html({id: 'krrendite', name: 'Rendite bis zum Verkauf', ...RENDITE, wert: S.entw, null: 0, text: v => v ? spz(v, 0) : '0' + NB + '%', marken: [[-100, '−100' + NB + '%'], [0, '0' + NB + '%'], [100, '+100' + NB + '%'], [200, '+200' + NB + '%'], [300, '+300' + NB + '%']], cls: 'krrgl', unten: '<p class="bshint" id="krhist"></p>'})}
+        <fieldset class="ctl"><legend>Wie lange du es behältst</legend>
           <div class="seg fglz krdauer">${DAUER.map(d => `<input type="radio" name="krdauer" id="krd-${d[0]}" value="${d[0]}"${d[0] === S.dauer ? ' checked' : ''}><label for="krd-${d[0]}">${fglz(d)}</label>`).join('')}</div>
         </fieldset>
+        <div class="ctl"><label for="krboerse">Gekauft bei</label><select id="krboerse"></select></div>
       </form>
-      <p class="bshint" id="krhist"></p>
-      <p class="emaus" id="kraus" hidden></p>
-      <div class="cmp emcmp" id="krres"></div>
+      <div class="krerg" id="krerg" aria-live="polite"></div>
       <p class="emfazit" id="krfazit"></p>
+      <p class="emaus" id="kraus" hidden></p>
       <div class="stx" id="stx-kr" hidden></div>
-      <p class="cnote" id="krrnote">Börse: Gebühr und Kursaufschlag beim Kauf und beim Verkauf, so viel wie bei einem Kauf für 500 €. Wertpapier: laufende Kosten laut Anbieter, ohne Ordergebühr und Handelsspanne deiner Bank. Volksbanken und Sparkassen fehlen hier: Bei den Volksbanken legt jede Bank ihren Preis selbst fest, bei den Sparkassen ist der Kursaufschlag nicht bekannt.</p>
+      <p class="cnote" id="krrnote"></p>
     </div>
   </section>
   <section class="wrap sec" aria-labelledby="krgh">
@@ -256,6 +239,7 @@ function bauen() {
   const form = $('krform');
   form.addEventListener('submit', e => e.preventDefault());
   form.addEventListener('input', e => {
+    if (e.target.id === 'krrendite') { S.entw = +e.target.value; rechner(); return; }
     if (e.target.id !== 'krbetrag') return;
     const v = geld(e.target);
     if (!(v > 0 && v <= 1e9)) return;
@@ -263,17 +247,12 @@ function bauen() {
   });
   form.addEventListener('focusout', e => { if (e.target.id === 'krbetrag') e.target.value = fmt(S.betrag); });
   form.addEventListener('change', e => {
-    if (e.target.name === 'krdauer') { S.dauer = e.target.value; speichern(); rechner(); }
-    else if (e.target.name === 'krentw') { S.entw = +e.target.value; speichern(); rechner(); }
+    if (e.target.id === 'krwaehrung') coinWahl(e.target.value, e.target);
+    else if (e.target.id === 'krrendite') speichern();
+    else if (e.target.id === 'krboerse') { S.boerse = e.target.value; speichern(); rechner(); }
+    else if (e.target.name === 'krdauer') { S.dauer = e.target.value; speichern(); rechner(); }
   });
-  $('krres').addEventListener('click', e => {
-    const b = e.target.closest('button[data-w]');
-    if (!b) return;
-    S.wahl = b.dataset.w;
-    rechner();
-    $('stx-kr')?.querySelector('.stxk')?.focus({preventScroll: true});
-  });
-  for (const id of ['krboersen', 'krwp', 'krkorb']) $(id).addEventListener('click', klickListe);
+  $('krboersen').addEventListener('click', klickListe);
 }
 function klickListe(e) {
   const b = e.target.closest('button.bsk');
@@ -299,14 +278,22 @@ let planT = 0;
 function planen() { clearTimeout(planT); planT = setTimeout(rechner, 120); }
 function merkeCoin(c) {
   if (!hatCoin(c) || c === S.coin) return false;
-  S.coin = c; S.wahl = ''; speichern();
-  const r = $('krc-' + c); if (r) r.checked = true;
+  S.coin = c; S.halt = null; speichern();
+  const r = $('krc-' + c); if (r) { r.checked = true; $('krwaehrung').value = c; }
   return true;
 }
-function coinWahl(c) {
+// halt: Feld, in dem die Währung gewechselt wurde. Es bleibt an seinem Platz im Fenster, auch wenn weiter oben die Texte länger oder kürzer werden
+function coinWahl(c, halt) {
   if (!merkeCoin(c)) return;
+  S.halt = halt || null;
   faerben();
-  alles(true);
+  ruhig(() => alles(true));
+}
+function ruhig(fn) {
+  const y = S.halt?.getBoundingClientRect().top, da = y >= 0 && y < innerHeight;
+  fn();
+  const um = da ? S.halt.getBoundingClientRect().top - y : 0;
+  if (Math.abs(um) >= 1) scrollBy({top: um, behavior: 'instant'});
 }
 
 /* ---------- Kurs ---------- */
@@ -381,10 +368,13 @@ const klein = t => t[0].toLowerCase() + t.slice(1);
 async function chart() {
   const box = $('krchart');
   if (!box || !S.doc) return;
-  const nr = ++S.chartNr, c = S.coin, n = NAME[c];
+  const nr = ++S.chartNr, c = S.coin;
   kennzahlen();
-  const pts = verlauf(await holeKurse(c), c), linie = D().chartLinie;
-  if (nr !== S.chartNr || !box.isConnected) return;
+  const pts = verlauf(await holeKurse(c), c);
+  if (nr === S.chartNr && box.isConnected) ruhig(() => zeichne(box, pts, NAME[c]));
+}
+function zeichne(box, pts, n) {
+  const linie = D().chartLinie;
   if (!pts || !linie) {
     zeitraeume(null);
     box.innerHTML = '<p class="leer">Der Kursverlauf folgt mit der nächsten Aktualisierung.</p>';
@@ -433,9 +423,6 @@ function zeile(id, logo, name, sub, werte) {
     + `<span class="bsz">${werte.map(([v, t, cls]) => `<span class="fk"><b${cls ? ` class="${cls}"` : ''}>${esc(v)}</b><span>${esc(t)}</span></span>`).join('')}</span>`
     + `${CHEV}</button><div class="bsd" id="krx-${esc(id)}"${auf ? '' : ' hidden'}>${auf ? details(id) : ''}</div></li>`;
 }
-const volText = v => !ok(v) ? '–' : v >= 1e9 ? nf(1).format(v / 1e9) + ' Mrd.' + NB + '€' : v >= 1e6 ? nf(0).format(v / 1e6) + ' Mio.' + NB + '€' : 'unter 1 Mio.' + NB + '€';
-const zeilePapier = p => zeile(p.isin, logoPapier(p, 'lg-row'), p.name, [p.art, p.marke, p.hinterlegt && p.coin !== 'korb' ? `mit ${NAME[p.coin]} hinterlegt` : ''].filter(Boolean).join(' · '),
-  [[ok(p.ter) ? glatt(pz(p.ter)) : '–', 'Kosten im Jahr'], [volText(p.vol), 'Volumen'], [ok(p.perf.y1) ? spz(p.perf.y1, 1) : '–', '1 Jahr', klasse(p.perf.y1)], [kurs(p.kurs?.wert), 'Kurs']]);
 const gebuehr = a => ok(a.gebuehrEur) ? glatt(eur2(a.gebuehrEur)) : ok(a.gebuehrPz) ? pz(a.gebuehrPz) : '–';
 const anzahl = a => !a.coins ? '–' : a.coins.endsWith('+') ? 'über ' + a.coins.slice(0, -1) : a.coins;
 const zeileBoerse = a => zeile(a.id, logoBoerse(a, 'lg-row'), a.name, a.lizenz ? 'Zulassung: ' + a.lizenz : 'Börse für Kryptowährungen',
@@ -451,91 +438,62 @@ function kaufen() {
   const L = boersen();
   $('krboersen').innerHTML = L.map(zeileBoerse).join('') || '<li class="leer">Die Gebühren der Börsen folgen mit der nächsten Aktualisierung.</li>';
   $('krbnote').innerHTML = L.length ? `Kosten für 500 €: Gebühr plus Kursaufschlag, wenn du für 500 € kaufst, laut ${link('Finanzfluss', BOERSEN_QUELLE)}${S.doc.anbieter.stand ? ` (Stand ${esc(dmy(S.doc.anbieter.stand))})` : ''}. Gebühren ändern sich oft: Es zählt, was beim Anbieter steht.${c === 'btc' || c === 'eth' ? '' : ` Auch ob es ${esc(n)} dort gibt, siehst du beim Anbieter.`}` : '';
-  $('krwph').textContent = `${n} als Wertpapier im Depot`;
-  const karte = (titel, text, marke) => `<li class="emw">${marke}<b>${esc(titel)}</b><p>${esc(text)}</p></li>`;
-  $('krwweg').innerHTML = karte('Steuer nach einem Jahr: umstritten', 'Finanztip geht immer von Abgeltungsteuer aus. Steueranwälte sagen: Hast du Anspruch auf Lieferung der Währung, kann der Gewinn nach mehr als einem Jahr steuerfrei sein. Frag im Zweifel vor dem Kauf ein Steuerbüro.', `<span class="embd offen">${IQ}Vor dem Kauf prüfen</span>`)
-    + karte('Schuldverschreibung statt Fonds', 'Einen Bitcoin-ETF gibt es in Deutschland nicht, weil ein ETF mehrere Werte enthalten muss. Stattdessen gibt es Wertpapiere, die dem Kurs folgen (ETC, ETN oder ETP). Geht der Herausgeber pleite, kann Geld verloren gehen.', `<span class="embd offen">${IX}Kein Sondervermögen</span>`);
-  const P = produkte().filter(p => p.coin === c), K = produkte().filter(p => p.coin === 'korb');
-  $('krwp').innerHTML = P.map(zeilePapier).join('') || `<li class="leer">Zu ${esc(n)} haben wir gerade keine Wertpapiere.</li>`;
-  $('krkorb').innerHTML = K.map(zeilePapier).join('') || '<li class="leer">Wertpapiere mit mehreren Währungen haben wir gerade keine.</li>';
-  $('krwnote').innerHTML = `Kosten im Jahr laut Anbieter, sie sind im Kurs schon abgezogen. Wertentwicklung in Euro. Zur Steuer: ${['etn', 'etp', 'tipKauf'].map(k => link(...Q[k])).join(', ')}.`;
 }
 function details(id) {
-  const a = boersen().find(x => x.id === id), p = a ? null : produkt(id);
-  if (a) {
-    // Anteil des Kursaufschlags: Gesamtkosten für 500 € ohne die Gebühr
-    const auf = a.kosten500 - (ok(a.gebuehrEur) ? a.gebuehrEur : ok(a.gebuehrPz) ? a.gebuehrPz * 5 : NaN);
-    const raus = a.auszahlung === false ? 'nicht möglich' : a.auszahlungBtc === 0 ? 'kostenlos' : ok(a.auszahlungBtc) ? eur2(a.auszahlungBtc) : a.auszahlung ? 'möglich' : null;
-    return '<div class="bsg">' + block('Kosten', [['Gebühr je Kauf', gebuehr(a)], ['Kursaufschlag bei 500\u00a0€', ok(auf) && auf > -.005 ? (auf < .005 ? 'keiner' : 'rund ' + eur2(auf)) : null], ['Zusammen bei 500\u00a0€', eur2(a.kosten500)], ['Bitcoin in eine eigene Wallet übertragen', raus]])
-      + block('Der Anbieter', [['Firma', a.firma], ['Zulassung', a.lizenz], ['Währungen', anzahl(a)], ['Kleinster Kauf', ok(a.min) ? glatt(eur2(a.min)) : null], ['Sparplan', a.sparplan ? 'ja' : 'nein']]) + '</div>'
-      + (GEBUEHREN[a.id] ? `<div class="fglinks">${link('Gebühren beim Anbieter ansehen' + (/\.pdf$/.test(GEBUEHREN[a.id]) ? ' (PDF)' : ''), GEBUEHREN[a.id])}</div>` : '');
-  }
-  if (!p) return '';
-  const korb = p.coin === 'korb', pf = p.perf, rk = p.risk;
-  return '<div class="bsg">'
-    + block('Kosten und Steuer', [['Kosten im Jahr', ok(p.ter) ? p.ter ? pz(p.ter) + ' laut Anbieter' : 'keine laut Anbieter' : null], ['Steuer nach 1\u00a0Jahr', 'umstritten, vor dem Kauf prüfen'], ['Kauf und Verkauf', 'über dein Depot an der Börse, dazu kommt die Ordergebühr deiner Bank'],
-      ['Art', `Schuldverschreibung${p.art ? ` (${p.art})` : ''}, kein Sondervermögen wie ein Fonds`]])
-    + block('Das Wertpapier', [['ISIN', p.isin], ['WKN', p.wkn], ['Marke', p.marke], ['Dahinter steckt', p.hinterlegt ? (korb ? 'die Währungen selbst' : NAME[p.coin]) : 'beim Anbieter nachlesen'], ['Verwahrstelle', p.verwahrer], ['Aufgelegt', dmy(p.seit)], ['Volumen', ok(p.vol) ? volText(p.vol) : null],
-      ['Risikoklasse', ok(p.sri) ? `${p.sri} von 7` : null], ['Kurs', p.kurs ? `${kurs(p.kurs.wert)} vom ${dmy(p.kurs.datum)}` : null]])
-    + block('Wertentwicklung', [...[['m1', '1 Monat'], ['m6', '6 Monate'], ['y1', '1 Jahr'], ['y3', '3 Jahre'], ['y5', '5 Jahre']].map(([k, t]) => [t, ok(pf[k]) ? spz(pf[k], 1) : null]), ['Schwankung 1\u00a0Jahr', ok(rk.v1) ? pz(rk.v1, 1) : null], ['Größter Rückgang', ok(rk.ddmax) && p.ab ? `${spz(rk.ddmax, 1)} seit ${p.ab.slice(0, 4)}` : null]])
-    + `</div><div class="fglinks">${vglKnopf(p.isin, p.name)}${p.dok.kid ? link('Basisinformationsblatt (PDF)', p.dok.kid) : ''}${p.dok.factsheet ? link('Factsheet (PDF)', p.dok.factsheet) : ''}</div>`;
+  const a = boersen().find(x => x.id === id);
+  if (!a) return '';
+  // Anteil des Kursaufschlags: Gesamtkosten für 500 € ohne die Gebühr
+  const auf = a.kosten500 - (ok(a.gebuehrEur) ? a.gebuehrEur : ok(a.gebuehrPz) ? a.gebuehrPz * 5 : NaN);
+  const raus = a.auszahlung === false ? 'nicht möglich' : a.auszahlungBtc === 0 ? 'kostenlos' : ok(a.auszahlungBtc) ? eur2(a.auszahlungBtc) : a.auszahlung ? 'möglich' : null;
+  return '<div class="bsg">' + block('Kosten', [['Gebühr je Kauf', gebuehr(a)], ['Kursaufschlag bei 500\u00a0€', ok(auf) && auf > -.005 ? (auf < .005 ? 'keiner' : 'rund ' + eur2(auf)) : null], ['Zusammen bei 500\u00a0€', eur2(a.kosten500)], ['Bitcoin in eine eigene Wallet übertragen', raus]])
+    + block('Der Anbieter', [['Firma', a.firma], ['Zulassung', a.lizenz], ['Währungen', anzahl(a)], ['Kleinster Kauf', ok(a.min) ? glatt(eur2(a.min)) : null], ['Sparplan', a.sparplan ? 'ja' : 'nein']]) + '</div>'
+    + (GEBUEHREN[a.id] ? `<div class="fglinks">${link('Gebühren beim Anbieter ansehen' + (/\.pdf$/.test(GEBUEHREN[a.id]) ? ' (PDF)' : ''), GEBUEHREN[a.id])}</div>` : '');
 }
 const vglKnopf = (id, name) => window.anlageVergleich?.knopf({key: 'kr:' + id, name}) || '';
 
 /* ---------- Rechner ---------- */
 // Kosten eines Kaufs oder Verkaufs für x €: feste Gebühr plus der prozentuale Teil, beides aus den Gesamtkosten für 500 €
-const kostenVon = (a, x) => { const fix = ok(a.gebuehrEur) ? a.gebuehrEur : 0; return Math.min(x, fix + x * Math.max(0, a.kosten500 - fix) / 500); };
-function rechneWeg(w, A, T, g) {
-  const st = ST(), r = {...w, frei: false, unterFG: false, steuer: 0};
-  if (w.a) {
-    const auf = kostenVon(w.a, A), wert = (A - auf) * (1 + g / 100), ab = kostenVon(w.a, wert);
-    r.kosten = auf + ab; r.ende = wert - ab;
-  } else {
-    const wert = A * (1 + g / 100);
-    r.ende = wert * Math.pow(1 - w.p.ter / 100, T); r.kosten = wert - r.ende;
-  }
+const kostenVon = (a, x) => { if (!a) return 0; const fix = ok(a.gebuehrEur) ? a.gebuehrEur : 0; return Math.min(x, fix + x * Math.max(0, a.kosten500 - fix) / 500); };
+// Kauf für A € bei der Börse a, der Kurs ändert sich um g %, Verkauf nach T Jahren. Ohne a: ohne Kosten
+function rechne(a, A, T, g) {
+  const st = ST(), auf = kostenVon(a, A), wert = (A - auf) * (1 + g / 100), ab = kostenVon(a, wert), r = {a, kosten: auf + ab, ende: wert - ab, frei: T > 1, unterFG: false, steuer: 0};
   r.gewinn = r.ende - A;
-  if (w.a && T > 1) r.frei = true;
-  else if (st) { const x = st.rechne({ertrag: r.gewinn, privat: !!w.a}); r.steuer = x.summe; r.unterFG = !!x.unterFG; }
-  r.netto = r.ende - r.steuer;
+  if (!r.frei && st) { const x = st.rechne({ertrag: r.gewinn, privat: true}); r.steuer = x.summe; r.unterFG = !!x.unterFG; }
+  r.bleibt = st?.zustand().an ? r.ende - r.steuer : r.ende;
   return r;
 }
-function wegeRechner() {
-  const L = boersen(), W = [], p = refVon(S.coin);
-  if (L.length) W.push({id: L[0].id, a: L[0], name: L[0].name, rolle: L.length > 1 ? 'günstigste Börse hier' : 'Börse'});
-  if (L.length > 1) W.push({id: L[L.length - 1].id, a: L[L.length - 1], name: L[L.length - 1].name, rolle: 'teuerste Börse hier'});
-  if (p && ok(p.ter)) W.push({id: p.isin, p, name: p.name, rolle: 'Wertpapier im Depot'});
-  return W;
+// Auswahl der Börsen, die günstigste zuerst. Neu gefüllt wird nur, wenn sich etwas geändert hat, damit eine offene Liste nicht zuklappt
+function boersenWahl(L, a) {
+  const el = $('krboerse'), h = L.map(b => `<option value="${esc(b.id)}">${esc(`${b.name}, ${eur2(b.kosten500)} je 500${NB}€`)}</option>`).join('');
+  el.closest('.ctl').hidden = !L.length;
+  if (el._h !== h) { el._h = h; el.innerHTML = h; }
+  if (a && el.value !== a.id) el.value = a.id;
 }
 function rechner() {
   if (!S.gebaut || !S.doc) return;
-  const A = S.betrag, d = DAUER.find(x => x[0] === S.dauer) || DAUER[1], T = d[3], st = ST(), an = !!st?.zustand().an, n = NAME[S.coin];
-  const R = wegeRechner().map(w => rechneWeg(w, A, T, S.entw)), wert = r => an ? r.netto : r.ende;
-  R.sort((a, b) => wert(b) - wert(a));
-  if (!R.some(r => r.id === S.wahl)) S.wahl = R[0]?.id || '';
+  const L = boersen(), a = L.find(x => x.id === S.boerse) || L[0] || null, A = S.betrag, d = DAUER.find(x => x[0] === S.dauer) || DAUER[1], T = d[3], st = ST(), an = !!st?.zustand().an, n = NAME[S.coin], r = rechne(a, A, T, S.entw);
+  boersenWahl(L, a);
   const pf = S.doc.coins[S.coin]?.perf || {}, hist = [];
   if (ok(pf.y1)) hist.push(`im letzten Jahr ${spz(pf.y1, 0)}`);
   if (ok(pf.y3)) hist.push(`in den letzten 3 Jahren zusammen ${spz(pf.y3, 0)}`);
-  $('krhist').textContent = hist.length ? `Zum Vergleich ${n}: ${hist.join(', ')}. Das sagt nichts über die Zukunft.` : '';
+  $('krhist').textContent = hist.length ? `${n} zum Vergleich: ${hist.join(', ')}. Das sagt nichts über die Zukunft.` : '';
+  const teile = [Math.abs(r.gewinn) < .005 ? 'kein Gewinn' : `${euro(Math.abs(r.gewinn))} ${r.gewinn > 0 ? 'Gewinn' : 'Verlust'}`, a ? `${euro(r.kosten)} Kosten` : '',
+    !an ? '' : r.steuer > 0 ? `${euro(r.steuer)} Steuer` : r.gewinn > 0 ? 'steuerfrei' : 'keine Steuer'].filter(Boolean).map(t => t.replace(/ /g, NB)), z = eur0(r.bleibt);
+  $('krerg').innerHTML = `<p class="krerg1">Aus ${esc(eur0(A))} in ${esc(n)} werden</p><p class="krerg2" style="--n:${z.length}">${esc(z)}</p><p class="krerg3">${esc(teile.join(NB + '· '))}</p>`;
+  // zum Vergleich die teuerste Börse, bei ihr und allen anderen die günstigste
+  const v = L.length > 1 ? (a === L[0] ? L[L.length - 1] : L[0]) : null, um = v ? Math.abs(rechne(v, A, T, S.entw).bleibt - r.bleibt) : 0;
+  $('krfazit').innerHTML = !v ? '' : um < 1 ? 'Welche Börse du nimmst, macht hier kaum einen Unterschied.'
+    : `Bei ${esc(v.name)}, der ${v === L[0] ? 'günstigsten' : 'teuersten'} Börse hier, wären es <b>${esc(euro(um))} ${v === L[0] ? 'mehr' : 'weniger'}</b>.`;
   const aus = $('kraus');
   aus.hidden = an;
   aus.innerHTML = an ? '' : 'Vor Steuern gerechnet. Schalte unten den <b>Steuerrechner</b> ein, dann siehst du, was dir nach Steuern bleibt.';
-  const sub = r => [r.rolle, `${euro(Math.abs(r.gewinn))} ${r.gewinn >= 0 ? 'Gewinn' : 'Verlust'}`, r.kosten >= .005 ? `${euro(r.kosten)} Kosten` : 'keine Kosten',
-    !an ? '' : r.steuer > 0 ? `${euro(r.steuer)} Steuer` : r.gewinn > 0 && (r.frei || r.unterFG) ? 'steuerfrei' : 'keine Steuer'].filter(Boolean).map(t => t.replace(/ /g, NB)).join(NB + '· ');
-  const max = Math.max(...R.map(wert), 1);
-  $('krres').innerHTML = R.map((r, i) => `<button type="button" class="cr emr${r.id === S.wahl ? ' an' : ''}" data-w="${esc(r.id)}" aria-pressed="${r.id === S.wahl}">`
-    + `<span>${r.a ? logoBoerse(r.a, 'lg-opt') : logoPapier(r.p, 'lg-opt')}<span><b>${esc(r.name)}</b><small>${esc(sub(r))}</small></span></span>`
-    + `<i style="width:${Math.max(2, wert(r) / max * 100).toFixed(1)}%"${i ? '' : ' class="best"'}></i><b>${esc(eur0(wert(r)))}</b></button>`).join('') || '<p class="leer">Für diese Rechnung fehlen gerade die Kosten.</p>';
-  const a = R[0], z = R[R.length - 1], diff = R.length > 1 ? wert(a) - wert(z) : 0, mit = r => r.a ? `bei ${esc(r.name)}` : `mit ${esc(r.name)}`;
-  $('krfazit').innerHTML = R.length < 2 ? '' : diff < 1 ? 'Alle Wege enden hier ungefähr gleich.'
-    : `Nach ${esc(d[4])} bleiben dir ${mit(a)} <b>${esc(euro(diff))} mehr</b> als ${mit(z)}, ${an && a.steuer < z.steuer - 1 ? 'vor allem wegen der Steuer' : 'wegen der Kosten'}.`;
-  const r = R.find(x => x.id === S.wahl);
-  if (!r || !st) { st?.zeige('stx-kr', null); return; }
-  const o = {ertrag: Math.round(r.gewinn * 100) / 100, was: r.gewinn < 0 ? 'Verlust' : 'Gewinn', wann: `${r.a ? 'bei' : 'mit'} ${r.name} nach ${d[4]}`};
-  const plan = 'Geplant ist, die Jahresfrist für neue Käufe abzuschaffen. Beschlossen ist das nicht (Stand 23.12.2026).';
-  if (r.frei) Object.assign(o, {hinweis: plan, steuerfrei: r.gewinn > 0 ? `Nach mehr als einem Jahr ist der Gewinn von ${eur2(r.gewinn)} steuerfrei (§ 23 EStG).` : 'Nach mehr als einem Jahr zählt ein Verlust bei der Steuer nicht. Du kannst ihn also nicht mit Gewinnen verrechnen.'});
-  else if (r.a) Object.assign(o, {privat: true}, r.gewinn < 0 ? {hinweis: 'Einen Verlust kannst du nur mit Gewinnen aus anderen privaten Verkäufen verrechnen, nicht mit Zinsen oder Dividenden.'} : {});
-  else o.hinweis = 'Ob der Gewinn nach mehr als einem Jahr steuerfrei ist, ist bei diesen Wertpapieren umstritten. Wir rechnen vorsichtig mit Abgeltungsteuer.';
+  $('krrnote').textContent = a ? 'Kosten: Gebühr und Kursaufschlag beim Kauf und beim Verkauf, so viel wie bei einem Kauf für 500 €. Volksbanken und Sparkassen fehlen hier: Bei den Volksbanken legt jede Bank ihren Preis selbst fest, bei den Sparkassen ist der Kursaufschlag nicht bekannt.'
+    : 'Die Gebühren der Börsen fehlen gerade, deshalb ist hier ohne Kosten gerechnet.';
+  if (!st) return;
+  const o = {ertrag: Math.round(r.gewinn * 100) / 100, was: r.gewinn < 0 ? 'Verlust' : 'Gewinn', wann: `${a ? `bei ${a.name} ` : ''}nach ${d[4]}`};
+  if (r.frei) Object.assign(o, {hinweis: 'Geplant ist, die Jahresfrist für neue Käufe abzuschaffen. Beschlossen ist das nicht (Stand 23.12.2026).',
+    steuerfrei: r.gewinn > 0 ? `Nach mehr als einem Jahr ist der Gewinn von ${eur2(r.gewinn)} steuerfrei (§ 23 EStG).` : 'Nach mehr als einem Jahr zählt ein Verlust bei der Steuer nicht. Du kannst ihn also nicht mit Gewinnen verrechnen.'});
+  else Object.assign(o, {privat: true}, r.gewinn < 0 ? {hinweis: 'Einen Verlust kannst du nur mit Gewinnen aus anderen privaten Verkäufen verrechnen, nicht mit Zinsen oder Dividenden.'} : {});
   st.zeige('stx-kr', o);
 }
 
@@ -545,9 +503,9 @@ function wissen() {
     ['Nur ein kleiner Teil', 'Der Kurs kann in wenigen Wochen stark fallen, im schlimmsten Fall wird eine Währung wertlos. Die Verbraucherzentrale hält das für ungeeignet, um Vermögen aufzubauen, und nennt höchstens fünf Prozent als Beimischung.'],
     ['Kein Schutz wie beim Sparkonto', 'Es gibt keine gesetzliche Einlagensicherung und in der Regel auch keine Anlegerentschädigung. Geht ein Anbieter pleite, kann Geld verloren gehen.'],
     ['Keine Zinsen, keine Dividende', 'Von sich aus zahlen Kryptowährungen keine Zinsen. Du verdienst nur, wenn später jemand mehr bezahlt als du.'],
-    ['Steuer: ein Jahr und ein Tag', 'Direkt gekauft ist der Gewinn nach mehr als einem Jahr steuerfrei. Verkaufst du früher, zählt dein persönlicher Steuersatz, sobald alle privaten Verkaufsgewinne im Jahr zusammen 1.000 € erreichen. Auch der Tausch in eine andere Währung ist ein Verkauf.'],
+    ['Steuer: ein Jahr und ein Tag', 'Nach mehr als einem Jahr ist der Gewinn steuerfrei. Verkaufst du früher, zählt dein persönlicher Steuersatz, sobald alle privaten Verkaufsgewinne im Jahr zusammen 1.000 € erreichen. Auch der Tausch in eine andere Währung ist ein Verkauf.'],
     ['Die Steuer könnte sich ändern', 'Das Finanzministerium will die Jahresfrist für neue Käufe abschaffen und 25 % Abgeltungsteuer verlangen. Das ist nicht beschlossen (Stand 23.12.2026). Ob und ab wann es kommt, ist offen.'],
-    ['Das Finanzamt erfährt davon', 'Anbieter erfassen seit 2026 alle Käufe und Verkäufe und melden sie ab 2027 an das Bundeszentralamt für Steuern. Steuern behalten sie bei direkt gekauften Währungen nicht ein: Gewinne trägst du selbst in die Steuererklärung ein.'],
+    ['Das Finanzamt erfährt davon', 'Anbieter erfassen seit 2026 alle Käufe und Verkäufe und melden sie ab 2027 an das Bundeszentralamt für Steuern. Steuern behalten sie nicht ein: Gewinne trägst du selbst in die Steuererklärung ein.'],
     ['Was ist eine Wallet?', 'Eine digitale Geldbörse. Darin liegen die Schlüssel, mit denen du über deine Währungen verfügst. Meist verwahrt sie der Anbieter für dich, du kannst sie auch selbst verwalten.'],
     ['Zugangsdaten sind wie Bargeld', 'Wer deine Zugangsdaten hat, kann alles wegbuchen, und das lässt sich nicht zurückholen. Verlierst du die Schlüssel deiner eigenen Wallet, ist das Geld weg.'],
     ['Vorsicht vor Betrug', 'Betrüger werben mit gefälschten Anzeigen von Prominenten und versprechen schnelle Gewinne. Kaufe nur bei Anbietern mit Zulassung in der EU und gib die Adresse selbst ein.'],
@@ -577,7 +535,7 @@ function stand() {
   if (!el) return;
   $('kr-inhalt').hidden = !S.doc && !!S.fehler;
   if (!S.doc) { el.textContent = S.fehler || 'Kurse werden geladen …'; return; }
-  const n = COINS.filter(([c]) => ok(S.doc.coins[c]?.eur)).length, t = [`${n} Kryptowährungen und ${produkte().length} Wertpapiere`];
+  const n = COINS.filter(([c]) => ok(S.doc.coins[c]?.eur)).length, t = [`${n} Kryptowährungen`];
   if (S.doc.spotZeit) t.push('Kurse\u00a0vom\u00a0' + zeitText(S.doc.spotZeit));
   el.textContent = t.join('\u00a0· ');
 }
@@ -587,11 +545,11 @@ function kachel() {
 }
 
 /* ---------- Für Startseite und Suche ---------- */
-// p: {coin} | {isin} | {boerse}; Wertpapier und Börse klappen auf
+// p: {coin} | {boerse}; die Börse klappt auf
 function zeige(p) {
   bauen();
-  const x = produkt(p?.isin), a = boersen().find(b => b.id === p?.boerse), id = x?.isin || a?.id || '';
-  merkeCoin(p?.coin || (x && x.coin !== 'korb' ? x.coin : ''));
+  const id = boersen().find(b => b.id === p?.boerse)?.id || '';
+  merkeCoin(p?.coin);
   if (id) S.offen.add(id);
   faerben();
   if (S.doc) alles(false);
@@ -615,14 +573,6 @@ function suche(tok, _, v) {
       html: `${zeichen(c, 'lg-opt')}<span class="ot"><span class="sr">Kryptowährung: </span><b>${esc(n)}</b><small>${esc(ok(x.diffPz) ? pfeil(x.diffPz) + pz(Math.abs(x.diffPz)) + ' zum Vortag' : 'Kryptowährung')}</small></span><span class="ow">${esc(kurs(x.eur))}<small>1 ${esc(EINHEIT[c])}</small></span>`,
       p: {key: 'kr:coin-' + c, name: n}, go: () => zeige({coin: c})}]);
   });
-  for (const p of produkte()) {
-    const was = p.coin === 'korb' ? 'Mehrere Währungen' : NAME[p.coin];
-    if (!alle(norm(`${p.name} ${p.isin} ${p.wkn || ''} ${was} ${p.coin} ${p.marke || ''} ${p.art || ''} krypto kryptowährung crypto wertpapier`))) continue;
-    const nm = norm(p.name);
-    T.push([(alle(nm) ? 200 : 0) + (nm.startsWith(tok[0]) ? 20 : 0) + Math.min(10, (p.vol || 0) / 2e8), {
-      html: `${logoPapier(p, 'lg-opt')}<span class="ot"><span class="sr">Krypto-Wertpapier: </span><b>${esc(p.name)}</b><small>${esc(['Wertpapier auf ' + (p.coin === 'korb' ? 'mehrere Währungen' : was), ok(p.ter) ? glatt(pz(p.ter)) + ' im Jahr' : ''].filter(Boolean).join(' · '))}</small></span><span class="ow">${esc(kurs(p.kurs?.wert))}<small>Kurs</small></span>`,
-      p: {key: 'kr:' + p.isin, name: p.name}, go: () => zeige({isin: p.isin})}]);
-  }
   if (!v) for (const a of boersen()) {
     if (!alle(norm(`${a.name} ${a.firma || ''} krypto kryptobörse crypto`)) || allg) continue;
     T.push([norm(a.name).startsWith(tok[0]) ? 240 : 150, {
@@ -637,32 +587,28 @@ function suche(tok, _, v) {
 }
 
 /* ---------- Fakten für den Vergleich über alle Anlagearten (vergleich.js) ---------- */
-// id: coin-KENNUNG (direkt gekauft) oder ISIN. undefined: lädt noch, null: gibt es nicht mehr
+// id: coin-KENNUNG. undefined: lädt noch, null: gibt es hier nicht (mehr), zum Beispiel die Wertpapiere von früher
 function vglFakten(id, {A, J}) {
   if (!S.doc) return S.da ? null : undefined;
-  const V = window.anlageVergleich, direkt = id.startsWith('coin-'), p = direkt ? null : produkt(id), c = direkt ? id.slice(5) : p?.coin, x = direkt && hatCoin(c) ? S.doc.coins[c] : null;
-  if (direkt ? !x : !p) return null;
-  const n = direkt ? NAME[c] : p.name, {perf, ab} = x || p, v = perf['y' + J], zeit = J === 1 ? 'im letzten Jahr' : `in den letzten ${J} Jahren zusammen`, dd = x ? x.dd : p.risk.ddmax, jahr = ab?.slice(0, 4), L = boersen();
+  const V = window.anlageVergleich, c = id.startsWith('coin-') ? id.slice(5) : '', x = hatCoin(c) ? S.doc.coins[c] : null;
+  if (!x) return null;
+  const n = NAME[c], {perf, ab, dd} = x, v = perf['y' + J], jahr = ab?.slice(0, 4), L = boersen();
   const tief = ok(dd) && jahr ? ` Seit ${jahr} ging es vom höchsten zum tiefsten Stand schon einmal um ${pz(Math.abs(dd), 0)} nach unten.` : '';
   return {
-    name: n, kurz: V.kuerze(n, 60), art: direkt ? 'Kryptowährung, direkt gekauft' : `Krypto-Wertpapier${p.art ? ` (${p.art})` : ''}`, logo: cls => direkt ? zeichen(c, cls) : logoPapier(p, cls),
-    zeig: () => zeige(direkt ? {coin: c} : {isin: id}),
-    zahl: direkt ? (ok(x.eur) ? {v: kurs(x.eur), t: 'Kurs für 1 ' + EINHEIT[c]} : {v: 'kein Kurs', t: 'gerade keiner da'}) : ok(p.perf.y1) ? {v: spz(p.perf.y1), t: 'im letzten Jahr'} : {v: p.kurs ? kurs(p.kurs.wert) : 'kein Kurs', t: 'Kurs'},
-    ertrag: ok(v) ? {summe: A * v / 100, jahre: J, art: 'rueck', wie: `${spz(v)} ${zeit}`, steuer: !direkt ? {} : J > 1 ? {steuerfrei: true} : {privat: true}} : null,
+    name: n, kurz: V.kuerze(n, 60), art: 'Kryptowährung', logo: cls => zeichen(c, cls), zeig: () => zeige({coin: c}),
+    zahl: ok(x.eur) ? {v: kurs(x.eur), t: 'Kurs für 1 ' + EINHEIT[c]} : {v: 'kein Kurs', t: 'gerade keiner da'},
+    ertrag: ok(v) ? {summe: A * v / 100, jahre: J, art: 'rueck', wie: `${spz(v)} ${J === 1 ? 'im letzten Jahr' : `in den letzten ${J} Jahren zusammen`}`, steuer: J > 1 ? {steuerfrei: true} : {privat: true}} : null,
     warum: `Es gibt noch keine Zahlen für ${J === 1 ? 'ein Jahr' : J + ' Jahre'}${ab ? `: Kurse haben wir erst seit dem ${dmy(ab)}` : ''}.`,
     warn: ['Kryptowährungen schwanken extrem und können ganz wertlos werden. Nimm nur Geld, auf das du verzichten kannst.'],
     fragen: {
       zusage: ['Nichts', 'Kryptowährungen zahlen von sich aus keine Zinsen. Du verdienst nur, wenn der Kurs steigt.' + tief],
-      sicher: direkt ? ['Keine Einlagensicherung', 'Es gibt keine gesetzliche Einlagensicherung. Im schlimmsten Fall ist alles weg: wenn die Währung wertlos wird, der Anbieter pleitegeht oder jemand an deine Zugangsdaten kommt.']
-        : ['Kursrisiko und Risiko des Herausgebers', `Das Wertpapier ist eine Schuldverschreibung, kein Sondervermögen wie ein Fonds. Geht der Herausgeber pleite, kann Geld verloren gehen.${p.verwahrer ? ` Verwahrt werden die Kryptowerte bei ${V.satz(p.verwahrer)}` : ''}${ok(p.sri) ? ` Risikoklasse ${p.sri} von 7.` : ''}`],
-      frei: direkt ? ['Jederzeit, zum Kurs des Augenblicks', 'Gehandelt wird rund um die Uhr, auch am Wochenende. Du bekommst, was deine Währung in dem Moment wert ist.'] : ['Jeden Börsentag', 'Du kannst an jedem Handelstag an der Börse verkaufen, zum Kurs des Tages.'],
-      kosten: direkt ? (L.length > 1 ? [`${eur2(L[0].kosten500)} bis ${eur2(L[L.length - 1].kosten500)} je 500 €`, `So viel kosten Gebühr und Kursaufschlag beim Kauf für 500 €, je nach Börse. Beim Verkauf fällt das noch einmal an. In der Wertentwicklung sind diese Kosten nicht abgezogen.`] : ['Gebühr und Kursaufschlag', 'Beim Kauf und beim Verkauf zahlst du eine Gebühr und meist einen Aufschlag auf den Kurs. Wie viel, steht beim Anbieter.'])
-        : [ok(p.ter) ? (p.ter ? `${pz(p.ter)} im Jahr` : 'Keine laufenden Kosten') : 'Siehe Anbieter', (ok(p.ter) && p.ter ? `${pz(p.ter)} laufende Kosten laut Anbieter, in der Wertentwicklung schon abgezogen.` : 'Die Kosten stehen im Basisinformationsblatt.') + ' Ordergebühren und Depotkosten hängen von deiner Bank ab.'],
-      steuer: direkt ? ['Nach mehr als einem Jahr steuerfrei', 'Nach mehr als einem Jahr ist der Gewinn steuerfrei (§ 23 EStG). Verkaufst du früher, zählt dein persönlicher Steuersatz, sobald alle privaten Verkaufsgewinne im Jahr zusammen 1.000 € erreichen. Für neue Käufe soll sich das ändern, das ist aber nicht beschlossen (Stand 23.12.2026).']
-        : ['Vor dem Kauf prüfen', 'Ob der Gewinn nach mehr als einem Jahr steuerfrei ist, ist bei diesen Wertpapieren umstritten. Nach Steuern rechnen wir hier vorsichtig mit Abgeltungsteuer.'],
+      sicher: ['Keine Einlagensicherung', 'Es gibt keine gesetzliche Einlagensicherung. Im schlimmsten Fall ist alles weg: wenn die Währung wertlos wird, der Anbieter pleitegeht oder jemand an deine Zugangsdaten kommt.'],
+      frei: ['Jederzeit, zum Kurs des Augenblicks', 'Gehandelt wird rund um die Uhr, auch am Wochenende. Du bekommst, was deine Währung in dem Moment wert ist.'],
+      kosten: L.length > 1 ? [`${eur2(L[0].kosten500)} bis ${eur2(L[L.length - 1].kosten500)} je 500 €`, 'So viel kosten Gebühr und Kursaufschlag beim Kauf für 500 €, je nach Börse. Beim Verkauf fällt das noch einmal an. In der Wertentwicklung sind diese Kosten nicht abgezogen.']
+        : ['Gebühr und Kursaufschlag', 'Beim Kauf und beim Verkauf zahlst du eine Gebühr und meist einen Aufschlag auf den Kurs. Wie viel, steht beim Anbieter.'],
+      steuer: ['Nach mehr als einem Jahr steuerfrei', 'Nach mehr als einem Jahr ist der Gewinn steuerfrei (§ 23 EStG). Verkaufst du früher, zählt dein persönlicher Steuersatz, sobald alle privaten Verkaufsgewinne im Jahr zusammen 1.000 € erreichen. Für neue Käufe soll sich das ändern, das ist aber nicht beschlossen (Stand 23.12.2026).'],
     },
-    daten: (direkt ? [['Kurs', ok(x.eur) ? kurs(x.eur) + ' für 1 ' + EINHEIT[c] : ''], ['Kurs in US-Dollar', ok(x.usd) ? kurs(x.usd, 'US-$') : ''], ['Stand', S.doc.spotZeit ? zeitText(S.doc.spotZeit) : ''], ['Was es ist', WAS[c]]]
-      : [['ISIN', p.isin], ['Marke', p.marke], ['Folgt', p.coin === 'korb' ? 'mehreren Kryptowährungen' : NAME[p.coin]], ['Kurs', p.kurs ? `${kurs(p.kurs.wert)} vom ${dmy(p.kurs.datum)}` : ''], ['Verwahrstelle', p.verwahrer], ['Aufgelegt', dmy(p.seit)]])
+    daten: [['Kurs', ok(x.eur) ? kurs(x.eur) + ' für 1 ' + EINHEIT[c] : ''], ['Kurs in US-Dollar', ok(x.usd) ? kurs(x.usd, 'US-$') : ''], ['Stand', S.doc.spotZeit ? zeitText(S.doc.spotZeit) : ''], ['Was es ist', WAS[c]]]
       .filter(z => z[1]).map(([k, t]) => [k, V.kuerze(t, 200)]),
   };
 }
@@ -677,18 +623,8 @@ function aufbereiten(doc) {
   const coins = {};
   for (const [c] of COINS) {
     const x = doc.coins?.[c];
-    if (x && typeof x === 'object') coins[c] = {eur: zahl(x.eur, 1e-9, 1e8), usd: zahl(x.usd, 1e-9, 1e8), diffPz: zahl(x.diffPz, -100, 1000), ref: t(x.ref, 12), perf: zahlen(x.perf), dd: zahl(x.dd, -100, 0), ab: tagText(x.ab)};
+    if (x && typeof x === 'object') coins[c] = {eur: zahl(x.eur, 1e-9, 1e8), usd: zahl(x.usd, 1e-9, 1e8), diffPz: zahl(x.diffPz, -100, 1000), perf: zahlen(x.perf), dd: zahl(x.dd, -100, 0), ab: tagText(x.ab)};
   }
-  const P = [];
-  for (const p of Array.isArray(doc.produkte) ? doc.produkte : []) {
-    if (!p || typeof p.isin !== 'string' || !/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(p.isin) || !t(p.name) || !(hatCoin(p.coin) || p.coin === 'korb')) continue;
-    P.push({isin: p.isin, wkn: t(p.wkn, 8) || (/^DE000/.test(p.isin) ? p.isin.slice(5, 11) : null), name: t(p.name), coin: p.coin, marke: t(p.marke, 40), ter: zahl(p.ter, 0, 10), art: /^ET[CNP]$/.test(p.art) ? p.art : null, seit: tagText(p.seit),
-      vol: zahl(p.vol, 0, 1e13), sri: Number.isInteger(p.sri) ? zahl(p.sri, 1, 7) : null, verwahrer: t(p.verwahrer, 80), hinterlegt: p.hinterlegt === true, dok: {kid: okUrl(p.dok?.kid), factsheet: okUrl(p.dok?.factsheet)},
-      perf: zahlen(p.perf), risk: zahlen(p.risk), ab: tagText(p.ab), kurs: p.kurs && zahl(p.kurs.wert, 1e-9, 1e8) && tagText(p.kurs.datum) ? {wert: p.kurs.wert, datum: tagText(p.kurs.datum)} : null});
-  }
-  // günstigste zuerst, bei gleichen Kosten das größte
-  const teuer = p => p.ter ?? 99;
-  P.sort((a, b) => teuer(a) - teuer(b) || (b.vol || 0) - (a.vol || 0));
   const L = [];
   for (const a of Array.isArray(doc.anbieter?.liste) ? doc.anbieter.liste : []) {
     if (!a || !/^[a-z0-9-]{2,30}$/.test(a.id) || typeof a.id !== 'string' || !t(a.name, 40) || !zahl(a.kosten500, .01, 100)) continue;
@@ -696,8 +632,8 @@ function aufbereiten(doc) {
       sparplan: a.sparplan === true, auszahlung: typeof a.auszahlung === 'boolean' ? a.auszahlung : null, auszahlungBtc: zahl(a.auszahlungBtc, 0, 200), min: zahl(a.min, 0, 1e4)});
   }
   L.sort((a, b) => a.kosten500 - b.kosten500);
-  if (!P.length && !Object.values(coins).some(x => x.eur)) return null;
-  return {coins, produkte: P, anbieter: {stand: tagText(doc.anbieter?.stand), liste: L}, eurusd: doc.eurusd && zahl(doc.eurusd.wert, .1, 10) && tagText(doc.eurusd.datum) ? {wert: doc.eurusd.wert, datum: tagText(doc.eurusd.datum), quelle: doc.eurusd.quelle === 'EZB' ? 'EZB' : ''} : null,
+  if (!L.length && !Object.values(coins).some(x => x.eur)) return null;
+  return {coins, anbieter: {stand: tagText(doc.anbieter?.stand), liste: L}, eurusd: doc.eurusd && zahl(doc.eurusd.wert, .1, 10) && tagText(doc.eurusd.datum) ? {wert: doc.eurusd.wert, datum: tagText(doc.eurusd.datum), quelle: doc.eurusd.quelle === 'EZB' ? 'EZB' : ''} : null,
     spotZeit: typeof doc.spotZeit === 'string' && zeitText(doc.spotZeit) ? doc.spotZeit : null};
 }
 async function verbinde() {

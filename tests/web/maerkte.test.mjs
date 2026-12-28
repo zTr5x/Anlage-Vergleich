@@ -346,7 +346,8 @@ test('Kryptowährungen: Kurs in US-Dollar und Veränderungen je Währung, auch o
     kz('Irgendeine (USD)', 'XC000A0000X0', '1,00', '0,00 %', '0,00 %', '0,00 %'));
   const k = await holeKrypto(page);
   assert.deepEqual(log, ['https://www.comdirect.de/inf/maerkte/kryptowaehrungen.html']);
-  assert.deepEqual(Object.keys(k).sort(), ['algo', 'btc', 'eth', 'link', 'trx', 'xrp']);
+  // nur die Währungen, die die Seite zeigt
+  assert.deepEqual(Object.keys(k).sort(), ['algo', 'btc', 'eth', 'trx', 'xrp']);
   assert.deepEqual(k.btc, {usd: 47317.49, diffPz: -1.38, m1: -21.59, y1: -45.73});
   assert.deepEqual(k.trx, {usd: 0.2848, diffPz: 0.41, m1: -7.31, y1: -0.42});
   assert.deepEqual(k.algo, {usd: 0.1068, diffPz: -3.29, m1: 46.45, y1: -0.84});
@@ -426,9 +427,9 @@ test('Tageskurse der Kryptowährungen: eine Währung ohne Datei stört die ander
   await assert.rejects(() => holeKryptoVerlauf(verlaufSeite({}).page, {heute: '2026-12-23', nur: ['btc', 'eth']}), /btc: .*eth: /s);
 });
 
-test('Tageskurse der Kryptowährungen: jede der elf Währungen hat eine Kennung', async () => {
+test('Tageskurse der Kryptowährungen: jede der zehn Währungen hat eine Kennung', async () => {
   const {page, log} = verlaufSeite(new Proxy({}, {get: () => tageBis('2026-12-22', 5)}));
   const v = await holeKryptoVerlauf(page, {heute: '2026-12-23'});
-  assert.deepEqual(Object.keys(v).filter(k => k !== 'fehler').sort(), ['ada', 'algo', 'btc', 'dot', 'eth', 'link', 'ltc', 'sol', 'trx', 'uni', 'xrp']);
-  assert.equal(new Set(log).size, 11);
+  assert.deepEqual(Object.keys(v).filter(k => k !== 'fehler').sort(), ['ada', 'algo', 'btc', 'dot', 'eth', 'ltc', 'sol', 'trx', 'uni', 'xrp']);
+  assert.equal(new Set(log).size, 10);
 });

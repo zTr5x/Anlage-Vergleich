@@ -102,7 +102,7 @@ async function holeRohstoffe(page) {
 /* ---------- Kryptowährungen ---------- */
 const URL_KRYPTO = 'https://www.comdirect.de/inf/maerkte/kryptowaehrungen.html';
 // Name auf der Seite (ohne Zusatz in Klammern) -> ID wie in update_krypto.py
-const KRYPTO = {bitcoin: 'btc', ethereum: 'eth', solana: 'sol', ripple: 'xrp', xrp: 'xrp', cardano: 'ada', litecoin: 'ltc', chainlink: 'link', polkadot: 'dot',
+const KRYPTO = {bitcoin: 'btc', ethereum: 'eth', solana: 'sol', ripple: 'xrp', xrp: 'xrp', cardano: 'ada', litecoin: 'ltc', polkadot: 'dot',
   tron: 'trx', uniswap: 'uni', algorand: 'algo'};
 async function holeKrypto(page) {
   await laden(page, URL_KRYPTO, 'table');
@@ -123,7 +123,7 @@ async function holeKrypto(page) {
 }
 // Tageskurse je Währung: „Historische Kurse“ auf den Detailseiten gibt je Abruf 100 Tage als Datei aus, die neuesten zuerst.
 // Kennung (ID_NOTATION) des Handelsplatzes, der am weitesten zurückreicht: Bitstamp, sonst Bitfinex
-const VERLAUF = {btc: 213086262, eth: 213086261, sol: 325191038, xrp: 213086265, ada: 325191580, ltc: 213086266, link: 325191744, dot: 325192668, trx: 234033231, uni: 325191213, algo: 325191189};
+const VERLAUF = {btc: 213086262, eth: 213086261, sol: 325191038, xrp: 213086265, ada: 325191580, ltc: 213086266, dot: 325192668, trx: 234033231, uni: 325191213, algo: 325191189};
 const VERLAUF_SEITE = 100, VERLAUF_MONATE = 121;  // zehn Jahre und ein Monat: damit gibt es den Kurs von vor genau zehn Jahren
 // [[JJJJ-MM-TT, Schlusskurs in US-Dollar], …] einer Datei, neueste zuerst
 function verlaufZeilen(csv) {

@@ -1,12 +1,17 @@
-"""Tests für update_krypto.py: Kursreihen säubern, Kennzahlen, Euro-Preise, Gebühren der Anbieter, Dokumente."""
+"""Tests für update_krypto.py: Kennzahlen, Euro-Preise, Kursverläufe, Gebühren der Anbieter, Dokumente."""
+import contextlib
 import importlib.util
+import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 from zoneinfo import ZoneInfo
 
 REPO = Path(__file__).resolve().parents[2]
@@ -28,68 +33,6 @@ def reihe(werte, ende=None, schritt=1):
 def lebendig(n, start=100.0, je=0.001):
     """n Kurse, die sich jeden Tag ein wenig bewegen und je Tag um `je` wachsen."""
     return [round(start * (1 + je) ** i * (1.01 if i % 2 else 0.99), 6) for i in range(n)]
-
-
-class SaeubernTest(unittest.TestCase):
-    def test_ausreisser_fuer_einen_tag_faellt_weg(self):
-        w = lebendig(30)
-        w[12] *= 14
-        w[20] /= 5
-        p = reihe(w)
-        aus = uk.saeubern(p)
-        self.assertEqual(len(aus), 28)
-        self.assertEqual([x for x in p if x not in aus], [p[12], p[20]])
-
-    def test_echter_einbruch_bleibt(self):
-        w = lebendig(20) + [v * 0.43 for v in lebendig(20)]
-        self.assertEqual(len(uk.saeubern(reihe(w))), 40)
-
-    def test_nach_stillstand_beginnt_die_reihe_neu(self):
-        w = lebendig(10) + [50.0] * 9 + lebendig(12, 70)
-        p = reihe(w)
-        # der stehen gebliebene Kurs selbst gehört nicht mehr dazu
-        self.assertEqual(uk.saeubern(p), p[19:])
-
-    def test_feiertage_sind_kein_stillstand(self):
-        w = lebendig(10) + [50.0] * 5 + lebendig(12, 50)
-        self.assertEqual(len(uk.saeubern(reihe(w))), 27)
-
-    def test_stillstand_am_ende(self):
-        self.assertEqual(uk.saeubern(reihe(lebendig(30) + [80.0] * 9)), [])
-
-    def test_lange_luecke(self):
-        a, b = reihe(lebendig(20), HEUTE - timedelta(days=60)), reihe(lebendig(30))
-        self.assertEqual(uk.saeubern(a + b), b)
-
-    def test_umstellung_ohne_vergleich(self):
-        # 10 Anteile werden zu einem: der Kurs springt auf das Zehnfache und bleibt dort
-        w = lebendig(20) + lebendig(20, 1000)
-        p = reihe(w)
-        self.assertEqual(uk.saeubern(p), p[20:])
-
-    def test_sprung_nur_bei_einem_wertpapier(self):
-        # 1 Anteil wird zu vier: nur dieses Wertpapier springt, die anderen auf dieselbe Währung nicht
-        w = lebendig(20) + lebendig(20, 25)
-        p, andere = reihe(w), [reihe(lebendig(40)), reihe(lebendig(40, 7))]
-        self.assertEqual(uk.saeubern(p, andere), p[20:])
-
-    def test_einbruch_den_alle_zeigen(self):
-        def sturz(s):
-            return reihe(lebendig(20, s) + [v * 0.4 for v in lebendig(20, s)])
-        self.assertEqual(uk.saeubern(sturz(100), [sturz(7), sturz(3)]), sturz(100))
-
-    def test_einbruch_zu_verschiedenen_tageszeiten(self):
-        # Solana im November 2022: Schlusskurse zu verschiedenen Uhrzeiten, also fällt der Einbruch auf andere Tage.
-        # Nach wenigen Tagen stehen alle gleich weit unten, es ist keine Umstellung der Anteile
-        a = lebendig(20) + [100 * x for x in (0.92, 0.40, 0.50, 0.45, 0.39, 0.41, 0.40)] + [40 * (1.01 if i % 2 else 0.99) for i in range(10)]
-        b = lebendig(20, 7) + [7 * x for x in (0.79, 0.52, 0.50, 0.46, 0.39, 0.41, 0.40)] + [2.8 * (1.01 if i % 2 else 0.99) for i in range(10)]
-        p, andere = reihe(a), reihe(b)
-        self.assertEqual(uk.saeubern(p, [andere, andere]), p)
-
-    def test_einbruch_am_letzten_tag(self):
-        # Heute eingebrochen, bei den anderen erst zur Hälfte zu sehen: noch kein Urteil möglich, also nichts abschneiden
-        p, andere = reihe(lebendig(30) + [45.0]), reihe(lebendig(30, 7) + [4.9])
-        self.assertEqual(uk.saeubern(p, [andere]), p)
 
 
 class LeistungTest(unittest.TestCase):
@@ -126,18 +69,12 @@ class LeistungTest(unittest.TestCase):
         self.assertNotIn("y1", perf)
 
 
-class RisikoTest(unittest.TestCase):
+class RueckgangTest(unittest.TestCase):
     def test_groesster_rueckgang(self):
-        ende = date(2026, 12, 22)
         p = [(date(2024, 1, 1), 10.0), (date(2024, 6, 1), 100.0), (date(2024, 12, 1), 20.0), (date(2025, 12, 20), 60.0),
-             (date(2026, 3, 1), 80.0), (date(2026, 9, 1), 40.0), (ende, 50.0)]
-        r = uk.risiko(p)
-        self.assertEqual(r["ddmax"], -80.0)
-        self.assertEqual(r["dd1"], -50.0)
-
-    def test_schwankung(self):
-        r = uk.risiko(reihe(lebendig(400)))
-        self.assertTrue(10 < r["v1"] < 60, r)
+             (date(2026, 3, 1), 80.0), (date(2026, 9, 1), 40.0), (date(2026, 12, 22), 50.0)]
+        self.assertAlmostEqual(uk.rueckgang(p), -80.0)
+        self.assertEqual(uk.rueckgang(reihe([1, 2, 3])), 0)
 
 
 ANBIETER = """<html><body><div>Aktualisiert am: 12. November 2026</div>
@@ -240,12 +177,6 @@ class WaehrungTest(unittest.TestCase):
         self.assertIsNone(uk.ezb_datei(None, heute))
 
 
-def stamm(isin, name, **x):
-    return {"isin": isin, "name": name, "issuer": "WisdomTree", "legalStructure": "ETC", "totalExpenseRatio": 0.15, "fundVolume": 1e9,
-            "releaseDate": "2019-12-02", "summaryRiskIndicator": 6, "documents": [{"docType": "kiid", "pdfUrl": "docs/a.pdf"}],
-            "replicationMethod": "physical_full", "preferredPriceSeries": {"id": 1, "currency": {"isoCode": "EUR"}, "stockExchange": {"name": "XETRA"}}, **x}
-
-
 class PlanTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -256,17 +187,9 @@ class PlanTest(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def lege(self, isin, name, werte, ende=None, **x):
-        p = reihe(werte, ende)
-        (self.cache / f"{isin}.json").write_text(json.dumps(stamm(isin, name, **x)), encoding="utf-8")
-        (self.cache / f"{isin}.kurse.json").write_text(json.dumps({"whg": "EUR", "boerse": "XETRA", "p": [[d.isoformat(), v] for d, v in p]}), encoding="utf-8")
-
     def grund(self):
-        self.lege("GB00BJYDH287", "WisdomTree Physical Bitcoin", lebendig(1500))
-        self.lege("GB00BLD4ZL17", "CoinShares Physical Bitcoin", lebendig(800, 40), issuer="CoinShares")
-        self.lege("CH0454664027", "21shares Ethereum Staking ETP", lebendig(900, 15), issuer="21Shares")
         (self.cache / "ezb.json").write_text(json.dumps({"datum": "2026-12-22", "usd": 1.069}), encoding="utf-8")
-        (self.cache / "anbieter.json").write_text(json.dumps({"stand": "2026-11-12", "liste": [{"id": "finst", "name": "Finst", "kosten500": 0.75}]}), encoding="utf-8")
+        self.boersen("2026-11-12")
         # Euro-Kurse der EZB nur an Werktagen, Verlauf der Währungen in US-Dollar bis gestern
         self.fx = {t.isoformat(): 1.05 + (t.toordinal() % 7) / 100 for t in (HEUTE - timedelta(days=i) for i in range(1, 2300)) if t.weekday() < 5}
         (self.cache / "ezb-verlauf.json").write_text(json.dumps(self.fx), encoding="utf-8")
@@ -276,6 +199,9 @@ class PlanTest(unittest.TestCase):
             "btc": {"usd": 47317.49, "diffPz": -1.38, "y1": 40.0}, "eth": {"usd": 1522.85, "diffPz": -1.53, "y1": 40.0}},
             "kryptoverlauf": {c: [[t.isoformat(), v] for t, v in p] for c, p in self.usd.items()}}), encoding="utf-8")
         return roh
+
+    def boersen(self, stand):
+        (self.cache / "anbieter.json").write_text(json.dumps({"stand": stand, "liste": [{"id": "finst", "name": "Finst", "kosten500": 0.75}]}), encoding="utf-8")
 
     def euro(self, coin, tag):
         """Schlusskurs in Euro, so wie ihn das Skript rechnen muss."""
@@ -308,18 +234,13 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(self.weg, [])
         li = docs["krypto/liste"]
         self.assertEqual(li["coins"]["btc"]["eur"], 44263.32)
-        # Vergleichspapier je Währung: die längste saubere Kursreihe
-        self.assertEqual(li["coins"]["btc"]["ref"], "GB00BJYDH287")
-        self.assertEqual(li["coins"]["eth"]["ref"], "CH0454664027")
         self.assertEqual(li["eurusd"], {"wert": 1.069, "datum": "2026-12-22", "quelle": "EZB"})
         self.assertEqual(li["anbieter"]["liste"][0]["id"], "finst")
-        p = next(x for x in li["produkte"] if x["isin"] == "GB00BJYDH287")
-        self.assertEqual((p["coin"], p["ter"], p["sri"], p["art"], p["hinterlegt"]), ("btc", 0.15, 6, "ETC", True))
-        self.assertIn("y1", p["perf"])
-        self.assertIn("y3", p["pa"])
-        self.assertIn("ddmax", p["risk"])
-        self.assertTrue(p["dok"]["kid"].startswith("https://assets.finanzfluss.de/"))
-        self.assertEqual(p["ab"], (HEUTE - timedelta(days=1500)).isoformat())
+        # nur Währungen: kein Wertpapier, kein Bezug auf eines
+        self.assertEqual(sorted(li), ["aktualisiert", "anbieter", "coins", "eurusd", "h", "spotZeit", "stand"])
+        self.assertEqual(sorted(li["coins"]), ["btc", "eth"])
+        self.assertEqual(sorted(li["coins"]["btc"]), ["ab", "dd", "diffPz", "eur", "perf", "usd"])
+        self.assertIsNone(re.search(r"[A-Z]{2}[A-Z0-9]{9}\d", json.dumps(docs)))
 
     def test_verlauf_der_waehrungen(self):
         roh = self.grund()
@@ -343,7 +264,7 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(b["dd"], round(uk.rueckgang(sorted(werte.items()) + [(HEUTE, 44263.32)]), 2))
 
     def test_zehn_jahre(self):
-        # für den Vergleich über zehn Jahre; bei den Wertpapieren gibt es ihn nicht
+        # für den Vergleich über zehn Jahre
         roh = self.grund()
         j = json.loads(roh.read_text(encoding="utf-8"))
         vor10, fx = uk.vor(HEUTE, jahre=10), {**self.fx}
@@ -374,11 +295,24 @@ class PlanTest(unittest.TestCase):
         self.assertNotIn("krkurse/eth", neu)
         self.assertEqual({**docs, **neu}["krypto/liste"]["coins"]["eth"], docs["krypto/liste"]["coins"]["eth"])
 
-    def test_verlaeufe_der_wertpapiere_fallen_weg(self):
+    def test_alter_stand_mit_wertpapieren_und_chainlink(self):
+        # bis zum 28.12.2026 standen hier auch Börsen-Wertpapiere und eine elfte Währung: Beides fällt beim nächsten Lauf weg
         roh = self.grund()
         _, docs = self.plan("--roh", roh)
-        self.plan("--roh", roh, *self.stand({**docs, "krkurse/GB00BJYDH287": {"isin": "GB00BJYDH287", "t0": "2020-01-01", "p": [[0, 1.0]]}}))
-        self.assertEqual(self.weg, ["krkurse/GB00BJYDH287"])
+        alt = json.loads(json.dumps(docs["krypto/liste"]))
+        alt["produkte"] = [{"isin": "GB00BJYDH287", "name": "WisdomTree Physical Bitcoin", "coin": "btc"}]
+        alt["coins"]["btc"]["ref"] = "GB00BJYDH287"
+        alt["coins"]["link"] = {"usd": 7.67, "eur": 7.17, "ref": "CH1100083471", "perf": {"y1": -37.4}, "ab": "2019-01-01"}
+        verlauf = {"t0": "2020-01-01", "p": [[0, 1.0], [1, 1.1]]}
+        _, neu = self.plan("--roh", roh, *self.stand({**docs, "krypto/liste": {**alt, "h": "alt"},
+                                                     "krkurse/GB00BJYDH287": {"isin": "GB00BJYDH287", **verlauf}, "krkurse/link": {"coin": "link", **verlauf}}))
+        self.assertEqual(self.weg, ["krkurse/GB00BJYDH287", "krkurse/link"])
+        self.assertEqual(list(neu), ["krypto/liste"])
+        ohne = {k: v for k, v in docs["krypto/liste"].items() if k not in ("stand", "aktualisiert")}
+        self.assertEqual({k: v for k, v in neu["krypto/liste"].items() if k not in ("stand", "aktualisiert")}, ohne)
+        # auch wenn comdirect gerade nicht antwortet
+        _, neu = self.plan(*self.stand({"krypto/liste": {**alt, "h": "alt"}}))
+        self.assertEqual({k: v for k, v in neu["krypto/liste"].items() if k not in ("stand", "aktualisiert")}, ohne)
 
     def test_zweiter_lauf_aendert_nichts(self):
         roh = self.grund()
@@ -391,8 +325,9 @@ class PlanTest(unittest.TestCase):
         roh = self.grund()
         _, docs = self.plan("--roh", roh)
         alt = self.stand(docs)
-        self.lege("GB00BLD4ZL17", "CoinShares Physical Bitcoin", lebendig(801, 40), issuer="CoinShares")
+        self.boersen("2026-12-20")
         _, neu = self.plan(*alt)
+        self.assertEqual(neu["krypto/liste"]["anbieter"]["stand"], "2026-12-20")
         self.assertEqual(neu["krypto/liste"]["coins"]["btc"]["eur"], 44263.32)
         self.assertEqual(neu["krypto/liste"]["spotZeit"], docs["krypto/liste"]["spotZeit"])
 
@@ -402,49 +337,19 @@ class PlanTest(unittest.TestCase):
         docs["krypto/liste"]["spotZeit"] = (datetime.now(ZoneInfo("UTC")) - timedelta(days=9)).isoformat()
         _, neu = self.plan(*self.stand(docs))
         btc = neu["krypto/liste"]["coins"]["btc"]
-        self.assertNotIn("eur", btc)
-        self.assertEqual(btc["ref"], "GB00BJYDH287")
+        # der Verlauf bleibt, nur der Preis von damals steht nicht mehr als Preis von jetzt da
+        self.assertEqual(sorted(btc), ["ab", "dd", "perf"])
         self.assertNotIn("spotZeit", neu["krypto/liste"])
 
     def test_ohne_anbieterseite_bleibt_die_liste(self):
         roh = self.grund()
         _, docs = self.plan("--roh", roh)
         (self.cache / "anbieter.json").unlink()
-        self.lege("GB00BLD4ZL17", "CoinShares Physical Bitcoin", lebendig(801, 40), issuer="CoinShares")
+        j = json.loads(roh.read_text(encoding="utf-8"))
+        j["krypto"]["btc"]["usd"] = 47400.0
+        roh.write_text(json.dumps(j), encoding="utf-8")
         _, neu = self.plan("--roh", roh, *self.stand(docs))
         self.assertEqual(neu["krypto/liste"]["anbieter"], docs["krypto/liste"]["anbieter"])
-
-    def test_stehen_gebliebener_kurs(self):
-        # letzter Kurs vor drei Wochen: das Wertpapier bleibt in der Liste, aber ohne Zahlen, Chart und Bezug
-        roh = self.grund()
-        self.lege("GB00BJYDH287", "WisdomTree Physical Bitcoin", lebendig(1500), HEUTE - timedelta(days=21))
-        _, docs = self.plan("--roh", roh)
-        p = next(x for x in docs["krypto/liste"]["produkte"] if x["isin"] == "GB00BJYDH287")
-        self.assertNotIn("perf", p)
-        self.assertNotIn("kurs", p)
-        self.assertEqual(docs["krypto/liste"]["coins"]["btc"]["ref"], "GB00BLD4ZL17")
-
-    def test_reihe_passt_nicht_zur_waehrung(self):
-        # Das längste Wertpapier steigt in einem Jahr auf mehr als das Doppelte, die Währung selbst fiel um 45 %
-        roh = self.grund()
-        self.lege("GB00BJYDH287", "WisdomTree Physical Bitcoin", lebendig(1500, je=0.0025))
-        self.lege("GB00BLD4ZL17", "CoinShares Physical Bitcoin", lebendig(800, 40, je=-0.0016), issuer="CoinShares")
-        roh.write_text(json.dumps({"zeit": datetime.now(ZoneInfo("UTC")).isoformat(), "krypto": {"btc": {"usd": 47317.49, "y1": -45.7}}}), encoding="utf-8")
-        aus, docs = self.plan("--roh", roh)
-        self.assertEqual(docs["krypto/liste"]["coins"]["btc"]["ref"], "GB00BLD4ZL17")
-        p = next(x for x in docs["krypto/liste"]["produkte"] if x["isin"] == "GB00BJYDH287")
-        self.assertNotIn("perf", p)
-        self.assertTrue(any("GB00BJYDH287" in json.dumps(f) for f in aus["fehler"]))
-
-    def test_nicht_geholt_bleibt_stehen(self):
-        roh = self.grund()
-        _, docs = self.plan("--roh", roh)
-        alt = self.stand(docs)
-        (self.cache / "GB00BLD4ZL17.json").unlink()
-        (self.cache / "GB00BLD4ZL17.kurse.json").unlink()
-        self.lege("CH0454664027", "21shares Ethereum Staking ETP", lebendig(901, 15), issuer="21Shares")
-        _, neu = self.plan("--roh", roh, *alt)
-        self.assertIn("GB00BLD4ZL17", [p["isin"] for p in neu["krypto/liste"]["produkte"]])
 
     def test_nur_neue_preise(self):
         # finanzfluss.de antwortet nicht: im Zwischenspeicher liegt nur der Wechselkurs, geholt sind nur die Preise
@@ -455,29 +360,68 @@ class PlanTest(unittest.TestCase):
         self.cache.mkdir()
         (self.cache / "ezb.json").write_text(json.dumps({"datum": "2026-12-23", "usd": 1.07}), encoding="utf-8")
         zeit = datetime.now(ZoneInfo("UTC")).isoformat()
-        roh.write_text(json.dumps({"zeit": zeit, "krypto": {"btc": {"usd": 48150.0, "diffPz": 0.4, "y1": 40.0},
-                                                            "eth": {"usd": 1530.1, "diffPz": -1.1, "y1": 40.0}}}), encoding="utf-8")
+        roh.write_text(json.dumps({"zeit": zeit, "krypto": {"btc": {"usd": 48150.0, "diffPz": 0.4},
+                                                            "eth": {"usd": 1530.1, "diffPz": -1.1}}}), encoding="utf-8")
         aus, neu = self.plan("--roh", roh, *alt)
         self.assertEqual(list(neu), ["krypto/liste"])
         self.assertEqual(aus["fehler"], [])
         v, n = docs["krypto/liste"], neu["krypto/liste"]
         b = n["coins"]["btc"]
-        self.assertEqual({k: b[k] for k in ("usd", "eur", "diffPz", "ref", "ab")}, {"usd": 48150.0, "eur": 45000.0, "diffPz": 0.4, "ref": "GB00BJYDH287", "ab": v["coins"]["btc"]["ab"]})
+        self.assertEqual({k: b[k] for k in ("usd", "eur", "diffPz", "ab")}, {"usd": 48150.0, "eur": 45000.0, "diffPz": 0.4, "ab": v["coins"]["btc"]["ab"]})
         # die Veränderungen gehen mit dem neuen Kurs mit
         self.assertEqual(b["perf"]["y1"], round((45000 / self.euro("btc", uk.vor(HEUTE, jahre=1)) - 1) * 100, 2))
         self.assertEqual((n["spotZeit"], n["eurusd"]["datum"]), (zeit, "2026-12-23"))
-        self.assertEqual((n["produkte"], n["anbieter"]), (v["produkte"], v["anbieter"]))
+        self.assertEqual(n["anbieter"], v["anbieter"])
+
+    def test_ganz_ohne_daten(self):
+        aus, docs = self.plan()
+        self.assertEqual(docs, {})
+        self.assertIn("keine Daten", aus["fehler"])
+
+
+class HolenTest(unittest.TestCase):
+    """Geholt werden nur die Euro-Kurse der EZB und die Vergleichsseite der Börsen, keine Wertpapiere."""
+    def holen(self, seiten, roh=None):
+        log = []
+
+        def get(url, **_):
+            log.append(url)
+            x = next((v for k, v in seiten.items() if k in url), None)
+            if isinstance(x, Exception):
+                raise x
+            return x
+        with tempfile.TemporaryDirectory() as tmp:
+            cache, aus = Path(tmp) / "cache", io.StringIO()
+            if roh is not None:
+                (Path(tmp) / "roh.json").write_text(json.dumps(roh), encoding="utf-8")
+            with mock.patch.object(uk, "get", get), mock.patch.object(uk, "ezb_kurs", lambda: {"datum": "2026-12-22", "usd": 1.069}), contextlib.redirect_stdout(aus):
+                uk.holen(SimpleNamespace(cache=str(cache), roh=str(Path(tmp) / "roh.json") if roh is not None else None))
+            return json.loads(aus.getvalue()), log, sorted(p.name for p in cache.iterdir())
+
+    SEITE = ANBIETER.format(bloecke="\n".join(block(n, "0,25%", f"{i},30€") for i, n in enumerate(uk.ANBIETER)))
+    VERLAUF = "<Cube><Cube time='2026-12-22'><Cube currency='USD' rate='1.069'/></Cube></Cube>"
+
+    def test_nur_zwei_quellen(self):
+        gestern = (HEUTE - timedelta(days=1)).isoformat()
+        aus, log, dateien = self.holen({"krypto-boersen": self.SEITE, "ecb.europa.eu": self.VERLAUF}, {"kryptoverlauf": {"btc": [[gestern, 1.0]]}})
+        self.assertEqual(aus, {"fehler": [], "gesperrt": [], "ezb": {"datum": "2026-12-22", "usd": 1.069}, "anbieter": len(uk.ANBIETER), "ezbTage": 1})
+        self.assertEqual(len(log), 2)
+        self.assertEqual(dateien, ["anbieter.json", "ezb-verlauf.json", "ezb.json"])
+
+    def test_gesperrte_seite(self):
+        aus, _, dateien = self.holen({"krypto-boersen": PermissionError("403")})
+        self.assertEqual((aus["gesperrt"], aus["anbieter"], dateien), (["www.finanzfluss.de"], 0, ["ezb.json"]))
+
+    def test_zu_wenige_boersen(self):
+        aus, _, dateien = self.holen({"krypto-boersen": ANBIETER.format(bloecke=block("Bitvavo", "0,25%", "1,30€"))})
+        self.assertEqual((len(aus["fehler"]), dateien), (1, ["ezb.json"]))
 
 
 class ListeTest(unittest.TestCase):
-    def test_jede_waehrung_hat_ein_wertpapier(self):
-        da = {}
-        for isin, coin in uk.PRODUKTE:
-            self.assertRegex(isin, r"^[A-Z]{2}[A-Z0-9]{9}\d$")
-            da.setdefault(coin, []).append(isin)
-        self.assertEqual(sorted(da), sorted(list(uk.COINS) + ["korb"]))
-        alle = [i for i, _ in uk.PRODUKTE]
-        self.assertEqual(len(alle), len(set(alle)))
+    def test_nur_die_zehn_waehrungen(self):
+        self.assertEqual(list(uk.COINS), ["btc", "eth", "sol", "xrp", "ada", "ltc", "dot", "trx", "uni", "algo"])
+        quelle = SKRIPT.read_text(encoding="utf-8")
+        self.assertIsNone(re.search(r"[A-Z]{2}[A-Z0-9]{9}\d|hippoverse|Wertpapier|Chainlink", quelle))
 
 
 if __name__ == "__main__":

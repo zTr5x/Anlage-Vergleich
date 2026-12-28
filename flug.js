@@ -116,7 +116,7 @@ const METALL = {
 // Kryptowährungen: Farben der Münze, [Licht, Fläche, Rand]
 const KRYPTO = {
   btc: ['#ffcf87', '#f7931a', '#b45a00'], eth: ['#b4c2ff', '#627eea', '#3b4fae'], sol: ['#d6b3ff', '#9945ff', '#5f20bd'], xrp: ['#a9bac9', '#5c7085', '#324152'],
-  ada: ['#96b5ff', '#2b5fe0', '#12389a'], ltc: ['#b3d3ee', '#4684a8', '#24566f'], link: ['#b5dbff', '#2f86dc', '#124f8d'], dot: ['#ffa9d8', '#e6007a', '#94004f'],
+  ada: ['#96b5ff', '#2b5fe0', '#12389a'], ltc: ['#b3d3ee', '#4684a8', '#24566f'], dot: ['#ffa9d8', '#e6007a', '#94004f'],
   trx: ['#ffb1ab', '#e5202f', '#93101b'], uni: ['#ffb8d8', '#f5358c', '#ab0057'], algo: ['#cfcfcf', '#7a7a7a', '#3c3c3c'],
 };
 

@@ -456,32 +456,33 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 .tsec{container-type:inline-size}
 /* Kacheln der Startseite: groß, weicher Farbverlauf (--k0 dunkel unter der Schrift, --k1 Mitte, --k2 hell), Name, eine Zahl, ein paar
    Worte und unten rechts das leuchtende Bild des Bereichs (flug.js, Farbe --kb), nach links zum Text hin ausgeblendet.
-   Drei nebeneinander, jede bis 482 px breit; am Handy ist dafür kein Platz, dort stehen sie untereinander. Alle Maße hängen an der Breite der Liste.
+   Drei nebeneinander, jede bis 458 px breit; am Handy ist dafür kein Platz, dort stehen sie untereinander. Alle Maße hängen an der Breite der Liste.
    Bleibt in der letzten Reihe Platz, füllt ihn die letzte Kachel. */
-#v-start>.tsec{max-width:1522px}
-.tiles{--tb:clamp(240px,80cqi,350px);list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
-.tile{--kf:var(--k1);position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;min-height:clamp(320px,98cqi,400px);padding:24px;border-radius:24px;background:linear-gradient(150deg,var(--k0),var(--k1) 56%,var(--k2)) var(--k1);color:#fff}
+#v-start>.tsec{max-width:1448px}
+@media(min-width:700px){#v-start>.tsec{width:95%}}
+.tiles{--tb:clamp(228px,76cqi,332px);list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.tile{--kf:var(--k1);position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;min-height:clamp(304px,93cqi,380px);padding:23px;border-radius:24px;background:linear-gradient(150deg,var(--k0),var(--k1) 56%,var(--k2)) var(--k1);color:#fff}
 .tile::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;background:radial-gradient(520px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.16),transparent 46%);opacity:0}
 .tile.kipp::before{opacity:1}
-.tile h3{font-size:clamp(30px,9.8cqi,40px);line-height:1.1;font-weight:700;letter-spacing:-.02em}
+.tile h3{font-size:clamp(28px,9.3cqi,38px);line-height:1.1;font-weight:700;letter-spacing:-.02em}
 .tcl,.tcl:hover{color:inherit;text-decoration:none}
 .tcl::after{content:'';position:absolute;inset:0;z-index:2;border-radius:inherit}
 .tcl:focus-visible{outline:none}
 .tcl:focus-visible::after{outline:3px solid currentColor;outline-offset:-6px}
-.tbig{margin-top:6px;font-size:clamp(50px,18cqi,76px);font-weight:700;letter-spacing:-.045em;line-height:1.05;white-space:nowrap}
-.tbig.lang{font-size:clamp(42px,15cqi,64px)}
+.tbig{margin-top:6px;font-size:clamp(47px,17.1cqi,72px);font-weight:700;letter-spacing:-.045em;line-height:1.05;white-space:nowrap}
+.tbig.lang{font-size:clamp(40px,14.2cqi,61px)}
 .tbig small{font-size:.5em;font-weight:600;letter-spacing:0}
 .tlive{margin-top:6px;font-size:17px;line-height:1.25;font-weight:500}
 .tile>.bild{--b:calc(var(--tb)*var(--bk,1));position:absolute;z-index:-1;right:0;bottom:0;width:var(--b);height:auto;color:var(--kb,#fff);pointer-events:none;-webkit-mask-image:linear-gradient(100deg,transparent 8%,#000 54%);mask-image:linear-gradient(100deg,transparent 8%,#000 54%)}
 @container (min-width:540px){
   .tiles{--tb:32.4cqi;gap:clamp(10px,1.1cqi,16px);grid-template-columns:repeat(3,minmax(0,1fr))}
-  .tile{min-height:clamp(270px,44cqi,520px);padding:clamp(14px,2.35cqi,34px);border-radius:clamp(16px,1.9cqi,28px)}
+  .tile{min-height:clamp(256px,44cqi,494px);padding:clamp(14px,2.35cqi,32px);border-radius:clamp(16px,1.9cqi,28px)}
   .tile:last-child:nth-child(3n+2){--bk:1.8;grid-column:span 2}
   .tile:last-child:nth-child(3n+1){--bk:1.9;grid-column:1/-1}
-  .tile h3{font-size:clamp(19px,3.6cqi,50px)}
-  .tbig{margin-top:clamp(2px,.5cqi,8px);font-size:clamp(32px,6.7cqi,94px)}
-  .tbig.lang{font-size:clamp(27px,5.6cqi,78px)}
-  .tlive{margin-top:clamp(3px,.75cqi,10px);font-size:clamp(13px,1.6cqi,21px)}
+  .tile h3{font-size:clamp(19px,3.6cqi,47.5px)}
+  .tbig{margin-top:clamp(2px,.5cqi,8px);font-size:clamp(32px,6.7cqi,89px)}
+  .tbig.lang{font-size:clamp(27px,5.6cqi,74px)}
+  .tlive{margin-top:clamp(3px,.75cqi,10px);font-size:clamp(13px,1.6cqi,20px)}
 }
 .t-fonds{--k0:#05214f;--k1:#0a4aa8;--k2:#2f86e8}
 .t-tg{--k0:#14300a;--k1:#2f7a1d;--k2:#7cc447;--kb:#e9fbd2;--bk:1.4}

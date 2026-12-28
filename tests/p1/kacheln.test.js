@@ -99,10 +99,12 @@ const verdeckt = p => p.evaluate(() => {
       return Math.abs(r[0].r[0] - li) < 1 && Math.abs(r.at(-1).r[2] - re) < 1 && l.slice(1).every(d => d >= 6 && d <= 24) && (i === reihen.length - 1 ? r.length <= jeReihe : r.length === jeReihe && Math.max(...b) - Math.min(...b) < 1); });
     ok((jeReihe === 3 ? 'drei_nebeneinander_' : 'untereinander_') + w, K.length === KACHELN.length && reihen.length === Math.ceil(KACHELN.length / jeReihe) && voll.every(Boolean), JSON.stringify({n: K.length, reihen: reihen.map(r => r.map(k => [k.k, k.r[0], k.r[2]])), breite: x.breite}));
     ok('kein_ueberlauf_' + w, x.sw <= x.iw, `${x.sw} > ${x.iw}`);
-    // Größe wie in der Fassung vor dem 28.12.: am Computer 482 breit (bei schmaleren Fenstern so breit, wie drei nebeneinander passen) und rund 500 hoch, am Handy die ganze Breite und mindestens 320 hoch
-    const [mb, mh, xh] = {320: [276, 320, 400], 390: [346, 320, 400], 600: [170, 260, 340], 820: [235, 320, 400], 1100: [300, 420, 540], 1440: [425, 480, 540], 1920: [480, 480, 540]}[w];
-    const mass = K.map(k => [k.k, Math.round(k.r[2] - k.r[0]), Math.round(k.r[3] - k.r[1])]);
-    ok('groesse_wie_frueher_' + w, mass.every(([, b, h]) => b >= mb && h >= mh && h <= xh) && (w < 1600 || mass.slice(0, 9).every(([, b]) => b <= 486)), JSON.stringify(mass));
+    // Größe: einen Hauch (rund 5 %) kleiner als in der Fassung vor dem 28.12., Breite und Höhe im selben Verhältnis; wo es eng ist (Handy,
+    // kleines Tablet), bleibt die Breite. ALT = Breite und Höhe davor
+    const ALT = {320: [276, 320], 390: [346, 339], 600: [179, 270], 820: [252, 341], 1100: [321, 433], 1440: [432, 520], 1920: [482, 520]}[w];
+    const mass = K.slice(0, 9).map(k => [k.k, (k.r[2] - k.r[0]) / ALT[0], (k.r[3] - k.r[1]) / ALT[1]].map(v => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v));
+    const hauch = v => v >= .93 && v <= .965;
+    ok('einen_hauch_kleiner_' + w, mass.every(([, b, h]) => (w < 700 ? Math.abs(b - 1) < .01 : hauch(b)) && hauch(h)), JSON.stringify(mass));
     // Die Kachel wirkt nicht leer: das Bild nimmt mindestens ein Achtel der Fläche ein, zwischen Schrift und Bild bleibt höchstens die halbe Höhe frei
     const leerer = K.map(k => { const m = k.bild.motiv, B = k.r[2] - k.r[0], H = k.r[3] - k.r[1];
       return [k.k, Math.round(100 * (Math.min(m[2], k.r[2]) - Math.max(m[0], k.r[0])) * (Math.min(m[3], k.r[3]) - m[1]) / (B * H)), Math.round(100 * (m[1] - Math.max(...k.T.map(t => t.r[3]))) / H)]; }).filter(([, f, l]) => f < 12.5 || l > 50);

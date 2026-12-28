@@ -19,6 +19,13 @@ const {seite, ok, ende} = require('./hilfe');
   ok('mindestanlage_einmal', !falsch.length, falsch.join(' | ').slice(0, 900));
   const e = await info('Prüfbank Eins');
   ok('hinweis_bleibt', e.zeilen[1] === 'Nur für Mitglieder. Kündigung per Brief.', JSON.stringify(e));
+  // Banksuche: Alle getippten Wörter müssen vorkommen, die Reihenfolge ist egal
+  const suche = async t => { await p.click('#rBank'); await p.click('#bankq'); await p.fill('#bankq', t); await p.waitForTimeout(200); return p.evaluate(() => ({leer: !!document.querySelector('#banklist .none'), z: [...document.querySelectorAll('#banklist [role=option] .ot')].map(e => e.innerText.replace(/\s+/g, ' ').trim())})); };
+  const zwei = await suche('mittweida volksbank'), eins = await suche('Volksbank Mittweida');
+  ok('suche_zwei_woerter', !zwei.leer && /^Volksbank Mittweida/.test(zwei.z[0]) && zwei.z[0] === eins.z[0], JSON.stringify([zwei, eins]).slice(0, 500));
+  const nichts = await suche('mittweida gibtesnicht');
+  ok('suche_ohne_treffer', nichts.leer, JSON.stringify(nichts).slice(0, 300));
+  await p.keyboard.press('Escape');
   await s.zu('rechner');
   ende();
 })().catch(e => { console.log('FAIL absturz: ' + e.message); process.exit(1); });

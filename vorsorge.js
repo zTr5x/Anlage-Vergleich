@@ -25,6 +25,7 @@ const fest = s => s.replace(/(\d) (€|%)/g, '$1' + NB + '$2');  // kein Umbruch
 const D = () => window.anlage || (window.anlage = {});
 const bewegt = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.bewegung !== 'aus';
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const tagKurz = iso => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(iso || '')); return m ? `${+m[3]}.${+m[2]}.${m[1]}` : ''; };
 const tagLang = iso => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(iso || '')); return m ? `${+m[3]}. ${MONATE[+m[2] - 1]} ${m[1]}` : ''; };
 const heute = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
 
@@ -33,19 +34,23 @@ const V = window.anlageVorsorge, G = V.REGEL;
 /* ---------- Annahmen ---------- */
 const ETF = 0.15;   // Kosten eines günstigen Welt-ETFs im Jahr, wenn ein Angebot nur das Depot bepreist
 const INFLATION = 2;
-// Die fünf Arten im Rechner. kosten: übliche Kosten im Jahr. Mit Versicherung und mit Garantie: Mittel der Lebensversicherer
-// nach Franke und Bornberg (22.12.2026), Standarddepot: Mittel der Angebote ohne Versicherung in der eigenen Liste
+// Die vier Arten im Rechner. ohne, mit: übliche Kosten im Jahr ohne und mit Versicherung. Mit Versicherung ist es das Mittel der Lebens-
+// versicherer nach Franke und Bornberg (22.12.2026), ohne Versicherung der günstige Welt-ETF und das Mittel der Standarddepots in der eigenen
+// Liste. Garantie ohne Versicherung gibt es kaum: Dafür zählt die eigene Liste, sobald sie da ist (null: hat niemand)
 const ARTEN = {
-  frei: {name: 'Fonds selbst wählen', kosten: ETF, was: 'Du suchst die Fonds aus. Keine Garantie, keine Versicherung.'},
-  standard: {name: 'Standarddepot', kosten: 0.2, was: 'Zwei fertige Fonds. Vor der Rente wird von selbst in Sicheres umgeschichtet.'},
-  vers: {name: 'Fonds mit Versicherung', kern: 'frei', kosten: 0.88, was: 'Eine Versicherung hält die Fonds und zahlt auf Wunsch lebenslang.'},
-  g80: {name: '80' + NB + '% Garantie', kosten: 0.97, was: '80' + NB + '% von Einzahlungen und Zulagen sind zum Rentenbeginn sicher. Weniger Geld in Aktien.'},
-  g100: {name: '100' + NB + '% Garantie', kosten: 0.99, was: 'Zum Rentenbeginn ist alles sicher, was du und der Staat eingezahlt habt. Am wenigsten in Aktien.'},
+  frei: {name: 'Fonds selbst wählen', ohne: ETF, mit: 0.88, was: 'Du suchst die Fonds aus. Nichts ist garantiert.'},
+  standard: {name: 'Standarddepot', ohne: 0.2, mit: 0.53, was: 'Zwei fertige Fonds. Vor der Rente wird von selbst in Sicheres umgeschichtet.'},
+  g80: {name: '80' + NB + '% Garantie', ohne: null, mit: 0.97, was: '80' + NB + '% von Einzahlungen und Zulagen sind zum Rentenbeginn sicher. Weniger Geld in Aktien.'},
+  g100: {name: '100' + NB + '% Garantie', ohne: 1.5, mit: 0.99, was: 'Zum Rentenbeginn ist alles sicher, was du und der Staat eingezahlt habt. Am wenigsten in Aktien.'},
 };
 const hatArt = a => typeof a === 'string' && Object.hasOwn(ARTEN, a);
-const kern = a => ARTEN[a].kern || a;
-const SZENARIEN = [['eigen', ''], ['3', '3' + NB + '%'], ['0', '0' + NB + '%'], ['m3', '−3' + NB + '%']];
-const SZ = {'3': 3, '0': 0, m3: -3};
+// Wie die Märkte bis zur Rente laufen: Wort auf dem Knopf, Rendite im Jahr (null: die eigene aus Schritt 2) und was das heißt
+const SZENARIEN = new Map([
+  ['eigen', ['Dein Wert', null, r => `Das ist die Rendite, die du in Schritt 2 eingestellt hast: <b>${pz0(r)} im Jahr</b>.`]],
+  ['3', ['Schwach', 3, () => `<b>3${NB}% im Jahr:</b> Es läuft schwach, die Fonds bringen nur wenig.`]],
+  ['0', ['Stillstand', 0, () => `<b>0${NB}% im Jahr:</b> Die Fonds bringen über die ganze Zeit nichts. Am Ende stehen die Kurse so hoch wie heute.`]],
+  ['m3', ['Verlust', -3, () => `<b>−3${NB}% im Jahr:</b> Die Fonds verlieren im Schnitt jedes Jahr 3${NB}%. Am Ende stehen die Kurse tiefer als heute.`]],
+]);
 
 /* ---------- Quellen ---------- */
 const Q = {
@@ -78,12 +83,16 @@ const GRENZEN = {eigen: [10, 570], alter: [16, 64], rente: [65, 70], zve: [0, 1e
 const LEER = {art: '', vers: '', anb: '', ort: false, rente: false, haus: false, riester: false};  // Filter der Angebote
 const S = {
   eigen: 150, alter: 35, rente: 67, kinder: [], kg25: false, paar: false, partner: 'ohne', peigen: {selbst: 150, mittelbar: 10}, zve: 45000,
-  art: 'frei', rendite: 6, kosten: ETF, anlegen: false, angebot: '',
+  art: 'frei', vers: false, rendite: 6, kosten: ETF, anlegen: false, angebot: '',
   form: 'plan', bis: 85, qr: 3, faktor: 25, einmal: 0, satz: 20,
   sz: 'eigen', A: new Map(), stand: '', da: false, fehler: '', gebaut: false, offen: new Set(), n: 12,
   f: {...LEER, sort: 'kosten'},
-  fa: 'welt', fkvg: '', q: {g: '', w: '', o: '', haus: '', z: '', eigenheim: false, riester: false},
+  fa: 'welt', fkvg: '', q: {g: '', w: '', o: '', haus: '', z: '', eigenheim: false, riester: false, ohne: false},
 };
+// Alles, was man im Bereich einstellen kann. So steht es am Anfang, dahin geht „Alles zurücksetzen“
+const RECHNER = [...Object.keys(GRENZEN), 'kg25', 'paar', 'anlegen', 'kinder', 'partner', 'peigen', 'art', 'vers', 'form', 'angebot'];
+const einstellungen = L => JSON.stringify(Object.fromEntries(L.map(k => [k, S[k]])));
+const ALLES = [...RECHNER, 'sz', 'f', 'fa', 'fkvg', 'q'], ANFANG = einstellungen(ALLES);
 const zwischen = (v, [lo, hi]) => ok(v) && v >= lo && v <= hi;
 const maxAlter = () => S.kg25 ? 24 : 17;
 try {
@@ -94,23 +103,24 @@ try {
     if (Array.isArray(x.kinder)) S.kinder = x.kinder.filter(a => Number.isInteger(a) && a >= 0 && a <= maxAlter()).slice(0, 4);
     if (['ohne', 'selbst', 'mittelbar'].includes(x.partner)) S.partner = x.partner;
     for (const k of ['selbst', 'mittelbar']) if (zwischen(x.peigen?.[k], GRENZEN.eigen)) S.peigen[k] = x.peigen[k];
-    if (hatArt(x.art)) S.art = x.art;
+    if (x.art === 'vers') { S.art = 'frei'; S.vers = true; }  // war bis 28.12.2026 eine eigene Art
+    else if (hatArt(x.art)) { S.art = x.art; S.vers = typeof x.vers === 'boolean' ? x.vers : x.art[0] === 'g'; }
     if (['plan', 'leib'].includes(x.form)) S.form = x.form;
     if (typeof x.angebot === 'string') S.angebot = x.angebot.slice(0, 60);
   }
 } catch {}
-const speichern = () => { try { localStorage.setItem(SKEY, JSON.stringify(Object.fromEntries([...Object.keys(GRENZEN), 'kg25', 'paar', 'anlegen', 'kinder', 'partner', 'peigen', 'art', 'form', 'angebot'].map(k => [k, S[k]])))); } catch {} };
+const speichern = () => { try { localStorage.setItem(SKEY, einstellungen(RECHNER)); } catch {} };
 (window.anlageGeld ||= {}).avzve = {max: 200000, chips: [20000, 45000, 70000, 100000]};
 
 /* ---------- Rechnen mit den Angaben ---------- */
 const partner = () => S.paar && S.partner !== 'ohne' ? {art: S.partner, eigen: S.peigen[S.partner]} : null;
 const gewaehlt = () => S.A.get(S.angebot);
 const angaben = () => ({alter: S.alter, rente: S.rente, eigen: S.eigen, kinder: S.kinder, kgBis: S.kg25 ? 25 : 18, paar: S.paar, partner: partner(), zve: S.zve || 0, anlegen: S.anlegen, rendite: S.rendite});
-const spar = (art, kosten, mehr) => V.sparen({...angaben(), art: kern(art), kosten, ...mehr});
+const spar = (art, kosten, mehr) => V.sparen({...angaben(), art, kosten, ...mehr});
 
 /* ---------- Angebote: Art, Kosten, Texte ---------- */
 const ART_NAME = {standard: 'Standarddepot', frei: 'Fonds selbst wählen', gemanagt: 'Verwaltet', garantie: 'Mit Garantie'};
-const artVon = a => a.art === 'garantie' ? 'g' + a.garantie : a.art === 'standard' ? 'standard' : a.vers ? 'vers' : 'frei';
+const artVon = a => a.art === 'garantie' ? 'g' + a.garantie : a.art === 'standard' ? 'standard' : 'frei';
 const kost = a => ok(a.kosten) ? a.kosten + (a.plus ? ETF : 0) : null;  // damit wird gerechnet: auf Dauer, ohne befristete Erstattung
 const vorsatz = a => a.ab ? 'ab ' : a.bis || ok(a.von) ? 'bis ' : '';
 const spanne = a => ok(a.von) ? `${nf(2).format(a.von)} bis ${pz(a.kosten)}` : vorsatz(a) + pz(a.kosten);
@@ -136,9 +146,25 @@ function gueltig(x) {
 }
 // Was die Kosten bis zum Rentenbeginn ausmachen: Vermögen ohne Kosten minus Vermögen mit den Kosten des Angebots
 let ohneKosten = {};
-const frisst = (art, kosten, fix) => { const o = kern(art); return rund((ohneKosten[o] ??= spar(o, 0).wert) - spar(o, kosten, {fix: fix || 0}).wert); };
+const frisst = (art, kosten, fix) => rund((ohneKosten[art] ??= spar(art, 0).wert) - spar(art, kosten, {fix: fix || 0}).wert);
 const mittelwert = L => { const s = [...L].sort((a, b) => a - b), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
-const standards = vers => [...S.A.values()].filter(a => a.art === 'standard' && a.vers === vers && kost(a) !== null).map(kost);
+const liste = (art, vers) => [...S.A.values()].filter(a => artVon(a) === art && a.vers === vers);
+const standards = vers => liste('standard', vers).map(kost).filter(ok);
+// Übliche Kosten einer Art im Jahr, und ob es sie ohne Versicherung überhaupt gibt
+function ueblich(art, vers) {
+  const L = art[0] === 'g' && !vers ? liste(art, false).map(kost).filter(ok) : [];
+  return L.length ? Math.round(mittelwert(L) * 100) / 100 : vers ? ARTEN[art].mit : ARTEN[art].ohne ?? ARTEN[art].mit;
+}
+const gibtsOhne = art => ARTEN[art].ohne !== null || liste(art, false).length > 0;
+const mitVers = () => S.vers || !gibtsOhne(S.art);
+// Ein Angebot übernehmen: Art, Versicherung und Kosten. Hat der Anbieter seine Kosten noch nicht genannt, gelten die üblichen
+function nimm(id) {
+  const a = S.A.get(id);
+  S.angebot = a ? a.id : '';
+  if (!a) return;
+  S.art = artVon(a); S.vers = a.vers === true;
+  S.kosten = Math.min(GRENZEN.kosten[1], Math.round((kost(a) ?? ueblich(S.art, S.vers)) * 100) / 100);
+}
 
 /* ---------- Aufbau ---------- */
 const geld = el => { const s = String(el?.value || '').replace(/[^\d,]/g, '').replace(',', '.'); return s === '' ? null : Math.max(0, Number(s) || 0); };
@@ -180,6 +206,7 @@ function bauen() {
       <div id="avpzahlt" hidden>${regler({id: 'avpeigen', name: 'Dein Ehepartner zahlt im Monat', min: 10, max: 570, step: 5, wert: p?.eigen ?? 10, text: eur0, marken: marken([10, 150, 300, 570], eur0)})}</div></div>`
     + `<div class="ctl"><label for="avzve" id="avzvel">Zu versteuerndes Einkommen im Jahr</label><div class="unit"><input type="text" id="avzve" inputmode="numeric" autocomplete="off" value="${fmt(S.zve)}"><span>€</span></div><p class="bshint">Steht im Steuerbescheid und ist niedriger als dein Bruttogehalt.</p></div>`;
   const s2 = feld('Art', wahl('chips', 'avart', 'ava-', Object.entries(ARTEN).map(([k, a]) => [k, a.name]), S.art) + '<p class="bshint" id="avahin"></p>')
+    + feld('Versicherung', wahl('seg', 'avvers', 'avver-', [['ohne', 'Ohne'], ['mit', 'Mit']], S.vers ? 'mit' : 'ohne') + '<p class="bshint" id="avverhin"></p>')
     + regler({id: 'avkosten', name: 'Kosten im Jahr', min: 0, max: 3, step: 0.01, wert: S.kosten, text: pz, marken: marken([0, 1, 2, 3], pz0), unten: '<p class="bshint" id="avkhin"></p><p class="avgew" id="avgew" hidden></p>'})
     + regler({id: 'avrendite', name: 'Rendite im Jahr, vor Kosten', min: 0, max: 10, step: 0.1, wert: S.rendite, text: pz0, marken: marken([0, 3, 6, 10], pz0), unten: fest('<p class="bshint">Mit 6 % rechnet Finanztip bei einem Welt-ETF auf lange Sicht. Sicher ist das nicht.</p>')})
     + feld('Rente ab', wahl('seg', 'avrente', 'avr-', ['65', '66', '67', '68', '69', '70'].map(n => [n, n]), String(S.rente)))
@@ -206,6 +233,15 @@ function bauen() {
   <section class="wrap sec avsec" id="av-rechner" aria-labelledby="avrh">
     <h2 id="avrh">Was bringt es dir?</h2>
     <form id="avform" autocomplete="off" novalidate>
+    <div class="card avwahl">
+      <div class="avwo">
+        <div class="ctl"><label for="avangq" id="avangl">Mit welchem Angebot rechnen?</label>
+          <div class="combo" id="avangbox"><span class="cbl" id="avangLogo"></span><input type="text" id="avangq" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="avanglist" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><input type="hidden" id="avang" value="${esc(S.angebot)}"><ul class="lb" id="avanglist" role="listbox" aria-labelledby="avangl" hidden></ul></div></div>
+        <button type="button" class="pill ghost avreset" id="avreset"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M3.2 2.8v3.4h3.4"/></svg>Alles zurücksetzen</button>
+      </div>
+      <p class="avstat" id="avstat" role="status"></p>
+      <div class="avangf" id="avangf" hidden></div>
+    </div>
 ${schritt(1, 'Was legt der Staat drauf?', s1, '<details class="fiwie" id="avweg1"><summary>So entsteht der Steuervorteil</summary><div id="avweg1t"></div></details>')}
 ${schritt(2, 'Was wird daraus?', s2)}
 ${schritt(3, 'Was bekommst du im Monat?', s3)}
@@ -214,8 +250,9 @@ ${schritt(3, 'Was bekommst du im Monat?', s3)}
   </section>
   <section class="wrap sec avsec" id="av-varianten" aria-labelledby="avvh">
     <h2 id="avvh">Mit Garantie? Mit Versicherung?</h2>
-    <p class="lead2">Fünf Möglichkeiten, gerechnet mit deinen Angaben und den üblichen Kosten.</p>
-    ${feld('So laufen die Märkte bis zur Rente, im Jahr', wahl('seg fglz', 'avsz', 'avsz-', SZENARIEN, S.sz), 'avszw')}
+    <p class="lead2">Vier Arten, jede ohne und mit Versicherung. Gerechnet mit deinen Angaben und den üblichen Kosten.</p>
+    ${feld('Wie laufen die Märkte bis zur Rente?', `<div class="seg" role="radiogroup">${[...SZENARIEN].map(([k, [wort, r]]) => `<input type="radio" name="avsz" id="avsz-${k}" value="${k}"${k === S.sz ? ' checked' : ''}><label for="avsz-${k}">${wort} <small>${r === null ? '' : pz0(r)}</small></label>`).join('')}</div>`, 'avszw')}
+    <p class="avszt" id="avszt" aria-live="polite"></p>
     <ol class="avv" id="avv"></ol>
     <p class="avvsatz" id="avvsatz" aria-live="polite"></p>
     <ul class="bsweg krwis avinfo">
@@ -234,7 +271,7 @@ ${schritt(3, 'Was bekommst du im Monat?', s3)}
     <form class="filter" id="avfilter" autocomplete="off" novalidate>
       ${feld('Art', wahl('chips', 'avz', 'avz-', [['', 'Alle'], ...Object.entries(ART_NAME)], S.f.art))}
       <div class="fgrid">
-        ${feld('Mit Versicherung', wahl('seg', 'avx', 'avx-', [['egal', 'Egal'], ['ohne', 'Ohne'], ['mit', 'Mit']], 'egal'))}
+        ${feld('Versicherung', wahl('seg', 'avx', 'avx-', [['egal', 'Egal'], ['ohne', 'Ohne'], ['mit', 'Mit']], S.f.vers || 'egal'))}
         <div class="ctl"><label for="avanb">Anbieter</label><select id="avanb"><option value="">Alle Anbieter</option></select></div>
         <div class="ctl"><label for="avsort">Sortieren nach</label><select id="avsort"><option value="kosten">Niedrigste Kosten</option><option value="name">Anbieter (A–Z)</option></select></div>
       </div>
@@ -266,9 +303,9 @@ ${schritt(3, 'Was bekommst du im Monat?', s3)}
           ${feld('Soll dein Geld garantiert sein?', wahl('seg', 'avqg', 'avqg-', [['0', 'Nein'], ['80', '80 %'], ['100', '100 %']], S.q.g))}
           <div id="avqwbox">${feld('Wer wählt die Fonds?', wahl('chips', 'avqw', 'avqw-', [['standard', 'Fertige Mischung'], ['frei', 'Ich selbst'], ['gemanagt', 'Ein Verwalter']], S.q.w))}</div>
           ${feld('Wo willst du abschließen?', wahl('seg', 'avqo', 'avqo-', [['online', 'Online'], ['ort', 'Vor Ort']], S.q.o))}
-          <div class="ctl" id="avqhbox" hidden><label for="avqh">Bei wem?</label><select id="avqh"><option value="">Egal</option>${Object.entries(HAEUSER).map(([k, h]) => `<option value="${k}">${h[0]}</option>`).join('')}</select></div>
+          <div class="ctl" id="avqhbox" hidden><label for="avqh">Bei wem?</label><select id="avqh"><option value="">Egal</option>${Object.entries(HAEUSER).map(([k, h]) => `<option value="${k}"${k === S.q.haus ? ' selected' : ''}>${h[0]}</option>`).join('')}</select></div>
           ${feld('Wie soll die Rente kommen?', wahl('seg', 'avqz', 'avqz-', [['plan', 'Nach Plan'], ['leib', 'Lebenslang'], ['egal', 'Egal']], S.q.z))}
-          <fieldset class="ctl"><legend>Wichtig ist mir auch</legend><div class="checks"><label><input type="checkbox" id="avqeigenheim">Geld fürs eigene Zuhause nutzen</label><label><input type="checkbox" id="avqriester">Riester-Guthaben mitnehmen</label></div></fieldset>
+          <fieldset class="ctl"><legend>Wichtig ist mir auch</legend><div class="checks">${[['ohne', 'Keine Versicherung dahinter'], ['eigenheim', 'Geld fürs eigene Zuhause nutzen'], ['riester', 'Riester-Guthaben mitnehmen']].map(([k, t]) => `<label><input type="checkbox" id="avq${k}"${S.q[k] ? ' checked' : ''}>${t}</label>`).join('')}</div></fieldset>
         </form>
         <div class="avferg" id="avferg" aria-live="polite"></div>
       </div>
@@ -278,9 +315,16 @@ ${schritt(3, 'Was bekommst du im Monat?', s3)}
     <h2 id="avkh">Gut zu wissen</h2>
     <div class="avfragen">${wissen()}</div>
   </section>`);
+  S.wahl = window.anlageAuswahl('avang', angebotsliste, {chip: (x, cls) => x.a ? logo(x.a, cls) : '', leer: 'Kein Angebot gefunden'});
   verdrahten();
-  felder(); fondsFelder(); fragen();
+  filterFelder(); felder(); fondsFelder(); fragen();
 }
+// Die Angebote für das Auswahlfeld oben, nach Anbieter
+const angebotsliste = () => [{v: '', t: 'Kein bestimmtes Angebot', immer: true, sub: S.A.size ? 'Mit üblichen Kosten rechnen, Art und Versicherung wählst du unten' : S.fehler || 'Angebote werden geladen …'},
+  ...[...S.A.values()].sort(nachName).map(a => {
+    const k = kost(a), v = a.vers === true ? 'mit Versicherung' : a.vers === false ? 'ohne Versicherung' : '';
+    return {v: a.id, a, t: a.anbieter + ' – ' + a.name, sub: [artText(a), v].filter(Boolean).join(' · '), such: artText(a) + ' ' + v, r: k === null ? 'offen' : vorsatz(a) + pz(k)};
+  })];
 
 const WISSEN = [
   ['Wer bekommt die Förderung?', '<p>Alle, die in die gesetzliche Rente einzahlen: Angestellte, Azubis, Minijobber mit Rentenbeitrag, Eltern in der Erziehungszeit, Pflegende. Dazu Beamte, Selbstständige und Landwirte.</p><p>Nicht dabei ist, wer schon die volle Altersrente bekommt. Ehepartner ohne eigenen Anspruch können über dich mitmachen: mit eigenem Vertrag und mindestens 120 € im Jahr.</p>', ['tip', 'biallo']],
@@ -306,7 +350,7 @@ function verdrahten() {
   form.addEventListener('submit', e => e.preventDefault());
   form.addEventListener('input', e => {
     const t = e.target, k = ZAHLEN[t.id];
-    if (k) { S[k] = +t.value; if (k === 'kosten') S.angebot = ''; }
+    if (k) { S[k] = +t.value; if (k === 'kosten' && S.angebot) { S.angebot = ''; wahlZeigen(); } }
     else if (t.id === 'avpeigen') S.peigen[S.partner === 'selbst' ? 'selbst' : 'mittelbar'] = +t.value;
     else if (t.id === 'avzve') { const v = geld(t); S.zve = v === null ? null : Math.min(v, 1e7); }
     else return;
@@ -320,7 +364,9 @@ function verdrahten() {
     else if (t.id === 'avkg25') { S.kg25 = t.checked; S.kinder = S.kinder.map(a => Math.min(a, maxAlter())); }
     else if (t.name === 'avfamilie') S.paar = w === 'paar';
     else if (t.name === 'avpartner') S.partner = w;
-    else if (t.name === 'avart') { S.art = w; S.kosten = ARTEN[w].kosten; S.angebot = ''; }
+    else if (t.id === 'avang') nimm(w);
+    else if (t.name === 'avart') { S.art = w; S.kosten = ueblich(w, mitVers()); S.angebot = ''; }
+    else if (t.name === 'avvers') { S.vers = w === 'mit'; S.kosten = ueblich(S.art, S.vers); S.angebot = ''; }
     else if (t.name === 'avrente') S.rente = +w;
     else if (t.name === 'avform') S.form = w;
     else if (t.id === 'avanlegen') S.anlegen = t.checked;
@@ -328,7 +374,9 @@ function verdrahten() {
     if (S.kinder.length) S.kalt = [...S.kinder, ...(S.kalt || []).slice(S.kinder.length)];
     felder(); rechnen();
   });
-  $('avgew').addEventListener('click', e => { if (e.target.closest('button')) { S.angebot = ''; felder(); rechnen(); } });
+  for (const id of ['avgew', 'avangf']) $(id).addEventListener('click', e => { if (e.target.closest('button[data-weg]')) { S.angebot = ''; felder(); rechnen(); $('avangq').focus({preventScroll: true}); } });
+  $('avangf').addEventListener('click', e => { const b = e.target.closest('button[data-zeige]'); if (b) zeigeAngebot(b.dataset.zeige); });
+  $('avreset').addEventListener('click', zuruecksetzen);
   $('av-varianten').addEventListener('change', e => { if (e.target.name === 'avsz') { S.sz = e.target.value; varianten(); } });
   const fi = $('avfilter');
   fi.addEventListener('submit', e => e.preventDefault());
@@ -356,7 +404,7 @@ function verdrahten() {
     const t = e.target, q = S.q, m = /^avq([gwoz])$/.exec(t.name);
     if (m) q[m[1]] = t.value;
     else if (t.id === 'avqh') q.haus = t.value;
-    else if (t.id === 'avqeigenheim' || t.id === 'avqriester') q[t.id.slice(3)] = t.checked;
+    else if (/^avq(eigenheim|riester|ohne)$/.test(t.id)) q[t.id.slice(3)] = t.checked;
     fragen();
   });
   document.querySelector('.avsprung').addEventListener('click', e => {
@@ -366,10 +414,28 @@ function verdrahten() {
     if (a.getAttribute('href') === location.hash) { e.preventDefault(); springe(a.hash.replace('#altersvorsorge-', '')); }
   });
 }
+/* ---------- Alles zurücksetzen ---------- */
+// Baut den Bereich mit den Einstellungen aus json neu auf. Der Knopf bleibt dabei an seiner Stelle im Bild und behält den Fokus
+function aufbauen(json) {
+  const oben = () => $('avreset').getBoundingClientRect().top, y = oben();
+  Object.assign(S, JSON.parse(json), {kalt: null, offen: new Set(), n: 12, gebaut: false});
+  bauen(); rechnen(); mittel(); angebote(); fonds();
+  scrollBy({top: oben() - y, behavior: 'instant'});
+  $('avreset').focus({preventScroll: true});
+}
+function zuruecksetzen() {
+  const davor = einstellungen(ALLES);
+  aufbauen(ANFANG);
+  S.davor = davor;
+  $('avstat').innerHTML = 'Alles steht wieder auf Anfang. <button type="button" class="linkbtn">Rückgängig</button>';
+  $('avstat').querySelector('button').addEventListener('click', () => { S.davor = ''; aufbauen(davor); });
+}
+// Wer danach weiterrechnet, braucht den Hinweis und das Rückgängig nicht mehr
+for (const t of ['input', 'change']) $('av-inhalt')?.addEventListener(t, () => { if (S.davor) { S.davor = ''; $('avstat').textContent = ''; } });
 const alterText = a => a ? a + (a === 1 ? ' Jahr' : ' Jahre') : 'unter 1 Jahr';
 // Felder passend zu den Angaben zeigen und beschriften
 function felder() {
-  const n = S.kinder.length, bis = maxAlter(), P = S.partner, frei = S.art;
+  const n = S.kinder.length, bis = maxAlter(), P = S.partner, mit = mitVers();
   $('avkalter').hidden = $('avkgbox').hidden = !n;
   for (let i = 0; i < 4; i++) {
     const s = $('avka-' + i);
@@ -384,17 +450,35 @@ function felder() {
     : P === 'mittelbar' ? fest('Zum Beispiel, wenn jemand zu Hause bleibt. Die Zulage ist halb so hoch wie deine geförderten Einzahlungen, höchstens 175 € im Jahr. Nötig sind ein eigener Vertrag und 10 € im Monat.')
       : 'Auch ohne eigenes Einkommen kann dein Ehepartner mitmachen.';
   $('avzvel').textContent = S.paar ? 'Zu versteuerndes Einkommen im Jahr, zusammen' : 'Zu versteuerndes Einkommen im Jahr';
-  $('ava-' + frei).checked = true;
-  $('avahin').textContent = ARTEN[frei].was;
+  $('ava-' + S.art).checked = $('avver-' + (mit ? 'mit' : 'ohne')).checked = true;
+  $('avahin').textContent = gewaehlt()?.art === 'gemanagt' ? 'Der Anbieter verwaltet die Fonds für dich. Gerechnet wird wie bei selbst gewählten.' : ARTEN[S.art].was;
+  $('avver-ohne').disabled = !gibtsOhne(S.art);
+  $('avverhin').textContent = !gibtsOhne(S.art) ? ARTEN[S.art].name + ' gibt es zurzeit nur mit Versicherung.' : mit ? 'Die Versicherung hält die Fonds und zahlt auf Wunsch lebenslang. Das kostet extra.' : 'Die Fonds liegen in deinem eigenen Depot.';
   window.anlageRegler.setzen('avkosten', S.kosten);
   $('avplan').hidden = S.form !== 'plan'; $('avleib').hidden = S.form !== 'leib';
   $('avfhin').textContent = S.form === 'plan' ? 'Jeden Monat gleich viel, bis das Geld aufgebraucht ist. Stirbst du früher, erben andere den Rest.' : 'Eine Versicherung zahlt, solange du lebst. Dafür ist das Geld danach weg.';
+  wahlZeigen();
 }
-// Was an Kosten üblich ist, passend zur Art
+// Das gewählte Angebot ganz oben: Name im Auswahlfeld, darunter die wichtigsten Angaben
+function wahlZeigen() {
+  const a = gewaehlt(), el = $('avangf');
+  S.wahl.set(a ? a.id : '');
+  el.hidden = !a;
+  if (!a) { el.textContent = ''; return; }
+  const k = kost(a);
+  el.innerHTML = `<div class="avangz">${fk(k === null ? 'offen' : vorsatz(a) + pz(k), a.plus ? 'Kosten mit Welt-ETF' : 'Kosten im Jahr')}${fk(ja(a.vers) || 'offen', 'Versicherung')}${fk(a.garantie ? a.garantie + NB + '%' : 'Nein', 'Garantie')}${fk(a.start ? tagKurz(a.start) : 'offen', 'Start')}</div>`
+    + (k === null ? `<p class="bshint">Die Kosten sind noch nicht veröffentlicht. Gerechnet wird mit den üblichen ${pz(S.kosten)}.</p>` : '')
+    + `<p class="fglinks"><button type="button" class="linkbtn" data-zeige="${a.id}">Alle Einzelheiten</button>${a.url ? link('Zum Anbieter ›', a.url) : ''}<button type="button" class="linkbtn" data-weg>Auswahl entfernen</button></p>`;
+}
+// Was an Kosten üblich ist, passend zu Art und Versicherung
 function kostenHinweis() {
-  const L = standards(false), a = S.art;
-  if (a === 'standard') return `Laut Gesetz höchstens 1${NB}%.` + (L.length ? ` Im Mittel kosten sie ohne Versicherung ${pz(mittelwert(L))}.` : '');
-  if (a !== 'frei') return fest(`Bei Lebensversicherern im Mittel ${pz(ARTEN[a].kosten)}${a === 'vers' ? ', zwischen 0,67 und 1,01 %' : ''}.`);
+  const L = standards(false), a = S.art, mit = mitVers(), gesetz = a === 'standard' ? `Laut Gesetz höchstens 1${NB}%. ` : '';
+  if (mit) return fest(`${gesetz}Bei Lebensversicherern im Mittel ${pz(ARTEN[a].mit)}${{frei: ', zwischen 0,67 und 1,01 %', standard: ', zwischen 0,20 und 0,61 %'}[a] || ''}.`);
+  if (a === 'standard') return gesetz + (L.length ? `Im Mittel kosten sie ohne Versicherung ${pz(mittelwert(L))}.` : '');
+  if (a !== 'frei') {
+    const G = liste(a, false), wer = [...new Set(G.map(x => x.anbieter))];
+    return wer.length === 1 && kost(G[0]) !== null ? `Ohne Versicherung bietet das zurzeit nur ${wer[0]} an, für ${pz(ueblich(a, false))} im Jahr.` : `Ohne Versicherung im Mittel ${pz(ueblich(a, false))}.`;
+  }
   const T = [...(D().fonds?.values() || [])].filter(f => f.avd === true && f.typ !== 'ETF' && f.klasse === 'aktien' && ok(f.ter)).map(f => f.ter);
   return `Ein günstiger Welt-ETF kostet rund ${pz(ETF)}.` + (T.length ? ` Aktive Aktienfonds auf dieser Seite kosten im Mittel ${pz(mittelwert(T))}.` : '');
 }
@@ -441,7 +525,7 @@ function schritt2() {
     + hin(!S.anlegen && x.steuer > 0 && `Dazu kommen bis dahin zusammen ${eurR(x.steuer)} Steuervorteil auf dein Konto.`));
   $('avkhin').textContent = kostenHinweis();
   $('avgew').hidden = !a;
-  $('avgew').innerHTML = a ? `Gerechnet mit <b>${esc(a.anbieter)}, ${esc(a.name)}</b>${fix ? ` und ${eurG(fix)} fester Gebühr im Jahr` : ''}. <button type="button" class="linkbtn">Entfernen</button>` : '';
+  $('avgew').innerHTML = a ? `Gerechnet mit <b>${esc(a.anbieter)}, ${esc(a.name)}</b>${kost(a) === null ? ' und üblichen Kosten, seine eigenen sind noch nicht bekannt' : fix ? ` und ${eurG(fix)} fester Gebühr im Jahr` : ''}. <button type="button" class="linkbtn" data-weg>Entfernen</button>` : '';
 }
 function schritt3() {
   const st = window.anlageSteuer?.zustand?.() || {kirche: true, satz: 9, frei: 1000}, k = st.kirche ? st.satz / 100 : 0;
@@ -455,14 +539,18 @@ function schritt3() {
     + hin('Ohne Förderung kommst du dafür jederzeit an dein Geld.'));
 }
 function varianten() {
-  const r = S.sz === 'eigen' ? S.rendite : SZ[S.sz], X = Object.entries(ARTEN).map(([k, a]) => [k, a, spar(k, a.kosten, {rendite: r})]), max = Math.max(...X.map(x => x[2].wert), 1);
-  $('avv').innerHTML = X.map(([k, a, x]) => `<li data-art="${k}"${k === S.art ? ' class="an"' : ''}><div class="avvn"><b>${a.name}</b><small>${a.was}</small><small>${pz(a.kosten)} Kosten im Jahr</small></div>`
-    + `<div class="avvb" aria-hidden="true"><i style="width:${(x.wert / max * 100).toFixed(1)}%"></i></div><div class="avvw"><b>${eurR(x.wert)}</b>${x.garantiert ? `<small>garantiert ${eurR(x.garantiert)}</small>` : '<small>nicht garantiert</small>'}</div></li>`).join('');
-  const W = Object.fromEntries(X.map(x => [x[0], x[2]])), v = rund(W.frei.wert) - rund(W.vers.wert), d = rund(W.frei.wert) - rund(W.g100.wert);
-  $('avvsatz').innerHTML = `Mit selbst gewählten Fonds verglichen kostet dich die Versicherung hier <b>${eur0(v)}</b>` + (d > 0
-    ? ` und die volle Garantie <b>${eur0(d)}</b>. Sicher sind dafür ${eurR(W.g100.garantiert)}.`
+  const r = SZENARIEN.get(S.sz)[1] ?? S.rendite, W = {};
+  const X = Object.entries(ARTEN).map(([k, a]) => [k, a, [false, true].map(v => v || gibtsOhne(k) ? (W[k + +v] = {k: ueblich(k, v), ...spar(k, ueblich(k, v), {rendite: r})}) : null)]);
+  const max = Math.max(...Object.values(W).map(x => x.wert), 1);
+  const B = (x, v) => `<div class="cr${x ? '' : ' nix'}" data-vers="${v ? 'mit' : 'ohne'}"><span><b>${v ? 'Mit' : 'Ohne'} Versicherung</b>${x ? `<small>${pz(x.k)} im Jahr</small>` : ''}</span>${x ? `<i style="width:${Math.max(1, x.wert / max * 100).toFixed(1)}%;--c:var(--${v ? 'av' : 's2'})"></i><b>${eurR(x.wert)}</b>` : '<b>gibt es noch nicht</b>'}</div>`;
+  $('avv').innerHTML = X.map(([k, a, [o, m]]) => `<li data-art="${k}"${k === S.art ? ' class="an"' : ''}><div class="avvn"><b>${a.name}</b><small>${a.was}</small>${m.garantiert ? `<small class="avvg">Garantiert: ${eurR(m.garantiert)}</small>` : ''}</div><div class="cmp fgcmp">${B(o, 0)}${B(m, 1)}</div></li>`).join('');
+  const voll = W.g1000 && W.g1000.wert > W.g1001.wert ? W.g1000 : W.g1001, v = rund(W.frei0.wert) - rund(W.frei1.wert), d = rund(W.frei0.wert) - rund(voll.wert);
+  $('avvsatz').innerHTML = `Bei selbst gewählten Fonds kostet dich die Versicherung bis zur Rente <b>${eur0(v)}</b>` + (d > 0
+    ? `, die volle Garantie mindestens <b>${eur0(d)}</b>. Sicher sind dafür ${eurR(voll.garantiert)}.`
     : `. Die volle Garantie lohnt sich, wenn die Märkte so schlecht laufen: Du hast ${d ? `<b>${eur0(-d)} mehr</b>` : 'gleich viel'}.`);
-  $('avsz-eigen').nextElementSibling.innerHTML = `<span class="fgl">Wie oben: ${pz0(S.rendite)}</span><span class="fgk" aria-hidden="true">${pz0(S.rendite)}</span>`;
+  const in10 = 100 * (1 + r / 100) ** 10;
+  $('avszt').innerHTML = `${SZENARIEN.get(S.sz)[2](r)} Aus 100${NB}€ ${Math.round(in10) === 100 ? `bleiben in 10 Jahren 100${NB}€` : `werden so in 10 Jahren ${r < 0 ? 'nur noch ' : ''}${eur0(in10)}`}, Kosten noch nicht abgezogen.`;
+  $('avsz-eigen').nextElementSibling.querySelector('small').textContent = pz0(S.rendite);
 }
 let planT = 0;
 function rechnen() {
@@ -536,7 +624,7 @@ function details(a) {
   const k = kost(a), v = verlust(a), o = mittelwert(standards(false));
   const mehr = a.vers && a.art === 'standard' && v !== null && o !== null ? v - frisst('standard', o) : 0;
   const L = [];
-  if (k !== null) L.push(`<button type="button" class="linkbtn" data-rechne="${a.id}">Damit rechnen</button>`);
+  L.push(`<button type="button" class="linkbtn" data-rechne="${a.id}">${k === null ? 'Mit üblichen Kosten rechnen' : 'Damit rechnen'}</button>`);
   if (window.anlageVergleich) L.push(window.anlageVergleich.knopf({key: 'av:' + a.id, name: a.anbieter + ' ' + a.name}));
   if (a.url) L.push(link('Zum Anbieter ›', a.url));
   const hin = [a.text, ok(a.ter) ? `Die Fonds allein kosten ${pz(a.ter)} im Jahr.` : '', k === null ? 'Ohne bekannte Kosten lässt sich nicht sagen, was bis zur Rente übrig bleibt.' : ''].filter(Boolean);
@@ -552,6 +640,7 @@ function filterFelder() {
   const f = S.f, sel = $('avanb'), L = [...new Set([...S.A.values()].map(a => a.anbieter))].sort((a, b) => a.localeCompare(b, 'de'));
   if (f.anb && !L.includes(f.anb)) f.anb = '';
   sel.innerHTML = '<option value="">Alle Anbieter</option>' + L.map(n => `<option${n === f.anb ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  $('avsort').value = f.sort;
   $('avz-' + (f.art || 'alle')).checked = $('avx-' + (f.vers || 'egal')).checked = true;
   for (const k of ['ort', 'rente', 'haus', 'riester']) $('avc-' + k).checked = f[k];
 }
@@ -563,10 +652,8 @@ function stand() {
 }
 // Ein Angebot im Rechner: Art und Kosten übernehmen und zum zweiten Schritt gehen
 function damitRechnen(id) {
-  const a = S.A.get(id), k = a && kost(a);
-  if (!a || k === null) return;
-  S.art = artVon(a); S.kosten = Math.min(3, Math.round(k * 100) / 100); S.angebot = id;
-  felder(); rechnen();
+  if (!S.A.has(id)) return;
+  nimm(id); felder(); rechnen();
   $('avs2').scrollIntoView({block: 'start', behavior: bewegt() ? 'smooth' : 'auto'});
 }
 function zeigeAngebot(id) {
@@ -624,6 +711,7 @@ function fonds() {
 function bedingungen(q) {
   const B = [['', a => !!a.start]];
   if (q.riester) B.push(['Riester-Guthaben mitnehmen', a => a.riester === true]);
+  if (q.ohne) B.push(['keine Versicherung', a => a.vers === false]);
   if (q.eigenheim) B.push(['Geld fürs eigene Zuhause', a => a.eigenheim === true]);
   if (q.z === 'leib') B.push(['lebenslange Rente', a => a.rente === true]);
   if (q.o === 'ort' && q.haus) B.push([HAEUSER[q.haus][0], HAEUSER[q.haus][1]]);
@@ -758,8 +846,8 @@ async function verbinde() {
     S.A = m; S.stand = typeof x?.stand === 'string' ? x.stand : '';
     if (!snap.metadata?.fromCache) { S.da = true; clearTimeout(timer); }
     S.fehler = m.size ? '' : (S.da ? 'Gerade sind keine Angebote gespeichert.' : '');
-    if (S.da && S.angebot && !m.has(S.angebot)) S.angebot = '';
-    if (S.gebaut) { filterFelder(); felder(); schritt2(); schritt3(); mittel(); angebote(); fragen(); fonds(); nachhalten(); }
+    if (S.angebot && (S.da || m.has(S.angebot))) nimm(S.angebot);  // seine Kosten können sich seit dem letzten Besuch geändert haben
+    if (S.gebaut) { ohneKosten = {}; filterFelder(); felder(); schritt2(); schritt3(); varianten(); mittel(); angebote(); fragen(); fonds(); nachhalten(); }
     stand();
     document.dispatchEvent(new CustomEvent('anlage-daten', {detail: 'av'}));
   }, () => { clearTimeout(timer); weg('Die Angebote konnten nicht geladen werden.'); });

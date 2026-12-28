@@ -1199,3 +1199,29 @@ Die Logos der Bausparkassen sind einzelne Dateien, `logos/bsv-*.webp` (höchsten
 | bsv-schwaebisch-hall | Schwäbisch Hall | nur das Zeichen | Commons | Bausparkasse Schwäbisch Hall Logo 07.2021.svg | gemeinfrei |
 | bsv-signal-iduna | Signal Iduna | ganzes Logo | Commons | Signal Iduna logo.svg | gemeinfrei |
 | bsv-wuestenrot | Wüstenrot | ganzes Logo | Commons | Logo Wüstenrot Bausparkasse AG.svg | gemeinfrei |
+
+## Anbieter von Altersvorsorgedepots
+
+Banken, Broker und Fondsgesellschaften behalten das Logo, das sie schon in den anderen Bereichen haben. Neu dazu kamen einzelne Dateien, `logos/avd-*.webp` (höchstens 320 × 128 Pixel, weißer Grund, ohne Rand). Welcher Anbieter welche Datei bekommt, steht in `vorsorge-fest.json` (`logo`). Geprüft am 28.12.2026, jedes Logo auch gegen das Bild, das der Anbieter heute selbst nutzt:
+
+- flatex: der linke Teil des Logos von flatexDEGIRO. Das eigene Logo bei Wikimedia Commons trägt noch den alten Zusatz „Online Broker“.
+- Württembergische: ohne die Zeile „Partner von Wüstenrot“, so wie heute.
+- Ohne Logo, weil bei Wikimedia Commons nur eine frühere Fassung frei ist: Bitpanda, Alte Leipziger, BarmeniaGothaer (dort steht noch das Logo der Barmenia).
+- Ohne Logo, weil es dort nur unter CC BY-SA steht: DEVK, Hannoversche, LV 1871, Helvetia.
+- Ohne Logo, weil dort bisher keines gefunden wurde: Trading 212, Finanzen invest, Sunrise, UnitPlus, Oskar, Evergreen, bevestor, justTRADE, S Broker, Stuttgarter.
+
+Wo ein Logo fehlt, steht der Name oder das Kürzel in der Kachel.
+
+| Datei | Anbieter | Gezeigt | Quelle | Eintrag bei Wikimedia Commons | Lizenz dort |
+| --- | --- | --- | --- | --- | --- |
+| avd-allianz | Allianz | ganzes Logo | Commons | Allianz.svg | gemeinfrei |
+| avd-axa | AXA | ganzes Logo | Commons | AXA Logo.svg | gemeinfrei |
+| avd-ergo | ERGO | ganzes Logo | Commons | ERGO Kindlustusgrupi logo.svg | gemeinfrei |
+| avd-flatex | flatex | nur der Schriftzug von flatex | Commons | FlatexDEGIRO.svg | gemeinfrei |
+| avd-fnz | FNZ | ganzes Logo | Commons | FNZ Bank SE Logo 2023.svg | gemeinfrei |
+| avd-huk-coburg | HUK-COBURG | ganzes Logo | Commons | Huk-coburg-2024.svg | gemeinfrei |
+| avd-olb | OLB | ganzes Logo | Commons | Logo Oldenburgische Landesbank ab 27.11.2024.svg | gemeinfrei |
+| avd-ruv | R+V | ganzes Logo | Commons | R+V Versicherung Logo 2020.svg | gemeinfrei |
+| avd-volkswohl-bund | Volkswohl Bund | ganzes Logo | Commons | Volkswohl Bund-Lebensversicherung logo.svg | gemeinfrei |
+| avd-wuerttembergische | Württembergische | ohne Zusatzzeile | Commons | Wuerttembergische.svg | gemeinfrei |
+| avd-zurich | Zurich | ganzes Logo | Commons | Zurich Insurance Group Logo Horizontal.svg | gemeinfrei |

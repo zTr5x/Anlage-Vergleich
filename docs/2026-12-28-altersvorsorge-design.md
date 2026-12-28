@@ -14,13 +14,19 @@ Nicht Ziel: Rechts- oder Steuerberatung, Bewertungen einzelner Anbieter mit Note
 ## Aufbau der Seite (#altersvorsorge)
 1. **Kopf** mit einem Satz, Stand der Angebote und Sprungmarken.
 2. **So geht’s**: vier Schritte (einzahlen, Staat legt drauf, anlegen, ab 65 auszahlen).
-3. **Rechner** in drei Schritten, links die Angaben, rechts sofort das Ergebnis:
+3. **Rechner** in drei Schritten, links die Angaben, rechts sofort das Ergebnis. Ganz oben steht die Auswahl „Mit welchem
+   Angebot rechnen?“ mit Suche über alle Angebote: Das gewählte Angebot stellt Art, Versicherung und Kosten ein. Daneben
+   „Alles zurücksetzen“: Der ganze Bereich steht wieder auf Anfang, „Rückgängig“ holt die Eingaben zurück. Hell, Steuern und
+   andere Einstellungen der Seite bleiben dabei, wie sie sind.
    1. *Deine Förderung*: Beitrag im Monat, Alter, Rentenbeginn, Kinder, Partner, Einkommen → Zulagen und Steuervorteil im Jahr.
-   2. *Dein Vermögen*: Art des Vertrags (selbst wählen, Standarddepot, Garantie 80 %, Garantie 100 %), Rendite, Kosten
+   2. *Dein Vermögen*: Art des Vertrags (selbst wählen, Standarddepot, Garantie 80 %, Garantie 100 %), Versicherung ohne
+      oder mit, Rendite, Kosten
       → Vermögen zum Rentenbeginn und was Kosten, Versicherung und Garantie davon wegnehmen.
    3. *Deine Rente*: Auszahlplan oder lebenslange Rente, Anteil auf einmal, Steuersatz im Alter → Betrag im Monat vor und
       nach Steuern, Vergleich mit einem normalen ETF-Depot ohne Förderung.
-4. **Mit oder ohne Garantie, mit oder ohne Versicherung**: die Varianten nebeneinander, gerechnet mit den eigenen Angaben.
+4. **Mit Garantie? Mit Versicherung?**: die vier Arten untereinander, jede ohne und mit Versicherung, gerechnet mit den eigenen
+   Angaben und den üblichen Kosten. Vier Marktverläufe zum Umschalten, jeder mit einem Satz erklärt: Dein Wert (die Rendite aus
+   Schritt 2), Schwach (3 %), Stillstand (0 %), Verlust (−3 %).
 5. **Angebote**: Liste mit Filtern (Art, Versicherung, Beratung vor Ort, lebenslange Rente), sortiert nach Kosten. Jede
    Zeile zeigt Kosten im Jahr, ob eine Versicherung drin ist und was die Kosten bis zur Rente ausmachen.
 6. **Fonds**: welche Fonds hineindürfen (Risikoklasse 1 bis 5), Auswahl aus dem eigenen Bestand, Fonds der Standarddepots.

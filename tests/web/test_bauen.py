@@ -22,6 +22,9 @@ def sha(text: str) -> str:
     return "'sha256-" + base64.b64encode(hashlib.sha256(text.encode("utf-8")).digest()).decode() + "'"
 
 
+AVD = ["allianz", "axa", "ergo", "flatex", "fnz", "huk-coburg", "olb", "ruv", "volkswohl-bund", "wuerttembergische", "zurich"]
+
+
 class BauenTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -86,6 +89,17 @@ class BauenTest(unittest.TestCase):
         self.assertEqual(sorted(re.findall(r"^\| (bsv-[a-z-]+) \| [^|]+ \| (?:ganzes Logo|ohne Zusatzzeile|nur das Zeichen) \| Commons \| [^|]+ \| gemeinfrei \|$", quellen, re.M)), kassen)
         self.assertEqual(kassen, ["bsv-bhw", "bsv-debeka", "bsv-lbs", "bsv-schwaebisch-hall", "bsv-signal-iduna", "bsv-wuestenrot"])
         self.assertIn("bsv-*.webp", text)
+        # Logos der Anbieter von Altersvorsorgedepots: ebenso, und jede Datei steht bei einem Anbieter in vorsorge-fest.json
+        avd = sorted(p.stem for p in (self.aus / "logos").glob("avd-*"))
+        self.assertEqual(sorted(re.findall(r"^\| (avd-[a-z-]+) \| [^|]+ \| (?:ganzes Logo|ohne Zusatzzeile|nur der Schriftzug von flatex) \| Commons \| [^|]+ \| gemeinfrei \|$", quellen, re.M)), avd)
+        self.assertEqual(avd, sorted("avd-" + x for x in AVD))
+        fest = json.loads((REPO / "vorsorge-fest.json").read_text(encoding="utf-8"))["anbieter"]
+        self.assertEqual(sorted(x["logo"] for x in fest.values() if x.get("logo", "").startswith("avd-")), avd)
+        self.assertIn("avd-*.webp", text)
+        for d in avd:
+            b = (REPO / "logos" / (d + ".webp")).read_bytes()
+            self.assertEqual((b[:4], b[8:12]), (b"RIFF", b"WEBP"), d)
+            self.assertLess(len(b), 16000, d)
 
     def test_manifest_deckt_skripte(self):
         quelle = (REPO / "index.html").read_text(encoding="utf-8")

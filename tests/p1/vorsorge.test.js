@@ -20,16 +20,15 @@ const nah = (a, b, d) => Number.isFinite(a) && Math.abs(a - b) <= d;
 const rund = v => Math.abs(v) < 1e4 ? Math.round(v / 10) * 10 : Math.round(v / 100) * 100;  // so rundet die Seite Beträge, die erst in vielen Jahren da sind
 
 /* ---------- Annahmen, die auf der Seite stehen ---------- */
-const ETF = 0.15, KOSTEN = {frei: 0.15, standard: 0.2, vers: 0.88, g80: 0.97, g100: 0.99};
+const ETF = 0.15, KOSTEN = {frei: {ohne: 0.15, mit: 0.88}, standard: {ohne: 0.2, mit: 0.53}, g80: {mit: 0.97}, g100: {ohne: 1.5, mit: 0.99}};
 const START = {eigen: 150, alter: 35, rente: 67, kinder: [], kgBis: 18, paar: false, partner: null, zve: 45000, anlegen: false, rendite: 6};
-const kern = a => a === 'vers' ? 'frei' : a;
-const spar = (art, kosten, mehr = {}) => R.sparen({...START, ...mehr, art: kern(art), kosten});
+const spar = (art, kosten, mehr = {}) => R.sparen({...START, ...mehr, art, kosten});
 const kost = a => typeof a.kosten === 'number' ? a.kosten + (a.plus ? ETF : 0) : null;
-const artVon = a => a.art === 'garantie' ? 'g' + a.garantie : a.art === 'standard' ? 'standard' : a.vers ? 'vers' : 'frei';
+const artVon = a => a.art === 'garantie' ? 'g' + a.garantie : a.art === 'standard' ? 'standard' : 'frei';
 
 /* ---------- Seite bedienen und lesen ---------- */
 const REG = {eigen: 'aveigen', alter: 'avalter', peigen: 'avpeigen', rendite: 'avrendite', kosten: 'avkosten', bis: 'avbis', qr: 'avqr', faktor: 'avfaktor', einmal: 'aveinmal', satz: 'avsatz'};
-const WAHL = {familie: 'avf-', partner: 'avp-', kinder: 'avk-', rente: 'avr-', art: 'ava-', form: 'avo-', szenario: 'avsz-'};
+const WAHL = {familie: 'avf-', partner: 'avp-', kinder: 'avk-', rente: 'avr-', art: 'ava-', vers: 'avver-', form: 'avo-', szenario: 'avsz-'};
 const stell = async (p, o, ms = 260) => {
   await p.evaluate(([o, REG, WAHL]) => {
     const $ = i => { const e = document.getElementById(i); if (!e) throw Error('fehlt: ' + i); return e; }, ev = (e, t) => e.dispatchEvent(new Event(t, {bubbles: true}));
@@ -148,17 +147,32 @@ const LAEUFE = {
     ok('steuer_mit_angelegt', b.zahl === eur(rund(spar('frei', ETF, {anlegen: true}).wert)) && b.zeilen['Steuervorteil, angelegt'] === eur(rund(x.steuer)) && !b.hin.some(h => /Konto/.test(h)), kurz(b));
     ok('teile_mit_steuer', zahl(b.zeilen['Selbst eingezahlt']) + zahl(b.zeilen.Zulagen) + zahl(b.zeilen['Steuervorteil, angelegt']) + zahl(b.zeilen['Ertrag nach Kosten']) === zahl(b.zahl), kurz(b.zeilen));
     await stell(p, {anlegen: false});
-    // jede Art bringt ihre üblichen Kosten mit
-    for (const k of ['standard', 'vers', 'g80', 'g100']) {
+    // jede Art bringt ihre üblichen Kosten mit, ohne und mit Versicherung
+    for (const [k, v] of Object.entries(KOSTEN).flatMap(([k, o]) => Object.keys(o).map(v => [k, v]))) {
       await stell(p, {art: k});
+      if (k !== 'g80') await stell(p, {vers: v});
       [, , b] = await lies(p);
-      const y = spar(k, KOSTEN[k]), regler = await p.evaluate(() => [document.getElementById('avkosten').value, document.getElementById('avkosten-w').textContent.replace(/\u00a0/g, ' ')]);
-      ok('art_' + k, b.zahl === eur(rund(y.wert)) && +regler[0] === KOSTEN[k] && regler[1] === nf(KOSTEN[k], 2) + ' %', kurz([b.zahl, y.wert, regler]));
-      ok('gegen_freies_depot_' + k, b.hin.some(h => h.includes(eur(rund(x.wert))) && h.includes(eur(rund(x.wert) - rund(y.wert)))), kurz([b.hin, x.wert - y.wert]));
-      if (k[0] === 'g') ok('garantiert_' + k, b.zeilen.Garantiert === eur(rund(y.garantiert)) && nah(y.garantiert, (57600 + 32 * 540) * (k === 'g80' ? .8 : 1), 1), kurz([b.zeilen, y.garantiert]));
-      else ok('nichts_garantiert_' + k, !('Garantiert' in b.zeilen), kurz(b.zeilen));
+      const K = KOSTEN[k][v], y = spar(k, K), regler = await p.evaluate(() => [document.getElementById('avkosten').value, document.getElementById('avkosten-w').textContent.replace(/\u00a0/g, ' '), document.querySelector('input[name=avvers]:checked').value]);
+      ok(`art_${k}_${v}`, b.zahl === eur(rund(y.wert)) && +regler[0] === K && regler[1] === nf(K, 2) + ' %' && regler[2] === v, kurz([b.zahl, y.wert, regler]));
+      if (k + v !== 'freiohne') ok('gegen_freies_depot_' + k + '_' + v, b.hin.some(h => h.includes(eur(rund(x.wert))) && h.includes(eur(rund(x.wert) - rund(y.wert)))), kurz([b.hin, x.wert - y.wert]));
+      if (k[0] === 'g') ok('garantiert_' + k + '_' + v, b.zeilen.Garantiert === eur(rund(y.garantiert)) && nah(y.garantiert, (57600 + 32 * 540) * (k === 'g80' ? .8 : 1), 1), kurz([b.zeilen, y.garantiert]));
+      else ok('nichts_garantiert_' + k + '_' + v, !('Garantiert' in b.zeilen), kurz(b.zeilen));
     }
-    await stell(p, {art: 'frei', kosten: 1.2, rendite: 4.5, rente: 70, alter: 50});
+    // 80 % Garantie gibt es in der Liste nur mit Versicherung: „Ohne“ ist dann gesperrt und erklärt; danach gilt wieder die eigene Wahl
+    const vers = () => p.evaluate(() => { const g = id => document.getElementById(id); return {an: document.querySelector('input[name=avvers]:checked').value, zu: g('avver-ohne').disabled, text: g('avverhin').textContent.replace(/\u00a0/g, ' '), kosten: +g('avkosten').value, khin: g('avkhin').textContent.replace(/\u00a0/g, ' ')}; });
+    await stell(p, {art: 'standard', vers: 'ohne'});
+    let u = await vers();
+    ok('ohne_versicherung', u.an === 'ohne' && !u.zu && /eigenen Depot/.test(u.text) && /ohne Versicherung/.test(u.khin), kurz(u));
+    await stell(p, {art: 'g80'});
+    u = await vers();
+    ok('garantie_80_nur_mit', !ALLE.some(a => a.garantie === 80 && a.vers === false) && u.an === 'mit' && u.zu && /80 % Garantie/.test(u.text) && /nur mit Versicherung/.test(u.text) && u.kosten === 0.97, kurz(u));
+    await stell(p, {art: 'g100'});
+    u = await vers();
+    ok('garantie_100_ohne', u.an === 'ohne' && !u.zu && u.kosten === 1.5 && /nur Union Investment/.test(u.khin) && /1,50 %/.test(u.khin), kurz(u));
+    await stell(p, {vers: 'mit'});
+    u = await vers();
+    ok('garantie_100_mit', u.an === 'mit' && u.kosten === 0.99 && /Lebensversicherern im Mittel 0,99 %/.test(u.khin) && /Versicherung hält die Fonds/.test(u.text), kurz(u));
+    await stell(p, {art: 'frei', vers: 'ohne', kosten: 1.2, rendite: 4.5, rente: 70, alter: 50});
     [, , b] = await lies(p);
     ok('eigene_werte', /^Mit 70 hast du/.test(b.kopf) && b.zahl === eur(rund(spar('frei', 1.2, {rendite: 4.5, rente: 70, alter: 50}).wert)), kurz(b));
     await stell(p, {rendite: 0});
@@ -211,28 +225,166 @@ const LAEUFE = {
   /* ---------- Garantie und Versicherung ---------- */
   async varianten() {
     const s = await auf(), p = s.page;
-    const V = () => p.evaluate(() => ({zeilen: [...document.querySelectorAll('#avv > li')].map(li => ({art: li.dataset.art, text: li.textContent.replace(/[\u00a0\s]+/g, ' '), wert: li.querySelector('.avvw b').textContent.replace(/\u00a0/g, ' '), breit: parseFloat(li.querySelector('.avvb i').style.width)})), satz: document.getElementById('avvsatz').textContent.replace(/[\u00a0\s]+/g, ' ')}));
+    const V = () => p.evaluate(() => { const g = x => String(x?.textContent ?? '').replace(/\u00ad/g, '').replace(/[\u00a0\s]+/g, ' ').trim();
+      return {arten: [...document.querySelectorAll('#avv > li')].map(li => ({art: li.dataset.art, an: li.classList.contains('an'), text: g(li), zeilen: Object.fromEntries([...li.querySelectorAll('.cr')].map(c => [c.dataset.vers, {name: g(c.querySelector('span b')), text: g(c.querySelector('span')), wert: g(c.querySelector(':scope > b')), breit: parseFloat(c.querySelector('i')?.style.width)}]))})),
+        satz: g(document.getElementById('avvsatz')), wort: g(document.getElementById('avszt')), knoepfe: [...document.querySelectorAll('input[name=avsz]')].map(i => g(i.nextElementSibling))}; });
     let v = await V();
-    const erw = r => Object.fromEntries(Object.keys(KOSTEN).map(k => [k, spar(k, KOSTEN[k], {rendite: r})]));
-    const passt = (v, E) => v.zeilen.length === 5 && v.zeilen.every(z => z.wert === eur(rund(E[z.art].wert)));
-    ok('fuenf_arten', passt(v, erw(6)), kurz([v, Object.entries(erw(6)).map(([k, x]) => [k, x.wert])]));
-    ok('kosten_stehen_dabei', v.zeilen.every(z => z.text.includes(nf(KOSTEN[z.art], 2) + ' %')), kurz(v.zeilen));
-    ok('garantie_steht_dabei', v.zeilen.filter(z => /garantiert [\d.]+ €/.test(z.text)).map(z => z.art).join() === 'g80,g100', kurz(v.zeilen));
-    ok('balken_passen', v.zeilen.every(z => nah(z.breit, erw(6)[z.art].wert / Math.max(...Object.values(erw(6)).map(x => x.wert)) * 100, 1)), kurz(v.zeilen.map(z => z.breit)));
-    const E6 = erw(6);
-    ok('satz_garantie_kostet', v.satz.includes(eur(rund(E6.frei.wert) - rund(E6.g100.wert))), v.satz);
-    for (const [k, r] of [['3', 3], ['0', 0], ['m3', -3]]) {
+    const erw = r => Object.fromEntries(Object.entries(KOSTEN).map(([k, o]) => [k, Object.fromEntries(Object.entries(o).map(([x, K]) => [x, spar(k, K, {rendite: r})]))]));
+    const passt = (v, E) => v.arten.map(a => a.art).join() === 'frei,standard,g80,g100' && v.arten.every(a => ['ohne', 'mit'].every(x => E[a.art][x] ? a.zeilen[x].wert === eur(rund(E[a.art][x].wert)) : a.zeilen[x].wert === 'gibt es noch nicht'));
+    ok('vier_arten_ohne_und_mit', passt(v, erw(6)) && v.arten.every(a => a.zeilen.ohne.name === 'Ohne Versicherung' && a.zeilen.mit.name === 'Mit Versicherung'), kurz(v));
+    ok('kosten_stehen_dabei', v.arten.every(a => Object.entries(KOSTEN[a.art]).every(([x, K]) => a.zeilen[x].text.includes(nf(K, 2) + ' %'))), kurz(v.arten));
+    ok('garantie_steht_dabei', v.arten.filter(a => /Garantiert: [\d.]+ €/.test(a.text)).map(a => a.art).join() === 'g80,g100' && v.arten[3].text.includes('Garantiert: ' + eur(rund(57600 + 32 * 540))), kurz(v.arten.map(a => a.text)));
+    const E6 = erw(6), hoch = Math.max(...Object.values(E6).flatMap(o => Object.values(o).map(x => x.wert)));
+    ok('balken_passen', v.arten.every(a => Object.entries(E6[a.art]).every(([x, y]) => nah(a.zeilen[x].breit, y.wert / hoch * 100, 1))), kurz(v.arten));
+    const voll = E => Math.max(rund(E.g100.ohne.wert), rund(E.g100.mit.wert)), frei = E => rund(E.frei.ohne.wert);
+    ok('satz_versicherung_kostet', v.satz.includes(eur(frei(E6) - rund(E6.frei.mit.wert))), v.satz);
+    ok('satz_garantie_kostet', v.satz.includes(eur(frei(E6) - voll(E6))), v.satz);
+    ok('eigene_art_hervorgehoben', v.arten.filter(a => a.an).map(a => a.art).join() === 'frei', kurz(v.arten.map(a => [a.art, a.an])));
+    // Was die Zahlen heißen: ein Wort auf jedem Knopf, darunter ein Satz mit Beispiel
+    ok('knoepfe_erklaert', v.knoepfe.length === 4 && /^Dein Wert 6 %$/.test(v.knoepfe[0]) && /^Schwach 3 %$/.test(v.knoepfe[1]) && /^Stillstand 0 %$/.test(v.knoepfe[2]) && /^Verlust −3 %$/.test(v.knoepfe[3]), kurz(v.knoepfe));
+    ok('eigener_wert_erklaert', /Schritt 2/.test(v.wort) && /6 %/.test(v.wort) && /179 €/.test(v.wort) && /100 €/.test(v.wort) && /10 Jahren/.test(v.wort), v.wort);
+    for (const [k, r, wort, geld] of [['3', 3, /schwach/, '134 €'], ['0', 0, /nichts/, 'bleiben'], ['m3', -3, /verlieren/, '74 €']]) {
       await stell(p, {szenario: k});
       v = await V();
       ok('szenario_' + k, passt(v, erw(r)), kurz(v));
+      ok('szenario_erklaert_' + k, wort.test(v.wort) && v.wort.includes(geld) && !SCHLIMM.test(v.wort), v.wort);
     }
-    ok('satz_nennt_versicherung', v.satz.includes(eur(rund(erw(-3).frei.wert) - rund(erw(-3).vers.wert))), v.satz);
-    ok('garantie_lohnt_bei_verlust', /lohnt|gelohnt/.test(v.satz) && erw(-3).g100.wert > erw(-3).frei.wert, v.satz);
+    const M = erw(-3);
+    ok('garantie_lohnt_bei_verlust', /lohnt/.test(v.satz) && voll(M) > frei(M) && v.satz.includes(eur(voll(M) - frei(M)) + ' mehr') && v.satz.includes(eur(frei(M) - rund(M.frei.mit.wert))), v.satz);
     // folgt dem Rechner oben
-    await stell(p, {szenario: 'eigen', rendite: 8, eigen: 100});
+    await stell(p, {szenario: 'eigen', rendite: 8, eigen: 100, art: 'g100'});
     v = await V();
-    ok('folgt_dem_rechner', v.zeilen.every(z => z.wert === eur(rund(spar(z.art, KOSTEN[z.art], {rendite: 8, eigen: 100}).wert))), kurz(v));
+    ok('folgt_dem_rechner', v.arten.every(a => Object.entries(KOSTEN[a.art]).every(([x, K]) => a.zeilen[x].wert === eur(rund(spar(a.art, K, {rendite: 8, eigen: 100}).wert)))) && v.arten.find(a => a.an).art === 'g100' && v.knoepfe[0] === 'Dein Wert 8 %' && /8 %/.test(v.wort), kurz(v));
     await s.zu('varianten');
+  },
+
+  /* ---------- Ganz oben im Rechner: ein bestimmtes Angebot ---------- */
+  async auswahl() {
+    const s = await auf({w: 1280, h: 900}), p = s.page;
+    const feld = () => p.evaluate(() => { const g = x => String(x ?? '').replace(/\u00ad/g, '').replace(/[\u00a0\s]+/g, ' ').trim(), $ = i => document.getElementById(i), L = $('avanglist'), f = $('avangf');
+      return {text: g($('avangq').value), wert: $('avang').value, offen: !L.hidden, logo: !!document.querySelector('#avangLogo .logo'), leer: g(L.querySelector('.none')?.textContent),
+        zeilen: L.hidden ? [] : [...L.querySelectorAll('li[data-i]')].map(l => ({t: g(l.querySelector('.ot').firstChild.textContent), sub: g(l.querySelector('.ot small')?.textContent), r: g(l.querySelector(':scope > b')?.textContent), logo: !!l.querySelector('.logo')})),
+        fakten: f.hidden ? null : Object.fromEntries([...f.querySelectorAll('.fk')].map(x => [g(x.querySelector('span').textContent), g(x.querySelector('b').textContent)])), satz: f.hidden ? '' : g(f.innerText)}; });
+    const rechner = () => p.evaluate(() => { const $ = i => document.getElementById(i), e = $('avgew'); return {art: document.querySelector('input[name=avart]:checked').value, vers: document.querySelector('input[name=avvers]:checked').value, kosten: +$('avkosten').value, gew: e.hidden ? '' : e.innerText.replace(/[\u00a0\s]+/g, ' ')}; });
+    const suche = async t => { await p.click('#avangq'); await p.keyboard.type(t); await p.waitForTimeout(100); return feld(); };
+    const nimm = async t => { const f = await suche(t); await p.click('#avanglist li[data-i="0"]'); await p.waitForTimeout(250); return f; };
+    const E = await p.evaluate(() => { const a = document.getElementById('avangq'), b = document.getElementById('avs1'), r = document.getElementById('av-rechner'); return a && b && r ? {vor: !!(a.compareDocumentPosition(b) & 4), drin: r.contains(a), name: document.querySelector('label[for=avangq]')?.textContent.trim()} : null; });
+    ok('auswahl_oben_im_rechner', !!E && E.vor && E.drin && /Angebot/.test(E.name || ''), kurz(E));
+    if (!E) { await s.zu('auswahl'); return; }
+    let f = await feld();
+    ok('erst_keins_gewaehlt', f.text === 'Kein bestimmtes Angebot' && f.wert === '' && !f.offen && !f.fakten, kurz(f));
+    await p.click('#avangq'); await p.waitForTimeout(100);
+    f = await feld();
+    const Z = f.zeilen.slice(1), name = a => `${a.anbieter} – ${a.name}`, soll = new Map(ALLE.map(a => [name(a), a]));
+    ok('liste_alle_angebote', f.zeilen[0].t === 'Kein bestimmtes Angebot' && Z.length === ALLE.length && new Set(Z.map(z => z.t)).size === soll.size && Z.every(z => soll.has(z.t) && z.logo), kurz([Z.length, ALLE.length, Z.filter(z => !soll.has(z.t)).slice(0, 3)]));
+    ok('liste_nach_anbieter', Z.every((z, i) => !i || z.t.split(' – ')[0].localeCompare(Z[i - 1].t.split(' – ')[0], 'de') >= 0), kurz(Z.slice(0, 5).map(z => z.t)));
+    const falsch = ALLE.filter(a => ALLE.filter(b => name(b) === name(a)).length === 1).filter(a => { const z = Z.find(z => z.t === name(a)), k = kost(a);
+      return !(k === null ? z.r === 'offen' : z.r.includes(nf(k, 2) + ' %')) || (a.vers !== undefined && !(a.vers ? /(^| )mit Versicherung/ : /ohne Versicherung/).test(z.sub)); });
+    ok('liste_kosten_und_versicherung', !falsch.length, kurz(falsch.slice(0, 3).map(a => [name(a), Z.find(z => z.t === name(a))])));
+    await p.keyboard.press('Escape');
+    // Suche: jedes Wort muss vorkommen, auch Art und Versicherung
+    f = await suche('allianz standard');
+    ok('suche_zwei_woerter', f.zeilen.length >= 2 && f.zeilen.slice(0, -1).every(z => /Allianz/.test(z.t) && /standard/i.test(z.t + z.sub)) && f.zeilen.at(-1).t === 'Kein bestimmtes Angebot', kurz(f.zeilen));
+    await p.keyboard.press('Escape');
+    f = await suche('garantie ohne versicherung');
+    ok('suche_nach_art', f.zeilen.length === 1 + ALLE.filter(a => a.garantie && a.vers === false).length, kurz(f.zeilen));
+    await p.keyboard.press('Escape');
+    f = await suche('gibtsnicht');
+    ok('suche_leer', /Kein Angebot gefunden/.test(f.leer), kurz(f));
+    await p.keyboard.press('Escape');
+    // Wählen: Art, Versicherung und Kosten kommen vom Angebot
+    await nimm('allianz standard');
+    f = await feld(); let r = await rechner(), [, , b] = await lies(p);
+    ok('wahl_uebernommen', f.wert === 's48' && f.text === name(A.s48) && f.logo && !f.offen && r.art === 'standard' && r.vers === 'mit' && r.kosten === 0.46 && /Allianz/.test(r.gew) && b.zahl === eur(rund(spar('standard', 0.46).wert)), kurz([f, r, b.zahl]));
+    ok('wahl_fakten', !!f.fakten && f.fakten['Kosten im Jahr'].includes('0,46 %') && f.fakten.Versicherung === 'Ja' && f.fakten.Garantie === 'Nein' && !SCHLIMM.test(f.satz), kurz(f));
+    ok('wahl_bleibt_oben', await p.evaluate(() => { const r = document.getElementById('avangq').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), '');
+    await p.reload(); await p.waitForTimeout(1500);
+    f = await feld(); r = await rechner();
+    ok('wahl_bleibt_nach_neuladen', f.wert === 's48' && f.logo && !!f.fakten && r.art === 'standard' && r.vers === 'mit' && r.kosten === 0.46, kurz([f, r]));
+    // Alle Einzelheiten: springt zum aufgeklappten Angebot in der Liste
+    await p.click('#avangf button[data-zeige]'); await p.waitForTimeout(700);
+    ok('wahl_einzelheiten', await p.evaluate(() => { const b = document.querySelector('#avl .bsk[data-id="s48"]'), r = b.getBoundingClientRect(); return b.getAttribute('aria-expanded') === 'true' && r.top >= 0 && r.top < innerHeight * .5; }), '');
+    // Garantie ohne Versicherung, feste Gebühr, verwaltet
+    await nimm('univorsorge garantie');
+    r = await rechner(); f = await feld();
+    ok('wahl_garantie_ohne', r.art === 'g100' && r.vers === 'ohne' && r.kosten === 1.5 && f.fakten.Garantie === '100 %' && f.fakten.Versicherung === 'Nein', kurz([r, f]));
+    const fest = ALLE.find(a => a.fix && kost(a) !== null);
+    await p.evaluate(id => document.querySelector(`#avl button[data-rechne="${id}"]`) || document.querySelector('#avmehr').click(), fest.id);
+    await p.evaluate(id => { const b = document.querySelector(`#avl .bsk[data-id="${id}"]`); if (b.getAttribute('aria-expanded') !== 'true') b.click(); document.querySelector(`#avl button[data-rechne="${id}"]`).click(); }, fest.id); await p.waitForTimeout(400);
+    f = await feld(); [, , b] = await lies(p);
+    ok('knopf_damit_rechnen_waehlt_oben', f.wert === fest.id && f.text === name(fest) && b.zahl === eur(rund(R.sparen({...START, art: artVon(fest), kosten: kost(fest), fix: fest.fix}).wert)), kurz([f, b.zahl]));
+    const verw = ALLE.find(a => a.art === 'gemanagt' && kost(a) !== null);
+    await nimm(verw.anbieter + ' ' + verw.name);
+    ok('wahl_verwaltet', await p.evaluate(() => document.getElementById('avahin').textContent).then(t => /verwaltet/.test(t) && !/Du suchst/.test(t)), verw.id);
+    // Kosten noch offen: wählbar, gerechnet wird mit den üblichen, und das steht da
+    const offen = ALLE.find(a => a.id === 'x-ergo-80');
+    await nimm('ergo 80');
+    f = await feld(); r = await rechner();
+    ok('wahl_ohne_kosten', kost(offen) === null && f.wert === 'x-ergo-80' && r.art === 'g80' && r.vers === 'mit' && r.kosten === 0.97 && f.fakten['Kosten im Jahr'] === 'offen' && /üblichen 0,97 %/.test(f.satz) && /üblichen/.test(r.gew), kurz([f, r]));
+    // Eigene Kosten, andere Art oder andere Versicherung: dann ist es nicht mehr dieses Angebot
+    for (const o of [{kosten: 0.5}, {art: 'frei'}, {vers: 'ohne'}]) {
+      await nimm('allianz standard'); await stell(p, o);
+      f = await feld();
+      ok('eigene_angabe_loest_' + Object.keys(o)[0], f.wert === '' && f.text === 'Kein bestimmtes Angebot' && !f.fakten && !(await rechner()).gew, kurz(f));
+    }
+    // Mit der Tastatur wählen und wieder abwählen
+    await p.focus('#avangq'); await p.keyboard.type('hannoversche'); await p.waitForTimeout(80); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+    f = await feld();
+    ok('wahl_mit_tastatur', /^Hannoversche/.test(f.text) && !!f.fakten, kurz(f));
+    await p.click('#avangf button[data-weg]'); await p.waitForTimeout(200);
+    f = await feld();
+    ok('wahl_entfernen', f.wert === '' && !f.fakten && (await rechner()).kosten === kost(ALLE.find(a => a.anbieter === 'Hannoversche' && a.art === 'standard')), kurz([f, await rechner()]));
+    // Gibt es das Angebot nicht mehr, steht oben wieder keins
+    await p.evaluate(() => { const x = JSON.parse(localStorage.getItem('vorsorgeRechner')); localStorage.setItem('vorsorgeRechner', JSON.stringify({...x, angebot: 'gibtsnicht'})); });
+    await p.reload(); await p.waitForTimeout(1500);
+    f = await feld();
+    ok('altes_angebot_weg', f.wert === '' && f.text === 'Kein bestimmtes Angebot', kurz(f));
+    await s.zu('auswahl');
+  },
+
+  /* ---------- Alles zurücksetzen, und zurück ---------- */
+  async zurueck() {
+    const s = await auf({w: 1280, h: 900}), p = s.page;
+    const bild = () => p.evaluate(() => ({felder: Object.fromEntries([...document.querySelectorAll('#v-vorsorge input, #v-vorsorge select')].filter(e => e.id).map(e => [e.id, /checkbox|radio/.test(e.type) ? e.checked : e.value])),
+      text: [...document.querySelectorAll('#v-vorsorge .avsec')].map(e => e.innerText).join('\n').replace(document.getElementById('avstat')?.innerText || '\u0000', '').replace(/\s+/g, ' '), auf: document.querySelectorAll('#v-vorsorge .avsec [aria-expanded=true], #v-vorsorge details[open]').length}));
+    const anders = (a, b) => [...Object.keys({...a.felder, ...b.felder}).filter(k => a.felder[k] !== b.felder[k]).map(k => `${k}: ${a.felder[k]} → ${b.felder[k]}`), ...(a.text === b.text ? [] : ['Text']), ...(a.auf === b.auf ? [] : ['aufgeklappt ' + a.auf + ' → ' + b.auf])];
+    const neu = await bild();
+    ok('knopf_da', await p.evaluate(() => { const b = document.getElementById('avreset'); return !!b && /Alles zurücksetzen/.test(b.textContent) && document.getElementById('av-rechner').contains(b); }), '');
+    if (!await p.$('#avreset')) { await s.zu('zurueck'); return; }
+    await stell(p, {eigen: 300, alter: 50, kinder: 2, familie: 'paar'});
+    await stell(p, {partner: 'selbst', peigen: 80, zve: 80000, alterKinder: [3, 9], kg25: true, art: 'g100'});
+    await stell(p, {vers: 'mit', rendite: 4, rente: 69, anlegen: true, form: 'leib', faktor: 30, einmal: 20, satz: 30, szenario: '0'});
+    await p.evaluate(() => { document.getElementById('avkosten').value = 2; document.getElementById('avkosten').dispatchEvent(new Event('input', {bubbles: true})); });
+    for (const [id, w] of [['avz-standard', 0], ['avx-ohne', 0], ['avanb', 'DEVK'], ['avsort', 'name'], ['avc-rente', true], ['avfa-misch', 0], ['avfkvg', 'Union Investment'], ['avqg-0', 0], ['avqw-frei', 0], ['avqo-ort', 0], ['avqh', 'vb'], ['avqz-leib', 0], ['avqriester', true]]) await filter(p, id, w);
+    await filter(p, 'avx-mit'); await p.evaluate(() => { document.querySelector('#avl .bsk')?.click(); document.querySelector('#av-wissen details').open = true; });
+    await p.waitForTimeout(300);
+    const voll = await bild();
+    ok('vorher_anders', anders(neu, voll).length > 25, kurz(anders(neu, voll)));
+    await p.evaluate(() => document.getElementById('avreset').scrollIntoView({block: 'center', behavior: 'instant'}));
+    const y = () => p.evaluate(() => [Math.round(document.getElementById('avreset').getBoundingClientRect().top), document.activeElement?.id]);
+    const y0 = await y();
+    await p.click('#avreset'); await p.waitForTimeout(500);
+    const y1 = await y(), leer = await bild();
+    ok('alles_auf_anfang', !anders(neu, leer).length, kurz(anders(neu, leer)));
+    ok('bleibt_an_der_stelle', Math.abs(y1[0] - y0[0]) <= 2 && y1[1] === 'avreset', kurz([y0, y1]));
+    const st = await p.evaluate(() => { const e = document.getElementById('avstat'); return {text: e.innerText.replace(/[\u00a0\s]+/g, ' ').trim(), rolle: e.getAttribute('role'), knopf: !!e.querySelector('button')}; });
+    ok('sagt_es', /Alles steht wieder auf Anfang/.test(st.text) && st.rolle === 'status' && st.knopf, kurz(st));
+    await p.reload(); await p.waitForTimeout(1500);
+    ok('auch_nach_neuladen', !anders(neu, await bild()).length, kurz(anders(neu, await bild())));
+    // Rückgängig holt alles wieder
+    await stell(p, {eigen: 210, kinder: 1, art: 'standard', vers: 'mit', szenario: 'm3'}); await filter(p, 'avanb', 'DEVK'); await filter(p, 'avqg-0'); await p.waitForTimeout(200);
+    const vor = await bild();
+    await p.click('#avreset'); await p.waitForTimeout(400);
+    await p.click('#avstat button'); await p.waitForTimeout(400);
+    ok('rueckgaengig', !anders(vor, await bild()).length && !(await p.evaluate(() => document.getElementById('avstat').innerText.trim())), kurz(anders(vor, await bild())));
+    // Wer danach weiterrechnet, kann nicht mehr aus Versehen zurückspringen
+    await p.click('#avreset'); await p.waitForTimeout(300); await stell(p, {eigen: 100});
+    ok('hinweis_verschwindet', !(await p.evaluate(() => document.getElementById('avstat').innerText.trim())), '');
+    // die Regler gehen danach noch, auch der fürs Einkommen (er klappt auf, sobald man ins Feld geht)
+    await p.focus('#avzve'); await p.waitForTimeout(200);
+    const g = await p.evaluate(() => ({geld: !!document.getElementById('avzve').closest('.ctl').querySelector('.gpanel:not([hidden]) input[type=range]'), wert: document.getElementById('aveigen-w').textContent.replace(/\u00a0/g, ' ')}));
+    ok('regler_gehen_weiter', g.geld && g.wert === '100 €' && (await lies(p))[1].zeilen['Du zahlst ein'] === '1.200 €', kurz(g));
+    await s.zu('zurueck');
   },
 
   /* ---------- Angebote ---------- */
@@ -248,7 +400,7 @@ const LAEUFE = {
     ok('guenstigste_zuerst', da.every((k, i) => !i || k >= da[i - 1] - 1e-9) && K.slice(da.length).every(k => k === null), kurz(K));
     ok('zeile_kosten', z.every(x => kost(A[x.id]) === null ? /offen/.test(x.werte['Kosten im Jahr'] || '') : (x.werte['Kosten im Jahr'] || x.werte['Kosten mit Welt-ETF'] || '').includes(nf(kost(A[x.id]), 2) + ' %')), kurz(z.slice(0, 4)));
     ok('zeile_versicherung', z.every(x => x.werte.Versicherung === (A[x.id].vers ? 'Ja' : 'Nein')), kurz(z.find(x => x.werte.Versicherung !== (A[x.id].vers ? 'Ja' : 'Nein'))));
-    const frisst = a => rund(spar(artVon(a), 0).wert - R.sparen({...START, art: kern(artVon(a)), kosten: kost(a), fix: a.fix || 0}).wert);
+    const frisst = a => rund(spar(artVon(a), 0).wert - R.sparen({...START, art: artVon(a), kosten: kost(a), fix: a.fix || 0}).wert);
     const falsch = z.filter(x => kost(A[x.id]) !== null && x.werte['Kosten bis zur Rente'] !== eur(frisst(A[x.id])));
     ok('zeile_kosten_bis_zur_rente', !falsch.length, kurz(falsch.slice(0, 3).map(x => [x, frisst(A[x.id])])));
     ok('name_logo_art', z.every(x => x.logo && x.name === A[x.id].anbieter && x.sub.startsWith(A[x.id].name)), kurz(z.find(x => !(x.logo && x.name === A[x.id].anbieter && x.sub.startsWith(A[x.id].name)))));
@@ -373,6 +525,12 @@ const LAEUFE = {
     ok('lebenslang_online', e.ids.length === 1 && A[e.ids[0]].rente === true && kost(A[e.ids[0]]) === kost(beste(a => a.art === 'standard' && !a.filiale && a.rente)), kurz(e));
     e = await frag({z: 'egal', riester: true, eigenheim: true});
     ok('riester_und_eigenheim', e.ids.length === 1 && A[e.ids[0]].riester && A[e.ids[0]].eigenheim, kurz(e));
+    // „Keine Versicherung dahinter“: bei voller Garantie bleibt nur das Fondsangebot übrig
+    e = await frag({riester: false, eigenheim: false, g: '100', o: 'ort', haus: '', ohne: true});
+    ok('ohne_versicherung_garantie', e.ids.length === 1 && A[e.ids[0]].vers === false && A[e.ids[0]].garantie === 100, kurz(e));
+    e = await frag({g: '0', w: 'standard'});
+    ok('ohne_versicherung_standard', e.ids.length === 1 && A[e.ids[0]].vers === false && kost(A[e.ids[0]]) === kost(beste(a => a.art === 'standard' && a.filiale && a.vers === false)), kurz(e));
+    e = await frag({ohne: false});
     // nichts passt ganz: trotzdem genau einer, mit dem Grund dazu
     e = await frag({g: '100', o: 'online', riester: false, eigenheim: false});
     ok('nichts_passt_ganz', e.ids.length === 1 && /passt nicht|gibt es (dafür )?noch/.test(e.text), kurz(e));
@@ -543,6 +701,8 @@ const LAEUFE = {
     let t = await p.evaluate(() => ({l: document.getElementById('avl')?.textContent.trim(), stand: document.getElementById('avstand')?.textContent.trim(), alles: document.getElementById('v-vorsorge')?.innerText || ''}));
     const [, a, b, c] = await lies(p);
     ok('ohne_daten_rechnet_trotzdem', a.zahl === '772 €' && zahl(b.zahl) > 1e5 && zahl(c.zahl) > 500, kurz([a.zahl, b.zahl, c.zahl]));
+    await p.click('#avangq').catch(() => {}); await p.waitForTimeout(100);
+    ok('ohne_daten_auswahl', await p.evaluate(() => [...document.querySelectorAll('#avanglist li')].map(l => l.textContent.trim()).join('|')).then(x => /^Kein bestimmtes Angebot/.test(x) && !/\|/.test(x)), '');
     ok('ohne_daten_sagt_es', /keine Angebote/.test(t.l) && !/geladen …/.test(t.stand) && !SCHLIMM.test(t.alles), kurz([t.l, t.stand]));
     await s.zu('leer');
     // halbe und falsche Einträge fliegen heraus oder zeigen nur, was sicher ist
@@ -568,7 +728,13 @@ const LAEUFE = {
     await p.reload(); await p.waitForTimeout(1500);
     const nachher = await lies(p);
     ok('angaben_bleiben', kurz(vorher) === kurz(nachher), kurz([vorher, nachher]));
-    await p.evaluate(() => localStorage.setItem('vorsorgeRechner', JSON.stringify({eigen: 'viel', alter: 900, rente: 12, kinder: ['a', 99, -1, 3, 4, 5, 6], partner: 'x', zve: null, art: '<b>', rendite: 1e9, kosten: NaN, faktor: {}, satz: '20', f: 5, angebot: 'gibtsnicht'})));
+    // Früher war „Fonds mit Versicherung“ eine eigene Art, und Garantien rechneten mit den Kosten der Versicherer
+    const alt = async o => { await p.evaluate(o => localStorage.setItem('vorsorgeRechner', JSON.stringify(o)), o); await p.reload(); await p.waitForTimeout(1500);
+      return p.evaluate(() => [document.querySelector('input[name=avart]:checked').value, document.querySelector('input[name=avvers]:checked').value, +document.getElementById('avkosten').value, document.getElementById('avang').value].join()); };
+    ok('alte_art_mit_versicherung', await alt({art: 'vers', kosten: 0.88}) === 'frei,mit,0.88,', await alt({art: 'vers', kosten: 0.88}));
+    ok('alte_garantie', await alt({art: 'g100', kosten: 0.99}) === 'g100,mit,0.99,', '');
+    ok('altes_angebot_mit_versicherung', await alt({art: 'standard', kosten: 0.4, angebot: 's48'}) === 'standard,mit,0.46,s48', await alt({art: 'standard', kosten: 0.4, angebot: 's48'}));
+    await p.evaluate(() => localStorage.setItem('vorsorgeRechner', JSON.stringify({eigen: 'viel', alter: 900, rente: 12, kinder: ['a', 99, -1, 3, 4, 5, 6], partner: 'x', zve: null, art: '<b>', rendite: 1e9, kosten: NaN, faktor: {}, satz: '20', f: 5, vers: 'ja', sz: 7, q: null, angebot: 'gibtsnicht'})));
     await p.reload(); await p.waitForTimeout(1500);
     const L = await lies(p), t = await p.evaluate(() => document.getElementById('v-vorsorge').innerText);
     ok('kaputter_speicher', zahl(L[1].zahl) > 0 && zahl(L[2].zahl) > 0 && zahl(L[3].zahl) > 0 && !SCHLIMM.test(t), kurz(L));
@@ -600,6 +766,9 @@ const LAEUFE = {
       ok(`passt_${w}`, m.quer <= 0 && !m.raus.length, kurz(m));
       ok(`knoepfe_${w}`, !m.klein.length, kurz(m.klein));
       ok(`schrift_${w}`, !m.schrift.length, kurz(m.schrift));
+      // Ein langer Name im Auswahlfeld endet vor dem Pfeil (auch bei der Bankauswahl, sie nutzt dasselbe Feld)
+      const pf = await p.evaluate(() => ['avangq', 'bankq'].map(id => { const c = getComputedStyle(document.getElementById(id)); return [id, parseFloat(c.paddingRight), c.textOverflow, c.backgroundImage.startsWith('url')]; }));
+      ok(`pfeil_frei_${w}`, pf.every(x => x[1] >= 36 && x[2] === 'ellipsis' && x[3]), kurz(pf));
       // Das Ergebnis bleibt im Bild, solange man an den Reglern dieses Schritts dreht
       for (const n of [1, 2]) {
         const y = await p.evaluate(n => { const L = [...document.querySelectorAll(`#avs${n} .avin .ctl`)].filter(e => e.offsetParent), e = L[L.length - 1]; scrollTo({top: scrollY + e.getBoundingClientRect().bottom - innerHeight * .7, behavior: 'instant'}); const r = document.querySelector(`#averg${n} .avg2`).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight]; }, n);

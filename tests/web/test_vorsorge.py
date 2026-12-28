@@ -416,6 +416,13 @@ class FestTest(unittest.TestCase):
             if "url" in x:
                 self.assertTrue(uv.gute_adresse(x["url"]), name)
 
+    def test_logos_auch_bei_eigenen_angeboten(self):
+        # ERGO, Stuttgarter und Zurich kommen nur in den eigenen Angeboten vor; ihr Logo hängt trotzdem am Anbieter
+        logo = {x["anbieter"]: uv.mit_logo(x, self.f).get("logo") for x in self.f["dazu"]}
+        self.assertEqual({k: logo[k] for k in ("Allianz", "ERGO", "R+V", "Zurich", "Württembergische", "Volkswohl Bund", "Union Investment")},
+                         {"Allianz": "avd-allianz", "ERGO": "avd-ergo", "R+V": "avd-ruv", "Zurich": "avd-zurich", "Württembergische": "avd-wuerttembergische",
+                          "Volkswohl Bund": "avd-volkswohl-bund", "Union Investment": "kvg-union-investment"})
+
     def quelle(self, q, wo):
         self.assertEqual(set(q), {"name", "url"}, wo)
         self.assertTrue(uv.gute_adresse(q["url"]), wo)

@@ -592,12 +592,8 @@ function stand() {
   el.textContent = t.join('\u00a0· ');
 }
 function kachel() {
-  const z = $('t-em-zins'), l = $('t-em-live');
-  if (!z || !l) return;
-  const g = S.doc?.metalle?.gold, s = S.doc?.metalle?.silber;
-  if (!g || !ok(g.eur)) { z.textContent = ''; l.textContent = ''; return; }
-  z.innerHTML = `${esc(nf(0).format(Math.round(g.eur)))}<small>€</small>`;
-  l.innerHTML = `Gold je Feinunze${ok(g.diffPz) ? ` · <span class="${klasse(g.diffPz)}">${esc(pfeil(g.diffPz) + pz(Math.abs(g.diffPz)))}</span>` : ''}${s && ok(s.eur) ? ` · Silber ${esc(eur2(s.eur))}` : ''}`;
+  const eur = S.doc?.metalle?.gold?.eur;
+  window.anlageKachel('em', ok(eur) && nf(0).format(Math.round(eur)), '€', '1 Unze Gold');
 }
 
 /* ---------- Für Startseite und Suche ---------- */

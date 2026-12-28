@@ -43,6 +43,14 @@ function datenbank(sammlungen) {
   const geladen = [];
   p.on('request', r => { const m = /\/daten\/([\w.-]+)\.json$/.exec(r.url()); if (m) geladen.push(m[1]); });
 
+  // oben auf der Seite: die Zeit aus daten/stand.json (bericht.json der Fixture: 21.12.2026, 3:41 Uhr)
+  await pruefe('zuletzt_aktualisiert', async () => {
+    const lies = () => p.evaluate(() => { const e = document.getElementById('aktstand'); return [(e?.textContent || '').replace(/\u00a0/g, ' '), !!e?.checkVisibility()]; });
+    await p.waitForFunction(() => document.getElementById('aktstand')?.textContent, null, {timeout: 5000}).catch(() => {});
+    const r = await lies();
+    return (r[0] === 'Zuletzt aktualisiert: 21.12.2026, 03:41 Uhr' && r[1]) || JSON.stringify(r);
+  });
+
   await pruefe('alle_bereiche_haben_daten', async () => {
     const schlecht = [];
     for (const [v, h] of Object.entries(ANSICHTEN)) {

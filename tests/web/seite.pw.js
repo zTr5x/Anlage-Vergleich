@@ -92,6 +92,21 @@ const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgel
       return (r.sichtbar && /etwa alle zwei Stunden.*\. Zuletzt: 21\.12\.2026, 03:41 Uhr\.$/.test(r.zeile) && /^6 Fonds und ETFs · neueste Kurse vom 18\.12\.2026, 22:47 Uhr · alle zwei Stunden aktualisiert$/.test(r.fonds)) || JSON.stringify(r);
     });
 
+    // … und klein ganz oben, in jedem Bereich gleich: über der Überschrift, unter Meldung und Kopfzeile, nicht unter dem Bild
+    await pruefe('zuletzt_aktualisiert', async () => {
+      const schlecht = [];
+      for (const h of ['#start', '#fonds', '#krypto', '#vergleich', '#start']) {
+        await p.evaluate(h => { location.hash = h; scrollTo(0, 0); }, h);
+        await p.waitForTimeout(120);
+        const r = await p.evaluate(() => { const e = document.getElementById('aktstand'); if (!e) return {fehlt: true};
+          const g = document.createRange(); g.selectNodeContents(e); const a = g.getBoundingClientRect(), s = getComputedStyle(e), h = document.querySelector('.view:not([hidden]) h1').getBoundingClientRect();
+          const kopf = Math.max(0, ...['#eil', '.nav'].map(q => document.querySelector(q)).filter(x => x?.checkVisibility()).map(x => x.getBoundingClientRect().bottom));
+          return {text: e.textContent.replace(/\u00a0/g, ' '), px: parseFloat(s.fontSize), oben: a.top - kopf, abstand: h.top - a.bottom, hoch: a.height, links: a.left, rechts: innerWidth - a.right, hg: document.getElementById('hg').getBoundingClientRect().top - a.bottom}; });
+        if (!(r.text === 'Zuletzt aktualisiert: 21.12.2026, 03:41 Uhr' && r.px >= 13 && r.px <= 15 && r.oben >= 0 && r.oben <= 24 && r.abstand >= 8 && r.hoch < 40 && r.links >= 8 && r.rechts >= 8)) schlecht.push([h, r]);
+      }
+      return schlecht.length ? JSON.stringify(schlecht) : true;
+    });
+
     // Vormerken schreibt in die Datenbank von Claude: Hier könnte es nur scheitern, also gibt es das Feld nicht
     await pruefe('fonds_vormerken_nur_in_claude', async () => {
       const lies = () => p.evaluate(() => ({feld: !!document.getElementById('fwunsch')?.checkVisibility(), text: document.querySelector('main').innerText.replace(/\u00a0/g, ' ')}));

@@ -454,12 +454,8 @@ function stand() {
     S.doc.stand ? ('Stand ' + datumText(S.doc.stand)).replace(/ /g, '\u00a0') : ''].filter(Boolean).join('\u00a0· ');
 }
 function kachel() {
-  const z = $('t-fg-zins'), l = $('t-fg-live');
-  if (!z || !l) return;
   const R = angebote().map(a => rechne(a, 10000, 12)).filter(r => r && !r.weg).sort(SORTF.zins);
-  if (!R.length) { z.textContent = ''; l.textContent = ''; return; }
-  z.innerHTML = `${esc(nf(2).format(R[0].p))}<small>%</small>`;
-  l.innerHTML = `Für 1 Jahr fest bei <b>${esc(R[0].a.bank)}</b> · ${nf(0).format(angebote().length)} Angebote`;
+  window.anlageKachel('fg', R.length > 0 && nf(2).format(R[0].p), '%', '1 Jahr fest');
 }
 
 /* ---------- Für Startseite und Suche ---------- */

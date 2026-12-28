@@ -167,13 +167,7 @@
      Was sich nicht laden ließ, fehlt danach im Vorrat und ist beim nächsten Nachsehen wieder dran. */
   const ABSTAND = 15 * 60e3;
   const holeFassung = () => fetch('/version.json', {credentials: 'same-origin', cache: 'no-cache'}).then(r => (r.ok ? r.json() : null))
-    .then(x => { bereit(() => standZeigen(x?.daten)); return typeof x?.gebaut === 'string' ? x.gebaut : null; }).catch(() => null);
-  // unten auf der Seite: wann die Daten zuletzt geholt wurden
-  const ZEIT = new Intl.DateTimeFormat('de-DE', {timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
-  function standZeigen(iso) {
-    const t = Date.parse(iso || ''), el = document.getElementById('datenstand');
-    if (el && t > 0) el.textContent = ` Zuletzt: ${ZEIT.format(t)} Uhr.`;
-  }
+    .then(x => { bereit(() => window.anlageStand(x?.daten)); return typeof x?.gebaut === 'string' ? x.gebaut : null; }).catch(() => null);
   let geprueft = Date.now(), fassung = holeFassung();   // vor den Daten geholt: Kommt dazwischen etwas Neues, fällt es beim Nachsehen auf
   async function nachholen(url) {
     const alt = JSON.stringify(await vorrat.get(url)?.catch(() => undefined));

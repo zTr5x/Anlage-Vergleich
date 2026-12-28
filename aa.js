@@ -270,10 +270,8 @@ function stand() {
   el.textContent = [`Die ${S.liste.length} meistgehandelten Aktienanleihen bei comdirect`, zeit].filter(Boolean).join('\u00a0· ');
 }
 function kachel() {
-  const z = $('t-aa-zins'), t = $('t-aa-live');
   const best = S.liste.filter(a => stufe(a) <= 1 && a.tage >= 180).sort((a, b) => b.kup - a.kup)[0];
-  if (z) z.innerHTML = best ? `${esc(nf(2).format(best.kup))}<small>%</small>` : '';
-  if (t) t.textContent = best ? `Höchster Zins bei niedrigem oder mittlerem Risiko: ${best.name}` : '';
+  window.anlageKachel('aa', best && nf(2).format(best.kup), '%', 'Zins mit Kursrisiko');
 }
 
 /* ---------- Für Startseite und Suche ---------- */

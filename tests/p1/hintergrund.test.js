@@ -175,19 +175,18 @@ const saetze = p => p.evaluate(() => [...document.querySelectorAll('#hg .hg-satz
       if (!(m.n === 1 && m.art && m.eigene === 1 && m.alle === 2 && m.dauer >= 6000 && m.zustaende >= 6 && (m.anfang === 1 || x.sek === 'bauspar'))) starr.push(x.sek + ' ' + JSON.stringify(m));
     }
     ok('eigene_bewegung', starr.length === 0, starr.join(' | ').slice(0, 900));
-    // Der Glanz liegt ganz auf Gold und Schlüssel und auf keinem anderen Stern: auf hellem Grund fehlte sonst scheinbar ein Stück
+    // Der Glanz liegt ganz auf Gold und Schlüssel, auch wenn er sich dreht (der ganze Kreis um ihn): auf hellem Grund fehlte sonst scheinbar ein Stück
     const glanz = [];
     for (const h of ['#edelmetalle', '#darlehen']) {
       await gehe(p, h, 300);
       glanz.push(await p.evaluate(() => {
-        const b = document.querySelector('#hg .x-blitz path').getBBox(), r = b.width / 2, x = b.x + r, y = b.y + r;
+        const b = document.querySelector('#hg .x-blitz path').getBBox(), r = b.height / 2, x = b.x + b.width / 2, y = b.y + r;
         const M = [...document.querySelectorAll('#hg .hg-m :is(path,rect,circle)')].filter(e => getComputedStyle(e).fill !== 'none');
         const neben = Array.from({length: 16}, (_, i) => i * Math.PI / 8).filter(w => !M.some(e => e.isPointInFill(new DOMPoint(x + r * Math.cos(w), y + r * Math.sin(w)))));
-        const nah = [...document.querySelectorAll('#hg .hg-s path')].map(e => e.getBBox()).filter(q => Math.hypot(q.x + q.width / 2 - x, q.y + q.height / 2 - y) < r + q.width / 2);
-        return {r, neben: neben.length, nah: nah.length};
+        return {r, neben: neben.length};
       }));
     }
-    ok('glanz_liegt_auf_dem_motiv', glanz.every(g => g.r >= 8 && !g.neben && !g.nah), JSON.stringify(glanz));
+    ok('glanz_liegt_auf_dem_motiv', glanz.every(g => g.r >= 8 && !g.neben), JSON.stringify(glanz));
     await gehe(p, '#festgeld', 1300);
     // im Ruhezustand rechnet die Seite nichts: kein Layout, keine Stilberechnung je Bild (ohne den Rand des Steuerrechners, der hat eine eigene Animation)
     await p.addStyleTag({content: '.stxk::before{animation:none!important}'});
@@ -246,6 +245,7 @@ const saetze = p => p.evaluate(() => [...document.querySelectorAll('#hg .hg-satz
       document.addEventListener('click', () => { t0 = performance.now(); requestAnimationFrame(schritt); }, {capture: true, once: true});
     });
     await p.locator('.t-fg a.tcl').scrollIntoViewIfNeeded();
+    await p.evaluate(() => scrollTo({top: Math.max(scrollY, 140), behavior: 'instant'}));
     await p.waitForTimeout(700);
     const gescrollt = await p.evaluate(() => scrollY);
     await p.click('.t-fg a.tcl');
@@ -330,6 +330,7 @@ const saetze = p => p.evaluate(() => [...document.querySelectorAll('#hg .hg-satz
       return {n: L.length, haupt: L.filter(a => a.compositeFailed).map(a => `${a.nodeName} ${a.displayName || ''} ${a.compositeFailed}`)};
     };
     const kachel = async k => {
+      await p.mouse.move(1270, 6); // weg von der Seitenleiste, sonst bleibt sie offen und liegt über der linken Kachel
       await p.locator(k + ' a.tcl').scrollIntoViewIfNeeded();
       await p.waitForTimeout(500);
       await p.evaluate(() => { window.__s.length = 0; });

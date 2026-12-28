@@ -391,12 +391,8 @@ function stand() {
   el.textContent = [`${n} Tarife von ${k} Bausparkassen`, g ? ('geprüft am ' + datumText(g)).replace(/ /g, '\u00a0') : ''].filter(Boolean).join('\u00a0· ');
 }
 function kachel() {
-  const el = $('t-bsv-live');
-  if (!el) return;
-  const T = [...S.tarife.values()].filter(t => Array.isArray(t.eff) && sicher(t));
-  if (!T.length) { el.textContent = ''; return; }
-  const min = Math.min(...T.map(t => t.eff[0]));
-  el.innerHTML = `Darlehen effektiv ab <b>${esc(pz(min))}</b> · ${S.tarife.size} Tarife`;
+  const E = [...S.tarife.values()].filter(t => Array.isArray(t.eff) && sicher(t)).map(t => t.eff[0]);
+  window.anlageKachel('bsv', E.length > 0 && nf(2).format(Math.min(...E)), '%', 'Darlehen effektiv', 'ab');
 }
 
 /* ---------- Für Startseite und Suche ---------- */

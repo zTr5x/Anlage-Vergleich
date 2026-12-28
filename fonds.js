@@ -246,18 +246,8 @@ function standZeile() {
 
 /* ---------- Startseite ---------- */
 function startKacheln() {
-  const el = $('t-fonds-live');
-  if (el) {
-    const w = S.fonds.get('IE00B4L5Y983'), d1 = w ? tagAend(w).d1 : null;
-    el.innerHTML = ok(d1)
-      ? `MSCI World zuletzt <span class="${perfKlasse(d1)}">${esc(pfeil(d1) + pct(d1))}</span> · ${esc(nf(0).format(S.fonds.size))} Fonds`
-      : (S.fonds.size ? `${esc(nf(0).format(S.fonds.size))} Fonds und ETFs` : '');
-  }
-  const da = S.top && ok(S.top.zins) && typeof S.top.bank === 'string';
-  const z = $('t-tg-zins');
-  if (z) z.innerHTML = da ? `${esc(nf(2).format(S.top.zins))}<small>%</small>` : '';
-  const t = $('t-tg-live');
-  if (t) t.textContent = da ? `Bestes Angebot gerade bei ${S.top.bank}` : '';
+  window.anlageKachel('fonds', S.fonds.size > 0 && nf(0).format(S.fonds.size), '', 'Fonds und ETFs');
+  window.anlageKachel('tg', ok(S.top?.zins) && nf(2).format(S.top.zins), '%', 'höchster Zins');
 }
 document.addEventListener('tg-top', e => { S.top = e.detail || null; startKacheln(); });
 

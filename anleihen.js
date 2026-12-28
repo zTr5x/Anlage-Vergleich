@@ -1000,13 +1000,8 @@ function skala() {
 
 /* ---------- Startseite ---------- */
 function kachel() {
-  const z = $('t-an-zins'), l = $('t-an-live');
-  if (!z || !l) return;
   const y = S.doc ? bundBei(10) : null;
-  if (!ok(y)) { z.textContent = ''; l.textContent = ''; return; }
-  z.innerHTML = `${esc(minus(nf(2).format(y)))}<small>%</small>`;
-  // die Anzahl erst, wenn alle Gruppen da sind: Sie lädt etwas später nach
-  l.innerHTML = 'Rendite für 10 Jahre beim Bund' + (GRUPPEN.some(([g]) => laedt(g)) ? '' : ` · ${nf(0).format(S.doc.L.length)} Anleihen`);
+  window.anlageKachel('an', ok(y) && minus(nf(2).format(y)), '%', 'Bund, 10 Jahre');
 }
 
 /* ---------- Für Startseite und Suche ---------- */

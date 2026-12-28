@@ -48,7 +48,7 @@ const zurStart = async p => { await p.evaluate(() => { location.hash = '#start';
       const b = t ? t.querySelectorAll('svg.bild') : [];
       const svg = b[0];
       const r = svg?.getBoundingClientRect();
-      return {sek, n: b.length, klasse: !!svg?.classList.contains('b-' + sek), ebenen: !!(svg?.querySelector('g.zb') && svg.querySelector('g.zm') && svg.querySelector('g.zf')),
+      return {sek, n: b.length, klasse: !!svg?.classList.contains('b-' + sek), ebenen: !!(svg?.querySelector('g.zm') && svg.querySelector('g.zf')),
         still: svg?.getAttribute('aria-hidden') === 'true', fx: +svg?.dataset.fx, fy: +svg?.dataset.fy, gross: r ? r.width > 80 && r.height > 40 : false};
     }), SEK);
     const schlecht = k.filter(x => x.n !== 1 || !x.klasse || !x.ebenen || !x.still || !(x.fx > 0) || !(x.fy > 0) || !x.gross);

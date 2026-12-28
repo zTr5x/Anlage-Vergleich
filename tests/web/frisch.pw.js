@@ -9,16 +9,17 @@ const VIERTEL = '16:00';   // etwas mehr als der Abstand von 15 Minuten
 
 // Seite mit eigener Uhr und Daten, die der Test ändern kann:
 //   z.fassung      was /version.json meldet (null: nicht erreichbar)
+//   z.stand        wann die Daten geholt wurden, steht auch in /version.json
 //   z.neu[name]    ändert die Antwort von /daten/name.json, name auch „kurse/ISIN“
 //   z.kaputt       Namen, die der Server gerade nicht liefert
 //   z.warten[name] diese Antwort kommt erst, wenn das Versprechen erfüllt ist
 //   z.abrufe       was die Seite geholt hat; z.ereignisse() die Bereiche, die sie neu gezeichnet hat
 async function offen(hash, groesse = {}) {
   const s = await oeffnen({pfad: null, ...groesse}), p = s.page;
-  const z = {...s, p, fassung: 'A', neu: {}, kaputt: new Set(), warten: {}, abrufe: []};
+  const z = {...s, p, fassung: 'A', stand: '2026-12-23T11:41:00+01:00', neu: {}, kaputt: new Set(), warten: {}, abrufe: []};
   await p.route(u => u.pathname === '/version.json', r => {
     z.abrufe.push('version');
-    return z.fassung === null ? r.fulfill({status: 503, body: ''}) : r.fulfill({json: {gebaut: z.fassung}});
+    return z.fassung === null ? r.fulfill({status: 503, body: ''}) : r.fulfill({json: {gebaut: z.fassung, daten: z.stand}});
   });
   await p.route(u => /^\/daten\/.+\.json$/.test(u.pathname), async r => {
     const name = new URL(r.request().url()).pathname.slice(7, -5);
@@ -101,6 +102,18 @@ const doc = (j, id) => j.docs.find(d => d.id === id).data;
       await sicht(true); await sicht(false);
       await pause(400);
       return !z.abrufe.length || 'sofort wieder nachgesehen: ' + z.abrufe.join(', ');
+    });
+    await pruefe('zeit_oben_zieht_mit', async () => {
+      const oben = () => z.text('aktstand'), alt = await oben(), neu = 'Zuletzt aktualisiert: 23.12.2026, 15:41 Uhr';
+      z.stand = '2026-12-23T15:41:00+01:00'; z.fassung = 'D';
+      await z.vor();
+      if (alt !== 'Zuletzt aktualisiert: 23.12.2026, 11:41 Uhr' || !await bis(async () => await oben() === neu)) return alt + ' → ' + await oben();
+      // Antwortet der Server gerade nicht, bleibt die letzte bekannte Zeit stehen
+      z.fassung = null;
+      await z.vor();
+      if (!await bis(() => z.abrufe.length)) return 'nicht nachgesehen';
+      await pause(300);
+      return await oben() === neu || 'nach dem Ausfall: ' + await oben();
     });
     await z.zu('neue_daten');
   }

@@ -3,6 +3,7 @@
    Website; eine Aktualisierung ist damit ein Schritt statt Tausender Schreibvorgänge.
      daten/<sammlung>.json          {"docs": [{"id", "data"}]}   alles in einer Datei
      daten/<sammlung>-<fach>.json   dasselbe, aufgeteilt: je Dokument eine Datei oder nach dem Fach der Kennung
+     daten/stand.json               {"daten": Zeit}          wann die Daten geholt wurden, steht oben auf der Seite
    window.anlageDb() liefert den Bereichen einen Zugriff wie die Datenbank. Was nicht in TEILE steht (Tagesgeld,
    Nachrichten, Einstellungen), kommt weiter aus der Datenbank. In die öffentliche Seite wird das hier nicht eingebaut. */
 (() => {
@@ -84,4 +85,5 @@
     doc: pfad => { const [s, ...rest] = pfad.split('/'); return inDatei(s) ? dokument(s, rest.join('/')) : spaeter(d => d.doc(pfad)); },
   });
   window.anlageDb = () => db;
+  fetch('daten/stand.json').then(r => (r.ok ? r.json() : null)).then(x => window.anlageStand(x?.daten)).catch(() => {});
 })();

@@ -14,12 +14,13 @@ const texte = (p, v) => p.evaluate(v => {
   const c = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
   const farbe = s => { c.clearRect(0, 0, 1, 1); c.fillStyle = s; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data]; };
   const oben = Math.max(0, (innerWidth < 1100 ? document.querySelector('.nav') : document.getElementById('eil')).getBoundingClientRect().bottom);
-  const W = document.createTreeWalker(document.getElementById('v-' + v), NodeFilter.SHOW_TEXT), L = [];
-  for (let n; (n = W.nextNode());) {
+  const L = [], T = [];
+  for (const id of ['aktstand', 'v-' + v]) for (let W = document.createTreeWalker(document.getElementById(id), NodeFilter.SHOW_TEXT), n; (n = W.nextNode());) T.push(n);
+  for (const n of T) {
     const e = n.parentElement;
     if (!n.data.trim() || !e.checkVisibility({checkOpacity: true, checkVisibilityCSS: true}) || e.closest('.sr,[disabled],svg')) continue;
     let deckt = false, sicht = [0, oben, innerWidth, innerHeight];
-    for (let a = e; a && a.id !== 'inhalt'; a = a.parentElement) {
+    for (let a = e; a && a.id !== 'inhalt' && a.id !== 'aktstand'; a = a.parentElement) {
       const s = getComputedStyle(a);
       if (s.backgroundImage !== 'none' || farbe(s.backgroundColor)[3] > 250) { deckt = true; break; }
       if (/auto|scroll|hidden|clip/.test(s.overflowX)) { const r = a.getBoundingClientRect(); sicht = [Math.max(sicht[0], r.left), Math.max(sicht[1], r.top), Math.min(sicht[2], r.right), Math.min(sicht[3], r.bottom)]; }
@@ -82,7 +83,8 @@ const anhalten = (p, t, zug) => p.evaluate(([t, zug]) => {
 
 async function lauf(name) {
   const {opts, lokal, bewegt} = LAEUFE[name], s = await seite({...opts, hash: '#fonds', warte: 1200}, {lokal}), p = s.page;
-  await p.addStyleTag({content: '.ohnetext #inhalt .view *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}.ohnetext #inhalt .view :is(svg,img,.logo){visibility:hidden!important}'});
+  await p.addStyleTag({content: '.ohnetext :is(#aktstand,#inhalt .view *){color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}.ohnetext #inhalt .view :is(svg,img,.logo){visibility:hidden!important}'});
+  await p.evaluate(() => window.anlageStand('2026-12-28T09:33:00+01:00'));
   const schlecht = [];
   let n = 0, min = {k: 99}, probe = 0;
   for (const [v, hash] of /^(desk|handy)-(dunkel|hell)$/.test(name) ? [...SEK, ...FARBEN] : SEK) {

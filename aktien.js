@@ -235,14 +235,8 @@ const istDa = () => window.anlageZiel?.v === 'aktien';
 
 /* ---------- Startseite ---------- */
 function kachel() {
-  const z = $('t-ak-zins'), l = $('t-ak-live');
-  if (!z || !l) return;
-  const b = S.doc?.band?.find(x => x.id === 'dax'), x = index('dax') || S.doc?.indizes[0];
-  if (!x) { z.textContent = ''; l.textContent = ''; return; }
-  const mitDax = !!(b && ok(b.pz) && x.id === 'dax');
-  z.textContent = mitDax ? spz(b.pz) : '';
-  const g = x.gewinner[0], v = x.verlierer[0], d = stand(x);
-  l.innerHTML = [mitDax ? `DAX${d ? ' am ' + esc(datum(d).replace(/\d{4}$/, '')) : ''}` : esc(x.name), g ? `Top: ${esc(g.n)} <span class="up">${esc(spz(g.pz))}</span>` : '', v ? `Flop: ${esc(v.n)} <span class="down">${esc(spz(v.pz))}</span>` : ''].filter(Boolean).join(' · ');
+  const pz = S.doc?.band?.find(x => x.id === 'dax')?.pz, x = index('dax'), d = x && stand(x);
+  window.anlageKachel('ak', x && ok(pz) && spz(pz).slice(0, -2), '%', 'DAX' + (d ? ' am ' + datum(d).replace(/\d{4}$/, '') : ''));
 }
 
 /* ---------- Für Startseite und Suche ---------- */

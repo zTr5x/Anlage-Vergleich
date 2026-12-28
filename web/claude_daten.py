@@ -62,6 +62,15 @@ def sammle(stand: Path) -> dict:
     return dateien
 
 
+def letzter_lauf(stand: Path):
+    """Zeit des letzten Laufs aus bericht.json; None, wenn sie fehlt."""
+    try:
+        lauf = json.loads((Path(stand) / "bericht.json").read_text(encoding="utf-8")).get("lauf")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return lauf if isinstance(lauf, str) else None
+
+
 def baue(stand: Path, aus: Path) -> dict:
     """Schreibt die Dateien und gibt Dateiname → Größe in Byte zurück."""
     aus = Path(aus)
@@ -74,8 +83,8 @@ def baue(stand: Path, aus: Path) -> dict:
             p.unlink()
     aus.mkdir(parents=True, exist_ok=True)
     groesse = {}
-    for name, docs in dateien.items():
-        roh = json.dumps({"docs": docs}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    for name, inhalt in [*((n, {"docs": d}) for n, d in dateien.items()), ("stand", {"daten": letzter_lauf(stand)})]:
+        roh = json.dumps(inhalt, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         (aus / f"{name}.json").write_bytes(roh)
         groesse[name] = len(roh)
     return groesse

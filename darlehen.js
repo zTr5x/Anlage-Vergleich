@@ -933,13 +933,8 @@ function stand() {
   el.textContent = [`${raten().length} Ratenkredite und ${bau().length}\u00a0Baufinanzierungen`, S.doc.stand ? ('Stand ' + datumText(S.doc.stand)).replace(/ /g, '\u00a0') : ''].filter(Boolean).join('\u00a0· ');
 }
 function kachel() {
-  const z = $('t-dl-zins'), l = $('t-dl-live');
-  if (!z || !l) return;
   const R = raten().map(a => rkRechne(a, 10000, 36)).filter(r => r && !r.weg).sort(RK_SORTF.zins);
-  if (!R.length) { z.textContent = ''; l.textContent = ''; return; }
-  const bf = bau().map(a => a.z?.[10]?.[80]?.[1]).filter(ok).sort((x, y) => x - y)[0];
-  z.innerHTML = `${esc(nf(2).format(R[0].eff))}<small>%</small>`;
-  l.innerHTML = `Ratenkredit über 10.000 € für 3 Jahre bei <b>${esc(R[0].a.bank)}</b>${bf ? ` · Baufinanzierung 10 Jahre fest ab ${esc(pz(bf))}` : ''}`;
+  window.anlageKachel('dl', R.length > 0 && nf(2).format(R[0].eff), '%', 'Ratenkredit effektiv', 'ab');
 }
 function zeigeAngebot(art, id, p) {
   bauen();

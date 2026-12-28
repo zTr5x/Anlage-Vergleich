@@ -48,6 +48,20 @@ class ClaudeDaten(unittest.TestCase):
         self.assertEqual(claude_daten.fach("maerkte", "movers"), "maerkte-movers")
         self.assertEqual(claude_daten.fach("fonds", "DE0008474024"), "fonds")
 
+    def test_zeit_des_letzten_laufs(self):
+        # steht oben auf der Seite („Zuletzt aktualisiert“); ohne Bericht oder ohne Zeit bleibt die Zeile leer
+        faelle = {"da": (None, lies(STAND / "bericht.json")["lauf"]), "fehlt": ("", None), "kaputt": ("{", None), "liste": ("[]", None), "keine_zeit": ('{"lauf": 5}', None)}
+        for name, (inhalt, soll) in faelle.items():
+            with self.subTest(name):
+                stand, aus = self.t / name, self.t / ("daten-" + name)
+                shutil.copytree(STAND, stand)
+                if inhalt == "":
+                    (stand / "bericht.json").unlink()
+                elif inhalt is not None:
+                    (stand / "bericht.json").write_text(inhalt, encoding="utf-8")
+                self.assertIn("stand", claude_daten.baue(stand, aus))
+                self.assertEqual(lies(aus / "stand.json"), {"daten": soll})
+
     def test_alte_dateien_weg(self):
         aus = self.t / "daten"
         aus.mkdir()

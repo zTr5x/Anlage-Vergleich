@@ -17,19 +17,20 @@ execFileSync('python3', ['-I', path.join(REPO, 'web', 'claude_daten.py'), '--sta
 const lies = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const klar = x => JSON.parse(JSON.stringify(x));   // aus dem anderen Kontext: nur der Inhalt zählt
 
-// geladen: Liste aller Adressen; stoerung(adresse) darf eine Antwort vorgeben; db: was die Datenbank kann (null: keine da)
+// geladen: Liste aller Adressen (ohne daten/stand.json, die Uhrzeit holt das Skript gleich am Anfang); stoerung(adresse) darf eine Antwort vorgeben;
+// db: was die Datenbank kann (null: keine da); stand: Uhrzeiten, die an die Seite gehen
 function seite({stoerung = () => null, db = null} = {}) {
-  const geladen = [];
-  const window = {claude: {use: async n => (n === 'db' ? db : null)}};
+  const geladen = [], stand = [];
+  const window = {claude: {use: async n => (n === 'db' ? db : null)}, anlageStand: x => stand.push(x)};
   const fetch = async url => {
-    geladen.push(url);
+    if (url !== 'daten/stand.json') geladen.push(url);
     const s = stoerung(url, geladen.length);
     if (s) return s;
     const f = path.join(TMP, url);
     return fs.existsSync(f) ? {ok: true, status: 200, json: async () => lies(f)} : {ok: false, status: 404, json: async () => null};
   };
   vm.runInNewContext(fs.readFileSync(path.join(REPO, 'claude-daten.js'), 'utf8'), {window, fetch, structuredClone, console});
-  return {anlageDb: window.anlageDb, geladen};
+  return {anlageDb: window.anlageDb, geladen, stand};
 }
 const einmal = x => new Promise((ok, nein) => x.onSnapshot(ok, nein));
 
@@ -42,6 +43,18 @@ test('jedes Dokument der Fixture ist über die Dateien zu lesen', async () => {
       assert.equal(d.id, id);
       assert.deepEqual(klar(d.data()), lies(path.join(STAND, s, f)), s + '/' + id);
     }
+});
+
+test('die Uhrzeit der letzten Aktualisierung geht gleich an die Seite', async () => {
+  const warte = () => new Promise(r => setTimeout(r, 20));
+  const a = seite();
+  await warte();
+  assert.deepEqual(a.stand, [lies(path.join(STAND, 'bericht.json')).lauf]);
+  // fehlt die Datei, bleibt die Zeile leer, und nichts bricht ab
+  const b = seite({stoerung: u => (u === 'daten/stand.json' ? {ok: false, status: 404, json: async () => { throw new Error('nein'); }} : null)});
+  await warte();
+  assert.deepEqual(b.stand, [undefined]);
+  assert.equal((await b.anlageDb().collection('fonds').get()).empty, false);
 });
 
 test('eine Sammlung kommt als Schnappschuss wie aus der Datenbank', async () => {

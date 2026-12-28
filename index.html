@@ -452,32 +452,39 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 .h3s{font-size:21px;font-weight:600;letter-spacing:-.01em;margin-bottom:12px}
 .h4s{font-size:17px;font-weight:600;margin:22px 0 10px}
 
-.shero{padding-bottom:clamp(26px,4vw,44px)}
-.tiles{list-style:none;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles>.tile:last-child:nth-child(odd){grid-column:1/-1;min-height:clamp(250px,26vw,310px)}}
-.tile{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:10px;min-height:clamp(320px,42vw,440px);padding:clamp(26px,4vw,44px);border-radius:28px;background:var(--card)}
-.tk{font-size:15px;font-weight:600;color:var(--mut)}
-.tile h3{font-size:clamp(34px,4.8vw,50px);line-height:1.05;font-weight:700;letter-spacing:-.025em}
+.shero{padding-top:clamp(22px,3.6vw,46px);padding-bottom:clamp(24px,3.4vw,38px)}
+.tsec{container-type:inline-size}
+#v-start>.wrap{max-width:1284px}
+/* Kacheln der Startseite: glatte, kräftige Farbe, Name, eine Zahl, ein paar Worte und das Bild des Bereichs (flug.js) auf dem Boden der Kachel.
+   Immer drei nebeneinander, auch am Handy; alle Maße hängen an der Breite der Liste. Bleibt in der letzten Reihe Platz, füllt ihn die letzte Kachel.
+   Name, Zahl und Worte einer Reihe stehen auf einer Höhe (subgrid). Schrift schwarz oder weiß, je nach Farbe mindestens 7:1 */
+.tiles{--tl:clamp(8px,1.3cqi,16px);--tb:clamp(140px,21cqi,264px);list-style:none;margin:0;padding:0;display:grid;gap:var(--tl);grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile{--kt:#fff;position:relative;isolation:isolate;overflow:hidden;display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0;grid-template-columns:minmax(0,1fr);padding:clamp(11px,1.9cqi,24px) clamp(9px,1.9cqi,24px) calc(var(--tb)*.52);border-radius:clamp(10px,1.3cqi,16px);background:var(--kf);color:var(--kt)}
+.tile:last-child:nth-child(3n+2){grid-column:span 2}
+.tile:last-child:nth-child(3n+1){grid-column:1/-1}
+.tile h3{font-size:clamp(14px,2.35cqi,28px);line-height:1.15;font-weight:700;letter-spacing:-.01em;align-self:start}
 .tcl,.tcl:hover{color:inherit;text-decoration:none}
-.tcl::after{content:'';position:absolute;inset:0;z-index:2;border-radius:28px}
+.tcl::after{content:'';position:absolute;inset:0;z-index:2;border-radius:inherit}
 .tcl:focus-visible{outline:none}
-.tcl:focus-visible::after{outline:3px solid var(--blue);outline-offset:-3px}
-.tx{font-size:clamp(17px,1.9vw,19px);line-height:1.4;color:var(--mut);max-width:24em}
-.tlive{font-size:15px;font-weight:500}
-.tlive:empty{display:none}
-.tgo{margin-top:auto;padding-top:8px;font-size:17px;font-weight:500;color:var(--blue)}
-.tile:hover .tgo{text-decoration:underline}
-.t-fonds{background:linear-gradient(150deg,#05214f,#0a4aa8 58%,#2f86e8);color:#fff}
-.t-fonds .tk,.t-fonds .tx{color:rgba(255,255,255,.84)}
-.t-fonds .tgo,.t-fonds .tlive .up,.t-fonds .tlive .down{color:#fff}
-.t-fonds .tlive span{font-weight:700}
-/* Bilder der Vergleiche (flug.js): unten rechts in der Kachel, nach links zum Text hin ausgeblendet */
-.tile>.bild{position:absolute;z-index:-1;right:0;bottom:0;width:min(52%,200px);height:auto;pointer-events:none;-webkit-mask-image:linear-gradient(100deg,transparent 8%,#000 54%);mask-image:linear-gradient(100deg,transparent 8%,#000 54%)}
-.t-fonds>.bild,.t-em>.bild,.t-kr>.bild,.t-bsv>.bild{width:min(60%,230px)}
-@media(max-width:374px){.t-kr>.bild{width:min(50%,170px)}}
-.tiles .tgo{padding-top:44px}
-@media(max-width:759px){.t-aa .tgo{max-width:9em}}
-@media(min-width:760px){.tile>.bild{width:min(56%,270px)}.t-fonds>.bild,.t-em>.bild,.t-kr>.bild,.t-bsv>.bild{width:min(66%,330px)}.tiles>.tile:last-child:nth-child(odd)>.bild{width:min(40%,380px)}.tiles .tgo{padding-top:60px}}
+.tcl:focus-visible::after{outline:3px solid currentColor;outline-offset:-6px}
+.tbig{margin-top:clamp(4px,.7cqi,8px);font-size:clamp(17px,5.1cqi,62px);font-weight:800;letter-spacing:-.035em;line-height:1.05;white-space:nowrap}
+.tbig.lang{font-size:clamp(14px,4.1cqi,49px)}
+.tbig small{font-size:.5em;font-weight:700;letter-spacing:0}
+.tlive{margin-top:clamp(1px,.3cqi,4px);font-size:clamp(13px,1.3cqi,16px);line-height:1.25;font-weight:500}
+.tile>.bild{--b:calc(var(--tb)*var(--bk,1));position:absolute;z-index:-1;right:calc(var(--b)*-.012);bottom:calc(var(--b)*-.038);width:var(--b);height:auto;color:inherit;pointer-events:none}
+@container (min-width:640px){.tile{padding-bottom:clamp(20px,1.9cqi,24px);min-height:calc(var(--tb)*.5 + 76px)}.tlive{max-width:calc(100% - var(--tb)*.52)}}
+.t-fonds{--kf:#0a4bd1}
+.t-tg{--kf:#35c95a;--kt:#0b0b0f}
+.t-ak{--kf:#4a2fc9}
+.t-fg{--kf:#2bc4bd;--kt:#0b0b0f}
+.t-an{--kf:#7b2aa8;--bk:.9}
+.t-em{--kf:#ffc21f;--kt:#0b0b0f;--bk:1.24}
+.t-kr{--kf:#3a4b70;--bk:.94}
+.t-aa{--kf:#ff7fb2;--kt:#0b0b0f}
+.t-bsv{--kf:#0b5f3c}
+.t-dl{--kf:#ff8a1f;--kt:#0b0b0f}
+.t-vg{--kf:#ad1c12}
+.t-vg .tlive{grid-row:2}
 .b-fonds,.b-aktien,.b-edelmetalle,.b-krypto,.b-bauspar{color:#fff}
 .b-tagesgeld{color:var(--blue)}
 .b-festgeld{color:light-dark(#0b7373,#5ad1c3)}
@@ -571,18 +578,10 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 .flug{position:fixed;inset:0;z-index:2147483000;overflow:hidden;contain:strict;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .flug>*{position:absolute;pointer-events:none}
 .flug-grund{inset:0}
-.flug-licht{left:50%;top:50%;width:110vmax;height:110vmax;margin:-55vmax 0 0 -55vmax;border-radius:50%;background:radial-gradient(closest-side,currentColor,transparent);opacity:0}
-.flug>.bild{display:block;-webkit-mask-image:linear-gradient(100deg,transparent 8.5%,#000 45.5%);mask-image:linear-gradient(100deg,transparent 8.5%,#000 45.5%)}
+.flug-licht{left:50%;top:50%;width:110vmax;height:110vmax;margin:-55vmax 0 0 -55vmax;border-radius:50%;background:radial-gradient(closest-side,#fff,transparent);opacity:0}
+.flug>.bild{display:block;color:inherit}
 .flug-funke{left:50%;top:50%;width:34px;height:3px;margin-top:-1.5px;border-radius:3px;background:linear-gradient(90deg,transparent,currentColor);box-shadow:0 0 10px currentColor;transform-origin:0 50%;opacity:0}
 .tile.fliegt>.bild{visibility:hidden}
-.tbig{margin-top:auto;font-size:clamp(66px,11vw,116px);font-weight:700;letter-spacing:-.045em;line-height:1;color:var(--blue)}
-.tbig small{font-size:.42em;font-weight:600;letter-spacing:0;margin-left:.08em}
-.tbig:empty{display:none}
-.tbig:not(:empty)~.tgo{margin-top:0}
-.t-bsv{background:linear-gradient(150deg,#062b22,#0b6a4f 58%,#2aa67b);color:#fff}
-.t-bsv .tk,.t-bsv .tx{color:rgba(255,255,255,.84)}
-.t-bsv .tgo,.t-bsv .tlive{color:#fff}
-.t-bsv .tlive b{font-weight:700}
 .tsec{margin-top:clamp(48px,7vw,72px)}
 .tsh{font-size:clamp(26px,3.2vw,34px);line-height:1.1;font-weight:700;letter-spacing:-.02em;margin-bottom:16px}
 .snews{margin-top:clamp(48px,7vw,72px);margin-bottom:0}
@@ -1022,7 +1021,6 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .fgcmp .cr i{background:var(--c,var(--blue))}
 .fgcmp .cr.mein i{background:var(--hb)}
 .fgcmp .cr>b{font-variant-numeric:tabular-nums}
-.t-fg .tbig{color:light-dark(#0b7373,#5ad1c3)}
 /* Darlehen */
 .dlwahl{display:flex;flex-direction:column;align-items:center;gap:18px;padding-top:clamp(56px,8vw,88px);text-align:center}
 .dlwahl h2{font-size:clamp(30px,4.4vw,44px);line-height:1.1;font-weight:700;letter-spacing:-.02em}
@@ -1090,7 +1088,6 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .dfspar p{flex:1 1 260px;font-size:15px;line-height:1.45;color:var(--mut)}
 .dfleer{font-size:17px;line-height:1.45;margin-top:14px;max-width:40em}
 .dfmehr{margin-top:16px}
-.t-dl .tbig{color:light-dark(#a4510b,#ffad5c)}
 /* Edelmetalle */
 /* Farben je Edelmetall. data-metall steht am Bereich, am Zeichen der Barren und am Bild im Hintergrund. --me: Schrift, Linie und Balken;
    --m1 und --m2: Verlauf im Kurs von oben nach unten; --mg: Grund des Zeichens */
@@ -1167,10 +1164,6 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .emfazit{font-size:17px;line-height:1.45;margin-top:16px}
 .emfazit:empty{display:none}
 #stx-em{margin-top:18px}
-.t-em{background:linear-gradient(150deg,#2b1d03,#7a5508 56%,#c99a2e);color:#fff}
-.t-em .tk,.t-em .tx{color:rgba(255,255,255,.86)}
-.t-em .tgo,.t-em .tlive,.t-em .tlive .up,.t-em .tlive .down,.t-em .tbig{color:#fff}
-.t-em .tlive span{font-weight:700}
 .bsb dt.emlang{grid-column:1/-1;margin-bottom:-4px}
 .bsb dd.emlang{grid-column:1/-1;text-align:left;font-weight:400;line-height:1.4}
 /* Kryptowährungen */
@@ -1241,13 +1234,6 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 @media(min-width:361px) and (max-width:600px){.krdauer label{flex:1 1 auto}.krdauer .fgl{position:static;width:auto;height:auto;clip-path:none}.krdauer .fgk{display:none}}
 .krwis b::before{display:none}
 #stx-kr{margin-top:18px}
-.t-kr{background:linear-gradient(150deg,#090d20,#1c2857 56%,#4d63b8);color:#fff}
-.t-kr .tk,.t-kr .tx{color:rgba(255,255,255,.86)}
-.t-kr .tgo,.t-kr .tlive,.t-kr .tlive .up,.t-kr .tlive .down,.t-kr .tbig{color:#fff}
-.t-kr .tlive span{font-weight:700}
-/* fünf- bis sechsstellige Kurse */
-.t-kr .tbig{font-size:clamp(50px,16vw,92px)}
-@media(min-width:760px){.t-kr .tbig{font-size:clamp(56px,8.2vw,92px)}}
 /* Aktien */
 .akb{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .akbi{display:flex;flex-direction:column;gap:1px;padding:14px 18px;border-radius:20px;background:var(--card)}
@@ -1318,13 +1304,6 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .logo.akico{background:var(--seg);box-shadow:none;color:var(--blue)}
 .logo.akico.up{color:var(--up);background:color-mix(in srgb,var(--up) 13%,var(--card))}
 .logo.akico.down{color:var(--down);background:color-mix(in srgb,var(--down) 13%,var(--card))}
-.t-ak{background:linear-gradient(150deg,#0d1030,#2c2a8a 55%,#5e5ce6);color:#fff}
-.t-ak .tk,.t-ak .tx{color:rgba(255,255,255,.86)}
-.t-ak .tgo,.t-ak .tlive,.t-ak .tbig{color:#fff}
-.t-ak .tbig{font-size:clamp(60px,8.4vw,96px)}
-.t-ak .tlive span{font-weight:700}
-.t-ak .tlive .up{color:#8ff0a4}
-.t-ak .tlive .down{color:#ffb3ad}
 /* Anleihen */
 .anlzctl{grid-column:1/-1}
 .anlz .lzk{display:none}
@@ -1407,7 +1386,6 @@ button.anemc:hover{background:color-mix(in srgb,var(--blue) 9%,var(--field))}
 .anwis b::before{background:light-dark(#7d3cb5,#8b45c4)}
 .logo.anico{background:color-mix(in srgb,#8b45c4 14%,var(--card));box-shadow:none;color:light-dark(#7d3cb5,#c99cf0)}
 .logo.anico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.t-an .tbig{color:light-dark(#7d3cb5,#c99cf0)}
 @media(max-width:560px){
   .ansk{grid-template-columns:4.6em minmax(0,1fr);gap:4px 12px;padding-left:14px}
   .anskn b{font-size:18px}
@@ -1578,6 +1556,8 @@ a.eila:hover #eilkopf{text-decoration:underline}
 .eilzu{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;margin-right:-12px;padding:0;border:0;border-radius:50%;background:none;color:var(--mut);cursor:pointer}
 .eilzu:hover{color:var(--ink)}
 .eilzu svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+/* Ganz oben auf jeder Seite: wann die Daten zuletzt aktualisiert wurden. Die Höhe steht von Anfang an, damit nichts springt, wenn die Zeit kommt */
+.aktstand{box-sizing:border-box;min-height:30px;margin:0;padding:9px 22px 3px;font-size:13px;line-height:18px;text-align:center;color:color-mix(in srgb,var(--mut) 65%,var(--ink));font-variant-numeric:tabular-nums}
 
 /* Einstellungen */
 .dlg{width:min(560px,calc(100vw - 24px));max-width:none;max-height:min(88vh,880px);margin:auto;padding:0;border:0;border-radius:26px;background:var(--bg);color:var(--ink);box-shadow:0 30px 90px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--line) 50%,transparent);overflow:hidden}
@@ -1669,10 +1649,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
 .rv-warte{opacity:0;transform:perspective(1100px) translate3d(0,28px,0) rotateX(5deg)}
 #inhalt{overflow-x:clip}
 .rv-da{transition:opacity .75s cubic-bezier(.2,.7,.2,1),transform .85s cubic-bezier(.2,.7,.2,1)}
-.tile::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;background:radial-gradient(520px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.16),transparent 46%);opacity:0}
-.tile.kipp::before{opacity:1}
-@media(prefers-reduced-motion:no-preference){.tile{transition:transform .6s cubic-bezier(.2,.8,.2,1)}.tile.kipp{transition:transform .14s linear}.tile::before{transition:opacity .35s ease}}
-.t-aa .tbig{color:light-dark(#d1407f,#f08cb6)}
+@media(prefers-reduced-motion:no-preference){.tile{transition:transform .6s cubic-bezier(.2,.8,.2,1)}.tile.kipp{transition:transform .14s linear}}
 /* ---------- Steuerrechner (steuer.js) ---------- */
 @property --stxw{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes stxdreh{to{--stxw:360deg}}
@@ -1805,11 +1782,12 @@ a.eila:hover #eilkopf{text-decoration:underline}
   </div>
 </nav>
 
+<p class="aktstand" id="aktstand"></p>
 <main id="inhalt">
 <div class="view" id="v-start" hidden>
   <header class="wrap hero shero">
     <h1 tabindex="-1">Anlage-Vergleich</h1>
-    <p class="lead">Finde die Anlage, die zu dir passt. Oder vergleiche Fonds, Tagesgeld, Festgeld, Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Bausparverträge und Darlehen direkt und sieh dir die Gewinner und Verlierer an der Börse an.</p>
+    <p class="lead">Finde die Anlage, die zu dir passt, oder vergleiche selbst.</p>
     <div class="gs" id="gs">
       <label class="sr" for="gsuche">Alle Produkte durchsuchen</label>
       <div class="gsf">
@@ -1892,84 +1870,17 @@ a.eila:hover #eilkopf{text-decoration:underline}
   <section class="wrap tsec" aria-labelledby="tsh">
     <h2 class="tsh" id="tsh">Alle Vergleiche</h2>
     <ul class="tiles">
-      <li class="tile t-fonds">
-        <p class="tk">Fonds-Vergleich</p>
-        <h3><a class="tcl" href="#fonds">Fonds und ETFs</a></h3>
-        <p class="tx">Kurse mit Chart, Kosten, Risiko und eine Weltkarte, worin jeder Fonds investiert.</p>
-        <p class="tlive" id="t-fonds-live"></p>
-        <span class="tgo" aria-hidden="true">Fonds vergleichen ›</span>
-      </li>
-      <li class="tile t-ak">
-        <p class="tk">Top Movers</p>
-        <h3><a class="tcl" href="#aktien">Aktien</a></h3>
-        <p class="tx">Welche Aktien in DAX, Dow Jones und Co. am letzten Handelstag am stärksten gestiegen und gefallen sind.</p>
-        <p class="tbig" id="t-ak-zins" aria-hidden="true"></p>
-        <p class="tlive" id="t-ak-live"></p>
-        <span class="tgo" aria-hidden="true">Gewinner und Verlierer ›</span>
-      </li>
-      <li class="tile t-tg">
-        <p class="tk">Tagesgeld-Vergleich</p>
-        <h3><a class="tcl" href="#tagesgeld">Tagesgeld</a></h3>
-        <p class="tx">Rund hundert Angebote von Direkt- und Hausbanken, mit Zinsen nach Steuern.</p>
-        <p class="tbig" id="t-tg-zins" aria-hidden="true"></p>
-        <p class="tlive" id="t-tg-live"></p>
-        <span class="tgo" aria-hidden="true">Zinsen vergleichen ›</span>
-      </li>
-      <li class="tile t-fg">
-        <p class="tk">Festgeld-Vergleich</p>
-        <h3><a class="tcl" href="#festgeld">Festgeld</a></h3>
-        <p class="tx">Feste Zinsen von Online-Banken, Brokern und den Hausbanken in Bayern.</p>
-        <p class="tbig" id="t-fg-zins" aria-hidden="true"></p>
-        <p class="tlive" id="t-fg-live"></p>
-        <span class="tgo" aria-hidden="true">Festgeld vergleichen ›</span>
-      </li>
-      <li class="tile t-an">
-        <p class="tk">Anleihen-Vergleich</p>
-        <h3><a class="tcl" href="#anleihen">Anleihen</a></h3>
-        <p class="tx">Bund, Staaten, Bundesländer, Banken und Unternehmen: Kurs, Rendite, Rating und die Zinskurve.</p>
-        <p class="tbig" id="t-an-zins" aria-hidden="true"></p>
-        <p class="tlive" id="t-an-live"></p>
-        <span class="tgo" aria-hidden="true">Anleihen vergleichen ›</span>
-      </li>
-      <li class="tile t-em">
-        <p class="tk">Edelmetalle</p>
-        <h3><a class="tcl" href="#edelmetalle">Gold und Silber</a></h3>
-        <p class="tx">Preis, Chart und welche Form nach einem Jahr steuerfrei ist: Barren, Xetra-Gold und Co.</p>
-        <p class="tbig" id="t-em-zins" aria-hidden="true"></p>
-        <p class="tlive" id="t-em-live"></p>
-        <span class="tgo" aria-hidden="true">Edelmetalle vergleichen ›</span>
-      </li>
-      <li class="tile t-kr">
-        <p class="tk">Kryptowährungen</p>
-        <h3><a class="tcl" href="#krypto">Bitcoin und Co.</a></h3>
-        <p class="tx">Kurs, Chart und was Kauf und Steuern kosten: Hausbank, Börse oder Wertpapier.</p>
-        <p class="tbig" id="t-kr-zins" aria-hidden="true"></p>
-        <p class="tlive" id="t-kr-live"></p>
-        <span class="tgo" aria-hidden="true">Krypto vergleichen ›</span>
-      </li>
-      <li class="tile t-aa">
-        <p class="tk">Aktienanleihen-Vergleich</p>
-        <h3><a class="tcl" href="#aktienanleihen">Aktienanleihen</a></h3>
-        <p class="tx">Zins, Barriere, Laufzeit und Emittent im Vergleich, mit dem Risiko auf einen Blick.</p>
-        <p class="tbig" id="t-aa-zins" aria-hidden="true"></p>
-        <p class="tlive" id="t-aa-live"></p>
-        <span class="tgo" aria-hidden="true">Aktienanleihen vergleichen ›</span>
-      </li>
-      <li class="tile t-bsv">
-        <p class="tk">Bauspar-Vergleich</p>
-        <h3><a class="tcl" href="#bausparen">Bausparverträge</a></h3>
-        <p class="tx">Guthabenzins, Darlehenszins, Rückzahlung pro Jahr und wann dein Vertrag zuteilungsreif ist.</p>
-        <p class="tlive" id="t-bsv-live"></p>
-        <span class="tgo" aria-hidden="true">Bausparen vergleichen ›</span>
-      </li>
-      <li class="tile t-dl">
-        <p class="tk">Darlehen-Vergleich</p>
-        <h3><a class="tcl" href="#darlehen">Darlehen</a></h3>
-        <p class="tx">Ratenkredite und Baufinanzierungen: Zins, Rate, Ratenpause und Kosten, mit Darlehensfinder.</p>
-        <p class="tbig" id="t-dl-zins" aria-hidden="true"></p>
-        <p class="tlive" id="t-dl-live"></p>
-        <span class="tgo" aria-hidden="true">Darlehen vergleichen ›</span>
-      </li>
+      <li class="tile t-fonds"><h3><a class="tcl" href="#fonds">Fonds</a></h3><p class="tbig" id="t-fonds-zins"></p><p class="tlive" id="t-fonds-live"></p></li>
+      <li class="tile t-tg"><h3><a class="tcl" href="#tagesgeld">Tages&shy;geld</a></h3><p class="tbig" id="t-tg-zins"></p><p class="tlive" id="t-tg-live"></p></li>
+      <li class="tile t-ak"><h3><a class="tcl" href="#aktien">Aktien</a></h3><p class="tbig" id="t-ak-zins"></p><p class="tlive" id="t-ak-live"></p></li>
+      <li class="tile t-fg"><h3><a class="tcl" href="#festgeld">Fest&shy;geld</a></h3><p class="tbig" id="t-fg-zins"></p><p class="tlive" id="t-fg-live"></p></li>
+      <li class="tile t-an"><h3><a class="tcl" href="#anleihen">Anleihen</a></h3><p class="tbig" id="t-an-zins"></p><p class="tlive" id="t-an-live"></p></li>
+      <li class="tile t-em"><h3><a class="tcl" href="#edelmetalle">Edel&shy;metalle</a></h3><p class="tbig" id="t-em-zins"></p><p class="tlive" id="t-em-live"></p></li>
+      <li class="tile t-kr"><h3><a class="tcl" href="#krypto">Krypto</a></h3><p class="tbig" id="t-kr-zins"></p><p class="tlive" id="t-kr-live"></p></li>
+      <li class="tile t-aa"><h3><a class="tcl" href="#aktienanleihen">Aktien&shy;anleihen</a></h3><p class="tbig" id="t-aa-zins"></p><p class="tlive" id="t-aa-live"></p></li>
+      <li class="tile t-bsv"><h3><a class="tcl" href="#bausparen">Bau&shy;sparen</a></h3><p class="tbig" id="t-bsv-zins"></p><p class="tlive" id="t-bsv-live"></p></li>
+      <li class="tile t-dl"><h3><a class="tcl" href="#darlehen">Dar&shy;lehen</a></h3><p class="tbig" id="t-dl-zins"></p><p class="tlive" id="t-dl-live"></p></li>
+      <li class="tile t-vg"><h3><a class="tcl" href="#vergleich">Vergleich</a></h3><p class="tlive">alles nebeneinander</p></li>
     </ul>
   </section>
   <section class="wrap news snews nur-claude" aria-labelledby="snh">
@@ -2600,6 +2511,25 @@ function wechsel(erst) {
 }
 addEventListener('hashchange', () => wechsel(false));
 wechsel(true);
+
+/* Zeit der letzten Aktualisierung (deutsche Zeit): klein ganz oben und in der Fußzeile. Ohne Zeit ändert sich nichts */
+const ZEIT = new Intl.DateTimeFormat('de-DE', {timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+window.anlageStand = iso => {
+  const t = typeof iso === 'string' ? Date.parse(iso) : NaN;
+  if (!(t > 0)) return;
+  document.getElementById('aktstand').textContent = `Zuletzt aktualisiert: ${ZEIT.format(t)} Uhr`;
+  document.getElementById('datenstand').textContent = ` Zuletzt: ${ZEIT.format(t)} Uhr.`;
+};
+
+/* Kachel k der Startseite: eine Zahl mit Einheit und ein paar Worte. Ohne Zahl bleiben nur Name und Bild */
+window.anlageKachel = (k, zahl, einheit, worte, vor) => {
+  const z = document.getElementById(`t-${k}-zins`), l = document.getElementById(`t-${k}-live`);
+  if (!z || !l) return;
+  const klein = t => Object.assign(document.createElement('small'), {textContent: t});
+  z.replaceChildren(...(zahl ? [vor && klein(vor + '\u00a0'), zahl, einheit && klein('\u00a0' + einheit)].filter(Boolean) : []));
+  z.classList.toggle('lang', `${vor || ''}${zahl || ''}`.length > 6);
+  l.textContent = zahl ? worte : '';
+};
 }
 </script>
 

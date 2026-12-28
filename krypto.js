@@ -582,12 +582,8 @@ function stand() {
   el.textContent = t.join('\u00a0· ');
 }
 function kachel() {
-  const z = $('t-kr-zins'), l = $('t-kr-live');
-  if (!z || !l) return;
-  const b = S.doc?.coins.btc, e = S.doc?.coins.eth;
-  if (!b || !ok(b.eur)) { z.textContent = ''; l.textContent = ''; return; }
-  z.innerHTML = `${esc(nf(0).format(Math.round(b.eur)))}<small>€</small>`;
-  l.innerHTML = `1 Bitcoin${ok(b.diffPz) ? ` · <span class="${klasse(b.diffPz)}">${esc(pfeil(b.diffPz) + pz(Math.abs(b.diffPz)))}</span>` : ''}${e && ok(e.eur) ? ` · 1 Ether ${esc(kurs(e.eur))}` : ''}`;
+  const eur = S.doc?.coins.btc?.eur;
+  window.anlageKachel('kr', ok(eur) && nf(0).format(Math.round(eur)), '€', '1 Bitcoin');
 }
 
 /* ---------- Für Startseite und Suche ---------- */

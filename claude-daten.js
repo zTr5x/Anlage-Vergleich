@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   // 0: eine Datei, "id": eine Datei je Dokument, Zahl: so viele Fächer. web/claude_daten.py liest diese Zeile mit
-  const TEILE = {"aktienanleihen": 0, "bauspar": 0, "darlehen": 0, "edelmetalle": 0, "emkurse": 0, "festgeld": 0, "fonds": 0, "krypto": 0, "krkurse": "id", "maerkte": "id", "kurse": 40, "fondsinfo": 20};
+  const TEILE = {"aktienanleihen": 0, "bauspar": 0, "darlehen": 0, "edelmetalle": 0, "emkurse": 0, "festgeld": 0, "fonds": 0, "krypto": 0, "krkurse": "id", "maerkte": "id", "kurse": 40, "fondsinfo": 20, "vorsorge": 0};
   const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$/;
   const inDatei = s => Object.prototype.hasOwnProperty.call(TEILE, s);
   function fach(s, id) {

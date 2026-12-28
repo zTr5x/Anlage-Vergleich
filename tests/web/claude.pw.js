@@ -4,7 +4,7 @@ const {REPO, STAND, starten, oeffnen, pruefe, melde, ende} = require('./hilfe');
 const {execFileSync} = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
 
-const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgeld', bauspar: '#bausparen', fonds: '#fonds',
+const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgeld', bauspar: '#bausparen', vorsorge: '#altersvorsorge', fonds: '#fonds',
   aktien: '#aktien', anleihen: '#anleihen', aa: '#aktienanleihen', edelmetalle: '#edelmetalle', krypto: '#krypto', darlehen: '#darlehen'};
 const AUS_DATENBANK = ['angebote', 'meta', 'news', 'log', 'marktnews'];
 const lies = s => fs.readdirSync(path.join(STAND, s)).map(f => ({id: f.slice(0, -5), data: JSON.parse(fs.readFileSync(path.join(STAND, s, f), 'utf8'))}));

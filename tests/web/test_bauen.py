@@ -144,6 +144,9 @@ class BauenTest(unittest.TestCase):
         self.assertFalse((self.aus / "daten" / "kurse.json").exists())
         isin = next((STAND / "kurse").glob("*.json")).stem
         self.assertTrue((self.aus / "daten" / "kurse" / f"{isin}.json").is_file())
+        # auch die Angebote für die Altersvorsorge sind dabei
+        vorsorge = json.loads((self.aus / "daten" / "vorsorge.json").read_text(encoding="utf-8"))["docs"]
+        self.assertEqual([d["id"] for d in vorsorge], ["liste"])
         einzeln = json.loads((self.aus / "daten" / "meta" / "status.json").read_text(encoding="utf-8"))
         self.assertEqual(einzeln, json.loads((STAND / "meta" / "status.json").read_text(encoding="utf-8")))
         self.assertEqual([p for p in (self.aus / "daten").rglob("*") if "marktnews" in p.name], [])

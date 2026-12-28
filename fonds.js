@@ -106,7 +106,7 @@ const svgIc = (k, cls) => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="
 /* ---------- Zustand ---------- */
 const lade = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 const merke = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-const F0 = {q: '', typ: '', klasse: '', kvg: '', region: '', sri: [], sort: 'vol', per: 'y1'};
+const F0 = {q: '', typ: '', klasse: '', kvg: '', region: '', sri: [], avd: false, sort: 'vol', per: 'y1'};
 // Risikoklassen 1 bis 7 (SRI aus dem Basisinformationsblatt), aufsteigend und ohne Doppelte
 const sriWahl = v => Array.isArray(v) ? [1, 2, 3, 4, 5, 6, 7].filter(k => v.includes(k)) : [];
 // „3“, „2 und 3“, „1 bis 3“, „1, 3 und 6“
@@ -120,6 +120,7 @@ const S = {
 };
 if (!PERL[S.f.per]) S.f.per = 'y1';
 S.f.sri = sriWahl(S.f.sri);
+S.f.avd = S.f.avd === true;
 // Logos der Fondsgesellschaften (Wikimedia Commons bzw. Wikipedia); Xtrackers ist die ETF-Marke der DWS
 const KVG_LOGO = {
   'iShares': 'kvg-ishares.webp', 'BlackRock': 'kvg-blackrock.webp', 'Xtrackers': 'kvg-dws.webp', 'DWS': 'kvg-dws.webp',
@@ -319,6 +320,7 @@ function gefiltert(ohne) {
   if (f.klasse && ohne !== 'klasse') l = l.filter(x => x.klasse === f.klasse);
   if (f.kvg && ohne !== 'kvg') l = l.filter(x => x.kvg === f.kvg);
   if (f.region) l = l.filter(x => x.region === f.region);
+  if (f.avd) l = l.filter(x => x.avd === true);  // darf in ein Altersvorsorgedepot
   if (f.sri.length && ohne !== 'sri') l = l.filter(x => f.sri.includes(x.sri));
   if (w.length) l = l.filter(x => { const h = norm([x.kurz, x.name, x.isin, x.wkn, x.kvg, x.index, artLang(x)].join(' ')); return w.every(t => h.includes(t)); });
   if (ohne) return l;
@@ -374,7 +376,7 @@ function liste() {
   }
   ul.innerHTML = l.length ? html
     : `<li class="leer">${S.f.sri.length ? `Keine Fonds mit Risikoklasse ${sriText(S.f.sri)} in dieser Auswahl.` : 'Keine Fonds gefunden.'} <button type="button" class="linkbtn" data-reset>Suche und Filter zurücksetzen</button></li>`;
-  const gefilt = S.f.q || S.f.typ || S.f.klasse || S.f.kvg || S.f.region || S.f.sri.length;
+  const gefilt = S.f.q || S.f.typ || S.f.klasse || S.f.kvg || S.f.region || S.f.avd || S.f.sri.length;
   $('fcount').textContent = (gefilt ? `${nf(0).format(l.length)} von ${nf(0).format(S.fonds.size)} Fonds` : `${nf(0).format(S.fonds.size)} Fonds und ETFs`)
     + (S.f.sri.length ? ` · Risikoklasse ${sriText(S.f.sri)}` : '') + ` · sortiert nach ${SORT_TXT[S.f.sort] || 'Fondsvolumen'}`;
   const rest = l.length - n;
@@ -386,6 +388,10 @@ function klassenZeigen() {
   const da = new Set([...S.fonds.values()].map(f => f.sri));
   for (const inp of document.querySelectorAll('#fsri input')) inp.hidden = inp.nextElementSibling.hidden = !da.has(+inp.value);
   if (S.da && S.f.sri.some(k => !da.has(k))) { S.f.sri = S.f.sri.filter(k => da.has(k)); steuerSetzen(); }
+  // Der Haken fürs Altersvorsorgedepot steht nur da, wenn es Angaben dazu gibt
+  const avd = [...S.fonds.values()].some(f => f.avd === true);
+  $('favd').closest('.checks').hidden = !avd;
+  if (S.da && !avd && S.f.avd) { S.f.avd = false; steuerSetzen(); }
 }
 // Anzahl je Fondsart (Knöpfe), je Risikoklasse (Skala) und je Anbieter (Auswahl), jeweils unter den übrigen Filtern
 let kvgKey = '';
@@ -426,7 +432,7 @@ function steuerSetzen() {
   const f = S.f;
   if ($('fq').value !== f.q && document.activeElement !== $('fq')) $('fq').value = f.q;
   for (const [name, v] of [['ftyp', f.typ], ['fper', f.per], ['fklasse', f.klasse]]) { const r = document.querySelector(`input[name=${name}][value="${v}"]`); if (r) r.checked = true; }
-  $('fregion').value = f.region; $('fsort').value = f.sort;
+  $('fregion').value = f.region; $('fsort').value = f.sort; $('favd').checked = f.avd;
   for (const inp of document.querySelectorAll('#fsri input')) inp.checked = f.sri.includes(+inp.value);
   $('fr-alle').setAttribute('aria-pressed', String(!f.sri.length));
   if ([...$('fkvg').options].some(o => o.value === f.kvg)) $('fkvg').value = f.kvg;
@@ -434,7 +440,7 @@ function steuerSetzen() {
 function filterNeu() {
   S.f = {q: $('fq').value.slice(0, 80), typ: document.querySelector('input[name=ftyp]:checked')?.value || '',
     klasse: document.querySelector('input[name=fklasse]:checked')?.value || '', kvg: $('fkvg').value,
-    region: $('fregion').value, sri: sriWahl([...document.querySelectorAll('#fsri input:checked')].map(i => +i.value)),
+    region: $('fregion').value, avd: $('favd').checked, sri: sriWahl([...document.querySelectorAll('#fsri input:checked')].map(i => +i.value)),
     sort: $('fsort').value, per: document.querySelector('input[name=fper]:checked')?.value || 'y1'};
   $('fr-alle').setAttribute('aria-pressed', String(!S.f.sri.length));
   S.n = 30;
@@ -1180,7 +1186,7 @@ async function wunsch(e) {
 function binden() {
   steuerSetzen();
   $('fq').addEventListener('input', filterNeu);
-  for (const id of ['ftyp', 'fklasse', 'fkvg', 'fregion', 'fsort', 'fper', 'fsri']) $(id).addEventListener('change', filterNeu);
+  for (const id of ['ftyp', 'fklasse', 'fkvg', 'fregion', 'fsort', 'fper', 'fsri', 'favd']) $(id).addEventListener('change', filterNeu);
   $('fr-alle').addEventListener('click', () => { for (const inp of document.querySelectorAll('#fsri input')) inp.checked = false; filterNeu(); });
   $('fmehr').addEventListener('click', () => {
     const n = S.n; S.n += 30; liste();
@@ -1318,6 +1324,14 @@ Object.assign(window.anlage, {
     S.f = Object.assign({}, F0, {per: S.f.per, sort: S.f.sort});
     steuerSetzen();
     $('fq').value = String(q || '').slice(0, 80);
+    filterNeu();
+    location.hash = 'fonds';
+  },
+  // Fondsliste mit allen Fonds öffnen, die in ein Altersvorsorgedepot dürfen
+  fondsAvd() {
+    S.f = Object.assign({}, F0, {per: S.f.per, avd: true});
+    steuerSetzen();
+    $('fq').value = '';
     filterNeu();
     location.hash = 'fonds';
   },

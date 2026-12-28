@@ -194,7 +194,8 @@ const REGELN = [
   'Bei Altersvorsorge, Vermögensaufbau und regelmäßigen Erträgen gibt es kein Tagesgeld: bis 3 Jahre ein Fonds mit kurzer Laufzeit, danach ein Mischfonds, ab 5 Jahren bei „Chancenorientiert“ ein weltweiter Aktienfonds.',
   'Dein Risiko bestimmt die Risikoklasse des Fonds (1 bis 7): „Sicher“ 1, „Vorsichtig“ 2, „Ausgewogen“ 3. Bei „Sicher“ und nur einem Einmalbetrag gibt es Festgeld.',
   'Tagesgeld, Festgeld: das Angebot mit den meisten Zinsen für deinen Betrag, als Neukunde und vor Steuern.',
-  'Fonds: der größte passende von Union Investment. Fonds mit kurzer Laufzeit in Euro und ohne Ausgabeaufschlag, Mischfonds in deiner Risikoklasse, Aktienfonds weltweit. Bei regelmäßigen Erträgen der Mischfonds, der am häufigsten ausschüttet, oder ein Dividendenfonds. Fonds, die es nur in Riester-Verträgen gibt, zählen nicht mit.'];
+  'Fonds: der größte passende von Union Investment. Fonds mit kurzer Laufzeit in Euro und ohne Ausgabeaufschlag, Mischfonds in deiner Risikoklasse, Aktienfonds weltweit. Bei regelmäßigen Erträgen der Mischfonds, der am häufigsten ausschüttet, oder ein Dividendenfonds. Fonds, die es nur in Riester-Verträgen gibt, zählen nicht mit.',
+  'Beim Ziel Altersvorsorge zeigen wir dazu den Weg zum Altersvorsorgedepot mit staatlicher Förderung.'];
 
 function finder() {
   const e = eingaben(), el = $('fierg'), st = $('fistatus');
@@ -217,6 +218,7 @@ function finder() {
   let html = `<h3>Deine Empfehlung</h3><p class="fisum">${sum.map(esc).join(PUNKT)}</p>`
     + `<div class="fib" style="--c:${x.farbe}"><h4>${esc(x.titel)}</h4>${x.li ? `<ul class="fip">${x.li}</ul>` : `<p class="fileer">${esc(x.leer)}</p>`}`
     + `<p class="fiwarum"><b>Warum das passt:</b> ${satz(x.warum)}</p>${x.hin.map(h => `<p class="fialt">${satz(h)}</p>`).join('')}`
+    + (e.ziel === 'rente' ? `<p class="fialt">${satz('Im Altersvorsorgedepot zahlt der Staat bis zu 540 € im Jahr dazu. Das Geld ist dann bis 65 gebunden.')} <a href="#altersvorsorge-rechner">Ausrechnen${NB}›</a></p>` : '')
     + `<p class="fiak">${x.li ? `<a class="pill">${esc(x.knopf)}</a>` : ''}<a class="fiweiter" href="${x.weiter[0]}"${x.weiter[2] || ''}>${satz(x.weiter[1])}${NB}›</a></p></div>`;
   const dd = ddMax(x.fonds);
   if (dd != null) {
@@ -301,19 +303,20 @@ function treffer(q, v = null) {
         p: {key: 'tg:' + o.id, name: [o.bank, o.produkt || 'Tagesgeld'].join(' ')}, go: () => D().tgZeige?.(o.id, 0, 0)};
     })});
   }
-  // Festgeld, Aktien, Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Bausparen und Kredite liefern ihre Treffer selbst
-  for (const [k, t2] of [['fgSuche', 'Festgeld'], ['akSuche', 'Aktien'], ['anSuche', 'Anleihen'], ['aaSuche', 'Aktienanleihen'], ['emSuche', 'Edelmetalle'], ['krSuche', 'Kryptowährungen'], ['bsvSuche', 'Bausparen'], ['dlSuche', 'Kredite']]) {
+  // Festgeld, Aktien, Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Altersvorsorge, Bausparen und Kredite liefern ihre Treffer selbst
+  for (const [k, t2] of [['fgSuche', 'Festgeld'], ['akSuche', 'Aktien'], ['anSuche', 'Anleihen'], ['aaSuche', 'Aktienanleihen'], ['emSuche', 'Edelmetalle'], ['krSuche', 'Kryptowährungen'], ['avSuche', 'Altersvorsorge'], ['bsvSuche', 'Bausparen'], ['dlSuche', 'Kredite']]) {
     const L = D()[k] && !(v && k === 'dlSuche') ? D()[k](t, q, v) : [];
     if (L.length) gruppen.push({t: t2, items: L});
   }
   if (v) for (const g of gruppen.splice(0)) { g.items = g.items.filter(it => it.p); if (g.items.length) gruppen.push(g); }
-  // Wer nach Krediten, Edelmetallen oder Kryptowährungen sucht, sieht sie zuerst
+  // Wer nach Altersvorsorge, Krediten, Edelmetallen oder Kryptowährungen sucht, sieht sie zuerst
   const vor = (re, gruppe) => {
     if (!re.test(t[0] || '')) return;
     const i = gruppen.findIndex(g => g.t === gruppe);
     if (i > 0) gruppen.unshift(...gruppen.splice(i, 1));
   };
   vor(KREDIT, 'Kredite');
+  vor(/^(altersvorsorge|avdepot|av$|vorsorge|riester|rente$|zulage|grundzulage|kinderzulage|standarddepot|foerderung|forderung|eigenheimrente)/, 'Altersvorsorge');
   vor(/^(gold|silber|platin|palladium|edelmetall|xetra|euwax|barren|muenze|munze)/, 'Edelmetalle');
   vor(/^(krypto|crypto|bitcoin|btc$|ether|eth$|solana|xrp|ripple|cardano|ada$|litecoin|ltc$|polkadot|tron$|trx$|uniswap|algorand|algo$|coin$|blockchain)/, 'Kryptowährungen');
   vor(/^(anleihe|bundesanl|bundesobl|bundesschatz|bundeswert|bubill|staatsanl|unternehmensanl|firmenanl|bankanl|landesanl|landeranl|laenderanl|pfandbrief|foerderbank|forderbank|kfw|rentenbank|zinskurve|rating|bond)/, 'Anleihen');

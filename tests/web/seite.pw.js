@@ -32,7 +32,7 @@ async function tgSpuren(p, id, bank, produkt) {
 }
 
 // Ansicht → Adresse (wie ziel() in index.html sie versteht)
-const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgeld', bauspar: '#bausparen', fonds: '#fonds',
+const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgeld', bauspar: '#bausparen', vorsorge: '#altersvorsorge', fonds: '#fonds',
   aktien: '#aktien', anleihen: '#anleihen', aa: '#aktienanleihen', edelmetalle: '#edelmetalle', krypto: '#krypto', darlehen: '#darlehen'};
 
 (async () => {

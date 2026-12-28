@@ -7,6 +7,7 @@ const SEK = [
   {sek: 'anleihen', view: 'anleihen', hash: '#anleihen'}, {sek: 'edelmetalle', view: 'edelmetalle', hash: '#edelmetalle'},
   {sek: 'aa', view: 'aa', hash: '#aktienanleihen'}, {sek: 'bauspar', view: 'bauspar', hash: '#bausparen'},
   {sek: 'darlehen', view: 'darlehen', hash: '#darlehen'}, {sek: 'krypto', view: 'krypto', hash: '#krypto'},
+  {sek: 'vorsorge', view: 'vorsorge', hash: '#altersvorsorge'},
 ];
 const TEIL = process.env.TEIL || '';
 const teil = n => !TEIL || TEIL === String(n);
@@ -158,7 +159,7 @@ const saetze = p => p.evaluate(() => [...document.querySelectorAll('#hg .hg-satz
     ok('ruhig_bewegt', css.length >= 4 && css.every(x => x.zustand === 'running' && x.dauer >= 4000 && x.weg <= 12 && x.eigen.every(k => k === 'transform' || k === 'opacity')) &&
       css.filter(x => x.weg >= 4).length >= 5, JSON.stringify(a));
     // Jeder Bereich hat genau eine eigene kleine Bewegung. In der ersten guten Sekunde steht sie noch: beim Landen liegt das Bild des Flugs darüber (nur der Rauch zieht gleich los).
-    const EIGEN = {fonds: 'puls', aktien: 'puls', aa: 'puls', anleihen: 'puls', tagesgeld: 'muenze', festgeld: 'dreh', edelmetalle: 'blitz', darlehen: 'blitz', bauspar: 'rauch', krypto: 'puls'};
+    const EIGEN = {fonds: 'puls', aktien: 'puls', aa: 'puls', anleihen: 'puls', tagesgeld: 'muenze', festgeld: 'dreh', edelmetalle: 'blitz', darlehen: 'blitz', bauspar: 'rauch', krypto: 'puls', vorsorge: 'puls'};
     const starr = [];
     for (const x of SEK) {
       await gehe(p, x.hash, 400);

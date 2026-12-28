@@ -14,6 +14,7 @@ const SEK = {
   krypto: {kachel: 't-kr', view: 'krypto'},
   aa: {kachel: 't-aa', view: 'aa'},
   bauspar: {kachel: 't-bsv', view: 'bauspar'},
+  vorsorge: {kachel: 't-av', view: 'vorsorge'},
   darlehen: {kachel: 't-dl', view: 'darlehen'},
 };
 const NUR_KACHEL = {vergleich: 't-vg'};  // Kachel mit Bild, aber ohne Flug und ohne Hintergrund
@@ -410,6 +411,38 @@ const ZEICHNE = {
         `<path d="M${ox + 178} 113.5H${ox + 238}" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>`,
       zf: funkeln(ox + 258, 70, 5.5) + funkeln(ox + 350, 130, 3.6, .7) + funkeln(ox + 222, 92, 3, .55),
       zx: ['blitz', cx - 21, cy - 21, blitz(g, cx - 21, cy - 21, 11)],
+    };
+  },
+  vorsorge(W, g) { // Sonnenuntergang am Meer, davor Liegestuhl und Sonnenschirm
+    const ox = W - 360, z = zufall(29), sx = ox + 288, sy = 124, HOR = 154, SONNE = '#ffd99a';
+    const H = [];
+    for (let x = -10; x <= W + 40; x += 45) H.push([x, R(200 + Math.sin(x / 61) * 3.4 + (z() - .5) * 2)]);
+    const boot = (x, k, o) => `<g transform="translate(${R(x)} ${HOR}) scale(${k})" opacity="${o}"><path d="M-10 0L-7 4.6H8L11 0Z" fill="currentColor"/><path d="M-.6 -2V-23L10.5 -2Z" fill="currentColor" fill-opacity=".8"/><path d="M-3 -2V-17L-10.5 -2Z" fill="currentColor" fill-opacity=".5"/></g>`;
+    const wellen = (x, y, b, o) => `<path d="M${R(x)} ${R(y)}q${R(b / 4)} -3.4 ${R(b / 2)} 0t${R(b / 2)} 0" fill="none" stroke="currentColor" stroke-opacity="${o}" stroke-width="1.6" stroke-linecap="round"/>`;
+    const vogel = (x, y, k, o) => `<path d="M${R(x)} ${y}q${R(4 * k)} ${R(-4.6 * k)} ${R(8 * k)} 0q${R(4 * k)} ${R(-4.6 * k)} ${R(8 * k)} 0" fill="none" stroke="currentColor" stroke-opacity="${o}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`;
+    // nach links weiter: Meer mit kleinen Wellen, ab und zu ein Segelboot, Möwen
+    let links = '';
+    for (let x = ox + 112, i = 0; ox > 0 && x > -40; x -= 64, i++) {
+      const o = R(deckung(x, ox, i) * .7);
+      links += wellen(x, 163 + (i * 7) % 24, 22 + z() * 14, o);
+      if (i % 3 === 1) links += boot(x + 6, R(.8 + z() * .35), o);
+      if (i % 4 === 2) links += vogel(x + 10, R(70 + z() * 26), 1, R(o * .8));
+    }
+    // Schirm: vier Bahnen von der Spitze zum gewellten Rand
+    const X = [-46, -23, 0, 23, 46], bahn = i => { const a = X[i], b = X[i + 1]; return `<path d="M0 -40Q${R(a * .98)} -31 ${a} 0Q${(a + b) / 2} -8 ${b} 0Q${R(b * .98)} -31 0 -40Z" fill="currentColor" fill-opacity="${i % 2 ? .5 : .96}"/>`; };
+    return {fx: sx, fy: sy,
+      defs: glanz(g, SONNE, .62) + auslauf(g, 192, .22) + `<linearGradient id="${g('so')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6df"/><stop offset="1" stop-color="#ffbf6e"/></linearGradient>`,
+      zb: `<path d="M0 ${HOR}H${W + 40}" stroke="currentColor" stroke-opacity=".4" stroke-width="1.4"/>` + links + wellen(ox + 156, 170, 26, .4) + wellen(ox + 330, 182, 24, .45) +
+        `<path d="${glatt(H)}L${W + 40} 220L-10 220Z" fill="url(#${g('hu')})"/><path d="${glatt(H)}" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.4"/>` + vogel(ox + 236, 66, 1.1, .75) + vogel(ox + 262, 55, .8, .6),
+      zl: leuchten(g, sx, sy, 104),
+      zm: `<path d="M${sx - 41.5} ${HOR}A51 51 0 1 1 ${sx + 41.5} ${HOR}Z" fill="url(#${g('so')})"/>` +
+        `<g stroke="${SONNE}" stroke-width="3.4" stroke-linecap="round">${[[162, 38, .9], [170, 27, .75], [178, 32, .6], [186, 17, .45]].map(([y, b, o]) => `<path d="M${sx - b} ${y}H${sx + b}" stroke-opacity="${o}"/>`).join('')}</g>` + boot(ox + 346, .78, .95) +
+        schatten(ox + 212, 206, 52, 4.4, .2) +
+        `<g transform="translate(${ox + 196} 104) rotate(-11)"><path d="M0 -47V102" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>${X.slice(0, 4).map((_, i) => bahn(i)).join('')}<circle cy="-46" r="3" fill="currentColor"/></g>` +
+        `<path d="M${ox + 206} 158L${ox + 240} 206M${ox + 258} 181L${ox + 214} 206" stroke="currentColor" stroke-opacity=".85" stroke-width="3" stroke-linecap="round"/>` +
+        `<path d="M${ox + 207} 157Q${ox + 220} 196 ${ox + 260} 180" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>`,
+      zf: funkeln(ox + 344, 82, 5.5, .85) + funkeln(ox + 232, 96, 4, .7) + funkeln(ox + 322, 58, 3.2, .6),
+      zx: ['puls', sx, sy, welle(sx, sy, 20)],
     };
   },
   vergleich(W, g) { // drei Produkte nebeneinander, jedes mit Zeichen, Zeilen und Balken, das beste in der Mitte; nur für die Kachel

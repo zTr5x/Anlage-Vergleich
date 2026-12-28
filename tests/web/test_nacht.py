@@ -82,8 +82,9 @@ REIHENFOLGE = [
     ["update_fonds.py", "liste"], ["update_fonds.py", "holen"], ["update_fonds.py", "neue"], ["update_fonds.py", "kurse"],
     ["update_fonds.py", "plan"],
     ["update_bauspar.py", "pruefen"], ["update_bauspar.py", "plan"],
+    ["update_vorsorge.py", "holen"], ["update_vorsorge.py", "plan"],
 ]
-TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "krypto", "aktienanleihen", "fonds", "bauspar"]
+TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "krypto", "aktienanleihen", "fonds", "bauspar", "vorsorge"]
 
 
 def schreibe(pfad: Path, daten) -> Path:
@@ -115,6 +116,8 @@ def grund_verhalten():
         "update_bauspar.py pruefen": {"ausgabe": {"geaendert": [], "neu": [], "weg": [], "fehler": [],
                                                   "quellen": [], "bekannt": {}}},
         "update_bauspar.py plan": {"ops": [{"pfad": "bauspar/t1", "daten": {"name": "Tarif"}}]},
+        "update_vorsorge.py holen": {"ausgabe": {"fehler": [], "gesperrt": [], "anzahl": 83}},
+        "update_vorsorge.py plan": {"ops": [{"pfad": "vorsorge/liste", "daten": {"stand": "neu"}}]},
     }
 
 
@@ -128,7 +131,7 @@ class NachtHolenTest(unittest.TestCase):
         schreibe(self.stand / "meta" / "bauspar.json", {"geprueft": "2026-12-19"})
         self.skripte.mkdir()
         (self.skripte / "stellvertreter.py").write_text(STELLVERTRETER, encoding="utf-8")
-        for name in ("update_tvn.py", "update_biallo.py", "update_edelmetall.py", "update_krypto.py", "update_fonds.py", "update_bauspar.py"):
+        for name in ("update_tvn.py", "update_biallo.py", "update_edelmetall.py", "update_krypto.py", "update_fonds.py", "update_bauspar.py", "update_vorsorge.py"):
             (self.skripte / name).write_text(PY_HUELLE, encoding="utf-8")
         for name in ("update_maerkte.js", "update_aa.js"):
             (self.skripte / name).write_text(JS_HUELLE, encoding="utf-8")
@@ -184,11 +187,11 @@ class NachtHolenTest(unittest.TestCase):
             self.assertIsInstance(t["dauer"], (int, float))
         self.assertEqual({k: b["teile"][k]["ops"] for k in TEILE},
                          {"tagesgeld": 2, "festgeld_darlehen": 2, "maerkte": 1, "edelmetalle": 1, "krypto": 1,
-                          "aktienanleihen": 1, "fonds": 1, "bauspar": 1})
+                          "aktienanleihen": 1, "fonds": 1, "bauspar": 1, "vorsorge": 1})
         self.assertEqual(lies(self.stand / "angebote" / "neu1.json"), {"bank": "Neu"})
         self.assertEqual(lies(self.stand / "angebote" / "a1.json"), {"bank": "Alt"})
         for pfad in ("festgeld/liste", "darlehen/liste", "maerkte/movers", "edelmetalle/liste", "krypto/liste",
-                     "aktienanleihen/liste", "fonds/DE0000000001", "bauspar/t1"):
+                     "aktienanleihen/liste", "fonds/DE0000000001", "bauspar/t1", "vorsorge/liste"):
             self.assertTrue((self.stand / (pfad + ".json")).exists(), pfad)
         self.assertEqual(b["hinweise"]["tagesgeld"],
                          [{"bank": "Bank X", "grund": "Produktseite zeigt geänderte Zinsen", "quelle": "https://example.test/x1"}])
@@ -532,6 +535,54 @@ class NachtHolenTest(unittest.TestCase):
         self.assertIs(b["teile"]["bauspar"]["ok"], False)
         self.assertIn("unvollständig", b["teile"]["bauspar"]["fehler"])
 
+    def test_vorsorge_einmal_am_tag(self):
+        # Die Angebote ändern sich selten: eine Anfrage am Tag reicht. Eine geänderte Datei mit den Angaben von Hand gilt sofort
+        fest = schreibe(self.skripte / "vorsorge-fest.json", {"stand": "2026-12-28"})
+        geholt = lambda: self.aufgerufen("update_vorsorge.py", "holen")  # noqa: E731
+        r, b1 = self.holen(uhr="02:41")
+        self.assertTrue(geholt())
+        self.assertEqual(self.wert("update_vorsorge.py", "plan", "--fest"), str(fest.resolve()))
+        self.assertEqual(self.wert("update_vorsorge.py", "plan", "--cache"), self.wert("update_vorsorge.py", "holen", "--cache"))
+        self.assertIsNone(self.wert("update_vorsorge.py", "plan", "--alt"))  # noch kein Datenstand
+        r, b2 = self.holen(uhr="04:41")
+        self.assertFalse(geholt())
+        self.assertEqual(b2["teile"]["vorsorge"], b1["teile"]["vorsorge"])
+        self.assertIn("| Altersvorsorge | nicht gelaufen (einmal am Tag) |", r.stdout)
+        schreibe(fest, {"stand": "2026-12-29"})
+        self.holen(uhr="06:41")
+        self.assertTrue(geholt())
+        self.assertEqual(self.wert("update_vorsorge.py", "plan", "--alt"), str(self.stand / "vorsorge"))
+        self.holen(uhr="08:41")
+        self.assertFalse(geholt())
+        self.holen(heute="2026-12-22", uhr="00:41")
+        self.assertTrue(geholt())
+
+    def test_vorsorge_noch_einmal_nach_einem_fehler(self):
+        # Kam nichts an, bleibt der alte Stand, und der nächste Lauf versucht es wieder
+        self.aendere("update_vorsorge.py holen", ausgabe={"fehler": ["nur 3 Angebote gelesen"], "gesperrt": [], "anzahl": 3})
+        _, b = self.holen(uhr="02:41")
+        self.assertEqual((b["teile"]["vorsorge"]["ok"], b["teile"]["vorsorge"]["warnungen"]), (True, ["nur 3 Angebote gelesen"]))
+        self.assertTrue(self.aufgerufen("update_vorsorge.py", "plan"))
+        self.aendere("update_vorsorge.py holen", ausgabe={"fehler": [], "gesperrt": [], "anzahl": 83})
+        _, b = self.holen(uhr="04:41")
+        self.assertTrue(self.aufgerufen("update_vorsorge.py", "holen"))
+        self.assertEqual(b["teile"]["vorsorge"]["warnungen"], [])
+        self.holen(uhr="06:41")
+        self.assertFalse(self.aufgerufen("update_vorsorge.py", "holen"))
+
+    def test_vorsorge_hinweise(self):
+        # Was von Hand nachzusehen ist, steht im Admin und bleibt dort bis zum nächsten Abruf
+        self.aendere("update_vorsorge.py plan", ausgabe={"fehler": [], "warnungen": [
+            "Neue Bank: nicht geprüft, ob eine Versicherung dahintersteckt", "ING Relax: Stufe 2 (s13): Bedingungen haben sich geändert"]})
+        soll = [{"name": "Neue Bank", "grund": "nicht geprüft, ob eine Versicherung dahintersteckt", "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"},
+                {"name": "ING Relax: Stufe 2 (s13)", "grund": "Bedingungen haben sich geändert", "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"}]
+        r, b = self.holen(uhr="02:41")
+        self.assertEqual(b["hinweise"]["vorsorge"], soll)
+        self.assertEqual(b["teile"]["vorsorge"]["warnungen"], [])
+        self.assertIn("Altersvorsorge 2", r.stdout)
+        _, b = self.holen(uhr="04:41")
+        self.assertEqual(b["hinweise"]["vorsorge"], soll)
+
     def test_nichts_geholt(self):
         self.aendere("update_edelmetall.py holen", ausgabe={"ok": [], "gesperrt": [], "ezb": None,
                                                             "fehler": [{"isin": "DE000A0S9GB0", "fehler": "HTTP Error 403"}]})
@@ -651,6 +702,7 @@ class NachtPruefeTest(unittest.TestCase):
         schreibe(s / "aktienanleihen" / "liste.json", {"stand": "2026-12-19T18:07:28.079Z"})
         schreibe(s / "edelmetalle" / "liste.json", {"stand": "2026-12-20T09:25:16+01:00"})
         schreibe(s / "krypto" / "liste.json", {"stand": "2026-12-20T09:25:40+01:00"})
+        schreibe(s / "vorsorge" / "liste.json", {"stand": "2026-12-20T02:41:00+01:00"})
         schreibe(s / "maerkte" / "movers.json", {"stand": "2026-12-20T08:52:56.043Z"})
         schreibe(s / "maerkte" / "anleihen.json", {"stand": "2026-12-20T09:23:13.819Z"})
         schreibe(s / "fonds" / "DE0000000001.json", {"aktualisiert": "2026-12-10T18:04:18+01:00"})
@@ -704,10 +756,12 @@ class NachtPruefeTest(unittest.TestCase):
     def test_pruefe_alte_daten(self):
         schreibe(self.stand / "meta" / "status.json", {"stand": "2026-12-16"})
         schreibe(self.stand / "fonds" / "DE0000000002.json", {"aktualisiert": "2026-12-14T18:04:18+01:00"})
+        schreibe(self.stand / "vorsorge" / "liste.json", {"stand": "2026-12-14T02:41:00+01:00"})
         (self.stand / "maerkte" / "anleihen.json").unlink()
         code, zeilen = self.pruefe()
         self.assertEqual(code, 1)
-        self.assertEqual(len(zeilen), 3, zeilen)
+        self.assertEqual(len(zeilen), 4, zeilen)
+        self.assertTrue(any(z.startswith("Altersvorsorge:") for z in zeilen), zeilen)
         self.assertTrue(any(z.startswith("Tagesgeld:") for z in zeilen), zeilen)
         self.assertTrue(any(z.startswith("Fonds:") for z in zeilen), zeilen)
         self.assertTrue(any(z.startswith("Anleihen:") for z in zeilen), zeilen)

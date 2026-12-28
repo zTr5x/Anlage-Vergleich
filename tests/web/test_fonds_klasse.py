@@ -190,5 +190,14 @@ class KlasseTest(unittest.TestCase):
         self.assertEqual(uf.klasse_von(p), "aktien")
 
 
+class AltersvorsorgeTest(unittest.TestCase):
+    def test_ob_der_fonds_ins_altersvorsorgedepot_darf(self):
+        # Angabe der Quelle; ohne Angabe bleibt es offen, statt ein Nein zu behaupten
+        for roh, soll in ((True, True), (False, False), (None, None), ("ja", None)):
+            fonds = uf.baue("IE00BK5BQT80", {"produkt": {"name": "Testfonds", "fundType": "ETF", "suitableForAvd": roh}})[0]
+            self.assertIs(fonds["avd"], soll, roh)
+        self.assertIsNone(uf.baue("IE00BK5BQT80", {"produkt": {"name": "Testfonds", "fundType": "ETF"}})[0]["avd"])
+
+
 if __name__ == "__main__":
     unittest.main()

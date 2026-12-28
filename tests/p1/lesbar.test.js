@@ -4,7 +4,7 @@
 // (Welle, Münze, Glanz, Rauch; das Bild ganz links und ganz rechts). NUR=desk-dunkel,… führt einzelne Durchgänge aus, NUR=alles alle.
 const {seite, ok, ende} = require('./hilfe');
 const SEK = [['fonds', '#fonds'], ['aktien', '#aktien'], ['tagesgeld', '#tagesgeld'], ['festgeld', '#festgeld'], ['anleihen', '#anleihen'],
-  ['edelmetalle', '#edelmetalle'], ['aa', '#aktienanleihen'], ['bauspar', '#bausparen'], ['darlehen', '#darlehen'], ['krypto', '#krypto']];
+  ['edelmetalle', '#edelmetalle'], ['aa', '#aktienanleihen'], ['bauspar', '#bausparen'], ['darlehen', '#darlehen'], ['krypto', '#krypto'], ['vorsorge', '#altersvorsorge']];
 
 // andere Farben im Bild, in vier Durchgängen
 const FARBEN = [...['silber', 'platin', 'palladium'].map(m => ['edelmetalle', '#' + m]), ...['ethereum', 'solana', 'xrp', 'tron', 'uniswap', 'algorand'].map(c => ['krypto', '#' + c])];

@@ -1,0 +1,378 @@
+{
+ "angebote": [
+  {
+   "id": "f1",
+   "art": "frei",
+   "anbieter": "Traders Place",
+   "name": "Allgemeines Altersvorsorgedepot",
+   "logo": "traders-place",
+   "vers": false,
+   "kosten": 0,
+   "plus": true,
+   "stand": "2026-12-26",
+   "eigenheim": false,
+   "riester": true,
+   "rente": false,
+   "wechsel": 0,
+   "min": 1,
+   "order": 0.95,
+   "etf": 1309,
+   "start": "2027-01-01",
+   "depotbank": "Baader Bank",
+   "url": "https://tradersplace.de/angebot/uebersicht/altersvorsorgedepot"
+  },
+  {
+   "id": "f12",
+   "art": "frei",
+   "anbieter": "FNZ",
+   "name": "Altersvorsorgedepot Prime",
+   "vers": false,
+   "ab": true,
+   "kosten": 1.09,
+   "plus": true,
+   "stand": "2026-11-23"
+  },
+  {
+   "id": "f18",
+   "art": "frei",
+   "anbieter": "Allianz",
+   "name": "AltersvorsorgeDepot InvestFlex",
+   "vers": true,
+   "partner": "Allianz Lebensversicherungs-AG",
+   "stand": "2026-12-28",
+   "kosten": 1.67,
+   "von": 1.26,
+   "quelle": {
+    "name": "etf-foerderrente.de",
+    "url": "https://www.etf-foerderrente.de/news/allianz-kosten-altersvorsorgedepot/"
+   },
+   "text": "Von jeder Rentenzahlung behält die Allianz 1,75 % ein.",
+   "rente": true,
+   "filiale": true,
+   "wechsel": 150,
+   "min": 10,
+   "start": "2027-01-01",
+   "url": "https://www.allianz.de/vorsorge/altersvorsorgedepot/standarddepot/"
+  },
+  {
+   "id": "s1",
+   "art": "standard",
+   "anbieter": "Traders Place",
+   "name": "AVD Classic (FTSE All-World)",
+   "logo": "traders-place",
+   "vers": false,
+   "kosten": 0.11,
+   "stand": "2026-12-15",
+   "erst": "Fondskosten bis Ende 2028 erstattet, höchstens für 20.000 €",
+   "jetzt": 0,
+   "erstBis": "2028-12-31",
+   "rente": false,
+   "eigenheim": false,
+   "riester": true,
+   "wechsel": 0,
+   "min": 1,
+   "order": 0,
+   "start": "2027-01-01",
+   "aktien": {
+    "name": "Vanguard FTSE All-World UCITS ETF",
+    "isin": "IE00BK5BQT80"
+   },
+   "anleihen": {
+    "name": "Vanguard Global Aggregate Bond UCITS ETF EUR Hedged",
+    "isin": "IE00BG47KH54"
+   },
+   "depotbank": "Baader Bank",
+   "url": "https://tradersplace.de/angebot/uebersicht/altersvorsorgedepot"
+  },
+  {
+   "id": "s13",
+   "art": "standard",
+   "anbieter": "ING",
+   "name": "Altersvorsorge-Depot Relax",
+   "logo": "ing",
+   "vers": false,
+   "kosten": 0.2,
+   "stand": "2026-12-17",
+   "rente": false,
+   "riester": false,
+   "wechsel": 0,
+   "min": 10,
+   "order": 0,
+   "start": "2027-01-01",
+   "aktien": {
+    "name": "ING Global Equity UCITS ETF",
+    "isin": "IE00089YM356"
+   },
+   "anleihen": {
+    "name": "ING Global Fixed Income UCITS ETF"
+   },
+   "depotbank": "ING",
+   "url": "https://www.ing.de/sparen-anlegen/altersvorsorge-depot/"
+  },
+  {
+   "id": "s19",
+   "art": "standard",
+   "anbieter": "Fidelity",
+   "name": "VorsorgeDepot",
+   "logo": "kvg-fidelity",
+   "vers": false,
+   "kosten": 0.35,
+   "fix": 12,
+   "stand": "2026-12-15",
+   "start": "2027-01-01",
+   "aktien": {
+    "name": "Fidelity All Country Equity Research Enhanced UCITS ETF",
+    "isin": "IE000YY9IYL1"
+   },
+   "anleihen": {
+    "name": "Fidelity Euro Ultra Short Duration Bond UCITS ETF",
+    "isin": "IE000CP9R7Y0"
+   },
+   "depotbank": "FIL Fondsbank GmbH",
+   "url": "https://www.fidelity.de/produkte-services/anlageloesungen/fidelity-vorsorgedepot/"
+  },
+  {
+   "id": "s20",
+   "art": "standard",
+   "anbieter": "Bitpanda",
+   "name": "Vorsorge Standard",
+   "vers": false,
+   "stand": "2026-12-14",
+   "erst": "2027 bis 2029 kostenlos, der Preis danach ist noch offen",
+   "jetzt": 0,
+   "erstBis": "2029-12-31",
+   "rente": false,
+   "riester": true,
+   "wechsel": 150,
+   "min": 20,
+   "order": 0,
+   "depotbank": "Bitpanda Financial Services GmbH",
+   "url": "https://www.bitpanda.com/de/altersvorsorgedepot"
+  },
+  {
+   "id": "s21",
+   "art": "standard",
+   "anbieter": "Union Investment",
+   "name": "UniVorsorge Basis",
+   "logo": "kvg-union-investment",
+   "vers": false,
+   "kosten": 0.65,
+   "stand": "2026-11-24",
+   "quelle": {
+    "name": "PSD Banken",
+    "url": "https://altersvorsorgedepot-anbieter-vergleich.de/anbieter-monitor/psd-banken/"
+   },
+   "text": "Davon 0,55 % Verwaltungsvergütung. Abschluss bei Volks- und Raiffeisenbanken.",
+   "rente": false,
+   "eigenheim": false,
+   "filiale": true,
+   "start": "2027-01-01",
+   "url": "https://unternehmen.union-investment.de/presseservice/aktuelles/pressemitteilungenarchiv/alle-pressemitteilungen/2026/univorsorge_details"
+  },
+  {
+   "id": "s22",
+   "art": "standard",
+   "anbieter": "Deka",
+   "name": "Deka-Vorsorge",
+   "logo": "kvg-deka",
+   "vers": false,
+   "kosten": 0.1,
+   "stand": "2026-12-27",
+   "filiale": true,
+   "start": "2027-01-04",
+   "depotbank": "DekaBank Deutsche Girozentrale"
+  },
+  {
+   "id": "s38",
+   "art": "standard",
+   "anbieter": "Helvetia",
+   "name": "AVD Standard",
+   "vers": false,
+   "ter": 0.1,
+   "stand": "2026-11-30",
+   "text": "Reines Depot, kein Versicherungsvertrag. Genannt sind bisher nur die Fondskosten.",
+   "quelle": {
+    "name": "cash-online.de",
+    "url": "https://www.cash-online.de/a/helvetia-startet-altersvorsorgedepot-2027-als-versicherung-oder-investment-733902/"
+   },
+   "riester": true,
+   "order": 0,
+   "start": "2027-01-01"
+  },
+  {
+   "id": "s43",
+   "art": "standard",
+   "anbieter": "Württembergische",
+   "name": "StandardDepot",
+   "vers": true,
+   "partner": "Württembergische Lebensversicherung AG",
+   "stand": "2026-12-27",
+   "rente": true,
+   "eigenheim": false,
+   "filiale": true,
+   "min": 10,
+   "start": "2027-01-01",
+   "aktien": {
+    "name": "Invesco MSCI World UCITS ETF",
+    "isin": "IE00B60SX394"
+   },
+   "anleihen": {
+    "name": "UBS EUR Overnight Rate SF UCITS ETF",
+    "isin": "IE0006BDZN36"
+   },
+   "url": "https://www.wuerttembergische.de/vermoegen-vorsorge/altersvorsorgedepot/standarddepot/"
+  },
+  {
+   "id": "s44",
+   "art": "standard",
+   "anbieter": "DEVK",
+   "name": "DepotRente Basis",
+   "vers": true,
+   "kosten": 0.46,
+   "stand": "2026-12-24",
+   "text": "0,46 % bei 20 Jahren Laufzeit, bei 50 Jahren 0,33 %. Gilt für die ganze Laufzeit.",
+   "quelle": {
+    "name": "DEVK",
+    "url": "https://www.devk.de/unternehmen/presse/pressemitteilungen/neues-devk-altersvorsorgedepot-19-11-2026"
+   },
+   "rente": true,
+   "riester": true,
+   "filiale": true,
+   "min": 10,
+   "start": "2027-01-01",
+   "aktien": {
+    "name": "UBS Core MSCI World UCITS ETF",
+    "isin": "IE00BD4TXV59"
+   },
+   "anleihen": {
+    "name": "iShares Core EUR Corporate Bond UCITS ETF",
+    "isin": "IE00BF11F565"
+   },
+   "url": "https://www.devk.de/unternehmen/presse/pressemitteilungen/neues-devk-altersvorsorgedepot-19-11-2026"
+  },
+  {
+   "id": "s48",
+   "art": "standard",
+   "anbieter": "Allianz",
+   "name": "Altersvorsorge Standarddepot",
+   "vers": true,
+   "partner": "Allianz Lebensversicherungs-AG",
+   "stand": "2026-12-28",
+   "kosten": 0.46,
+   "quelle": {
+    "name": "etf-foerderrente.de",
+    "url": "https://www.etf-foerderrente.de/news/allianz-kosten-altersvorsorgedepot/"
+   },
+   "text": "Gilt für jede Laufzeit. Von jeder Rentenzahlung behält die Allianz 1,75 % ein.",
+   "rente": true,
+   "eigenheim": true,
+   "filiale": true,
+   "min": 10,
+   "start": "2027-01-01",
+   "aktien": {
+    "name": "Vanguard FTSE Global All-Cap UCITS ETF",
+    "isin": "IE000VAHT5T0"
+   },
+   "anleihen": {
+    "name": "Vanguard EUR Eurozone Government Bond 1-3 Year UCITS ETF",
+    "isin": "IE00004S2680"
+   },
+   "url": "https://www.allianz.de/vorsorge/altersvorsorgedepot/standarddepot/"
+  },
+  {
+   "id": "x-union-garantie",
+   "anbieter": "Union Investment",
+   "name": "UniVorsorge Garantie",
+   "art": "garantie",
+   "garantie": 100,
+   "kosten": 1.5,
+   "text": "Umschichtung zwischen Aktien- und Anleihefonds sichert die Garantie, der Vertrag läuft mindestens 5 Jahre.",
+   "filiale": true,
+   "start": "2027-01-01",
+   "url": "https://unternehmen.union-investment.de/presseservice/aktuelles/pressemitteilungenarchiv/alle-pressemitteilungen/2026/univorsorge_details",
+   "stand": "2026-11-24",
+   "vers": false,
+   "quelle": {
+    "name": "PSD Banken",
+    "url": "https://altersvorsorgedepot-anbieter-vergleich.de/anbieter-monitor/psd-banken/"
+   },
+   "logo": "kvg-union-investment"
+  },
+  {
+   "id": "x-deka-plus",
+   "anbieter": "Deka",
+   "name": "Deka-VorsorgePlus",
+   "art": "gemanagt",
+   "kosten": 1.5,
+   "von": 1.0,
+   "filiale": true,
+   "stand": "2026-10-20",
+   "vers": false,
+   "quelle": {
+    "name": "biallo.de",
+    "url": "https://www.biallo.de/altersvorsorge/ratgeber/altersvorsorgedepot-anbieter-uebersicht/"
+   },
+   "logo": "kvg-deka"
+  },
+  {
+   "id": "x-tr-garantie",
+   "anbieter": "Trade Republic",
+   "name": "Garantie und lebenslange Rente",
+   "art": "garantie",
+   "garantie": 80,
+   "kosten": 0.6,
+   "plus": true,
+   "partner": "eigener Lebensversicherer von Trade Republic",
+   "text": "Später zubuchbar. Von jeder Rentenzahlung gehen 1 % ab.",
+   "rente": true,
+   "start": "2027-01-01",
+   "url": "https://altersvorsorgedepot.traderepublic.com/",
+   "vers": true,
+   "quelle": {
+    "name": "Finanztip",
+    "url": "https://www.finanztip.de/daily/web/drei-varianten-fuers-av-depot-das-bietet-trade-republic/"
+   },
+   "stand": "2026-12-28",
+   "logo": "trade-republic"
+  },
+  {
+   "id": "x-allianz-80",
+   "anbieter": "Allianz",
+   "name": "Altersvorsorge InvestFlex80",
+   "art": "garantie",
+   "garantie": 80,
+   "kosten": 1.63,
+   "von": 1.34,
+   "partner": "Allianz Lebensversicherungs-AG",
+   "text": "Von jeder Rentenzahlung behält die Allianz 1,75 % ein.",
+   "rente": true,
+   "start": "2027-01-01",
+   "url": "https://www.allianz.de/vorsorge/altersvorsorgedepot/standarddepot/",
+   "vers": true,
+   "quelle": {
+    "name": "etf-foerderrente.de",
+    "url": "https://www.etf-foerderrente.de/news/allianz-kosten-altersvorsorgedepot/"
+   },
+   "stand": "2026-12-28"
+  },
+  {
+   "id": "x-devk-80",
+   "anbieter": "DEVK",
+   "name": "DepotRente Garantie 80",
+   "art": "garantie",
+   "garantie": 80,
+   "min": 25,
+   "text": "Start im April 2027 geplant.",
+   "rente": true,
+   "vers": true,
+   "quelle": {
+    "name": "DEVK",
+    "url": "https://www.devk.de/unternehmen/presse/pressemitteilungen/neues-devk-altersvorsorgedepot-19-11-2026"
+   },
+   "stand": "2026-12-28"
+  }
+ ],
+ "stand": "2026-12-21T02:41:00+01:00",
+ "h": "863da6f2754e",
+ "aktualisiert": "2026-12-21T02:41:00+01:00"
+}

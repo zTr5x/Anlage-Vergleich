@@ -5,7 +5,7 @@ Aufrufe:
   python3 -I web/nacht.py holen --stand STAND --arbeit ARBEIT [--teile alle|a,b] [--skripte DIR]
                                 [--jetzt ISO] [--zeitlimit SEK]
         Führt die Update-Skripte Teil für Teil aus (tagesgeld, festgeld_darlehen, maerkte, edelmetalle,
-        krypto, aktienanleihen, fonds, bauspar), wendet ihre "dateien" auf STAND an (web/anwenden.py), kürzt log
+        krypto, aktienanleihen, fonds, bauspar, vorsorge), wendet ihre "dateien" auf STAND an (web/anwenden.py), kürzt log
         und news auf die 300 neuesten Dokumente und schreibt STAND/bericht.json. Druckt eine kurze
         Zusammenfassung (Markdown). Ein Teil, der scheitert, ändert nichts; die anderen laufen weiter.
         Jeder Befehl darf 15 Minuten laufen (Fonds holen 25); --zeitlimit ersetzt beide Werte. Exit 0.
@@ -16,7 +16,9 @@ Aufrufe:
         - Hausbanken beim Festgeld einmal in der Woche (das entscheidet update_biallo.py),
         - Bausparen sonntags, wenn meta/bauspar.geprueft älter als 7 Tage ist oder wenn bauspar-tarife.json (neben den
           Skripten) andere Tarife enthält als der Datenstand; höchstens ein Versuch am Tag, nur eine geänderte
-          Tarifdatei gilt sofort.
+          Tarifdatei gilt sofort,
+        - Altersvorsorge einmal am Tag oder wenn sich vorsorge-fest.json (neben den Skripten) geändert hat; kam beim Abruf
+          nichts an, versucht es der nächste Lauf wieder.
         Was dafür von Lauf zu Lauf zu merken ist, steht im Bericht beim jeweiligen Teil unter "merk".
   python3 -I web/nacht.py pruefe --stand STAND [--jetzt ISO]
         Exit 1 mit einer Zeile je Problem: Daten älter als erlaubt, letzter Erfolg eines Teils älter als
@@ -52,11 +54,11 @@ except Exception:  # noqa: BLE001 – ohne Zeitzonendaten gilt Winterzeit
     BERLIN = timezone(timedelta(hours=1))
 
 REPO = Path(__file__).resolve().parents[1]
-TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "krypto", "aktienanleihen", "fonds", "bauspar"]
+TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "krypto", "aktienanleihen", "fonds", "bauspar", "vorsorge"]
 NAMEN = {"tagesgeld": "Tagesgeld", "festgeld_darlehen": "Festgeld und Darlehen", "maerkte": "Aktien und Anleihen",
          "edelmetalle": "Edelmetalle", "krypto": "Kryptowährungen", "aktienanleihen": "Aktienanleihen", "fonds": "Fonds",
-         "bauspar": "Bausparen"}
-HINWEISE = ("tagesgeld", "bauspar")
+         "bauspar": "Bausparen", "vorsorge": "Altersvorsorge"}
+HINWEISE = ("tagesgeld", "bauspar", "vorsorge")
 ZEIT, ZEIT_FONDS_HOLEN = 15 * 60, 25 * 60
 BEHALTE = 300
 WARNUNGEN = 5
@@ -67,7 +69,8 @@ ALTER = [("meta", "status", "stand", 4, "Tagesgeld"), ("festgeld", "liste", "sta
          ("darlehen", "liste", "stand", 4, "Darlehen"), ("aktienanleihen", "liste", "stand", 6, "Aktienanleihen"),
          ("edelmetalle", "liste", "stand", 6, "Edelmetalle"), ("krypto", "liste", "stand", 6, "Kryptowährungen"),
          ("maerkte", "movers", "stand", 6, "Top Movers"),
-         ("maerkte", "anleihen", "stand", 6, "Anleihen"), ("meta", "bauspar", "geprueft", 10, "Bausparen")]
+         ("maerkte", "anleihen", "stand", 6, "Anleihen"), ("meta", "bauspar", "geprueft", 10, "Bausparen"),
+         ("vorsorge", "liste", "stand", 6, "Altersvorsorge")]
 FONDS_TAGE = 6
 ERFOLG_STUNDEN = {"bauspar": 8 * 24, "aktienanleihen": 4 * 24}  # Aktienanleihen pausieren am Wochenende
 ERFOLG_STANDARD = 48
@@ -426,7 +429,7 @@ def bauspar_abweichung(lauf: Lauf) -> bool:
 
 
 def pruefsumme(datei):
-    return hashlib.sha256(datei.read_bytes()).hexdigest()[:16] if datei else None
+    return hashlib.sha256(datei.read_bytes()).hexdigest()[:16] if datei and datei.is_file() else None
 
 
 def teil_bauspar(lauf: Lauf, t: Teil):
@@ -457,9 +460,27 @@ def teil_bauspar(lauf: Lauf, t: Teil):
                        "--alt", lauf.s("bauspar"), *meta, "--quellen", pruef, plan=True)
 
 
+def vorsorge_datei(lauf: Lauf):
+    """Angaben von Hand neben den Skripten (Versicherung, Erstattungen, eigene Angebote)."""
+    return lauf.skripte / "vorsorge-fest.json"
+
+
+def teil_vorsorge(lauf: Lauf, t: Teil):
+    j = lauf.befehl(t, "update_vorsorge.py", "holen", "--cache", t.unter("cache"))
+    if not fehlerliste(j):
+        t.merk = {"geholt": lauf.heute.isoformat(), "festdatei": pruefsumme(vorsorge_datei(lauf))}
+    alt = ["--alt", lauf.s("vorsorge")] if lauf.gibt("vorsorge") else []
+    j = lauf.befehl(t, "update_vorsorge.py", "plan", "--cache", t.unter("cache"), "--ops-dir", t.ops,
+                    "--fest", str(vorsorge_datei(lauf)), *alt, plan=True)
+    for w in j.get("warnungen") or []:
+        name, _, grund = str(w).rpartition(": ")
+        t.hinweise.append({"name": name, "grund": grund, "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"})
+    return j
+
+
 AUFGABEN = {"tagesgeld": teil_tagesgeld, "festgeld_darlehen": teil_festgeld_darlehen, "maerkte": teil_maerkte,
             "edelmetalle": teil_edelmetalle, "krypto": teil_krypto, "aktienanleihen": teil_aktienanleihen,
-            "fonds": teil_fonds, "bauspar": teil_bauspar}
+            "fonds": teil_fonds, "bauspar": teil_bauspar, "vorsorge": teil_vorsorge}
 
 
 def bauspar_faellig(lauf: Lauf, merk: dict) -> bool:
@@ -480,6 +501,8 @@ def wartet(lauf: Lauf, name: str, alt: dict) -> str:
         return "kein Börsenhandel seit dem letzten Abruf"
     if name == "bauspar" and not bauspar_faellig(lauf, gemerkt(alt)):
         return "einmal in der Woche"
+    if name == "vorsorge" and gemerkt(alt) == {"geholt": lauf.heute.isoformat(), "festdatei": pruefsumme(vorsorge_datei(lauf))}:
+        return "einmal am Tag"
     return ""
 
 

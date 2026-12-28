@@ -3,8 +3,8 @@
 // TEIL=1|2|3 führt nur einen Teil aus (1 Raster, 2 Aussehen, 3 Zahlen und Ziele), ohne TEIL alles.
 const {seite, ok, ende, SCHLIMM} = require('./hilfe');
 const KACHELN = [['t-fonds', '#fonds', 'Fonds'], ['t-tg', '#tagesgeld', 'Tagesgeld'], ['t-ak', '#aktien', 'Aktien'], ['t-fg', '#festgeld', 'Festgeld'],
-  ['t-an', '#anleihen', 'Anleihen'], ['t-em', '#edelmetalle', 'Edelmetalle'], ['t-kr', '#krypto', 'Krypto'], ['t-aa', '#aktienanleihen', 'Aktienanleihen'],
-  ['t-bsv', '#bausparen', 'Bausparen'], ['t-dl', '#darlehen', 'Darlehen'], ['t-vg', '#vergleich', 'Vergleich']];
+  ['t-an', '#anleihen', 'Anleihen'], ['t-av', '#altersvorsorge', 'Altersvorsorge'], ['t-em', '#edelmetalle', 'Edelmetalle'], ['t-kr', '#krypto', 'Krypto'],
+  ['t-bsv', '#bausparen', 'Bausparen'], ['t-aa', '#aktienanleihen', 'Aktienanleihen'], ['t-dl', '#darlehen', 'Darlehen'], ['t-vg', '#vergleich', 'Vergleich']];
 // Verläufe, die es seit dem Anfang gibt
 const ANFANG = {'t-fonds': '#05214f,#0a4aa8,#2f86e8', 't-ak': '#0d1030,#2c2a8a,#5e5ce6', 't-em': '#2b1d03,#7a5508,#c99a2e', 't-kr': '#090d20,#1c2857,#4d63b8', 't-bsv': '#062b22,#0b6a4f,#2aa67b'};
 const stufen = v => { const m = /^linear-gradient\(150deg, (.*)\)$/.exec(v); return m ? [...m[1].matchAll(/rgb\((\d+), (\d+), (\d+)\)/g)].map(q => [+q[1], +q[2], +q[3]]) : []; };
@@ -168,7 +168,7 @@ const verdeckt = p => p.evaluate(() => {
     const Z = Object.fromEntries(KACHELN.map(([k]) => [k, [zahl(k), wort(k)]]));
     const muster = {'t-fonds': [/^\d{3}$|^\d\.\d{3}$/, /^Fonds und ETFs$/], 't-tg': [/^\d,\d\d ?%$/, /^höchster Zins$/], 't-ak': [/^[+−]\d+,\d\d ?%$/, /^DAX am \d\d\.\d\d\.$/], 't-fg': [/^\d,\d\d ?%$/, /^1 Jahr fest$/],
       't-an': [/^−?\d,\d\d ?%$/, /^Bund, 10 Jahre$/], 't-em': [/^\d\.\d{3} ?€$/, /^1 Unze Gold$/], 't-kr': [/^\d{2,3}\.\d{3} ?€$/, /^1 Bitcoin$/], 't-aa': [/^\d{1,2},\d\d ?%$/, /^Zins mit Kursrisiko$/],
-      't-bsv': [/^ab \d,\d\d ?%$/, /^Darlehen effektiv$/], 't-dl': [/^ab \d{1,2},\d\d ?%$/, /^Ratenkredit effektiv$/], 't-vg': [/^$/, /^alles nebeneinander$/]};
+      't-bsv': [/^ab \d,\d\d ?%$/, /^Darlehen effektiv$/], 't-dl': [/^ab \d{1,2},\d\d ?%$/, /^Ratenkredit effektiv$/], 't-av': [/^bis 540 ?€$/, /^Zulage im Jahr$/], 't-vg': [/^$/, /^alles nebeneinander$/]};
     ok('zahl_und_worte', Object.entries(muster).every(([k, [a, b]]) => a.test(Z[k][0]) && b.test(Z[k][1])), JSON.stringify(Object.entries(muster).filter(([k, [a, b]]) => !a.test(Z[k][0]) || !b.test(Z[k][1])).map(([k]) => [k, Z[k]])));
     const D = await p.evaluate(() => { const n = (v, z) => new Intl.NumberFormat('de-DE', {minimumFractionDigits: z, maximumFractionDigits: z}).format(v);
       return {fg: n(window.anlage.fgBeste(1e4, 12, 1)?.[0]?.r?.p ?? NaN, 2)}; }).catch(e => ({fehler: String(e)}));
@@ -179,11 +179,12 @@ const verdeckt = p => p.evaluate(() => {
     ok('fokus_sichtbar', /t-tg/.test(fokus.k) && fokus.stil === 'solid' && fokus.breit >= 3 && fokus.gleich, JSON.stringify(fokus));
     await p.click('.t-vg a.tcl'); await p.waitForTimeout(700);
     ok('vergleich_oeffnet', await p.evaluate(() => location.hash === '#vergleich' && !document.getElementById('v-vergleich').hidden && document.getElementById('v-start').hidden), await p.evaluate(() => location.hash));
-    // Fehlen Daten, bleiben Name und Bild, Zahl und Worte sind leer (nur „Vergleich“ braucht keine Daten)
+    // Fehlen Daten, bleiben Name und Bild, Zahl und Worte sind leer („Vergleich“ und die Zulage bei „Altersvorsorge“ brauchen keine Daten)
     await p.evaluate(() => { location.hash = '#start'; }); await p.waitForTimeout(500);
     const leer = await p.evaluate(() => { for (const k of ['fonds', 'tg', 'ak', 'fg', 'an', 'em', 'kr', 'aa', 'bsv', 'dl']) window.anlageKachel(k, k === 'tg' ? null : k === 'fg' ? undefined : false, '%', 'höchster Zins', 'ab');
       return [...document.querySelectorAll('.tiles .tile')].map(t => t.innerText.replace(/\u00ad/g, '').trim()); });
-    ok('ohne_daten_leer', leer.join('|') === [...KACHELN.slice(0, -1).map(k => k[2]), 'Vergleich'].join('|') || leer.join('|').replace(/\s+/g, ' ') === [...KACHELN.slice(0, -1).map(k => k[2]), 'Vergleich alles nebeneinander'].join('|'), JSON.stringify(leer));
+    const FEST = {'t-av': ' bis 540 € Zulage im Jahr', 't-vg': ' alles nebeneinander'}, soll = KACHELN.map(([k, , n]) => n + (FEST[k] || ''));
+    ok('ohne_daten_leer', leer.map(glatt).join('|') === soll.join('|'), JSON.stringify(leer));
     await s.zu('zahlen');
   }
   ende();

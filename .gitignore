@@ -18,12 +18,15 @@
 !/start.js
 !/steuer.js
 !/vergleich.js
+!/vorsorge.js
+!/vorsorge-rechnen.js
 !/update_*.js
 !/update_*.py
 !/build_data.py
 !/fonds-extra.json
 !/bauspar-tarife.json
 !/tagesgeld-geprueft.json
+!/vorsorge-fest.json
 !/karte/
 !/logos/
 !/docs/

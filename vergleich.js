@@ -22,7 +22,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const LKEY = 'anlageVergleich', ALT = 'fondsVergleich', MAX = 5;
-const KENNUNG = /^(?:(?:tg|fg|bs):[A-Za-z0-9][A-Za-z0-9:._-]{0,80}|(?:fd|ak|an|aa|em|kr):[A-Z]{2}[A-Z0-9]{9}\d|em:phys-[a-z]{4,12}|kr:coin-[a-z]{2,8})$/;
+const KENNUNG = /^(?:(?:tg|fg|bs|av):[A-Za-z0-9][A-Za-z0-9:._-]{0,80}|(?:fd|ak|an|aa|em|kr):[A-Z]{2}[A-Z0-9]{9}\d|em:phys-[a-z]{4,12}|kr:coin-[a-z]{2,8})$/;
 
 /* ---------- Gemeinsame Liste ---------- */
 const freieFarbe = E => [0, 1, 2, 3, 4].find(f => !E.some(e => e.f === f));
@@ -176,6 +176,7 @@ const BEREICH = {
   tg: ['tgVgl', 'Tagesgeld', 'Dieses Konto gibt es hier nicht mehr.'],
   fg: ['fgVgl', 'Festgeld', 'Dieses Angebot gibt es hier nicht mehr oder nicht mehr mit dieser Laufzeit.'],
   bs: ['bsvVgl', 'Bausparvertrag', 'Diesen Tarif gibt es hier nicht mehr.'],
+  av: ['avVgl', 'Altersvorsorgedepot', 'Dieses Angebot gibt es hier nicht mehr.'],
   fd: ['fdVgl', 'Fonds', 'Diesen Fonds gibt es hier nicht mehr.'],
   ak: ['akVgl', 'Aktie', 'Diese Aktie steht nicht mehr in den Top Movers. Nur für die Aktien dort haben wir Kurse.'],
   an: ['anVgl', 'Anleihe', 'Diese Anleihe gibt es hier nicht mehr. Vielleicht ist sie schon zurückgezahlt.'],

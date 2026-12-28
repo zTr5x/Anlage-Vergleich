@@ -949,6 +949,7 @@ def baue(isin, cache_eintrag, kurse=None):
         "index": None if (p.get("baseIndex") or {}).get("name") in (None, "N/A", "") else p["baseIndex"]["name"],
         "ter": r2(p.get("totalExpenseRatio")), "aa": r2(p.get("purchaseCharge")), "rn": r2(p.get("redemptionFee")),
         "sri": p.get("summaryRiskIndicator") if p.get("summaryRiskIndicator") in range(1, 8) else None,
+        "avd": p["suitableForAvd"] if p.get("suitableForAvd") in (True, False) else None,  # darf ins Altersvorsorgedepot
         "vol": r2(p.get("fundVolume"), 0), "auflage": p.get("releaseDate"),
         "ertrag": "thes" if thes else "aus", "intervall": p.get("distributionInterval"),
         "repl": p.get("replicationMethod"), "whg": ((p.get("currency") or {}).get("isoCode")),

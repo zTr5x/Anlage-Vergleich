@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path');
 const QUELLE = path.join(__dirname, '..', '..');
 const ZIEL = '/tmp/claude-0/s/621507983099/scratchpad/site7';
 const DATEIEN = ['index.html', 'aa.js', 'aktien.js', 'anleihen.js', 'bauspar.js', 'darlehen.js', 'edelmetall.js',
-  'festgeld.js', 'firmen.js', 'flug.js', 'fonds.js', 'krypto.js', 'rahmen.js', 'start.js', 'steuer.js', 'vergleich.js'];
+  'festgeld.js', 'firmen.js', 'flug.js', 'fonds.js', 'krypto.js', 'rahmen.js', 'start.js', 'steuer.js', 'vergleich.js', 'vorsorge-rechnen.js', 'vorsorge.js'];
 for (const f of DATEIEN) fs.copyFileSync(path.join(QUELLE, f), path.join(ZIEL, f));
 // Hier kommt alles aus der nachgebauten Datenbank; die Daten-Dateien der Claude-Version prüft tests/web/claude.pw.js
 const INDEX = path.join(ZIEL, 'index.html');

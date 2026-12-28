@@ -462,7 +462,7 @@ const LAEUFE = {
     // Kachel der Startseite, Eintrag links und der Weg am Ende des Anlage-Finders
     await geh(p, '#start', 500);
     const k = await p.evaluate(() => { const t = document.querySelector('.tiles .t-kr'), rechts = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right; }; return t && {h: t.querySelector('a.tcl')?.getAttribute('href'), titel: t.querySelector('h3')?.innerText.trim(), zahl: document.getElementById('t-kr-zins')?.innerText.replace(/[\u00a0\s]+/g, ' ').trim(), live: document.getElementById('t-kr-live')?.innerText.replace(/[\u00a0\s]+/g, ' ').trim(), passt: [...t.querySelectorAll('h3,.tbig,.tlive')].every(e => rechts(e) <= t.getBoundingClientRect().right - parseFloat(getComputedStyle(t).paddingRight) + 1), bild: !!t.querySelector('svg.bild'), n: document.querySelectorAll('.tiles > .tile').length}; });
-    ok('kachel', k?.h === '#krypto' && k.titel === 'Krypto' && k.passt && zahl(k.zahl) === Math.round(DOC.coins.btc.eur) && k.live === '1 Bitcoin' && k.bild && k.n === 11, kurz(k));
+    ok('kachel', k?.h === '#krypto' && k.titel === 'Krypto' && k.passt && zahl(k.zahl) === Math.round(DOC.coins.btc.eur) && k.live === '1 Bitcoin' && k.bild && k.n === 12, kurz(k));
     const l = await p.evaluate(() => ({nav: [...document.querySelectorAll('.sbnav a[data-nav]')].map(a => a.dataset.nav), finder: !!document.querySelector('.filinks a[href="#krypto"]'), fuss: null}));
     ok('links_im_menue', l.nav.indexOf('krypto') === l.nav.indexOf('edelmetalle') + 1 && l.finder, kurz(l));
     await p.click('.tiles .t-kr a.tcl'); await p.waitForTimeout(900);

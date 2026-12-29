@@ -457,6 +457,8 @@ const LAEUFE = {
     await p.evaluate(() => document.querySelector('#avl button[data-rechne="s48"]').click()); await p.waitForTimeout(500);
     const [, , b] = await lies(p), st = await p.evaluate(() => [document.querySelector('input[name=avart]:checked').value, document.getElementById('avkosten').value, document.getElementById('avgew').textContent.replace(/\u00a0/g, ' ')]);
     ok('mit_angebot_rechnen', st[0] === 'standard' && +st[1] === 0.46 && /Allianz/.test(st[2]) && b.zahl === eur(rund(spar('standard', 0.46).wert)), kurz([st, b.zahl]));
+    const oben = await p.evaluate(() => Math.round(document.getElementById('avrh').getBoundingClientRect().top));
+    ok('mit_angebot_rechnen_springt_zu_was_bringt_es_dir', oben >= 0 && oben < 160, oben);
     await stell(p, {kosten: 0.5});
     ok('eigene_kosten_loesen_angebot', await p.evaluate(() => document.getElementById('avgew').hidden), '');
     await s.zu('angebote');
@@ -543,8 +545,9 @@ const LAEUFE = {
     await p.evaluate(() => { const b = document.querySelector('#avferg button[data-rechne]'); b.focus(); b.click(); }); await p.waitForTimeout(500);
     const a = A[e.ids[0]];
     ok('vorschlag_rechnen', await p.evaluate(() => +document.getElementById('avkosten').value) === kost(a), kurz(e.ids));
-    const N = await p.evaluate(() => ({y: Math.round(document.getElementById('avs2').getBoundingClientRect().top), wahl: document.getElementById('avangq').value, fokus: document.activeElement?.dataset.rechne}));
-    ok('springt_zum_rechner', N.y > -30 && N.y < 140 && N.wahl.startsWith(a.anbieter), kurz(N));
+    const N = await p.evaluate(() => ({...(() => { const r = document.getElementById('avrh').getBoundingClientRect(); return {y: Math.round(r.top), wort: document.getElementById('avrh').textContent}; })(), wahl: document.getElementById('avangq').value, wahlY: Math.round(document.getElementById('avangq').getBoundingClientRect().bottom), h: innerHeight, fokus: document.activeElement?.dataset.rechne}));
+    // zur Überschrift „Was bringt es dir?“, nicht mitten in den Rechner: Darunter steht gleich das gewählte Angebot
+    ok('springt_zu_was_bringt_es_dir', N.wort === 'Was bringt es dir?' && N.y >= 0 && N.y < 160 && N.wahlY < N.h && N.wahl.startsWith(a.anbieter), kurz(N));
     ok('knopf_behaelt_den_fokus', N.fokus === a.id, kurz(N));
     // Die Kosten bis zur Rente im Vorschlag folgen dem Rechner darunter
     const falsch = [];

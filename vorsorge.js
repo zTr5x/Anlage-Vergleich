@@ -23,7 +23,6 @@ const hue = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.codePoi
 const und = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1];
 const fest = s => s.replace(/(\d) (€|%)/g, '$1' + NB + '$2');  // kein Umbruch zwischen Zahl und Einheit
 const D = () => window.anlage || (window.anlage = {});
-const bewegt = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.bewegung !== 'aus';
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const tagKurz = iso => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(iso || '')); return m ? `${+m[3]}.${+m[2]}.${m[1]}` : ''; };
 const tagLang = iso => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(iso || '')); return m ? `${+m[3]}. ${MONATE[+m[2] - 1]} ${m[1]}` : ''; };
@@ -661,11 +660,11 @@ function stand() {
   if (!S.A.size) { el.textContent = S.fehler || 'Angebote werden geladen …'; return; }
   el.textContent = [`${S.A.size} Angebote von${NB}${new Set([...S.A.values()].map(a => a.anbieter)).size}${NB}Anbietern`, S.stand ? ('Stand ' + tagLang(S.stand)).replace(/ /g, NB) : ''].filter(Boolean).join(NB + '· ');
 }
-// Ein Angebot im Rechner: Art und Kosten übernehmen und zum zweiten Schritt gehen
+// Ein Angebot im Rechner: Art und Kosten übernehmen und zu „Was bringt es dir?“ gehen
 function damitRechnen(id) {
   if (!S.A.has(id)) return;
   nimm(id); felder(); rechnen();
-  $('avs2').scrollIntoView({block: 'start', behavior: bewegt() ? 'smooth' : 'auto'});
+  springe('rechner');
 }
 function zeigeAngebot(id) {
   bauen();

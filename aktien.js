@@ -33,16 +33,21 @@ const CHEV = '<svg class="bsch" viewBox="0 0 20 20" aria-hidden="true"><path d="
 const AUF = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 14.5 8 9.5l3 3 6-6.5"/><path d="M12.5 6H17v4.5"/></svg>';
 const AB = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5 8 10.5l3-3 6 6.5"/><path d="M12.5 14H17V9.5"/></svg>';
 
-const S = {doc: null, ix: 'dax', mehr: false, offen: new Set(), gebaut: false, fehler: '', da: false};
+// Rechner: kleinster und größter Wert der Eingaben
+const GRENZE = {betrag: [1, 1e9], rendite: [-10, 15], jahre: [1, 40]};
+const S = {doc: null, ix: 'dax', mehr: false, offen: new Set(), gebaut: false, fehler: '', da: false, betrag: 10000, rendite: 6, jahre: 10};
 try {
   const x = JSON.parse(localStorage.getItem(SKEY) || '{}');
   if (IXNAME[x.ix]) S.ix = x.ix;
   S.mehr = x.mehr === true;
+  for (const [k, [lo, hi]] of Object.entries(GRENZE)) if (ok(x[k]) && x[k] >= lo && x[k] <= hi) S[k] = x[k];
 } catch {}
-function speichern() { try { localStorage.setItem(SKEY, JSON.stringify({ix: S.ix, mehr: S.mehr})); } catch {} }
+function speichern() { try { localStorage.setItem(SKEY, JSON.stringify({ix: S.ix, mehr: S.mehr, betrag: S.betrag, rendite: S.rendite, jahre: S.jahre})); } catch {} }
 
 const whgZ = w => (w === 'USD' ? 'US-$' : '€');
 const kurs = (v, w) => ok(v) ? nf(v < 10 ? 3 : 2, 2).format(v) + NB + whgZ(w) : '–';
+const eur0 = v => nf(0).format(Math.round(v) || 0).replace('-', '−') + NB + '€';
+const pz = v => nf(1, 0).format(v).replace('-', '−') + NB + '%';
 const punkte = v => ok(v) ? nf(v >= 1000 ? 0 : 2, v >= 1000 ? 0 : 2).format(v) : '–';
 const tag = iso => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(iso || '')); return m ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3])) : null; };
 const datum = iso => { const d = tag(iso); return d ? `${d.getUTCDate()}.${d.getUTCMonth() + 1}.${d.getUTCFullYear()}` : ''; };
@@ -68,11 +73,43 @@ function usSchluss(iso) {
 }
 const laeuft = (x, z) => !!z && uhr(z) < (x.whg === 'USD' ? usSchluss(z) : '17:30');
 
+/* ---------- Rechner ---------- */
+(window.anlageGeld ||= {}).akbetrag = {max: 1e6, chips: [1e3, 5e3, 1e4, 25e3, 5e4]};
+const jahre = (n, dativ) => `${n}${NB}${n === 1 ? 'Jahr' : dativ ? 'Jahren' : 'Jahre'}`;
+const link = (t, url) => `<a href="${url}" target="_blank" rel="noopener">${t}<span class="sr"> (öffnet ein neues Fenster)</span></a>`;
+// Einmal gekauft, jedes Jahr die gleiche Rendite, am Ende verkauft
+function rechner() {
+  if (!S.gebaut) return;
+  const ST = window.anlageSteuer, an = ST.zustand().an, A = S.betrag, J = S.jahre, nach = 'nach ' + jahre(J, true), wert = t => A * (1 + S.rendite / 100) ** t;
+  const gewinn = rund(wert(J) - A, 2), steuer = an ? ST.rechne({ertrag: gewinn}).summe : 0, z = eur0(A + gewinn - steuer);
+  const teile = [gewinn ? `${eur0(Math.abs(gewinn))} ${gewinn > 0 ? 'Gewinn' : 'Verlust'}` : 'kein Gewinn', !an ? '' : steuer > 0 ? eur0(steuer) + ' Steuer' : 'keine Steuer'].filter(Boolean).map(t => t.replace(/ /g, NB));
+  $('akerg').innerHTML = `<p class="krerg1">Aus ${eur0(A)} werden ${nach}</p><p class="krerg2" style="--n:${z.length}">${z}</p><p class="krerg3">${teile.join(NB + '· ')}</p>`;
+  $('akaus').hidden = an;
+  ST.zeige('stx-ak', {ertrag: gewinn, was: gewinn < 0 ? 'Verlust' : 'Gewinn', wann: nach,
+    hinweis: gewinn < 0 ? ST.AKTIENVERLUST.text : `Vereinfacht gerechnet: Steuer beim Verkauf ${nach} mit dem Freibetrag eines Jahres. Auf Dividenden zahlst du sie schon, wenn du sie bekommst.`});
+  window.anlageInflation?.zeige('inf-ak', {name: 'Aktien', mit: 'Aktien', wo: 'Im Depot', jahre: J, ein: () => A, wert, steuer: () => ({}), verlaengern: 'Gerechnet wird durchgehend mit der gleichen Rendite.'});
+}
+function rechnerBinden() {
+  const form = $('akform'), feld = $('akbetrag'), text = () => nf(0).format(S.betrag);
+  let t = 0;
+  form.addEventListener('submit', e => e.preventDefault());
+  form.addEventListener('input', e => {
+    const k = e.target.id.slice(2), v = e.target === feld ? Number(feld.value.replace(/[^\d,]/g, '').replace(',', '.')) : +e.target.value, g = GRENZE[k];
+    if (!g || !(v >= g[0] && v <= g[1])) return;
+    S[k] = v;
+    speichern();
+    clearTimeout(t);
+    if (e.target === feld) t = setTimeout(rechner, 120); else rechner();
+  });
+  feld.addEventListener('focusout', () => { feld.value = text(); });
+}
+
 /* ---------- Aufbau ---------- */
 function bauen() {
   const el = $('ak-inhalt');
   if (!el || S.gebaut) return;
   S.gebaut = true;
+  const regler = window.anlageRegler.html, stufen = (k, step) => ({min: GRENZE[k][0], max: GRENZE[k][1], step, wert: S[k]});
   el.innerHTML = `
   <section class="wrap" aria-label="Indizes">
     <ul class="akb" id="akb"></ul>
@@ -93,6 +130,23 @@ function bauen() {
       </div>
       <div class="aketf" id="aketf" hidden></div>
       <p class="cnote" id="aknote"></p>
+    </div>
+  </section>
+  <section class="wrap sec" aria-labelledby="akrh">
+    <h2 id="akrh">Was wird aus deinem Geld?</h2>
+    <p class="lead2">Rechne durch, was aus einem Betrag in Aktien werden kann. Wie es an der Börse weitergeht, weiß niemand.</p>
+    <div class="card emrech">
+      <form class="controls emform" id="akform" autocomplete="off" novalidate>
+        <div class="ctl"><label for="akbetrag">Betrag</label><div class="unit"><input type="text" id="akbetrag" inputmode="numeric" autocomplete="off" value="${nf(0).format(S.betrag)}"><span>€</span></div></div>
+        ${regler({id: 'akjahre', name: 'Wie lange du sie behältst', ...stufen('jahre', 1), text: v => jahre(v), marken: [1, 10, 20, 30, 40].map(v => [v, v])})}
+        ${regler({id: 'akrendite', name: 'Rendite im Jahr', ...stufen('rendite', .5), null: 0, text: pz, marken: [-10, 0, 5, 10, 15].map(v => [v, pz(v)]), cls: 'krrgl',
+          unten: `<p class="bshint">Mit 6${NB}% rechnet ${link('Finanztip', 'https://www.finanztip.de/aktien/')} auf lange Sicht, wenn du breit streust. Mit dem Dax gab es über 15${NB}Jahre je nach Einstieg zwischen 2,3 und 15,4${NB}% im Jahr.</p>`})}
+      </form>
+      <div class="krerg" id="akerg" aria-live="polite"></div>
+      <p class="emaus" id="akaus" hidden>Vor Steuern gerechnet. Schalte unten den <b>Steuerrechner</b> ein, dann siehst du, was dir nach Steuern bleibt.</p>
+      <div class="stx" id="stx-ak" hidden></div>
+      <div class="inf" id="inf-ak" hidden></div>
+      <p class="cnote">Ohne Ordergebühren gerechnet. Mehr zur Steuer: ${link('Finanztip', 'https://www.finanztip.de/abgeltungsteuer/')}</p>
     </div>
   </section>
   <section class="wrap sec" aria-labelledby="akwh">
@@ -120,6 +174,8 @@ function bauen() {
     if (auf) { const r = zeileVon(k); d.innerHTML = r ? details(r, index(S.ix)) : ''; }
     d.hidden = !auf;
   });
+  rechnerBinden();
+  rechner();
 }
 // Index-Leiste am Handy: zeigen, dass es seitlich weitergeht, und den gewählten Index sichtbar halten
 function kanten(mitte) {
@@ -252,7 +308,7 @@ function zeige(p) {
   if (S.doc) alles();
   const hin = () => requestAnimationFrame(() => {
     const b = p?.k ? [...document.querySelectorAll('#ak-inhalt button.akk')].find(x => x.dataset.k === p.k) : null;
-    if (b) { b.scrollIntoView({block: 'center', behavior: bewegt() ? 'smooth' : 'auto'}); b.focus({preventScroll: true}); }
+    if (b) { window.anlageRolle(b, {mitte: true}); b.focus({preventScroll: true}); }
   });
   if (istDa()) hin();
   else { addEventListener('ansicht', hin, {once: true}); location.hash = p?.ix && p.ix !== 'dax' && !p.k ? 'aktien-' + p.ix : 'aktien'; }
@@ -365,6 +421,7 @@ async function verbinde() {
   }, () => { clearTimeout(timer); S.fehler = 'Die Kurse konnten nicht geladen werden.'; kopf(); listen(false); });
 }
 document.addEventListener('anlage-daten', e => { if (e.detail === 'fonds' && S.gebaut) etfZeile(); });
+document.addEventListener('anlage-steuer', rechner);
 addEventListener('ansicht', e => {
   if (e.detail?.v !== 'aktien') return;
   if (e.detail.ix && IXNAME[e.detail.ix] && e.detail.ix !== S.ix) { S.ix = e.detail.ix; speichern(); const r = $('aki-' + S.ix); if (r) r.checked = true; }

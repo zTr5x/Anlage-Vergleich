@@ -59,6 +59,17 @@ const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgel
       return schlecht.length ? schlecht.join(' | ') : true;
     });
 
+    // Die Zahlen für den Inflationsrechner kommen aus dem Datenstand (Fixture: Dezember 2026) und nicht aus den fest eingetragenen
+    await pruefe('inflation_zahlen', async () => {
+      await p.evaluate(() => { location.hash = '#tagesgeld'; });
+      await p.waitForSelector('#inf-tg-k', {timeout: 8000});
+      await p.click('#inf-tg-k');
+      const da = await warte(p, () => /Dez\. 2026: 2,4/.test(document.getElementById('inf-tg-ch')?.textContent) && /0,81/.test(document.getElementById('inf-tg-sh')?.textContent));
+      const r = await p.evaluate(() => ['-ch', '-sh', '-u'].map(s => document.getElementById('inf-tg' + s)?.textContent).join(' | '));
+      await p.click('#inf-tg-k');
+      return (da && /Kaufkraft/.test(r)) || r;
+    });
+
     // Firmenlogos kommen als Hintergrundbild aus einem Paket (logos/firmen-N.css): Das muss auch mit der strengen CSP der Website gehen
     await pruefe('firmenlogos', async () => {
       await p.evaluate(() => { const k = document.createElement('div'); k.id = 't-fa'; k.innerHTML = window.anlage.firma({name: 'SAP SE'}, 'lg-row') + window.anlage.firma({name: 'Commerzbank AG'}, 'lg-row'); document.body.append(k); });
@@ -105,6 +116,38 @@ const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgel
         if (!(r.text === 'Zuletzt aktualisiert: 21.12.2026, 03:41 Uhr' && r.px >= 13 && r.px <= 15 && r.oben >= 0 && r.oben <= 24 && r.abstand >= 8 && r.hoch < 40 && r.links >= 8 && r.rechts >= 8)) schlecht.push([h, r]);
       }
       return schlecht.length ? JSON.stringify(schlecht) : true;
+    });
+
+    // Wer weitergeht, während die Seite noch sanft rollt, landet trotzdem oben, und zurück geht es an die alte Stelle
+    await pruefe('wechsel_beim_rollen', async () => {
+      const schlecht = [];
+      for (const nach of [120, 260, 400]) {
+        const r = await p.evaluate(async nach => {
+          const w = ms => new Promise(f => setTimeout(f, ms)), bild = () => new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
+          const zu = h => new Promise(f => { if (location.hash === h) { f(); return; } addEventListener('ansicht', () => bild().then(f), {once: true}); location.hash = h; }), y = () => Math.round(scrollY);
+          await zu('#start'); await zu('#tagesgeld');
+          scrollTo({top: 0, behavior: 'instant'}); await w(80);
+          document.querySelector('footer').scrollIntoView({behavior: 'smooth'});
+          await w(nach);
+          const weg = y(); await zu('#fonds'); const oben = y();
+          await zu('#tagesgeld'); const zurueck = y(); await zu('#fonds');
+          return {nach, weg, oben, zurueck};
+        }, nach);
+        if (r.oben || Math.abs(r.zurueck - r.weg) > 400) schlecht.push(r);
+      }
+      return schlecht.length ? JSON.stringify(schlecht) : true;
+    });
+
+    // Beim Hereinfliegen ist der Bereich kurz verkleinert: Die Überschrift der Sprungmarke steht danach trotzdem oben im Bild (alle Wege: tests/p1/sprung.test.js)
+    await pruefe('sprungmarke_nach_wechsel', async () => {
+      const r = await p.evaluate(async () => {
+        const w = ms => new Promise(f => setTimeout(f, ms));
+        document.querySelector('footer').scrollIntoView({behavior: 'smooth'}); await w(200);
+        location.hash = '#altersvorsorge-angebote'; await w(1300);
+        const oben = Math.round(document.getElementById('avah').getBoundingClientRect().top); location.hash = '#fonds';
+        return oben;
+      });
+      return r >= 0 && r <= 120 ? true : 'Überschrift bei ' + r;
     });
 
     // Vormerken schreibt in die Datenbank von Claude: Hier könnte es nur scheitern, also gibt es das Feld nicht

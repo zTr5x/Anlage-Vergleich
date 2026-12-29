@@ -36,7 +36,7 @@ const einmal = x => new Promise((ok, nein) => x.onSnapshot(ok, nein));
 
 test('jedes Dokument der Fixture ist über die Dateien zu lesen', async () => {
   const {anlageDb} = seite(), db = anlageDb();
-  for (const s of ['aktienanleihen', 'bauspar', 'darlehen', 'edelmetalle', 'emkurse', 'festgeld', 'fonds', 'fondsinfo', 'krkurse', 'krypto', 'kurse', 'maerkte', 'vorsorge'])
+  for (const s of ['aktienanleihen', 'bauspar', 'darlehen', 'edelmetalle', 'emkurse', 'festgeld', 'fonds', 'fondsinfo', 'inflation', 'krkurse', 'krypto', 'kurse', 'maerkte', 'vorsorge'])
     for (const f of fs.readdirSync(path.join(STAND, s))) {
       const id = f.slice(0, -5), d = await db.doc(s + '/' + id).get();
       assert.equal(d.exists, true, s + '/' + id);

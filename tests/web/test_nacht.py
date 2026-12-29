@@ -83,8 +83,9 @@ REIHENFOLGE = [
     ["update_fonds.py", "plan"],
     ["update_bauspar.py", "pruefen"], ["update_bauspar.py", "plan"],
     ["update_vorsorge.py", "holen"], ["update_vorsorge.py", "plan"],
+    ["update_inflation.py", "holen"], ["update_inflation.py", "plan"],
 ]
-TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "krypto", "aktienanleihen", "fonds", "bauspar", "vorsorge"]
+TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "krypto", "aktienanleihen", "fonds", "bauspar", "vorsorge", "inflation"]
 
 
 def schreibe(pfad: Path, daten) -> Path:
@@ -118,6 +119,9 @@ def grund_verhalten():
         "update_bauspar.py plan": {"ops": [{"pfad": "bauspar/t1", "daten": {"name": "Tarif"}}]},
         "update_vorsorge.py holen": {"ausgabe": {"fehler": [], "gesperrt": [], "anzahl": 83}},
         "update_vorsorge.py plan": {"ops": [{"pfad": "vorsorge/liste", "daten": {"stand": "neu"}}]},
+        "update_inflation.py holen": {"ausgabe": {"ok": ["preise", "monat", "sparbuch"], "fehler": [], "gesperrt": [], "hinweise": []}},
+        "update_inflation.py plan": {"ops": [{"pfad": "inflation/zahlen", "daten": {"monat": {"wert": 2.6, "monat": "2026-11"}}}],
+                                     "ausgabe": {"fehler": [], "hinweise": []}},
     }
 
 
@@ -131,7 +135,8 @@ class NachtHolenTest(unittest.TestCase):
         schreibe(self.stand / "meta" / "bauspar.json", {"geprueft": "2026-12-19"})
         self.skripte.mkdir()
         (self.skripte / "stellvertreter.py").write_text(STELLVERTRETER, encoding="utf-8")
-        for name in ("update_tvn.py", "update_biallo.py", "update_edelmetall.py", "update_krypto.py", "update_fonds.py", "update_bauspar.py", "update_vorsorge.py"):
+        for name in ("update_tvn.py", "update_biallo.py", "update_edelmetall.py", "update_krypto.py", "update_fonds.py", "update_bauspar.py", "update_vorsorge.py",
+                     "update_inflation.py"):
             (self.skripte / name).write_text(PY_HUELLE, encoding="utf-8")
         for name in ("update_maerkte.js", "update_aa.js"):
             (self.skripte / name).write_text(JS_HUELLE, encoding="utf-8")
@@ -187,11 +192,11 @@ class NachtHolenTest(unittest.TestCase):
             self.assertIsInstance(t["dauer"], (int, float))
         self.assertEqual({k: b["teile"][k]["ops"] for k in TEILE},
                          {"tagesgeld": 2, "festgeld_darlehen": 2, "maerkte": 1, "edelmetalle": 1, "krypto": 1,
-                          "aktienanleihen": 1, "fonds": 1, "bauspar": 1, "vorsorge": 1})
+                          "aktienanleihen": 1, "fonds": 1, "bauspar": 1, "vorsorge": 1, "inflation": 1})
         self.assertEqual(lies(self.stand / "angebote" / "neu1.json"), {"bank": "Neu"})
         self.assertEqual(lies(self.stand / "angebote" / "a1.json"), {"bank": "Alt"})
         for pfad in ("festgeld/liste", "darlehen/liste", "maerkte/movers", "edelmetalle/liste", "krypto/liste",
-                     "aktienanleihen/liste", "fonds/DE0000000001", "bauspar/t1", "vorsorge/liste"):
+                     "aktienanleihen/liste", "fonds/DE0000000001", "bauspar/t1", "vorsorge/liste", "inflation/zahlen"):
             self.assertTrue((self.stand / (pfad + ".json")).exists(), pfad)
         self.assertEqual(b["hinweise"]["tagesgeld"],
                          [{"bank": "Bank X", "grund": "Produktseite zeigt geänderte Zinsen", "quelle": "https://example.test/x1"}])
@@ -583,6 +588,52 @@ class NachtHolenTest(unittest.TestCase):
         _, b = self.holen(uhr="04:41")
         self.assertEqual(b["hinweise"]["vorsorge"], soll)
 
+    def test_inflation_einmal_am_tag(self):
+        # Neue Zahlen kommen einmal im Monat: ein Abruf am Tag reicht
+        geholt = lambda: self.aufgerufen("update_inflation.py", "holen")  # noqa: E731
+        _, b1 = self.holen(uhr="02:41")
+        self.assertTrue(geholt())
+        self.assertEqual(self.wert("update_inflation.py", "plan", "--cache"), self.wert("update_inflation.py", "holen", "--cache"))
+        self.assertIsNone(self.wert("update_inflation.py", "plan", "--alt"))  # noch nichts gespeichert
+        r, b2 = self.holen(uhr="04:41")
+        self.assertFalse(geholt())
+        self.assertEqual(b2["teile"]["inflation"], b1["teile"]["inflation"])
+        self.assertIn("| Inflationsrechner | nicht gelaufen (einmal am Tag) |", r.stdout)
+        self.holen(heute="2026-12-22", uhr="00:41")
+        self.assertTrue(geholt())
+        self.assertEqual(self.wert("update_inflation.py", "plan", "--alt"), str(self.stand / "inflation"))
+
+    def test_inflation_noch_einmal_nach_einem_fehler(self):
+        # Eine Quelle antwortet nicht: Die anderen gelten, der nächste Lauf versucht es wieder
+        self.aendere("update_inflation.py holen", ausgabe={"ok": ["preise", "sparbuch"], "fehler": ["Inflation zuletzt: HTTP 503"], "gesperrt": [], "hinweise": []})
+        _, b = self.holen(uhr="02:41")
+        self.assertEqual((b["teile"]["inflation"]["ok"], b["teile"]["inflation"]["warnungen"], b["teile"]["inflation"]["ops"]), (True, ["Inflation zuletzt: HTTP 503"], 1))
+        self.aendere("update_inflation.py holen", ausgabe={"ok": ["preise", "monat", "sparbuch"], "fehler": [], "gesperrt": [], "hinweise": []})
+        _, b = self.holen(uhr="04:41")
+        self.assertTrue(self.aufgerufen("update_inflation.py", "holen"))
+        self.assertEqual(b["teile"]["inflation"]["warnungen"], [])
+        self.holen(uhr="06:41")
+        self.assertFalse(self.aufgerufen("update_inflation.py", "holen"))
+        # Gar nichts lesbar: Der Teil gilt als gescheitert, das Gespeicherte bleibt
+        self.aendere("update_inflation.py holen", ausgabe={"ok": [], "fehler": ["keine der Quellen lesbar"], "gesperrt": [], "hinweise": []})
+        _, b = self.holen(heute="2026-12-22")
+        self.assertIs(b["teile"]["inflation"]["ok"], False)
+        self.assertFalse(self.aufgerufen("update_inflation.py", "plan"))
+        self.assertTrue((self.stand / "inflation" / "zahlen.json").exists())
+
+    def test_inflation_hinweise(self):
+        # Beides steht im Admin: eine Seite ohne eindeutige Zahl und ein Wert, der zu lange steht
+        a = {"name": "Inflation zuletzt", "grund": "keine eindeutige Monatszahl im Artikel vom 12.01.2027", "quelle": "https://example.test/artikel"}
+        z = {"name": "Zins auf Sparbüchern", "grund": "letzter Wert ist von Juli 2026", "quelle": "https://example.test/zins"}
+        self.aendere("update_inflation.py holen", ausgabe={"ok": ["preise", "sparbuch"], "fehler": [], "gesperrt": [], "hinweise": [a]})
+        self.aendere("update_inflation.py plan", ausgabe={"fehler": [], "hinweise": [z]})
+        r, b = self.holen(uhr="02:41")
+        self.assertEqual(b["hinweise"]["inflation"], [a, z])
+        self.assertEqual(b["teile"]["inflation"]["warnungen"], [])
+        self.assertIn("Inflationsrechner 2", r.stdout)
+        _, b = self.holen(uhr="04:41")
+        self.assertEqual(b["hinweise"]["inflation"], [a, z])
+
     def test_nichts_geholt(self):
         self.aendere("update_edelmetall.py holen", ausgabe={"ok": [], "gesperrt": [], "ezb": None,
                                                             "fehler": [{"isin": "DE000A0S9GB0", "fehler": "HTTP Error 403"}]})
@@ -752,6 +803,16 @@ class NachtPruefeTest(unittest.TestCase):
         code, zeilen = self.pruefe()
         self.assertEqual((code, len(zeilen)), (1, 1), zeilen)
         self.assertIn("länger als 4 Tage", zeilen[0])
+
+    def test_pruefe_inflation_hat_mehr_zeit(self):
+        # Die Zahlen kommen monatlich, und die Seite kennt die letzten: Erst nach zwei Wochen ohne Abruf gibt es eine Meldung
+        for erfolg, soll in (("2026-12-08T04:00:00+01:00", 0), ("2026-12-06T04:00:00+01:00", 1)):
+            self.bericht["teile"]["inflation"]["letzterErfolg"] = erfolg
+            schreibe(self.stand / "bericht.json", self.bericht)
+            code, zeilen = self.pruefe()
+            self.assertEqual((code, len(zeilen)), (soll, soll), zeilen)
+        self.assertIn("Inflationsrechner:", zeilen[0])
+        self.assertIn("länger als 14 Tage", zeilen[0])
 
     def test_pruefe_alte_daten(self):
         schreibe(self.stand / "meta" / "status.json", {"stand": "2026-12-16"})

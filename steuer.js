@@ -62,8 +62,10 @@ function setzen(x, o = {}) {
   const vorher = JSON.stringify(S);
   uebernimm(x);
   if (JSON.stringify(S) === vorher) return false;
-  alleFuellen(o.panel || null);
-  document.dispatchEvent(new CustomEvent('anlage-steuer', {detail: {...S, quelle: o.quelle || 'nutzer'}}));
+  halten(o.fest, () => {
+    alleFuellen(o.panel || null);
+    document.dispatchEvent(new CustomEvent('anlage-steuer', {detail: {...S, quelle: o.quelle || 'nutzer'}}));
+  });
   return true;
 }
 
@@ -262,39 +264,46 @@ function fuellen(el, anim) {
   oeffnen(el, S.an, anim);
 }
 // Kopfzahl zählt sanft zum neuen Wert
-function zahl(n, v, anim) {
+function zahl(n, v, anim, text = eur2) {
   const alt = Number(n.dataset.v);
   n.dataset.v = v;
   cancelAnimationFrame(n._r);
-  if (!anim || !bewegung() || !isFinite(alt) || alt === v || n.closest('[hidden]')) { n.textContent = eur2(v); return; }
+  if (!anim || !bewegung() || !isFinite(alt) || alt === v || n.closest('[hidden]')) { n.textContent = text(v); return; }
   const t0 = performance.now(), d = Math.abs(v - alt) > Math.abs(v) * 0.6 ? 700 : 320;
-  const schritt = t => { const k = Math.min(1, (t - t0) / d), f = 1 - Math.pow(1 - k, 3); n.textContent = eur2(c2(alt + (v - alt) * f)); if (k < 1) n._r = requestAnimationFrame(schritt); };
+  const schritt = t => { const k = Math.min(1, (t - t0) / d), f = 1 - Math.pow(1 - k, 3); n.textContent = text(k < 1 ? c2(alt + (v - alt) * f) : v); if (k < 1) n._r = requestAnimationFrame(schritt); };
   n._r = requestAnimationFrame(schritt);
 }
 function oeffnen(el, auf, anim) {
   const btn = document.getElementById(el.id + '-k'), body = document.getElementById(el.id + '-b');
   btn.setAttribute('aria-expanded', String(auf));
   btn.querySelector('small').textContent = auf ? 'Ausblenden' : 'Was bleibt dir nach Steuern?';
+  klappen(el, body, auf, anim, {dabei() {
+    body.querySelectorAll('.stxtab > div').forEach((z, i) => z.animate([{opacity: 0, transform: 'translate3d(0,8px,0)'}, {opacity: 1, transform: 'none'}], {duration: 380, delay: 140 + i * 40, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards'}));
+    body.querySelector('.stxbar')?.animate([{transform: 'scaleX(0)'}, {transform: 'scaleX(1)'}], {duration: 700, delay: 120, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards'});
+    const n = document.getElementById(el.id + '-n'), v = Number(n.dataset.v);
+    if (isFinite(v) && v > 0) { n.dataset.v = 0; zahl(n, v, true); }
+  }});
+}
+// Kasten auf- und zuklappen, auch beim Inflationsrechner (inflation.js). inhalt() füllt beim Öffnen, was die Breite braucht; dabei() bewegt den Inhalt mit
+function klappen(el, body, auf, anim, {inhalt, dabei} = {}) {
   el.classList.toggle('auf', auf);
   if (body._a) {
     if (body._dir === auf) return;  // läuft schon in diese Richtung
     body._a.cancel();
   }
   if (body.hidden === !auf) return;
-  if (!anim || !bewegung() || !sichtbar(el)) { body.hidden = !auf; return; }
+  if (!anim || !bewegung() || !sichtbar(el)) { body.hidden = !auf; if (auf) inhalt?.(); return; }
   body._dir = auf;
   if (auf) {
     body.hidden = false;
+    inhalt?.();
     const h = body.offsetHeight;
     body.style.overflow = 'clip';
     const a = body._a = body.animate([
       {height: '0px', opacity: 0, transform: 'perspective(1200px) translate3d(0,-10px,-40px) rotateX(-14deg)'},
       {height: h + 'px', opacity: 1, transform: 'perspective(1200px) translate3d(0,0,0) rotateX(0deg)'}], {duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)'});
     a.onfinish = a.oncancel = () => { body.style.overflow = ''; body._a = null; };
-    body.querySelectorAll('.stxtab > div').forEach((z, i) => z.animate([{opacity: 0, transform: 'translate3d(0,8px,0)'}, {opacity: 1, transform: 'none'}], {duration: 380, delay: 140 + i * 40, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards'}));
-    body.querySelector('.stxbar')?.animate([{transform: 'scaleX(0)'}, {transform: 'scaleX(1)'}], {duration: 700, delay: 120, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards'});
-    const n = document.getElementById(el.id + '-n'), v = Number(n.dataset.v);
-    if (isFinite(v) && v > 0) { n.dataset.v = 0; zahl(n, v, true); }
+    dabei?.();
     setTimeout(() => { const r = body.getBoundingClientRect(); if (r.bottom > innerHeight && r.top > 80) body.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }, 540);
   } else {
     const h = body.offsetHeight;
@@ -305,6 +314,14 @@ function oeffnen(el, auf, anim) {
     a.onfinish = () => { body.hidden = true; body.style.overflow = ''; body._a = null; };
     a.oncancel = () => { body.style.overflow = ''; body._a = null; };
   }
+}
+// Ändert sich etwas über dem, was gerade bedient wird, bleibt es an seinem Platz im Bild. Chrome und Firefox machen das von selbst, Safari nicht
+function halten(el, tun) {
+  if (!el || CSS.supports('overflow-anchor', 'auto')) { tun(); return; }
+  const y = el.getBoundingClientRect().top;
+  tun();
+  const d = el.getBoundingClientRect().top - y;
+  if (d) scrollBy({top: d, behavior: 'instant'});
 }
 function alleFuellen(quelle) {
   for (const el of document.querySelectorAll('.stx.gebaut')) fuellen(el, el === quelle);
@@ -375,20 +392,24 @@ document.addEventListener('click', e => {
   const el = panelVon(b);
   if (!el) return;
   if (bewegung()) b.querySelector('.stxi')?.animate([{transform: 'rotateY(0deg) scale(1)'}, {transform: 'rotateY(180deg) scale(1.12)'}, {transform: 'rotateY(360deg) scale(1)'}], {duration: 620, easing: 'cubic-bezier(.3,.7,.2,1)'});
-  setzen({an: !S.an}, {panel: el});
+  setzen({an: !S.an}, {panel: el, fest: b});
 });
 document.addEventListener('change', e => {
   const t = e.target, st = t.dataset?.st, el = panelVon(t);
-  if (st === 'kirche') setzen({kirche: t.checked}, {panel: el});
-  else if (st === 'satz' && t.checked) setzen({satz: +t.value}, {panel: el});
-  else if (st === 'frei') setzen({frei: +t.value}, {panel: el});
-  else if (st === 'est') setzen({est: +t.value}, {panel: el});
+  const o = {panel: el, fest: el && t.closest('.stxctl')};
+  if (st === 'kirche') setzen({kirche: t.checked}, o);
+  else if (st === 'satz' && t.checked) setzen({satz: +t.value}, o);
+  else if (st === 'frei') setzen({frei: +t.value}, o);
+  else if (st === 'est') setzen({est: +t.value}, o);
   else if (st === 'an') setzen({an: t.checked});
   else if (st === 'freitext') { const v = geld(t.value); if (v >= 0 && v <= 1e6) setzen({frei: Math.round(v)}); t.value = nf0.format(S.frei); }
   else if ('tf' in (t.dataset || {}) && el) {
     const o = OPT.get(el), v = Math.min(80, Math.max(0, +t.value || 0)) / 100;
     if (o?.tfKey) TF.set(o.tfKey, v); else if (o) o.teilfrei = v;
-    fuellen(el, true);
+    halten(t.closest('.stxctl'), () => {
+      for (const x of document.querySelectorAll('.stx.gebaut')) if (x === el || (o?.tfKey && OPT.get(x)?.tfKey === o.tfKey)) fuellen(x, x === el);
+      document.dispatchEvent(new CustomEvent('anlage-teilfrei'));
+    });
   }
 });
 let tippT = 0;
@@ -399,6 +420,6 @@ document.addEventListener('input', e => {
   tippT = setTimeout(() => { const v = geld(t.value); if (v >= 0 && v <= 1e6) setzen({frei: Math.round(v)}); }, 350);
 });
 
-window.anlageSteuer = {AKTIENVERLUST, STD, EST, FREIGRENZE, zustand, setzen, rechne, netto, zeige, markup};
+window.anlageSteuer = {AKTIENVERLUST, STD, EST, FREIGRENZE, zustand, setzen, rechne, netto, teilfrei: tfSatz, zeige, markup, klappen, halten, zaehlen: zahl, bewegung, sichtbar};
 einstellungenFuellen();
 })();

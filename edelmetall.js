@@ -204,6 +204,7 @@ function bauen() {
       <div class="cmp emcmp" id="emres"></div>
       <p class="emfazit" id="emfazit"></p>
       <div class="stx" id="stx-em" hidden></div>
+      <div class="inf" id="inf-em" hidden></div>
       <p class="cnote" id="emrnote">Ohne Kauf- und Verkaufskosten (Ordergebühr, Spanne, Händler-Aufschlag) und ohne Lagerkosten für Barren. Laufende Kosten: bei Xetra-Gold das Verwahrentgelt, bei ETCs die laufenden Kosten (TER) laut Anbieter.</p>
     </div>
   </section>
@@ -553,6 +554,9 @@ function rechner() {
     else o = {ertrag: Math.round(r.gewinn * 100) / 100, was, wann, hinweis: `${r.w.name} hat keinen Lieferanspruch: Der Gewinn zählt zu den Kapitalerträgen, auf ihn fällt Abgeltungsteuer an, egal wie lange du das Wertpapier hältst.`};
     st.zeige('stx-em', o);
   } else st?.zeige('stx-em', null);
+  const weg = t => rechneWeg(r.w, A, t, g);
+  window.anlageInflation?.zeige('inf-em', r ? {name: r.w.name, mit: r.w.name, wo: 'Wert in Euro', wann: 'Nach ' + d[4], jahre: T, ein: () => A, wert: t => weg(t).ende,
+    steuer: t => { const x = weg(t); return {steuerfrei: x.frei, privat: x.privat}; }, verlaengern: g ? `Der Preis ändert sich in der Rechnung jedes Jahr um ${spz(g, 0)}.` : 'Der Preis bleibt in der Rechnung gleich.'} : null);
 }
 
 /* ---------- Gut zu wissen ---------- */
@@ -607,7 +611,7 @@ function zeige(p) {
   if (S.doc) alles(false);
   const hin = () => requestAnimationFrame(() => {
     const li = id ? $('emr-' + id) : null;
-    if (li) { li.scrollIntoView({block: 'center', behavior: bewegt() ? 'smooth' : 'auto'}); li.querySelector('button')?.focus({preventScroll: true}); }
+    if (li) { window.anlageRolle(li); li.querySelector('button')?.focus({preventScroll: true}); }
   });
   if (istDa()) hin();
   else { addEventListener('ansicht', hin, {once: true}); location.hash = 'edelmetalle'; }

@@ -33,7 +33,8 @@ const V = window.anlageVorsorge, G = V.REGEL;
 
 /* ---------- Annahmen ---------- */
 const ETF = 0.15;   // Kosten eines günstigen Welt-ETFs im Jahr, wenn ein Angebot nur das Depot bepreist
-const INFLATION = 2;
+// So viel ist ein Betrag, den es in t Jahren gibt, heute wert: mit der Inflation aus dem Inflationsrechner
+const kaufkraft = (v, t) => window.anlageInflation?.real(v, t) ?? v / 1.02 ** t;
 // Die vier Arten im Rechner. ohne, mit: übliche Kosten im Jahr ohne und mit Versicherung. Mit Versicherung ist es das Mittel der Lebens-
 // versicherer nach Franke und Bornberg (22.12.2026), ohne Versicherung der günstige Welt-ETF und das Mittel der Standarddepots in der eigenen
 // Liste. Garantie ohne Versicherung gibt es kaum: Dafür zählt die eigene Liste, sobald sie da ist (null: hat niemand)
@@ -263,6 +264,7 @@ ${schritt(1, 'Was legt der Staat drauf?', s1, '<details class="fiwie" id="avweg1
 ${schritt(2, 'Was wird daraus?', s2)}
 ${schritt(3, 'Was bekommst du im Monat?', s3)}
     </form>
+    <div class="inf" id="inf-av" hidden></div>
     <p class="cnote">Alle Ergebnisse sind Modellrechnungen, keine Zusagen. Sie rechnen mit den Regeln und dem Steuertarif von heute.</p>
   </section>
   <section class="wrap sec avsec" id="av-varianten" aria-labelledby="avvh">
@@ -339,7 +341,7 @@ const WISSEN = [
   ['Muss ich mich beeilen?', '<p>Nein. Die volle Förderung für ein Jahr gibt es auch, wenn du erst im Dezember einzahlst.</p>', ['tip']],
   ['So rechnen wir', `<p>Förderung: 50 % Grundzulage bis 360 € im Jahr, 25 % bis 1.800 €. Der Steuervorteil ist nur der Teil, der über die Zulagen hinausgeht, gerechnet mit dem Steuertarif ${G.steuerjahr}, ohne Soli und Kirchensteuer. Für 2027 ist eine Reform geplant, aber noch nicht beschlossen.</p>`
     + `<p>Sparen: Du zahlst jeden Monat, Zulagen und Erstattung kommen Mitte des Folgejahres. Standarddepot: in den letzten fünf Jahren die Hälfte, in den letzten zwei 70 % sicher angelegt, mit ${pz0(G.sicher)} Zins. Garantie: Es liegt so viel sicher, dass der garantierte Betrag bis zur Rente erreicht wird, nur der Rest steckt in Fonds. So genau macht es kein Anbieter, es zeigt die Größenordnung.</p>`
-    + `<p>Rente: Beim Plan ist jeder Monat gleich hoch. Kaufkraft: mit ${INFLATION} % Inflation im Jahr. Normales Depot: gleiche Einzahlungen, gleiche Rendite, ${pz0(G.depotKosten)} Kosten, Abgeltungsteuer auf ${100 - G.teilfrei} % des Gewinns mit deinem Freibetrag.</p>`, ['tipRechner', 'estg', 'bt', 'tipReform']],
+    + `<p>Rente: Beim Plan ist jeder Monat gleich hoch. Kaufkraft: mit der Inflation, die du im Inflationsrechner einstellst, am Anfang 2 % im Jahr. Normales Depot: gleiche Einzahlungen, gleiche Rendite, ${pz0(G.depotKosten)} Kosten, Abgeltungsteuer auf ${100 - G.teilfrei} % des Gewinns mit deinem Freibetrag.</p>`, ['tipRechner', 'estg', 'bt', 'tipReform']],
 ];
 const wissen = () => WISSEN.map(([t, h, q]) => `<details><summary>${t}</summary><div>${h}${quellen(...q)}</div></details>`).join('');
 
@@ -517,7 +519,7 @@ function schritt1() {
 function schritt2() {
   const a = gewaehlt(), fix = a?.fix || 0, x = E.x = spar(S.art, S.kosten, {fix}), ohne = spar(S.art, 0).wert, frei = spar('frei', ETF), wer = partner() ? 'habt ihr' : 'hast du';
   const wert = rund(x.wert), st = S.anlegen ? rund(x.steuer) : 0, ertrag = wert - x.eigen - x.zulagen - st, mehr = rund(frei.wert) - wert;
-  zeig(2, `Mit ${S.rente} ${wer} ungefähr`, eur0(wert), `Nach ${x.jahre} ${x.jahre === 1 ? 'Jahr' : 'Jahren'}. In heutiger Kaufkraft sind das ${eurR(x.wert / (1 + INFLATION / 100) ** x.jahre)}.`,
+  zeig(2, `Mit ${S.rente} ${wer} ungefähr`, eur0(wert), `Nach ${x.jahre} ${x.jahre === 1 ? 'Jahr' : 'Jahren'}. In heutiger Kaufkraft sind das ${eurR(kaufkraft(x.wert, x.jahre))}.`,
     `<div class="avt">${balken([['Selbst eingezahlt', x.eigen, 's1'], ['Zulagen', x.zulagen, 's2'], ['Steuervorteil', st, 's3'], ['Ertrag', ertrag, 's4']])}${reihe([
       ['Selbst eingezahlt', eur0(x.eigen), 's1'], ['Zulagen', eur0(x.zulagen), 's2'], st > 0 && ['Steuervorteil, angelegt', eur0(st), 's3'], ['Ertrag nach Kosten', eur0(ertrag), 's4'],
       x.garantiert > 0 && ['Garantiert', eurR(x.garantiert)], ['Kosten bis zur Rente', eurR(ohne - x.wert)]])}</div>`
@@ -532,7 +534,7 @@ function schritt3() {
   const o = {rente: S.rente, form: S.form, bis: S.bis, rendite: S.qr, faktor: S.faktor, einmal: S.einmal, satz: S.satz, jahre: E.x.jahre}, z = V.rente(E.x, o), leib = S.form === 'leib';
   const d = V.depotRente(V.depot(angaben()), {...o, abgelt: 100 * (1.055 + k) / (4 + k), frei: st.frei * (S.paar && st.frei <= 1000 ? 2 : 1)}), max = Math.max(z.monatNetto, d.monatNetto, 1), alt = S.rente + z.zurueck;
   const B = (n, v, c) => `<div class="cr"><span><b>${n}</b></span><i style="width:${Math.max(1, v / max * 100).toFixed(1)}%;--c:var(--${c})"></i><b>${eur0(v)}</b></div>`;
-  zeig(3, 'Im Monat nach Steuern', eur0(z.monatNetto), `${eur0(z.monat)} vor Steuern. In heutiger Kaufkraft sind es ${eur0(z.monatNetto / (1 + INFLATION / 100) ** E.x.jahre)}.`,
+  zeig(3, 'Im Monat nach Steuern', eur0(z.monatNetto), `${eur0(z.monat)} vor Steuern. In heutiger Kaufkraft sind es ${eur0(kaufkraft(z.monatNetto, E.x.jahre))}.`,
     `<div class="avt">${reihe([['Läuft bis', leib ? 'lebenslang' : `${S.bis}, also ${z.jahre} Jahre`], z.einmal > 0 && ['Auf einmal zum Start', `${eurR(z.einmal)}, nach Steuern ${eurR(z.einmalNetto)}`],
       leib && ['Dein Geld ist zurück nach', `${Math.floor(z.zurueck)} Jahren, mit ${Math.floor(alt)}`]])}</div>`
     + `<p class="avzw">Zum Vergleich, nach Steuern</p><div class="cmp">${B('Mit Förderung', z.monatNetto, 's2')}${B('Depot ohne Förderung', d.monatNetto, 'hb')}</div>`
@@ -552,11 +554,19 @@ function varianten() {
   $('avszt').innerHTML = `${SZENARIEN.get(S.sz)[2](r)} Aus 100${NB}€ ${Math.round(in10) === 100 ? `bleiben in 10 Jahren 100${NB}€` : `werden so in 10 Jahren ${r < 0 ? 'nur noch ' : ''}${eur0(in10)}`}, Kosten noch nicht abgezogen.`;
   $('avsz-eigen').nextElementSibling.querySelector('small').textContent = pz0(S.rendite);
 }
+// Inflationsrechner: Auf dem Sparbuch liegt nur, was aus der eigenen Tasche kommt, jeden Monat gleich viel
+function inflation() {
+  const x = E.x, P = partner(), p = {...angaben(), art: S.art, kosten: S.kosten, fix: gewaehlt()?.fix || 0}, rate = x.eigen / (12 * x.jahre);
+  let pfad;
+  window.anlageInflation?.zeige('inf-av', rate > 0 ? {name: 'Vorsorgedepot', mit: 'dem Altersvorsorgedepot', wo: 'Im Depot', wann: `Mit ${S.rente}`, ihr: !!P, jahre: x.jahre, ende: true, rund: 100,
+    ein: t => rate * Math.round(t * 12), wert: t => (pfad ||= V.verlauf(p))[Math.round(t * 12)],
+    hinweis: `Aufs Sparbuch geht hier nur ${P ? 'euer' : 'dein'} eigenes Geld, ohne Zulagen und Steuervorteil. Auf die Rente ${P ? 'zahlt ihr' : 'zahlst du'} später noch Steuern.`} : null);
+}
 let planT = 0;
 function rechnen() {
   if (!S.gebaut) return;
   ohneKosten = {};
-  schritt1(); schritt2(); schritt3(); varianten();
+  schritt1(); schritt2(); schritt3(); varianten(); inflation();
   speichern();
   clearTimeout(planT);
   planT = setTimeout(() => { mittel(); angebote(); vorschlagKosten(); }, 120);
@@ -579,7 +589,7 @@ const fk = (wert, text) => `<span class="fk"><b>${wert}</b><span>${text}</span><
 const artText = a => a.garantie ? a.garantie + NB + '% Garantie' : ART_NAME[a.art];
 const verlust = a => kost(a) === null ? null : frisst(artVon(a), kost(a), a.fix);
 function angebote() {
-  const ul = $('avl');
+  const ul = $('avl'), zeiger = ul?.contains(document.activeElement) && document.activeElement.closest('li').id;
   if (!ul) return;
   stand();
   if (!S.A.size) { ul.innerHTML = `<li class="leer">${esc(S.fehler || 'Angebote werden geladen …')}</li>`; $('avcount').textContent = ''; $('avmehr').hidden = true; return; }
@@ -588,6 +598,7 @@ function angebote() {
   $('avcount').textContent = L.length === S.A.size ? `${S.A.size} Angebote` : `${L.length} von ${S.A.size} Angeboten`;
   $('avmehr').hidden = L.length <= Z.length;
   $('avmehr').textContent = `Alle ${L.length} zeigen`;
+  if (zeiger) $(zeiger)?.querySelector('button').focus({preventScroll: true});  // wer mit der Tastatur unterwegs ist, bleibt an seiner Zeile
 }
 function zeile(a) {
   const k = kost(a), auf = S.offen.has(a.id), v = verlust(a);
@@ -667,7 +678,7 @@ function zeigeAngebot(id) {
   const los = () => requestAnimationFrame(() => {
     const li = $('avr-' + id);
     if (!li) return;
-    li.scrollIntoView({block: 'start', behavior: 'instant'});
+    window.anlageRolle(li, {sofort: true});
     li.querySelector('button').focus({preventScroll: true});
   });
   if (window.anlageZiel?.v === 'vorsorge') los();
@@ -820,26 +831,19 @@ function vglFakten(id) {
 Object.assign(D(), {avSuche: suche, avVgl: vglFakten, avZeige: zeigeAngebot});
 
 /* ---------- Ansicht ---------- */
-let wartet = '';  // Teil aus der Adresse; solange noch Angebote und Fonds dazukommen, bleibt er oben im Bild
 function springe(teil, sofort) {
-  const el = $('av-' + teil);
-  if (el) el.scrollIntoView({block: 'start', behavior: sofort || !bewegt() ? 'instant' : 'smooth'});
+  window.anlageRolle($('av-' + teil), {sofort});
 }
-const nachhalten = () => { if (wartet && window.anlageZiel?.v === 'vorsorge') springe(wartet, true); };
-for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, () => { wartet = ''; }, {passive: true, capture: true});
 function zeigen(teil, sofort) {
   bauen();
   if (!E.x) rechnen();
-  if (teil && TEILE.some(t => t[0] === teil)) {
-    wartet = S.da && D().fonds?.size ? '' : teil;
-    requestAnimationFrame(() => springe(teil, sofort));
-  }
+  if (teil && TEILE.some(t => t[0] === teil)) requestAnimationFrame(() => springe(teil, sofort));
 }
 let vorher = '';
 addEventListener('ansicht', e => { const z = e.detail || {}; if (z.v === 'vorsorge') zeigen(z.teil, vorher !== 'vorsorge'); vorher = z.v; });
 document.addEventListener('anlage-steuer', () => { if (E.x) schritt3(); });
-addEventListener('anlage-steuer', () => { if (E.x) schritt3(); });
-document.addEventListener('anlage-daten', e => { if (e.detail === 'fonds' && S.gebaut) { fondsFelder(); fonds(); $('avkhin').textContent = kostenHinweis(); nachhalten(); } });
+document.addEventListener('anlage-inflation', () => { if (E.x) { schritt2(); schritt3(); } });
+document.addEventListener('anlage-daten', e => { if (e.detail === 'fonds' && S.gebaut) { fondsFelder(); fonds(); $('avkhin').textContent = kostenHinweis(); } });
 
 /* ---------- Datenbank ---------- */
 async function verbinde() {
@@ -856,7 +860,7 @@ async function verbinde() {
     if (!snap.metadata?.fromCache) { S.da = true; clearTimeout(timer); }
     S.fehler = m.size ? '' : (S.da ? 'Gerade sind keine Angebote gespeichert.' : '');
     if (S.angebot && (S.da || m.has(S.angebot))) nimm(S.angebot);  // seine Kosten können sich seit dem letzten Besuch geändert haben
-    if (S.gebaut) { ohneKosten = {}; filterFelder(); felder(); schritt2(); schritt3(); varianten(); mittel(); angebote(); fragen(); fonds(); nachhalten(); }
+    if (S.gebaut) { ohneKosten = {}; filterFelder(); felder(); schritt2(); schritt3(); varianten(); mittel(); angebote(); fragen(); fonds(); }
     stand();
     document.dispatchEvent(new CustomEvent('anlage-daten', {detail: 'av'}));
   }, () => { clearTimeout(timer); weg('Die Angebote konnten nicht geladen werden.'); });

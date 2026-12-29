@@ -57,7 +57,7 @@ function anwenden() {
     pin.querySelector('.sbtx').textContent = E.leiste === 'fest' ? 'Einklappen' : 'Fixieren';
   }
 }
-const alles = () => ({...E, v: 2, steuer: window.anlageSteuer?.zustand(), t: Et});
+const alles = () => ({...E, v: 2, steuer: window.anlageSteuer?.zustand(), infl: window.anlageInflation?.zustand(), t: Et});
 const lokal = () => { try { localStorage.setItem(EKEY, JSON.stringify(alles())); } catch {} };
 function speichern() { Et = Date.now(); lokal(); syncBald(); }
 // Öffentliche Seite: Hell/Dunkel und Farbthema aus dem Admin sind die Grundwerte. Wer selbst nichts gewählt hat (Et 0),
@@ -108,7 +108,7 @@ async function konto() {
   try {
     const s = await udb.doc('data/users/' + uid + '/einstellungen').get();
     const x = s.exists ? s.data() : null;
-    if (x && typeof x.t === 'number' && x.t > Et) { uebernimm(x); window.anlageSteuer?.setzen(x.steuer, {quelle: 'konto'}); anwenden(); lokal(); eilZeigen(); finderZustand(false); }
+    if (x && typeof x.t === 'number' && x.t > Et) { uebernimm(x); window.anlageSteuer?.setzen(x.steuer, {quelle: 'konto'}); window.anlageInflation?.setzen(x.infl, {quelle: 'konto'}); anwenden(); lokal(); eilZeigen(); finderZustand(false); }
     geladen = true;
   } catch {}
   diagSenden();
@@ -252,6 +252,7 @@ document.addEventListener('change', e => {
 $('ereset').addEventListener('click', () => {
   Object.assign(E, GRUND);
   window.anlageSteuer?.setzen(window.anlageSteuer.STD, {quelle: 'reset'});
+  window.anlageInflation?.setzen(window.anlageInflation.STD, {quelle: 'reset'});
   speichern();
   sanft(anwenden);
   eilZeigen();
@@ -614,8 +615,8 @@ function finderEinrichten() {
 }
 
 /* ---------- Start ---------- */
-// Steuerrechner-Einstellungen gehören zu den Einstellungen (vom Konto geladene nicht gleich zurückschreiben)
-document.addEventListener('anlage-steuer', e => { if (e.detail?.quelle !== 'konto') speichern(); });
+// Steuer- und Inflationsrechner gehören zu den Einstellungen (vom Konto geladene nicht gleich zurückschreiben)
+for (const n of ['anlage-steuer', 'anlage-inflation']) document.addEventListener(n, e => { if (e.detail?.quelle !== 'konto') speichern(); });
 window.anlageRahmen = {uebergang, einstellungen, bewegung};
 finderEinrichten();
 addEventListener('ansicht', () => requestAnimationFrame(() => einblendenPlanen(document.querySelector('.view:not([hidden])') || document)));

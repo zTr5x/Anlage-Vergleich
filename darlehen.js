@@ -980,7 +980,7 @@ function zeigeAngebot(art, id, p) {
   const hin = () => requestAnimationFrame(() => {
     const li = $('dlr-' + did(art, id));
     if (!li) return;
-    li.scrollIntoView({block: 'start', behavior: bewegt() ? 'smooth' : 'auto'});
+    window.anlageRolle(li);
     li.querySelector('button')?.focus({preventScroll: true});
   });
   if (window.anlageZiel?.v === 'darlehen') hin();

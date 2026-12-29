@@ -321,7 +321,22 @@ function treffer(q, v = null) {
   vor(/^(krypto|crypto|bitcoin|btc$|ether|eth$|solana|xrp|ripple|cardano|ada$|litecoin|ltc$|polkadot|tron$|trx$|uniswap|algorand|algo$|coin$|blockchain)/, 'Kryptowährungen');
   vor(/^(anleihe|bundesanl|bundesobl|bundesschatz|bundeswert|bubill|staatsanl|unternehmensanl|firmenanl|bankanl|landesanl|landeranl|laenderanl|pfandbrief|foerderbank|forderbank|kfw|rentenbank|zinskurve|rating|bond)/, 'Anleihen');
   vor(/^(aktie|top|mover|gewinner|verlierer|flop|dax|mdax|sdax|stoxx|eurostoxx|dow|nasdaq|s&p|sp500)/, 'Aktien');
+  // Der Inflationsrechner steht in jedem Bereich; von hier geht es zu dem beim Tagesgeld
+  if (!v && /^(inflation|kaufkraft|sparbuch|teuerung|geldentwertung)/.test(t[0])) gruppen.unshift({t: 'Rechner', items: [{
+    html: '<span class="logo mono akico lg-opt" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 6.5l6 6 4-4 7 7.5M20.5 10.5V16H15"/></svg></span><span class="ot"><span class="sr">Rechner: </span><b>Inflationsrechner</b><small>Was ist dein Geld später noch wert?</small></span>',
+    go: inflationZeigen}]});
   return gruppen;
+}
+function inflationZeigen() {
+  const hin = () => requestAnimationFrame(() => {
+    const zu = $('inf-tg').hidden, el = zu ? $('betrag') : $('inf-tg');  // ohne Betrag gibt es nichts zu rechnen
+    window.anlageRolle(el, {mitte: zu});
+    (zu ? el : $('inf-tg-k')).focus({preventScroll: true});
+  });
+  window.anlageInflation?.setzen({auf: true});
+  if (window.anlageZiel?.v === 'tagesgeld') { hin(); return; }
+  addEventListener('ansicht', hin, {once: true});
+  location.hash = 'tagesgeld';
 }
 // Ein Suchfeld mit Trefferliste. Die Angaben sind die ids von Eingabe, Liste (mit ul und Hinweis) und Rahmen;
 // pre ist der Anfang der ids der Optionen. Jedes Feld hat seinen eigenen Zustand.

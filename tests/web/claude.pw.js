@@ -75,6 +75,14 @@ function datenbank(sammlungen) {
     return da && geladen.some(f => f.startsWith('kurse-')) && geladen.some(f => f.startsWith('fondsinfo-')) || `Fonds ${id}, Position „${position}“, geladen: ${geladen.join(' ')}`;
   });
 
+  // auch die Zahlen für den Inflationsrechner: aus daten/inflation.json (Fixture: Dezember 2026), nicht die fest eingetragenen
+  await pruefe('inflation_zahlen', async () => {
+    await p.evaluate(() => { location.hash = '#tagesgeld'; });
+    await p.click('#inf-tg-k', {timeout: 8000});
+    return p.waitForFunction(() => /Dez\. 2026: 2,4/.test(document.getElementById('inf-tg-ch')?.textContent), null, {timeout: 5000})
+      .then(() => true, () => p.evaluate(() => document.getElementById('inf-tg-ch')?.textContent || 'kein Kasten'));
+  });
+
   await pruefe('nachrichten_aus_der_datenbank', async () => {
     await p.evaluate(() => { location.hash = '#fonds'; });
     const titel = lies('marktnews')[0].data.titel;

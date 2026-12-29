@@ -116,7 +116,7 @@ const S = {
   db: null, fonds: new Map(), neust: '', da: false, fehler: '', info: new Map(), kurse: new Map(), news: [], newsDa: false, welt: null,
   f: Object.assign({}, F0, lade('fondsFilter', {})), n: 30, ziel: null, dper: 'y1', vper: 'y1', rper: '3',
   rech: Object.assign({betrag: 10000, jahre: 10, rendite: 5, aa: true}, lade('fondsRechner', {})), top: null, liste: [],
-  spar: Object.assign({rate: 100, jahre: 20, rendite: 5, dyn: 2, infl: 2}, lade('fondsSparplan', {})),
+  spar: Object.assign({rate: 100, jahre: 20, rendite: 5, dyn: 2}, lade('fondsSparplan', {})),
 };
 if (!PERL[S.f.per]) S.f.per = 'y1';
 S.f.sri = sriWahl(S.f.sri);
@@ -480,7 +480,9 @@ const naechster = (ts, t) => {
   while (lo < hi) { const m = (lo + hi) >> 1; if (ts[m] < t) lo = m + 1; else hi = m; }
   return lo > 0 && Math.abs(ts[lo - 1] - t) < Math.abs(ts[lo] - t) ? lo - 1 : lo;
 };
-/* Linien-Diagramm mit Fadenkreuz. reihen: [{name, cls, pts: [[t, wert], ...]}], opt: {fmt, proz, label, flaeche, rot} */
+/* Linien-Diagramm mit Fadenkreuz. reihen: [{name, cls, pts: [[t, wert], ...]}], opt: {fmt, proz, label, flaeche, rot,
+   xt: n => [[t, Text], ...] eigene Marken unten, y: [von, bis] mindestens zeigen, band: [oben, unten] färbt, wo die Reihe unten unter der Reihe oben liegt,
+   letzteOben: Im Kasten am Fadenkreuz steht die letzte Reihe zuerst} */
 function linie(box, reihen, opt) {
   reihen = reihen.filter(r => r.pts && r.pts.length > 1);
   if (!reihen.length) { box.innerHTML = '<p class="leer">Für diesen Zeitraum gibt es zu wenige Kurse.</p>'; return; }
@@ -490,6 +492,7 @@ function linie(box, reihen, opt) {
   for (const r of reihen) for (const [t, v] of r.pts) { if (t < t0) t0 = t; if (t > t1) t1 = t; if (v < y0) y0 = v; if (v > y1) y1 = v; }
   if (opt.proz) { y0 = Math.min(y0, 0); y1 = Math.max(y1, 0); }
   if (ok(opt.ref)) { y0 = Math.min(y0, opt.ref); y1 = Math.max(y1, opt.ref); }
+  if (opt.y) { y0 = Math.min(y0, opt.y[0]); y1 = Math.max(y1, opt.y[1]); }
   if (y1 - y0 < 1e-9) { y1 += Math.abs(y1) * .01 || 1; y0 -= Math.abs(y0) * .01 || 1; }
   const pad = (y1 - y0) * .08; y0 -= pad; y1 += pad;
   const yt = nice(y0, y1, W < 560 ? 3 : 4), yl = yt.map(v => opt.tick ? opt.tick(v) : opt.fmt(v));
@@ -497,14 +500,21 @@ function linie(box, reihen, opt) {
   const pw = W - M.l - M.r, ph = H - M.t - M.b;
   const X = t => M.l + (t1 === t0 ? pw / 2 : (t - t0) / (t1 - t0) * pw);
   const Y = v => M.t + (1 - (v - y0) / (y1 - y0)) * ph;
-  const xt = xTicks(t0, t1, W < 560 ? 3 : 5, opt.zeit);
+  const xt = opt.xt ? opt.xt(W < 560 ? 3 : 5) : xTicks(t0, t1, W < 560 ? 3 : 5, opt.zeit);
   const f1 = v => Math.round(v * 10) / 10;
   let g = '';
   yt.forEach((v, i) => { g += `<line class="gl" x1="${M.l}" x2="${W - M.r + 6}" y1="${f1(Y(v))}" y2="${f1(Y(v))}"/><text class="ax" x="${W - M.r + 10}" y="${f1(Y(v) + 4)}">${esc(yl[i])}</text>`; });
   if (opt.proz) g += `<line class="bl" x1="${M.l}" x2="${W - M.r + 6}" y1="${f1(Y(0))}" y2="${f1(Y(0))}"/>`;
   if (ok(opt.ref)) g += `<line class="rl" x1="${M.l}" x2="${W - M.r + 6}" y1="${f1(Y(opt.ref))}" y2="${f1(Y(opt.ref))}"/>`;
-  xt.forEach(([t, s], i) => { g += `<text class="ax" x="${f1(X(t))}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === xt.length - 1 ? 'end' : 'middle'}">${esc(s)}</text>`; });
+  xt.forEach(([t, s], i) => { g += `<text class="ax" x="${f1(X(t))}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === xt.length - 1 && !opt.xt ? 'end' : 'middle'}">${esc(s)}</text>`; });
   let lines = '';
+  if (opt.band) {
+    const [o, u] = opt.band.map(k => reihen[k].pts);
+    if (o.some(([, v], i) => v - u[i][1] > (y1 - y0) * .002)) {
+      const rand = [...o, ...o.map(([t, v], i) => [t, Math.min(v, u[i][1])]).reverse()];
+      lines += `<path class="bd" d="${rand.map(([t, v], i) => (i ? 'L' : 'M') + f1(X(t)) + ',' + f1(Y(v))).join('')}Z"/>`;
+    }
+  }
   for (const r of reihen) {
     const d = r.pts.map(([t, v], i) => (i ? 'L' : 'M') + f1(X(t)) + ',' + f1(Y(v))).join('');
     if (opt.flaeche && reihen.length === 1) {
@@ -538,6 +548,7 @@ function linie(box, reihen, opt) {
     if (tx === null) return;
     xh.setAttribute('x1', f1(X(tx))); xh.setAttribute('x2', f1(X(tx))); xh.setAttribute('visibility', 'visible');
     const mehr = reihen.length > 1;
+    if (opt.letzteOben) rows.reverse();
     tip.innerHTML = `<span class="tl">${esc(opt.tl ? opt.tl(tx) : opt.zeit ? ZEIT.format(tx) + ' Uhr' : datumLang(tx))}</span>` + rows.map(([r, v]) =>
       `<span class="trw">${mehr ? `<i class="${r.cls}"></i>` : ''}<b>${esc(opt.fmt(v))}</b>${mehr ? `<span class="tl">${esc(r.name)}</span>` : ''}</span>`).join('');
     tip.hidden = false;
@@ -549,15 +560,18 @@ function linie(box, reihen, opt) {
   svg.addEventListener('pointermove', e => an(zuT(e)));
   svg.addEventListener('pointerdown', e => an(zuT(e)));
   svg.addEventListener('pointerleave', aus);
-  box.addEventListener('focus', () => { cur = alleT.length - 1; an(alleT[cur]); });
-  box.addEventListener('blur', aus);
+  // Neu gezeichnet wird oft in denselben Kasten: Was zum alten Bild gehört, hört auf
+  box._alt?.abort();
+  const {signal} = box._alt = new AbortController();
+  box.addEventListener('focus', () => { cur = alleT.length - 1; an(alleT[cur]); }, {signal});
+  box.addEventListener('blur', aus, {signal});
   box.addEventListener('keydown', e => {
     const k = e.key;
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(k)) return;
     e.preventDefault();
     cur = k === 'Home' ? 0 : k === 'End' ? alleT.length - 1 : Math.max(0, Math.min(alleT.length - 1, cur + (k === 'ArrowLeft' ? -1 : 1) * Math.max(1, Math.round(alleT.length / 60))));
     an(alleT[cur]);
-  });
+  }, {signal});
 }
 /* Säulen je Zeitraum (wenn noch kein Kursverlauf da ist) */
 function saeulen(box, f) {
@@ -791,6 +805,7 @@ function detailTeile(f) {
       ${ok(f.aa) && f.aa > 0 ? `<label class="chk"><input type="checkbox" id="raa"${S.rech.aa ? ' checked' : ''}> Ausgabeaufschlag zahlen (viele Online-Broker geben Rabatt)</label>` : ''}
       <div id="rerg" aria-live="polite"></div>
       <div class="stx" id="stx-fd" hidden></div>
+      <div class="inf" id="inf-fd" hidden></div>
     </form>
   </section>`, `
   <section class="dsec" aria-labelledby="dsph"><h2 id="dsph">Sparplan</h2>
@@ -802,12 +817,13 @@ function detailTeile(f) {
         <fieldset class="ctl"><legend>Dauer</legend><div class="seg">${[10, 20, 30, 40].map(j => `<input type="radio" name="sjahre" id="sj${j}" value="${j}"${S.spar.jahre === j ? ' checked' : ''}><label for="sj${j}">${j} J.</label>`).join('')}</div></fieldset>
         <fieldset class="ctl"><legend>Dynamisierung pro Jahr</legend><div class="seg">${[0, 2, 3, 5].map(d => `<input type="radio" name="sdyn" id="sd${d}" value="${d}"${S.spar.dyn === d ? ' checked' : ''}><label for="sd${d}">${d ? d + ' %' : 'keine'}</label>`).join('')}</div></fieldset>
         <div class="ctl"><label for="srendite">Angenommene Rendite</label><select id="srendite">${[2, 3, 4, 5, 6, 7, 8].map(r => `<option value="${r}"${S.spar.rendite === r ? ' selected' : ''}>${r} % pro Jahr</option>`).join('')}</select></div>
-        <div class="ctl"><label for="sinfl">Inflation</label><select id="sinfl">${[0, 1, 2, 3, 4].map(r => `<option value="${r}"${S.spar.infl === r ? ' selected' : ''}>${r ? r + ' % pro Jahr' : 'nicht einrechnen'}</option>`).join('')}</select></div>
+        <div class="ctl"><label for="sinfl">Inflation</label><select id="sinfl">${inflOptionen()}</select></div>
       </div>
       <div id="sperg" aria-live="polite"></div>
       <ul class="legend spleg"><li><i class="key s1"></i>Vermögen</li><li><i class="key s2"></i>Kaufkraft in heutigem Geld</li><li><i class="key grau"></i>Eingezahlt</li></ul>
       <div class="chart" id="spchart"></div>
       <div class="stx" id="stx-sp" hidden></div>
+      <div class="inf" id="inf-sp" hidden></div>
     </form>
   </section>`, `
   <section class="dsec" aria-labelledby="drh"><h2 id="drh">Risiko</h2>
@@ -948,7 +964,22 @@ function steuerRechner(f, k, A, J) {
     : a && a !== 'offen' ? ` Bei ${a === 'aktien' ? 'Fonds mit Immobilienaktien' : 'diesem Fonds'} hängt die Teilfreistellung von den Anlagebedingungen ab; sie steht im Verkaufsprospekt.` : '';
   window.anlageSteuer?.zeige('stx-fd', {ertrag: k.mit - A, was: 'Gewinn', wann: `nach ${J} Jahren`, teilfrei: teilfrei(f), tfWahl: true, tfKey: f.isin,
     hinweis: `Vereinfacht gerechnet: Steuer beim Verkauf nach ${J} Jahren mit dem Freibetrag eines Jahres. In den Jahren davor zahlst du schon Steuer auf Ausschüttungen oder die Vorabpauschale; sie wird beim Verkauf angerechnet.` + tfText});
+  const q = (1 + S.rech.rendite / 100) * (1 - (ok(f.ter) ? f.ter / 100 : 0));
+  IN()?.zeige('inf-fd', {name: 'Fonds', mit: 'dem Fonds', wo: 'Im Depot', jahre: J, ein: () => A, wert: t => (A - k.aa) * q ** t, steuer: () => steuerWie(f), verlaengern: WEITER});
 }
+// Für den Inflationsrechner: Steuer wie im Steuerrechner darüber, auch mit der dort gewählten Teilfreistellung
+const IN = () => window.anlageInflation, WEITER = 'Gerechnet wird durchgehend mit der gleichen Rendite.';
+// Die Inflation im Sparplan ist dieselbe wie im Inflationsrechner. Ein dort eingestellter Zwischenwert kommt in die Auswahl dazu
+const inflRate = () => IN()?.zustand().rate ?? 2, rateText = v => nf(1, 0).format(v) + NB + '%';
+const inflOptionen = () => [...new Set([0, 1, 2, 3, 4, inflRate()])].sort((a, b) => a - b).map(r => `<option value="${r}"${r === inflRate() ? ' selected' : ''}>${r ? rateText(r) + ' pro Jahr' : 'nicht einrechnen'}</option>`).join('');
+let sparRate = null;  // mit dieser Inflation steht der Sparplan gerade da
+document.addEventListener('anlage-inflation', () => {
+  const f = S.fonds.get(dIsin), e = $('sinfl');
+  if (!f || !e || sparRate === inflRate()) return;
+  e.innerHTML = inflOptionen();
+  sparRechner(f, true);
+});
+const steuerWie = f => ({teilfrei: window.anlageSteuer.teilfrei({tfKey: f.isin, teilfrei: teilfrei(f)})});
 function rechner(f) {
   const box = $('rerg');
   if (!box) return;
@@ -983,23 +1014,24 @@ function sparplan(f, R, J, r, dyn, infl, mitAA) {
   return {wert, ein, rateEnde: rate, real: wert / Math.pow(1 + infl, J), pts};
 }
 const tsdEur = v => Math.abs(v) >= 1e4 ? zahl(v / 1000, 0) + NB + 'Tsd.' : zahl(v, 0) + NB + '€';
-function sparRechner(f) {
+// nurZahlen: Die Kästen für Steuer und Inflation darunter bleiben, wie sie sind
+function sparRechner(f, nurZahlen) {
   const box = $('sperg');
   if (!box) return;
-  const P = S.spar, R = P.rate, J = P.jahre, d = P.dyn / 100, inf = P.infl / 100;
+  const P = S.spar, R = P.rate, J = P.jahre, d = P.dyn / 100, rate = sparRate = inflRate(), inf = rate / 100, infText = rateText(rate);
   const mitAA = S.rech.aa && ok(f.aa) && f.aa > 0;
   const mit = sparplan(f, R, J, P.rendite / 100, d, inf, mitAA), ohne = d ? sparplan(f, R, J, P.rendite / 100, 0, inf, mitAA) : null;
   const k = [
     ['Eingezahlt', eur0(mit.ein), d ? `Rate steigt von ${eur0(R)} auf ${eur0(mit.rateEnde)}` : `${J * 12} Raten zu ${eur0(R)}`],
     [`Vermögen nach ${J} Jahren`, eur0(mit.wert), mit.wert > mit.ein ? `davon ${eur0(mit.wert - mit.ein)} Ertrag, nach Kosten` : 'nach Kosten'],
-    ['Kaufkraft in heutigem Geld', eur0(mit.real), inf ? `bei ${P.infl} % Inflation pro Jahr` : 'ohne Inflation gerechnet'],
+    ['Kaufkraft in heutigem Geld', eur0(mit.real), inf ? `bei ${infText} Inflation pro Jahr` : 'ohne Inflation gerechnet'],
   ];
   let txt = '';
   if (ohne) txt += `<p class="rtext">Ohne Dynamisierung zahlst du ${esc(eur0(ohne.ein))} ein und hast am Ende ${esc(eur0(ohne.wert))}${inf ? `, in heutigem Geld ${esc(eur0(ohne.real))}` : ''}. Mit ${P.dyn} % Dynamisierung sind es <b>${esc(eur0(mit.wert - ohne.wert))} mehr</b>${inf ? `, in heutigem Geld ${esc(eur0(mit.real - ohne.real))} mehr` : ''}.</p>`;
   if (inf) {
     const fest = R / Math.pow(1 + inf, J);
-    txt += `<p class="rtext">Bei ${P.infl} % Inflation ist eine feste Rate von ${esc(eur0(R))} in ${J} Jahren nur noch ${esc(eur0(fest))} wert.`
-      + (d >= inf ? ` Mit ${P.dyn} % Dynamisierung hält deine Rate mit der Inflation Schritt.` : d > 0 ? ` Mit ${P.dyn} % Dynamisierung gleichst du einen Teil davon aus.` : ` Eine Dynamisierung von ${P.infl} % pro Jahr würde das ausgleichen.`) + '</p>';
+    txt += `<p class="rtext">Bei ${infText} Inflation ist eine feste Rate von ${esc(eur0(R))} in ${J} Jahren nur noch ${esc(eur0(fest))} wert.`
+      + (d >= inf ? ` Mit ${P.dyn} % Dynamisierung hält deine Rate mit der Inflation Schritt.` : d > 0 ? ` Mit ${P.dyn} % Dynamisierung gleichst du einen Teil davon aus.` : ` Eine Dynamisierung von ${infText} pro Jahr würde das ausgleichen.`) + '</p>';
   }
   box.innerHTML = `<div class="kpis k3">${k.map(([a, b, c]) => `<div class="kpi"><span>${esc(a)}</span><b>${esc(b)}</b><small>${esc(c)}</small></div>`).join('')}</div>${txt}`;
   const jetzt = new Date(), y0 = jetzt.getUTCFullYear(), m0 = jetzt.getUTCMonth();
@@ -1011,8 +1043,11 @@ function sparRechner(f) {
   document.querySelector('#dspar .spleg li:nth-child(2)').hidden = !inf;
   linie($('spchart'), reihen, {fmt: eur0, tick: tsdEur, h: 240, tl: t => { const d = new Date(t); return MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); },
     label: `Sparplan über ${J} Jahre: eingezahlt ${eur0(mit.ein)}, Vermögen ${eur0(mit.wert)}` + (inf ? `, Kaufkraft in heutigem Geld ${eur0(mit.real)}` : '')});
+  if (nurZahlen) return;
   window.anlageSteuer?.zeige('stx-sp', {ertrag: mit.wert - mit.ein, was: 'Gewinn', wann: `nach ${J} Jahren`, teilfrei: teilfrei(f), tfWahl: true, tfKey: f.isin,
     hinweis: `Vereinfacht gerechnet: Steuer beim Verkauf nach ${J} Jahren mit dem Freibetrag eines Jahres. Vorher fallen Steuern auf Ausschüttungen oder die Vorabpauschale an; sie werden beim Verkauf angerechnet.`});
+  const lang = sparplan(f, R, Math.max(40, J), P.rendite / 100, d, 0, mitAA).pts;
+  IN()?.zeige('inf-sp', {name: 'Sparplan', mit: 'dem Sparplan', wo: 'Im Depot', jahre: J, ein: t => lang[Math.round(t * 12)][2], wert: t => lang[Math.round(t * 12)][1], steuer: () => steuerWie(f), verlaengern: WEITER});
 }
 async function risiko(f) {
   const box = $('rkpi');
@@ -1223,13 +1258,13 @@ function binden() {
       merke('fondsRechner', S.rech); rechner(f);
       if (e.target.id === 'raa') sparRechner(f);
     }
-    else if (e.target.name === 'sjahre' || e.target.name === 'sdyn' || e.target.id === 'srendite' || e.target.id === 'sinfl') {
+    else if (e.target.name === 'sjahre' || e.target.name === 'sdyn' || e.target.id === 'srendite') {
       S.spar.jahre = +document.querySelector('input[name=sjahre]:checked')?.value || 20;
       S.spar.dyn = +(document.querySelector('input[name=sdyn]:checked')?.value ?? 0);
       S.spar.rendite = +$('srendite').value || 5;
-      S.spar.infl = +$('sinfl').value || 0;
       merke('fondsSparplan', S.spar); sparRechner(f);
     }
+    else if (e.target.id === 'sinfl') IN()?.setzen({rate: +e.target.value});
   });
   db.addEventListener('input', e => {
     if (e.target.id === 'srate') {

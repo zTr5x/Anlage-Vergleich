@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--web:kopf-->
 <title>Anlage-Vergleich</title>
-<meta name="claude:search" content="Persönlicher Anlage-Vergleich für über 900 Fonds und ETFs, Tagesgeld, Festgeld, rund 2.300 Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Bausparen und Darlehen. Der Bereich Altersvorsorgedepot erklärt die Förderung, rechnet Zulagen, Steuervorteil und Rente aus und vergleicht gut 100 Angebote mit ihren Kosten und der Frage, ob eine Versicherung dahintersteckt. Ein Anlage-Finder gibt genau eine Empfehlung, eine Vergleichsseite stellt bis zu fünf Anlagen nebeneinander. Mit Suche über alle Produkte und Steuerrechner, dunkel oder hell.">
+<meta name="claude:search" content="Persönlicher Anlage-Vergleich für über 900 Fonds und ETFs, Tagesgeld, Festgeld, rund 2.300 Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Bausparen und Darlehen. Der Bereich Altersvorsorgedepot erklärt die Förderung, rechnet Zulagen, Steuervorteil und Rente aus und vergleicht gut 100 Angebote mit ihren Kosten und der Frage, ob eine Versicherung dahintersteckt. Ein Anlage-Finder gibt genau eine Empfehlung, eine Vergleichsseite stellt bis zu fünf Anlagen nebeneinander. Bei den Geldanlagen zeigen ein Steuerrechner und ein Inflationsrechner, was übrig bleibt.">
 <script>try{const j=k=>{try{const x=JSON.parse(localStorage.getItem(k)||'null');return x&&typeof x==='object'?x:{}}catch(e){return{}}},o=j('anlageEinst'),r=document.documentElement,v2=o.v===2,a=typeof o.t==='number'&&o.t>0?{}:j('anlageVorgaben'),m=['auto','hell','dunkel'].includes(a.modus)?(a.modus==='auto'?'':a.modus):o.modus==='hell'||o.modus==='dunkel'?o.modus:v2&&o.modus==='auto'?'':'dunkel',t=['blau','gruen','orange','tuerkis','violett','pink'].includes(a.thema)?a.thema:v2?o.thema:{tuerkis:'tuerkis',beere:'pink'}[o.palette];if(m)r.dataset.modus=m;if(['gruen','orange','tuerkis','violett','pink'].includes(t))r.dataset.thema=t;if(o.leiste==='fest')r.dataset.leiste='fest';if(o.bewegung===false)r.dataset.bewegung='aus'}catch(e){document.documentElement.dataset.modus='dunkel'}</script>
 <script>
 /* Absturz-Protokoll (nur zur Fehlersuche): merkt sich im Browser die letzten Schritte, also welcher Bereich
@@ -1256,6 +1256,7 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .krerg1{font-size:17px;font-weight:600;line-height:1.35}
 .krerg2{margin-top:4px;font-size:clamp(26px,calc(150cqi / var(--n,8)),68px);font-weight:700;line-height:1.08;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:var(--me);white-space:nowrap}
 .krerg3{margin-top:8px;font-size:15px;font-weight:500;line-height:1.45}
+#v-aktien{--me:light-dark(#4b49c9,#b5b4ff);--mg:light-dark(#ecebff,#25253d)}
 /* Altersvorsorge */
 #v-vorsorge{--av:light-dark(#a8324f,#ff9a7a);--avg:light-dark(#fdebe4,#331b19);--avt:light-dark(#6b4a48,#d9bfb8)}
 .avsprung{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding-top:4px}
@@ -1832,14 +1833,14 @@ a.eila:hover #eilkopf{text-decoration:underline}
 /* ---------- Steuerrechner (steuer.js) ---------- */
 @property --stxw{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes stxdreh{to{--stxw:360deg}}
-.stx{max-width:780px;margin:clamp(24px,3.6vw,34px) auto 0;text-align:left}
+.stx,.inf{max-width:780px;margin:clamp(24px,3.6vw,34px) auto 0;text-align:left}
 .stxk{position:relative;isolation:isolate;display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:12px 16px 12px 12px;border:0;border-radius:20px;background:var(--field);box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px -14px rgba(0,0,0,.22);cursor:pointer;text-align:left}
 .stxk::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--stxw,0deg),var(--s1),var(--s3),var(--s2),var(--s4),var(--s1));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;opacity:.9;transition:opacity .4s}
-.stx.auf .stxk::before{opacity:.28}
+:is(.stx,.inf).auf .stxk::before{opacity:.28}
 @media(prefers-reduced-motion:no-preference){
   .stxk{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
   .stxk::before{animation:stxdreh 7s linear infinite}
-  .stx.auf .stxk::before{animation-play-state:paused}
+  :is(.stx,.inf).auf .stxk::before{animation-play-state:paused}
   @media(hover:hover){.stxk:hover{transform:translateY(-1px);box-shadow:0 1px 2px rgba(0,0,0,.05),0 14px 30px -14px rgba(0,0,0,.28)}}
   .stxk:active{transform:scale(.99)}
 }
@@ -1848,8 +1849,8 @@ a.eila:hover #eilkopf{text-decoration:underline}
 .stxt{flex:1;display:flex;flex-direction:column;line-height:1.25}
 .stxt b{font-size:17px;font-weight:600}
 .stxt small{font-size:14px;color:var(--mut)}
-.stx.auf .stxtr{background:light-dark(#34c759,#30d158)}
-.stx.auf .stxtr::before{transform:translateX(20px)}
+:is(.stx,.inf).auf .stxtr{background:light-dark(#34c759,#30d158)}
+:is(.stx,.inf).auf .stxtr::before{transform:translateX(20px)}
 .stxb{margin-top:12px;padding:clamp(18px,3vw,28px);border-radius:22px;background:var(--field);box-shadow:0 1px 2px rgba(0,0,0,.05),0 12px 32px -20px rgba(0,0,0,.28);transform-origin:50% 0}
 .stxin{display:grid;gap:22px}
 @media(min-width:720px){.stxin{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:34px}}
@@ -1894,6 +1895,42 @@ a.eila:hover #eilkopf{text-decoration:underline}
 @media(max-width:560px){.stxctl{gap:8px 14px}.stxsel{flex:1 1 100%;justify-content:space-between}.stxsel select{flex:1;max-width:240px}}
 .bsd .stx{max-width:none;margin-top:14px}
 #v-detail .stx{max-width:none}
+/* ---------- Inflationsrechner (inflation.js): Knopf und Kasten vom Steuerrechner, darin zwei Spalten, Grafik und Regler ---------- */
+.stx+.inf{margin-top:12px}
+.inf{scroll-margin-top:90px}
+.bsd .inf{max-width:none;margin-top:14px}
+.bsd .stx+.inf{margin-top:10px}
+#v-detail .inf{max-width:none}
+.infi{background:linear-gradient(135deg,var(--s2),var(--s5))}
+.infi svg{stroke-linejoin:round}
+.infb{--seg:color-mix(in srgb,var(--ink) 14%,transparent);container:inf/inline-size;scroll-margin-top:150px}
+.infh{margin:0;font-size:15px;font-weight:600;color:var(--mut)}
+.infz{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:18px clamp(14px,3cqi,24px);margin-top:14px}
+.infs{display:flex;flex-direction:column;padding-top:10px;border-top:4px solid var(--c)}
+.infn{margin:0;font-size:15px;font-weight:600}
+.infs b{margin-top:2px;font-size:clamp(19px,calc(45cqi / (var(--n,9) * .6)),40px);white-space:nowrap;font-weight:700;line-height:1.15;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.infd{margin:4px 0 0;font-size:15px;font-weight:600;line-height:1.35}
+.infd[data-r=plus]{color:var(--up)}
+.infd[data-r=minus]{color:var(--down)}
+.infd:not([data-r=""])::before{content:'';display:inline-block;margin:0 6px 1px 0;border:5px solid transparent;border-top-width:0;border-bottom:8px solid currentColor}
+.infd[data-r=minus]::before{border-top:8px solid currentColor;border-bottom:0}
+.infs small{margin-top:4px;font-size:14px;color:var(--mut)}
+.infu{margin:18px 0 0;font-size:17px;line-height:1.4}
+.infb .chart{margin-top:18px}
+.chart .bd{fill:var(--down);opacity:.15;stroke:none}
+.infl i.infv{background:var(--down);opacity:.4}
+.infb .chart .ln.grau{stroke-dasharray:1 6}
+.infr{display:grid;gap:16px 32px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.infr .hint{margin-top:-4px}
+.infzu{min-height:44px;font-size:14px}
+.infc button{padding:0 11px}
+.infp{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:15px;line-height:1.5}
+.infq a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+@container inf (min-width:600px){
+  .infr{display:flex;flex-wrap:wrap}
+  .infr>*{flex:1 1 0;min-width:0}
+  .infr>.infc{flex-basis:100%;order:1}
+}
 /* Zahl in der Seitenleiste, Knopf „Vergleichen“ */
 .sbz{margin-left:auto;min-width:22px;padding:1px 7px;border-radius:980px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--mut);font-size:13px;font-weight:600;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
 .sbz:empty{display:none}
@@ -2165,6 +2202,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
         <div class="stats" id="stats"></div>
       </div>
       <div class="stx" id="stx-tg" hidden></div>
+      <div class="inf" id="inf-tg" hidden></div>
       <div class="info" id="info"></div>
     </div>
   </section>
@@ -2654,6 +2692,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
 </dialog>
 
 <script src="steuer.js"></script>
+<script src="inflation.js"></script>
 <script src="vergleich.js"></script>
 <script>
 {
@@ -2705,15 +2744,65 @@ function wechsel(erst) {
   window.anlageZiel = z;
   key = z.k; ansicht = z.v;
   if (erst) return;
+  // Rollte die Seite gerade noch sanft, kommt im nächsten Bild ein Rest davon an: dann noch einmal an den Platz.
+  // Vor „ansicht“ angemeldet: Was ein Bereich danach selbst anrollt, bleibt
+  const y = pos[key] || 0;
+  if (neu) requestAnimationFrame(() => { if (key === z.k && scrollY !== y) scrollTo({top: y, behavior: 'instant'}); });
   dispatchEvent(new CustomEvent('ansicht', {detail: z}));
   if (!neu) return;
-  scrollTo({top: pos[key] || 0, behavior: 'instant'});
+  scrollTo({top: y, behavior: 'instant'});
   if (z.v === 'tagesgeld') dispatchEvent(new Event('resize'));
   document.querySelector('#v-' + z.v + ' h1')?.focus({preventScroll: true});
   window.anlageRahmen?.uebergang(z.v, alt);
 }
 addEventListener('hashchange', () => wechsel(false));
 wechsel(true);
+
+/* Zu einem Element rollen, auch gleich nach einem Wechsel. Beim Hereinfliegen ist der Bereich kurz verkleinert und gekippt,
+   scrollIntoView träfe dann weit daneben: Deshalb zählt die Lage im Layout, die kennt die Bewegung nicht.
+   Kommt darüber noch etwas dazu (Grafik, Angebote), bleibt das Ziel am Platz, bis jemand selbst etwas tut.
+   mitte: in die Mitte des Fensters; was dafür zu hoch ist, beginnt oben. sofort: ohne sanftes Rollen */
+{
+  let ziel = null, mittig = false, y = 0, da = false, bis = 0;  // da: angekommen; bis: so lange darf das sanfte Rollen dauern
+  const lage = e => { let t = e.offsetTop; while ((e = e.offsetParent)) t += e.offsetTop + e.clientTop; return t; };
+  const platz = () => {
+    // eine neu gezeichnete Liste hat eine neue Zeile mit derselben id
+    if (ziel.id && !ziel.isConnected) ziel = document.getElementById(ziel.id) || ziel;
+    if (!ziel.offsetParent) return null;
+    const rand = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, frei = innerHeight - rand - ziel.offsetHeight;
+    const oben = lage(ziel) - rand - (mittig && frei > 0 ? frei / 2 : parseFloat(getComputedStyle(ziel).scrollMarginTop) || 0);
+    return Math.max(0, Math.min(oben, document.documentElement.scrollHeight - innerHeight));
+  };
+  const los = () => { if (ziel) { ziel = null; waechter.disconnect(); } };
+  const waechter = new ResizeObserver(() => {
+    const neu = ziel && platz();
+    if (neu === null) { los(); return; }
+    if (Math.abs(neu - y) < 1) return;
+    const schon = Math.abs(scrollY - neu) < 2;  // der Browser hat selbst nachgezogen
+    if (!da && !schon && performance.now() > bis) { los(); return; }
+    y = neu;
+    if (!schon) scrollTo({top: y, behavior: da ? 'instant' : 'auto'});
+  });
+  addEventListener('scroll', () => {
+    if (!ziel) return;
+    if (Math.abs(scrollY - y) < 2) da = true;
+    else if (da && Math.abs((platz() ?? y) - y) < 1) los();  // selbst gerollt. Hat sich dagegen das Ziel bewegt, zieht gleich der Wächter nach
+  }, {passive: true});
+  for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'click']) addEventListener(t, los, {passive: true, capture: true});
+  window.anlageRolle = (el, {mitte, sofort} = {}) => {
+    los();
+    if (!el) return;
+    ziel = el; mittig = !!mitte;
+    const neu = platz();
+    if (neu === null) { los(); return; }  // nicht zu sehen
+    y = neu; da = !!sofort; bis = performance.now() + 2500;
+    scrollTo({top: y, behavior: sofort ? 'instant' : 'auto'});
+    // sofort dort: Dann fliegt auch das herein, was jetzt zu sehen ist (siehe uebergang in rahmen.js)
+    const v = sofort && el.closest('.view');
+    if (v && v.style.transformOrigin) v.style.transformOrigin = `50% ${Math.round(Math.max(0, y + innerHeight * 0.42 - lage(v)))}px`;
+    waechter.observe(document.body);
+  };
+}
 
 /* Zeit der letzten Aktualisierung (deutsche Zeit): klein ganz oben und in der Fußzeile. Ohne Zeit ändert sich nichts */
 const ZEIT = new Intl.DateTimeFormat('de-DE', {timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
@@ -2936,6 +3025,7 @@ function calc(o, A0, M, neu) {
   if (a && !neu && !fuerBestand(a)) a = null;
   if (a && zahl(a.min, 0, 1e9) && A < a.min) { r.warn.push('Den Aktionszins gibt es erst ab ' + eur0(a.min) + '.'); a = null; }
   const ph = [];
+  r.bis = 0;  // nach so vielen Monaten gilt der Dauerzins
   if (a) {
     const st = isDate(a.start) ? pd(a.start) : null;
     const s = st && st > T0 ? mon(T0, st) : 0;
@@ -2955,6 +3045,7 @@ function calc(o, A0, M, neu) {
       used += p2;
     }
     if (used < M) ph.push([M - used, yb]);
+    r.bis = [s, L, f && zahl(f.zins, 0, 50) ? zahl(f.monate, 0, 120) ? f.monate : Infinity : 0].reduce((x, y) => isFinite(y) ? x + y : x, 0);
     r.akt = a;
     r.rate = A > 0 ? yp / A * 100 : a.zins;
     if (A > cap) r.rest = over / (A - cap) * 100;
@@ -3010,6 +3101,15 @@ function steuer(eur, f) {
   return {...ST.rechne({ertrag: eur, freiJahre: f.M / 12}), an: true};
 }
 const kurzText = o => o.aktion ? aktText(o.aktion) + ', danach ' + pct(o.stufen?.[0]?.[1]) : o.stufen?.length ? pct(o.stufen[0][1]) + ' dauerhaft' : '–';
+
+/* ---------- Inflation: der gemeinsame Inflationsrechner (inflation.js) ---------- */
+const IN = window.anlageInflation;
+function inflation(o, r, f) {
+  const bis = Math.max(f.M, r.bis), Z = [0], nach = m => r.A + (Z[m] ??= calc(o, r.A, m, f.neu).eur), folge = 1 + r.base / 100;
+  IN.zeige('inf-tg', {name: 'Tagesgeld', mit: 'dem Tagesgeld', jahre: f.M / 12, ein: () => r.A, steuer: t => ({freiJahre: t}),
+    wert: t => { const m = Math.round(t * 12); return m <= bis ? nach(m) : nach(bis) * folge ** ((m - bis) / 12); },
+    verlaengern: `Nach ${dauerText(bis)} gilt in der Rechnung immer der gleiche Zins: ${pct(r.base)}.`});
+}
 
 /* ---------- Eingaben ---------- */
 const radio = n => document.querySelector(`input[name="${n}"]:checked`)?.value ?? '';
@@ -3100,7 +3200,7 @@ function renderCalc(f, A, x, auto, rank, n) {
   if (!(A > 0) || !x) {
     $('rBank').textContent = !(A > 0) ? 'Bitte gib einen Betrag ein.' : offers.size ? 'Kein Angebot passt zu deinen Filtern.' : loaded ? 'Noch keine Angebote gespeichert.' : 'Angebote werden geladen …';
     badge.hidden = true; $('rAuto').hidden = true; $('rLogo').innerHTML = '';
-    $('rRate').textContent = '–'; $('rSub').textContent = ''; $('stats').innerHTML = ''; $('info').innerHTML = ''; ST.zeige('stx-tg', null);
+    $('rRate').textContent = '–'; $('rSub').textContent = ''; $('stats').innerHTML = ''; $('info').innerHTML = ''; ST.zeige('stx-tg', null); IN.zeige('inf-tg', null);
     return;
   }
   const {o, r} = x;
@@ -3119,9 +3219,11 @@ function renderCalc(f, A, x, auto, rank, n) {
     $('stats').innerHTML = st.map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
     ST.zeige('stx-tg', {ertrag: r.eur, was: 'Zinsen', wann: 'in ' + dauerText(f.M), freiJahre: f.M / 12,
       hinweis: 'Die Bank zieht die Steuer bei der Zinsgutschrift ab. Damit sie deinen Freibetrag berücksichtigt, braucht sie einen Freistellungsauftrag von dir.'});
+    inflation(o, r, f);
   } else {
     $('stats').innerHTML = `<p class="sub">Diese Bank nimmt Geld erst ab ${esc(eur0(r.min))}.</p>`;
     ST.zeige('stx-tg', null);
+    IN.zeige('inf-tg', null);
   }
   renderInfo(o, r);
 }
@@ -3452,7 +3554,7 @@ Object.assign(window.anlage, {
     if (offerList.some(o => o.id === id)) cBank.set(id);
     save();
     schedule();
-    addEventListener('ansicht', () => requestAnimationFrame(() => { $('result').scrollIntoView({block: 'start'}); $('rBank').focus({preventScroll: true}); }), {once: true});
+    addEventListener('ansicht', () => requestAnimationFrame(() => { window.anlageRolle($('result')); $('rBank').focus({preventScroll: true}); }), {once: true});
     location.hash = 'tagesgeld';
   },
   tgVgl: fakten,

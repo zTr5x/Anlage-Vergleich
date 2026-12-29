@@ -61,48 +61,55 @@ function foerderung(p) {
   return {ich, partner, zulagen, abzug, steuer: st, summe: zulagen + st, beitrag, partnerBeitrag};
 }
 
-// Was aus 1 € wird, der noch T Jahre angelegt ist
-function wachstum(T, o) {
-  T = Math.max(0, T);
-  const k = zahl(o.kosten, 0, 20), r = Math.max(-0.9, ((Number(o.rendite) || 0) - k) / 100), s = (REGEL.sicher - k) / 100, g = GARANTIE[o.art];
-  if (g) {
-    // Garantie: so viel liegt sicher, dass es bis zum Ende auf den garantierten Teil wächst. Nur der Rest steckt in Fonds
-    const i = Math.max(0, s);
-    return g + (1 - g / (1 + i) ** T) * (1 + r) ** T;
-  }
-  if (o.art !== 'standard') return (1 + r) ** T;
+// Wie ein Vertrag wächst, nach Kosten. g: garantierter Teil, i: Zins darauf, fonds(T): was in den letzten T Jahren aus 1 € in Fonds wird
+function vertrag(o) {
+  const k = zahl(o.kosten, 0, 20), r = Math.max(-0.9, ((Number(o.rendite) || 0) - k) / 100), s = (REGEL.sicher - k) / 100;
   // Standarddepot: ab 5 Jahren vor dem Ende mindestens 50 %, ab 2 Jahren mindestens 70 % im sicheren Teil
   const a = 1 + 0.5 * r + 0.5 * s, b = 1 + 0.3 * r + 0.7 * s;
-  return (1 + r) ** Math.max(0, T - 5) * a ** Math.max(0, Math.min(T, 5) - 2) * b ** Math.min(T, 2);
+  return {g: GARANTIE[o.art] || 0, i: Math.max(0, s),
+    fonds: o.art === 'standard' ? T => (1 + r) ** Math.max(0, T - 5) * a ** Math.max(0, Math.min(T, 5) - 2) * b ** Math.min(T, 2) : T => (1 + r) ** T};
 }
+// Garantie: so viel liegt sicher, dass es bis zum Ende auf den garantierten Teil wächst. Nur der Rest steckt in Fonds
+const sicherAnteil = ({g, i}, T) => g / (1 + i) ** T;
+// Was aus 1 € wird, der noch T Jahre angelegt ist
+const wachse = v => T => { T = Math.max(0, T); return v.g + (1 - sicherAnteil(v, T)) * v.fonds(T); };
+const wachstum = (T, o) => wachse(vertrag(o))(T);
 
 const monate = p => ({n: Math.max(0, Math.round(zahl(p.rente, 0, 120) - zahl(p.alter, 0, 120))), e: Math.min(REGEL.vertrag, 12 * zahl(p.eigen)), ep: p.partner ? Math.min(REGEL.vertrag, 12 * zahl(p.partner.eigen)) : 0});
 // Durchschnittliches Wachstum der zwölf Beiträge eines Jahres (Einzahlung am Monatsende), wenn danach noch rest Jahre folgen
 const jahresbeitrag = (rest, w) => { let s = 0; for (let m = 0; m < 12; m++) s += w(rest + m / 12); return s / 12; };
 
+// Jahr für Jahr: was in die beiden Verträge fließt. ein: eigene Beiträge, beitrag: gefördert davon, zulage; steuer: Erstattung über die Zulagen hinaus
+function zahlungen(p) {
+  const {n, e, ep} = monate(p), K = Array.isArray(p.kinder) ? p.kinder : [], proKind = new Map();
+  return Array.from({length: n}, (_, t) => {
+    const kinder = K.filter(a => a + t < (p.kgBis || 18)).length;
+    if (!proKind.has(kinder)) proKind.set(kinder, foerderung({eigen: e, kinder, zve: p.zve, paar: p.paar, partner: p.partner ? {art: p.partner.art, eigen: ep} : null}));
+    const f = proKind.get(kinder), bonus = t === 0 && f.ich.grund && p.alter < REGEL.bonusBis ? REGEL.bonus : 0;
+    return {ich: {ein: e, beitrag: f.beitrag, zulage: f.ich.grund + f.ich.kinder + bonus}, partner: {ein: ep, beitrag: f.partnerBeitrag, zulage: f.partner.grund + f.partner.kinder}, steuer: f.steuer};
+  });
+}
+
 // Sparphase. p: {alter, rente, eigen, kinder: [Alter der Kinder], kgBis: 18|25, partner, paar, zve, anlegen, art, rendite, kosten,
 // fix: feste Gebühr im Jahr je Vertrag}
 // Zulagen und Steuererstattung kommen Mitte des Folgejahres; die letzten erst nach dem Rentenbeginn, dann ohne Ertrag.
 function sparen(p) {
-  const {n, e, ep} = monate(p), w = T => wachstum(T, p), K = Array.isArray(p.kinder) ? p.kinder : [], proKind = new Map();
+  const J = zahlungen(p), n = J.length, w = wachse(vertrag(p));
   const leer = () => ({eigen: 0, zulagen: 0, wert: 0, gefoerdert: {wert: 0, ein: 0}, frei: {wert: 0, ein: 0}});
   const ich = leer(), partner = leer(), fix = zahl(p.fix, 0, 1e4);
   let st = 0;
   const dazu = (v, topf, betrag, f) => { v[topf].wert += betrag * f; v[topf].ein += betrag; };
-  for (let t = 0; t < n; t++) {
-    const kinder = K.filter(a => a + t < (p.kgBis || 18)).length;
-    if (!proKind.has(kinder)) proKind.set(kinder, foerderung({eigen: e, kinder, zve: p.zve, paar: p.paar, partner: p.partner ? {art: p.partner.art, eigen: ep} : null}));
-    const f = proKind.get(kinder), fb = jahresbeitrag(n - 1 - t, w), fz = t + 1.5 <= n ? w(n - t - 1.5) : 1;
-    for (const [v, ein, beitrag, z] of [[ich, e, f.beitrag, f.ich], [partner, ep, f.partnerBeitrag, f.partner]]) {
-      const zulage = z.grund + z.kinder + (t === 0 && v === ich && z.grund && p.alter < REGEL.bonusBis ? REGEL.bonus : 0);
+  for (const [t, j] of J.entries()) {
+    const fb = jahresbeitrag(n - 1 - t, w), fz = t + 1.5 <= n ? w(n - t - 1.5) : 1;
+    for (const [v, {ein, beitrag, zulage}] of [[ich, j.ich], [partner, j.partner]]) {
       dazu(v, 'gefoerdert', Math.min(ein, beitrag), fb);
       dazu(v, 'frei', Math.max(0, ein - beitrag), fb);
       dazu(v, 'gefoerdert', zulage, fz);
       if (ein) v.gefoerdert.wert -= fix * w(n - 1 - t);
       v.eigen += ein; v.zulagen += zulage;
     }
-    st += f.steuer;
-    if (p.anlegen) dazu(ich, 'frei', f.steuer, fz);
+    st += j.steuer;
+    if (p.anlegen) dazu(ich, 'frei', j.steuer, fz);
   }
   for (const v of [ich, partner]) {
     v.wert = Math.max(0, v.gefoerdert.wert + v.frei.wert);
@@ -113,6 +120,28 @@ function sparen(p) {
   const gefoerdert = summe('gefoerdert'), frei = summe('frei'), wert = ich.wert + partner.wert, ein = gefoerdert.ein + frei.ein;
   return {jahre: n, wert, eigen: ich.eigen + partner.eigen, zulagen: ich.zulagen + partner.zulagen, steuer: st, ertrag: wert - ein,
     garantiert: (GARANTIE[p.art] || 0) * ein, gefoerdert, frei, ich, partner};
+}
+
+// Dieselbe Rechnung Monat für Monat, für Grafiken: Wert beider Verträge nach 0, 1, 2 … Monaten. Der letzte ist sparen(p).wert
+function verlauf(p) {
+  const J = zahlungen(p), M = 12 * J.length, fix = zahl(p.fix, 0, 1e4), v = vertrag(p), wert = Array(M + 1).fill(0);
+  for (const wer of ['ich', 'partner']) {
+    const dazu = Array(M + 1).fill(0);
+    J.forEach((j, t) => {
+      const {ein, zulage} = j[wer];
+      for (let m = 1; m <= 12; m++) dazu[12 * t + m] += ein / 12;
+      dazu[Math.min(M, 12 * t + 18)] += zulage + (p.anlegen && wer === 'ich' ? j.steuer : 0);
+      if (ein) dazu[12 * t + 12] -= fix;
+    });
+    let sicher = 0, fonds = 0;
+    for (let m = 1; m <= M; m++) {
+      const T = (M - m) / 12, q = sicherAnteil(v, T);
+      sicher = sicher * (1 + v.i) ** (1 / 12) + dazu[m] * q;
+      fonds = fonds * v.fonds(T + 1 / 12) / v.fonds(T) + dazu[m] * (1 - q);
+      wert[m] += Math.max(0, sicher + fonds);
+    }
+  }
+  return wert;
 }
 
 // Auszahlplan: gleich hoher Betrag im Monat über so viele Jahre, der Rest bleibt mit q % im Jahr angelegt
@@ -158,5 +187,5 @@ function depotRente(d, o) {
   return {einmal, einmalNetto, monat, monatNetto: jahre ? monat - steuerAuf(monat * 12 - eigen / jahre) / 12 : 0};
 }
 
-window.anlageVorsorge = {REGEL, steuer, grundzulage, kinderzulage, foerderung, wachstum, sparen, plan, ertragsanteil, rente, depot, depotRente};
+window.anlageVorsorge = {REGEL, steuer, grundzulage, kinderzulage, foerderung, wachstum, sparen, verlauf, plan, ertragsanteil, rente, depot, depotRente};
 })();

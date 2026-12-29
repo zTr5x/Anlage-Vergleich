@@ -23,6 +23,7 @@ const geldText = v => ok(v) ? (Math.abs(v - Math.round(v)) < 0.005 ? eur0(v) : e
 const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9&]+/g, ' ').trim();
 const D = () => window.anlage || (window.anlage = {});
 const ST = () => window.anlageSteuer;
+const IN = () => window.anlageInflation;
 const bewegt = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.bewegung !== 'aus';
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const MK = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
@@ -387,6 +388,12 @@ function rechne(a, A) {
   r.ertrag = r.zinsen + r.diff - r.stzB;
   return r;
 }
+// Für den Inflationsrechner: von dem, was du zahlst, gleichmäßig bis zu dem, was mit Zinsen und Rückzahlung zurückkommt
+function inflOpt(r) {
+  const T = Math.max(r.a.jahre, 1 / 365), f = 1 + r.ertrag / r.gesamt, jahre = steuerOpt(r).jahre;
+  return {name: 'Anleihe', mit: 'der Anleihe', wo: 'Im Depot', jahre: T, ein: () => r.gesamt, wert: t => r.gesamt * f ** (t / T), steuer: () => ({jahre}),
+    hinweis: r.P.c > 0 && r.n > 1 ? 'Zinsen, die vor dem Ende kommen, sind hier nicht neu angelegt.' : ''};
+}
 // Erträge je Kalenderjahr: gezahlte Stückzinsen im Kaufjahr (negativ), Zinsen im Jahr der Zahlung, Kursgewinn oder -verlust bei der Rückzahlung
 function steuerOpt(r) {
   const m = new Map(), add = (t, v) => { const j = new Date(t).getUTCFullYear(); m.set(j, (m.get(j) || 0) + v); };
@@ -458,6 +465,7 @@ function bauen() {
         <div class="stats" id="anstats"></div>
       </div>
       <div class="stx" id="stx-an" hidden></div>
+      <div class="inf" id="inf-an" hidden></div>
       <div class="info" id="aninfo"></div>
     </div>
   </section>
@@ -653,6 +661,7 @@ function held(a, n, ab, was) {
       : ab ? `Diese Anleihen gibt es erst ab rund ${eur0(ab)}.` : 'Keine Anleihe passt zu deiner Auswahl.';
     $('anbadge').hidden = true; $('anlogo').innerHTML = ''; $('annum').textContent = '–'; $('ansub').textContent = ''; $('anstats').innerHTML = ''; $('aninfo').innerHTML = '';
     st?.zeige('stx-an', null);
+    IN()?.zeige('inf-an', null);
     return;
   }
   const r = rechne(a, S.betrag), rt = a.rt;
@@ -676,6 +685,7 @@ function held(a, n, ab, was) {
   last.querySelector('b').textContent = rt ? rt.kurz : ok(a.auf) ? pkt(a.auf) : '–';
   last.querySelector('span').textContent = rt ? (a.gruppe === 'bund' ? 'Rating des Bundes' : 'Rating ' + (RATING[a.ek]?.name || a.e)) : 'Aufschlag zum Bund';
   st?.zeige('stx-an', opt);
+  IN()?.zeige('inf-an', inflOpt(r));
   const zinsen = r.P.c > 0 ? `Zinsen ${ZINS_TEXT[r.P.m] || ''}, nächste am ${datumT(r.P.T[0].t)}` : 'ohne laufende Zinsen';
   const fakten = [artName(a), zinsen, 'Restlaufzeit ' + rest(a.jahre), a.datum ? 'Kurs vom ' + datum(a.datum) : ''].filter(Boolean);
   const warn = [];
@@ -755,8 +765,9 @@ function details(a) {
   if (a.gruen) hin.push('Grünes Bundeswertpapier: Der Bund setzt das Geld für klimafreundliche Ausgaben ein. Zu jedem gibt es ein herkömmliches mit gleichem Kupon und gleicher Fälligkeit.');
   if (a.gruppe !== 'bund' && ri && ri.i >= 3) hin.push('Hoher Risikoaufschlag: Der Markt sieht ein deutlich höheres Ausfallrisiko als bei sicheren Emittenten. Hohe Rendite heißt hier hohes Risiko.');
   const stx = ST() ? ST().markup('stx-an-' + a.isin, steuerOpt(r)) : '';
+  const inf = IN() ? IN().markup('inf-an-' + a.isin, inflOpt(r)) : '';
   return `<div class="bsg"><div class="bsb anfuer"><h4>Für ${esc(eur0(S.betrag))}</h4><dl>${dl(fuer)}</dl></div><div class="bsb"><h4>Anleihe</h4><dl>${dl(anl)}</dl></div>`
-    + `<div class="bsb anrisk"><h4>Risiko</h4>${risk}</div>${pfadBox}</div>${stx}`
+    + `<div class="bsb anrisk"><h4>Risiko</h4>${risk}</div>${pfadBox}</div>${stx}${inf}`
     + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : '')
     + `<p class="fglinks">${vglKnopf(a)}<a href="https://www.comdirect.de/inf/anleihen/${esc(a.isin)}" target="_blank" rel="noopener">Kurs und Chart bei comdirect ›</a></p>`;
 }
@@ -1057,7 +1068,7 @@ function zeige(p) {
   const hin = () => requestAnimationFrame(() => {
     const el = isin ? document.getElementById('anr-' + isin) : p?.em || p?.gr != null ? $('anlh') : null;
     if (!el) return;
-    el.scrollIntoView({block: 'start', behavior: bewegt() ? 'smooth' : 'auto'});
+    window.anlageRolle(el);
     (el.querySelector('button') || el).focus?.({preventScroll: true});
   });
   if (istDa()) hin();
@@ -1284,7 +1295,7 @@ async function verbinde() {
 }
 document.addEventListener('anlage-steuer', () => { if (istDa() && S.doc) liste(); });
 // #zinskurve springt zur Zinskurve
-const zurKurve = () => requestAnimationFrame(() => $('ankh')?.scrollIntoView({block: 'start', behavior: bewegt() ? 'smooth' : 'auto'}));
+const zurKurve = () => requestAnimationFrame(() => window.anlageRolle($('ankh')));
 addEventListener('ansicht', e => {
   if (e.detail?.v !== 'anleihen') return;
   S.mehr?.();

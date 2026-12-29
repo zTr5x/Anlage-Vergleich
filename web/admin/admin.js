@@ -194,7 +194,8 @@
 
   // ---------- Stand und Hinweise ----------
   const TEILE = {tagesgeld: 'Tagesgeld', festgeld_darlehen: 'Festgeld und Darlehen', maerkte: 'Aktien und Anleihen',
-    edelmetalle: 'Edelmetalle', krypto: 'Kryptowährungen', aktienanleihen: 'Aktienanleihen', fonds: 'Fonds', bauspar: 'Bausparen'};
+    edelmetalle: 'Edelmetalle', krypto: 'Kryptowährungen', aktienanleihen: 'Aktienanleihen', fonds: 'Fonds', bauspar: 'Bausparen',
+    vorsorge: 'Altersvorsorge', inflation: 'Inflationsrechner'};
   async function standLaden() {
     const [b, v] = await Promise.all([holen('/admin/bericht.json'), holen('/version.json')]);
     const box = $('stand');
@@ -240,7 +241,7 @@
     const ul = el('ul', null, 'hinweise');
     for (const [bereich, h] of alle.slice(0, 100)) {
       const li = el('li');
-      li.append(el('b', (BEREICH_NAME[bereich] || bereich) + ': '));
+      li.append(el('b', (BEREICH_NAME[bereich] || TEILE[bereich] || bereich) + ': '));
       if (typeof h === 'string') li.append(document.createTextNode(h));
       else if (h && typeof h === 'object') {
         const wer = [h.bank, h.name, h.tarif, h.titel].find(x => typeof x === 'string' && x);

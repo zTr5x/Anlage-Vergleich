@@ -105,6 +105,7 @@ function rechne(t, bs, rateIn, ein) {
   if (r.mgEur != null) {
     const lbs = ok(t.zf), kziel = ok(t.k) ? t.k * bs : 0, bziel = lbs ? t.bz * t.bzTeil / 1000 * bs : 0;
     let bal = ein - r.gebuehr, sald = 0, offen = 0, zinsen = 0, reif = 0, plus = 0, einBonus = 0, jahr = ein, mj = 0;
+    r.pfad = [Math.max(0, bal)];  // Guthaben nach jedem Monat, für den Inflationsrechner
     for (let m = 1; m <= 600; m++) {
       bal += r.rate - r.entgelt / 12;
       if (bal > 0) {
@@ -128,9 +129,11 @@ function rechne(t, bs, rateIn, ein) {
         r.eingezahlt = ein + r.rate * m;
         r.guthaben = Math.min(bal, bs);
         r.darlehen = Math.max(0, bs - bal);
+        r.pfad.push(r.guthaben + (lbs ? r.bonus : 0));
         r.frueh = !lbs && !ok(t.k);
         break;
       }
+      r.pfad.push(Math.min(bs, Math.max(0, bal + offen)));
     }
     if (!r.zut) r.nie = true;
   }
@@ -344,8 +347,11 @@ function details(r) {
   // Riester-Verträge werden nicht laufend besteuert: Der Rechner für die Abgeltungsteuer passt hier nicht
   const stx = zins > 0 && t.art !== 'riester' && window.anlageSteuer ? window.anlageSteuer.markup('stx-bs-' + t.id, {ertrag: Math.round(zins * 100) / 100, was: 'Zinsen', wann: 'bis zur Zuteilung', freiJahre: r.zut / 12,
     hinweis: 'Guthabenzinsen und Bonuszinsen sind Kapitalerträge; die Bausparkasse zieht die Steuer bei der Gutschrift ab. Wohnungsbauprämie und Arbeitnehmersparzulage sind steuerfrei.'}) : '';
+  const inf = r.zut && window.anlageInflation ? window.anlageInflation.markup('inf-bs-' + t.id, {name: 'Bausparvertrag', mit: 'dem Bausparvertrag', wo: 'Auf dem Bausparkonto', jahre: r.zut / 12,
+    ein: j => r.ein + r.rate * Math.round(j * 12), wert: j => r.pfad[Math.round(j * 12)], steuer: t.art === 'riester' ? null : () => ({ertrag: zins, freiJahre: r.zut / 12}),
+    hinweis: `Die Abschlussgebühr ist abgezogen. Das Darlehen danach zählt hier nicht mit${t.art === 'riester' ? ', die Riester-Zulagen auch nicht' : ''}.`}) : '';
   return `<div class="bsg"><div class="bsb"><h4>Sparphase</h4><dl>${zeilen(spar)}</dl></div><div class="bsb"><h4>Darlehensphase</h4><dl>${zeilen(darl)}</dl></div></div>`
-    + stx + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}${t.art === 'riester' ? '<li>Steuern: Bei Riester versteuerst du die Leistungen erst im Ruhestand (<a href="https://www.finanztip.de/riester/wohn-riester/wohnfoerderkonto/" target="_blank" rel="noopener">Finanztip</a>).</li>' : ''}</ul>` : '') + links(r);
+    + stx + inf + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}${t.art === 'riester' ? '<li>Steuern: Bei Riester versteuerst du die Leistungen erst im Ruhestand (<a href="https://www.finanztip.de/riester/wohn-riester/wohnfoerderkonto/" target="_blank" rel="noopener">Finanztip</a>).</li>' : ''}</ul>` : '') + links(r);
 }
 // „Vergleichen“ und die Tarifseite der Bausparkasse
 function links(r) {
@@ -446,7 +452,7 @@ function zeigeTarif(id, p) {
   const hin = () => requestAnimationFrame(() => {
     const li = $('bsr-' + id);
     if (!li) return;
-    li.scrollIntoView({block: 'start'});
+    window.anlageRolle(li);
     li.querySelector('button')?.focus({preventScroll: true});
   });
   if (window.anlageZiel?.v === 'bauspar') hin();

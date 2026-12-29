@@ -173,6 +173,34 @@ test('Hohe Kosten bei voller Garantie: für Fonds bleibt nichts, mehr als die Ei
   nah(V.wachstum(20, {art: 'g100', rendite: 8, kosten: V.REGEL.sicher + 1}), 1, 1e-9);
 });
 
+test('Verlauf: Wert in jedem Monat, am Ende genau der Wert aus der Sparphase', () => {
+  for (const x of [{}, {kosten: 0.15}, {art: 'standard', kosten: 0.2}, {art: 'g80', kosten: 0.97}, {art: 'g100', kosten: 0.99}, {rendite: -3}, {alter: 64, rente: 65}, {alter: 20, kinder: [0, 5], fix: 24},
+    {partner: {art: 'mittelbar', eigen: 10}, paar: true, anlegen: true, zve: 90000}, {partner: {art: 'selbst', eigen: 300}, paar: true, eigen: 500, art: 'standard'}, {eigen: 10, fix: 200}]) {
+    const p = fall(x), v = V.verlauf(p), s = V.sparen(p), was = JSON.stringify(x);
+    assert.equal(v.length, 12 * s.jahre + 1, was);
+    assert.equal(v[0], 0, was);
+    nah(v[v.length - 1], s.wert, 0.01, was);
+    assert.ok(v.every(w => isFinite(w) && w >= 0), was);
+  }
+});
+test('Verlauf ohne Rendite: Beiträge jeden Monat, Zulagen Mitte des Folgejahres', () => {
+  const v = V.verlauf(fall({rendite: 0}));
+  for (const [m, w] of [[1, 150], [12, 1800], [17, 2550], [18, 2700 + 540], [30, 4500 + 1080]]) nah(v[m], w, 1e-6, m + ' Monate');
+});
+test('Verlauf mit Rendite, Umschichtung und Garantie: jede Einzahlung einzeln nachgerechnet', () => {
+  const q = 1.06, sicher = 1.025, n = 32, zahlungen = [];
+  for (let m = 1; m <= 12 * n; m++) zahlungen.push([m / 12, 150]);
+  for (let t = 0; t + 1.5 <= n; t++) zahlungen.push([t + 1.5, 540]);
+  const summe = (t, f) => zahlungen.filter(([s]) => s <= t + 1e-9).reduce((a, [s, c]) => a + c * f(s, t), 0);
+  // Standarddepot: ab 5 Jahren vor dem Ende halb, ab 2 Jahren zu 70 % sicher
+  const std = T => q ** Math.max(0, T - 5) * (1 + .5 * .06 + .5 * .025) ** Math.max(0, Math.min(T, 5) - 2) * (1 + .3 * .06 + .7 * .025) ** Math.min(T, 2);
+  const F = {frei: (s, t) => q ** (t - s), standard: (s, t) => std(n - s) / std(n - t), g100: (s, t) => sicher ** -(n - t) + (1 - sicher ** -(n - s)) * q ** (t - s), g80: (s, t) => .8 * sicher ** -(n - t) + (1 - .8 * sicher ** -(n - s)) * q ** (t - s)};
+  for (const [art, f] of Object.entries(F)) {
+    const v = V.verlauf(fall({art}));
+    for (const m of [7, 60, 200, 330, 372, 383]) nah(v[m], summe(m / 12, f), 0.01, `${art}, Monat ${m}`);
+  }
+});
+
 test('Auszahlplan: Beispiel von biallo, 150.000 € von 67 bis 85 mit 2 % → 826,20 € im Monat', () => {
   nah(V.plan(150000, 18, 2), 826.2, 0.1);
   nah(V.plan(120000, 20, 0), 500, 1e-9);
@@ -223,6 +251,7 @@ test('Ungewöhnliche Eingaben: keine Endlosschleifen, keine unmöglichen Zahlen'
     const s = V.sparen(fall(x));
     for (const k of ['wert', 'eigen', 'zulagen', 'steuer', 'ertrag', 'garantiert']) assert.ok(isFinite(s[k]), `${JSON.stringify(x)}: ${k} = ${s[k]}`);
     assert.ok(s.wert >= 0);
+    assert.ok(V.verlauf(fall(x)).every(w => isFinite(w) && w >= 0), JSON.stringify(x));
     const r = V.rente(s, {rente: 67, form: 'plan', bis: 85, rendite: 3, einmal: 10, satz: 20, jahre: s.jahre}), l = V.rente(s, {rente: 67, form: 'leib', faktor: 25, einmal: 10, satz: 20, jahre: s.jahre});
     for (const y of [r, l]) assert.ok(isFinite(y.monat) && isFinite(y.monatNetto) && y.monatNetto <= y.monat + 1e-9, JSON.stringify(x));
   }

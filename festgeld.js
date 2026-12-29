@@ -17,6 +17,7 @@ const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u030
 const normB = s => String(s || '').toLowerCase().replace(/[^a-z0-9äöüß]+/g, '');
 const D = () => window.anlage || (window.anlage = {});
 const ST = () => window.anlageSteuer;
+const IN = () => window.anlageInflation;
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const bewegt = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.bewegung !== 'aus';
 
@@ -71,6 +72,13 @@ try {
 } catch {}
 const speichern = () => { try { localStorage.setItem(SKEY, JSON.stringify({betrag: S.betrag, lz: S.lz, ort: S.ort, art: S.art, sort: S.sort, sicher: S.sicher, ohneNeu: S.ohneNeu, abzug: S.abzug, hb: S.hb})); } catch {} };
 (window.anlageGeld ||= {}).fgbetrag = {max: 1e6, chips: [5e3, 1e4, 25e3, 5e4, 1e5]};
+// Für den Inflationsrechner: Nach der Laufzeit wird das Geld zum gleichen Zins wieder angelegt
+function inflOpt(r) {
+  const ende = amEnde(r.a, r.m);
+  return {name: 'Festgeld', mit: 'dem Festgeld', jahre: r.m / 12, ein: () => r.A, wert: t => r.A * (1 + r.zins / r.A) ** (12 * t / r.m),
+    steuer: t => ({freiJahre: ende ? Math.max(1, 12 * t / Math.max(12, r.m)) : t}),
+    verlaengern: `Nach ${dauer(r.m, true)} wird das Geld in der Rechnung zum gleichen Zins neu angelegt.`};
+}
 
 /* ---------- Texte ---------- */
 function dauer(m, dativ) {
@@ -170,6 +178,7 @@ function bauen() {
         <div class="stats" id="fgstats"></div>
       </div>
       <div class="stx" id="stx-fg" hidden></div>
+      <div class="inf" id="inf-fg" hidden></div>
       <div class="info" id="fginfo"></div>
     </div>
   </section>
@@ -289,6 +298,7 @@ function held(r, n) {
     $('fgbank').textContent = !(S.betrag > 0) ? 'Bitte gib einen Betrag ein.' : S.doc ? 'Kein Angebot passt zu deiner Auswahl.' : (S.fehler || 'Festgeld-Angebote werden geladen …');
     $('fgbadge').hidden = true; $('fglogo').innerHTML = ''; $('fgnum').textContent = '–'; $('fgsub').textContent = ''; $('fgstats').innerHTML = ''; $('fginfo').innerHTML = '';
     st?.zeige('stx-fg', null);
+    IN()?.zeige('inf-fg', null);
     return;
   }
   const a = r.a;
@@ -312,6 +322,7 @@ function held(r, n) {
   last.querySelector('b').textContent = a.rating || '–';
   last.querySelector('span').textContent = 'Einlagensicherung ' + (a.land || '');
   st?.zeige('stx-fg', opt);
+  IN()?.zeige('inf-fg', inflOpt(r));
   const fakten = [ART_NAME[a.art], `Zinszahlung ${zahlungKurz(a, r.m)}`, a.ident ? `Kontoeröffnung per ${a.ident}-Ident` : '',
     a.abzug === true ? 'Steuer wird abgeführt' : a.abzug === false ? 'Steuer nicht automatisch' : '', ok(a.min) && a.min > 1 ? 'ab ' + eur0(a.min) : ''].filter(Boolean);
   const w = web(a), t = testLink(a);
@@ -390,11 +401,12 @@ function details(r) {
     ['Kontoeröffnung', a.ident ? a.ident + '-Ident' : null], ['Einlagensicherung', [a.land, a.rating ? 'Rating ' + a.rating : ''].filter(Boolean).join(', ') || null],
     ['Angeboten', ortText(a, false)]];
   const st = ST() && !r.weg ? ST().markup('stx-' + did(a.id), steuerOpt(r)) : '';
+  const inf = IN() && !r.weg ? IN().markup('inf-' + did(a.id), inflOpt(r)) : '';
   const hin = [a.sicherung, a.info, ...(Array.isArray(a.hinweise) ? a.hinweise : [])].filter(x => typeof x === 'string' && x);
   const w = web(a), t = testLink(a);
   const links = [bankLink(a, w), vglKnopf(r), t && `<a href="${esc(t)}" target="_blank" rel="noopener">Test und Bedingungen bei biallo.de ›</a>`].filter(Boolean);
   return `<div class="bsg"><div class="bsb"><h4>Für dich</h4><dl>${dl(fuer)}</dl></div><div class="bsb"><h4>Bedingungen</h4><dl>${dl(bed)}</dl></div>${zinsen}</div>`
-    + st + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : '')
+    + st + inf + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : '')
     + (links.length ? `<p class="fglinks">${links.join('')}</p>` : '');
 }
 
@@ -498,7 +510,7 @@ function zeigeAngebot(id, p) {
   const hin = () => requestAnimationFrame(() => {
     const li = $('fgr-' + did(id).slice(4));
     if (!li) return;
-    li.scrollIntoView({block: 'start', behavior: bewegt() ? 'smooth' : 'auto'});
+    window.anlageRolle(li);
     li.querySelector('button')?.focus({preventScroll: true});
   });
   if (window.anlageZiel?.v === 'festgeld') hin();

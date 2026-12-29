@@ -219,6 +219,7 @@ function bauen() {
       <p class="emfazit" id="krfazit"></p>
       <p class="emaus" id="kraus" hidden></p>
       <div class="stx" id="stx-kr" hidden></div>
+      <div class="inf" id="inf-kr" hidden></div>
       <p class="cnote" id="krrnote"></p>
     </div>
   </section>
@@ -495,6 +496,9 @@ function rechner() {
     steuerfrei: r.gewinn > 0 ? `Nach mehr als einem Jahr ist der Gewinn von ${eur2(r.gewinn)} steuerfrei (§ 23 EStG).` : 'Nach mehr als einem Jahr zählt ein Verlust bei der Steuer nicht. Du kannst ihn also nicht mit Gewinnen verrechnen.'});
   else Object.assign(o, {privat: true}, r.gewinn < 0 ? {hinweis: 'Einen Verlust kannst du nur mit Gewinnen aus anderen privaten Verkäufen verrechnen, nicht mit Zinsen oder Dividenden.'} : {});
   st.zeige('stx-kr', o);
+  // Auf dem Weg bis zum Verkauf steigt oder fällt der Kurs gleichmäßig
+  window.anlageInflation?.zeige('inf-kr', {name: n, mit: n, wo: 'Wert in Euro', wann: 'Nach ' + d[4], jahre: T, ein: () => A, wert: t => rechne(a, A, t, S.entw * t / T).ende,
+    steuer: () => ({steuerfrei: r.frei, privat: !r.frei})});
 }
 
 /* ---------- Gut zu wissen ---------- */
@@ -555,7 +559,7 @@ function zeige(p) {
   if (S.doc) alles(false);
   const hin = () => requestAnimationFrame(() => {
     const li = id ? $('krr-' + id) : null;
-    if (li) { li.scrollIntoView({block: 'center', behavior: bewegt() ? 'smooth' : 'auto'}); li.querySelector('button')?.focus({preventScroll: true}); }
+    if (li) { window.anlageRolle(li); li.querySelector('button')?.focus({preventScroll: true}); }
   });
   if (!istDa()) { addEventListener('ansicht', hin, {once: true}); location.hash = 'krypto'; }
   else if (id) hin();

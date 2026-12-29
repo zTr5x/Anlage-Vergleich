@@ -235,14 +235,16 @@ function details(a) {
     `<a href="https://www.comdirect.de/inf/zertifikate/${esc(a.isin)}" target="_blank" rel="noopener">Aktueller Kurs bei comdirect ↗</a>`,
   ].filter(Boolean).join('');
   // Ertrag im besten Fall (Rückzahlung zu 100 %): mit der Rendite zum Briefkurs, sonst mit dem Zins bei Kauf zu 100 %
-  const T = Math.max(0, a.tage || 0), satz = ok(a.rend) ? a.rend : a.kup;
-  const ertrag = ok(satz) ? S.betrag * satz / 100 * T / 365 : null;
+  const A = S.betrag, T = Math.max(0, a.tage || 0), satz = ok(a.rend) ? a.rend : a.kup;
+  const ertrag = ok(satz) ? A * satz / 100 * T / 365 : null;
   const mein = ok(ertrag) ? `<p class="aatx aaerg">Mit ${esc(eur0(S.betrag))} bekommst du im besten Fall <b>${esc(eur2(ertrag))}</b> Ertrag bis ${esc(monatKurz(a.fael))}${ok(a.rend) ? ` (${esc(pz(a.rend))} im Jahr zum Kaufkurs)` : ''}.</p>` : '';
   const stx = ok(ertrag) && window.anlageSteuer ? window.anlageSteuer.markup('stx-aa-' + a.isin, {ertrag: Math.round(ertrag * 100) / 100, was: 'Ertrag', wann: 'bis ' + monatKurz(a.fael),
     hinweis: 'Gerechnet für den besten Fall: Zins und Kursgewinn sind Kapitalerträge. Wird in Aktien zurückgezahlt, übernehmen die Aktien in der Regel den Kaufpreis der Anleihe; der Verlust zählt steuerlich erst beim Verkauf der Aktien. ' + window.anlageSteuer.AKTIENVERLUST.text}) : '';
+  const inf = ertrag > 0 && T > 0 && window.anlageInflation ? window.anlageInflation.markup('inf-aa-' + a.isin, {name: 'Aktienanleihe', mit: 'der Aktienanleihe', wo: 'Im Depot', jahre: T / 365, ein: () => A,
+    wert: t => A * (1 + ertrag / A) ** (t * 365 / T), steuer: () => ({}), hinweis: 'Gerechnet für den besten Fall. Fällt der Basiswert zu tief, bekommst du weniger zurück.'}) : '';
   return `<div class="bsg"><div class="bsb"><h4>Das Papier</h4><dl>${zeilen(daten)}</dl></div>`
     + `<div class="bsb"><h4>Was am Ende passiert</h4><p class="aatx">${esc(ende)}</p>${lage ? `<p class="aatx">${esc(lage)}</p>` : ''}${mein}<p class="aalinks">${links}${vglKnopf(a)}</p></div></div>`
-    + stx
+    + stx + inf
     + `<ul class="bsn"><li>Der Zins ist auf den Nennwert bezogen. Kaufst du über oder unter 100 %, ändert sich deine Rendite. Kosten der Bank sind nicht eingerechnet.</li></ul>`;
 }
 const vglKnopf = a => window.anlageVergleich?.knopf({key: 'aa:' + a.isin, name: a.name + (ok(a.kup) ? ' ' + pz(a.kup) : '')}) || '';
@@ -293,7 +295,7 @@ function zeige(isin) {
   const hin = () => requestAnimationFrame(() => {
     const li = $('aar-' + isin);
     if (!li) return;
-    li.scrollIntoView({block: 'start'});
+    window.anlageRolle(li);
     li.querySelector('button')?.focus({preventScroll: true});
   });
   if (window.anlageZiel?.v === 'aa') hin();

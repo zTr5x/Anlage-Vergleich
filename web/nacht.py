@@ -5,8 +5,8 @@ Aufrufe:
   python3 -I web/nacht.py holen --stand STAND --arbeit ARBEIT [--teile alle|a,b] [--skripte DIR]
                                 [--jetzt ISO] [--zeitlimit SEK]
         Führt die Update-Skripte Teil für Teil aus (tagesgeld, festgeld_darlehen, maerkte, edelmetalle,
-        krypto, aktienanleihen, fonds, bauspar, vorsorge), wendet ihre "dateien" auf STAND an (web/anwenden.py), kürzt log
-        und news auf die 300 neuesten Dokumente und schreibt STAND/bericht.json. Druckt eine kurze
+        krypto, aktienanleihen, fonds, bauspar, vorsorge, inflation), wendet ihre "dateien" auf STAND an (web/anwenden.py),
+        kürzt log und news auf die 300 neuesten Dokumente und schreibt STAND/bericht.json. Druckt eine kurze
         Zusammenfassung (Markdown). Ein Teil, der scheitert, ändert nichts; die anderen laufen weiter.
         Jeder Befehl darf 15 Minuten laufen (Fonds holen 25); --zeitlimit ersetzt beide Werte. Exit 0.
         Bei jedem Lauf: Zinsen, Preise von Kryptowährungen und Edelmetallen, neue Fonds und die Fondskurse, die neu
@@ -18,11 +18,12 @@ Aufrufe:
           Skripten) andere Tarife enthält als der Datenstand; höchstens ein Versuch am Tag, nur eine geänderte
           Tarifdatei gilt sofort,
         - Altersvorsorge einmal am Tag oder wenn sich vorsorge-fest.json (neben den Skripten) geändert hat; kam beim Abruf
-          nichts an, versucht es der nächste Lauf wieder.
+          nichts an, versucht es der nächste Lauf wieder,
+        - die Zahlen für den Inflationsrechner einmal am Tag, bei einem Fehler wieder beim nächsten Lauf.
         Was dafür von Lauf zu Lauf zu merken ist, steht im Bericht beim jeweiligen Teil unter "merk".
   python3 -I web/nacht.py pruefe --stand STAND [--jetzt ISO]
         Exit 1 mit einer Zeile je Problem: Daten älter als erlaubt, letzter Erfolg eines Teils älter als
-        48 Stunden (Aktienanleihen 4 Tage, Bausparen 8 Tage). Sonst Exit 0.
+        48 Stunden (Aktienanleihen 4 Tage, Bausparen 8 Tage, Inflationsrechner 14 Tage). Sonst Exit 0.
 
 Ein Teil gilt als gelungen, wenn jeder Befehl mit 0 endet, seine Ausgabe (letzte Zeilen) JSON ist, kein Abruf
 "nichts geholt" meldet (Liste "ok" leer bzw. anzahl.ok 0 bei Fehlern), der Plan nicht Fehler ohne Dateien
@@ -54,11 +55,11 @@ except Exception:  # noqa: BLE001 – ohne Zeitzonendaten gilt Winterzeit
     BERLIN = timezone(timedelta(hours=1))
 
 REPO = Path(__file__).resolve().parents[1]
-TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "krypto", "aktienanleihen", "fonds", "bauspar", "vorsorge"]
+TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "krypto", "aktienanleihen", "fonds", "bauspar", "vorsorge", "inflation"]
 NAMEN = {"tagesgeld": "Tagesgeld", "festgeld_darlehen": "Festgeld und Darlehen", "maerkte": "Aktien und Anleihen",
          "edelmetalle": "Edelmetalle", "krypto": "Kryptowährungen", "aktienanleihen": "Aktienanleihen", "fonds": "Fonds",
-         "bauspar": "Bausparen", "vorsorge": "Altersvorsorge"}
-HINWEISE = ("tagesgeld", "bauspar", "vorsorge")
+         "bauspar": "Bausparen", "vorsorge": "Altersvorsorge", "inflation": "Inflationsrechner"}
+HINWEISE = ("tagesgeld", "bauspar", "vorsorge", "inflation")
 ZEIT, ZEIT_FONDS_HOLEN = 15 * 60, 25 * 60
 BEHALTE = 300
 WARNUNGEN = 5
@@ -72,7 +73,8 @@ ALTER = [("meta", "status", "stand", 4, "Tagesgeld"), ("festgeld", "liste", "sta
          ("maerkte", "anleihen", "stand", 6, "Anleihen"), ("meta", "bauspar", "geprueft", 10, "Bausparen"),
          ("vorsorge", "liste", "stand", 6, "Altersvorsorge")]
 FONDS_TAGE = 6
-ERFOLG_STUNDEN = {"bauspar": 8 * 24, "aktienanleihen": 4 * 24}  # Aktienanleihen pausieren am Wochenende
+# Aktienanleihen pausieren am Wochenende; die Zahlen zur Inflation kommen monatlich, und die Seite kennt die letzten
+ERFOLG_STUNDEN = {"bauspar": 8 * 24, "aktienanleihen": 4 * 24, "inflation": 14 * 24}
 ERFOLG_STANDARD = 48
 
 
@@ -478,9 +480,19 @@ def teil_vorsorge(lauf: Lauf, t: Teil):
     return j
 
 
+def teil_inflation(lauf: Lauf, t: Teil):
+    h = lauf.befehl(t, "update_inflation.py", "holen", "--cache", t.unter("cache"))
+    if not fehlerliste(h):
+        t.merk = {"geholt": lauf.heute.isoformat()}
+    alt = ["--alt", lauf.s("inflation")] if lauf.gibt("inflation") else []
+    j = lauf.befehl(t, "update_inflation.py", "plan", "--cache", t.unter("cache"), "--ops-dir", t.ops, *alt, plan=True)
+    t.hinweise = [x for q in (h, j) for x in q.get("hinweise") or [] if isinstance(x, dict)]
+    return j
+
+
 AUFGABEN = {"tagesgeld": teil_tagesgeld, "festgeld_darlehen": teil_festgeld_darlehen, "maerkte": teil_maerkte,
             "edelmetalle": teil_edelmetalle, "krypto": teil_krypto, "aktienanleihen": teil_aktienanleihen,
-            "fonds": teil_fonds, "bauspar": teil_bauspar, "vorsorge": teil_vorsorge}
+            "fonds": teil_fonds, "bauspar": teil_bauspar, "vorsorge": teil_vorsorge, "inflation": teil_inflation}
 
 
 def bauspar_faellig(lauf: Lauf, merk: dict) -> bool:
@@ -502,6 +514,8 @@ def wartet(lauf: Lauf, name: str, alt: dict) -> str:
     if name == "bauspar" and not bauspar_faellig(lauf, gemerkt(alt)):
         return "einmal in der Woche"
     if name == "vorsorge" and gemerkt(alt) == {"geholt": lauf.heute.isoformat(), "festdatei": pruefsumme(vorsorge_datei(lauf))}:
+        return "einmal am Tag"
+    if name == "inflation" and gemerkt(alt).get("geholt") == lauf.heute.isoformat():
         return "einmal am Tag"
     return ""
 

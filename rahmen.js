@@ -615,8 +615,8 @@ function finderEinrichten() {
 }
 
 /* ---------- Start ---------- */
-// Steuer- und Inflationsrechner gehören zu den Einstellungen (vom Konto geladene nicht gleich zurückschreiben)
-for (const n of ['anlage-steuer', 'anlage-inflation']) document.addEventListener(n, e => { if (e.detail?.quelle !== 'konto') speichern(); });
+// Die Werte im Steuer- und Inflationsrechner gehören zu den Einstellungen (vom Konto geladene nicht gleich zurückschreiben; auf- und zuklappen zählt nicht)
+for (const n of ['anlage-steuer', 'anlage-inflation']) document.addEventListener(n, e => { if (!['konto', 'kasten'].includes(e.detail?.quelle)) speichern(); });
 window.anlageRahmen = {uebergang, einstellungen, bewegung};
 finderEinrichten();
 addEventListener('ansicht', () => requestAnimationFrame(() => einblendenPlanen(document.querySelector('.view:not([hidden])') || document)));

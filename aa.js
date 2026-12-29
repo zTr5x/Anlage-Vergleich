@@ -243,7 +243,7 @@ function details(a) {
   const inf = ertrag > 0 && T > 0 && window.anlageInflation ? window.anlageInflation.markup('inf-aa-' + a.isin, {name: 'Aktienanleihe', mit: 'der Aktienanleihe', wo: 'Im Depot', jahre: T / 365, ein: () => A,
     wert: t => A * (1 + ertrag / A) ** (t * 365 / T), steuer: () => ({}), hinweis: 'Gerechnet für den besten Fall. Fällt der Basiswert zu tief, bekommst du weniger zurück.'}) : '';
   return `<div class="bsg"><div class="bsb"><h4>Das Papier</h4><dl>${zeilen(daten)}</dl></div>`
-    + `<div class="bsb"><h4>Was am Ende passiert</h4><p class="aatx">${esc(ende)}</p>${lage ? `<p class="aatx">${esc(lage)}</p>` : ''}${mein}<p class="aalinks">${links}${vglKnopf(a)}</p></div></div>`
+    + `<div class="bsb"><h4>Was am Ende passiert</h4><p class="aatx">${esc(ende)}</p>${lage ? `<p class="aatx">${esc(lage)}</p>` : ''}${mein}<p class="aalinks">${vglKnopf(a)}${links}</p></div></div>`
     + stx + inf
     + `<ul class="bsn"><li>Der Zins ist auf den Nennwert bezogen. Kaufst du über oder unter 100 %, ändert sich deine Rendite. Kosten der Bank sind nicht eingerechnet.</li></ul>`;
 }

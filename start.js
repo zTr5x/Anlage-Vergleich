@@ -329,11 +329,11 @@ function treffer(q, v = null) {
 }
 function inflationZeigen() {
   const hin = () => requestAnimationFrame(() => {
+    window.anlageInflation.oeffne('inf-tg');
     const zu = $('inf-tg').hidden, el = zu ? $('betrag') : $('inf-tg');  // ohne Betrag gibt es nichts zu rechnen
     window.anlageRolle(el, {mitte: zu});
     (zu ? el : $('inf-tg-k')).focus({preventScroll: true});
   });
-  window.anlageInflation?.setzen({auf: true});
   if (window.anlageZiel?.v === 'tagesgeld') { hin(); return; }
   addEventListener('ansicht', hin, {once: true});
   location.hash = 'tagesgeld';

@@ -676,7 +676,7 @@ function held(a, n, ab, was) {
   if (!num.querySelector('.anv')) num.innerHTML = '<span class="sr">Rendite im Jahr: </span><span class="anv"></span><small>%</small>';
   zaehle(num.querySelector('.anv'), a.rendite, v => minus(nf(2).format(v)));
   $('ansub').textContent = `Rendite im Jahr bis zur Rückzahlung, beim Kurs von ${kurs(a.kurs)}` + (a.kupon !== null ? ` und ${kp(a.kupon)} Kupon.` : ', ohne Kupon.');
-  const opt = steuerOpt(r), an = !!st?.zustand().an, netto = st ? st.netto(opt) : r.ertrag;
+  const opt = steuerOpt(r), an = !!st?.offen('stx-an'), netto = an ? st.rechne(opt).netto : r.ertrag;
   const stats = [[netto, `Ertrag ${an ? 'nach' : 'vor'} Steuern bis ${monat(a.faellig)}`], [r.gesamt, `Du zahlst für ${geldText(r.N)} Nennwert`]];
   const box = $('anstats');
   if (box.children.length !== 3) box.innerHTML = '<div class="stat"><b></b><span></span></div>'.repeat(3);
@@ -1293,7 +1293,7 @@ async function verbinde() {
   };
   if (istDa()) S.mehr(); else setTimeout(() => S.mehr?.(), 1500);
 }
-document.addEventListener('anlage-steuer', () => { if (istDa() && S.doc) liste(); });
+document.addEventListener('anlage-steuer', e => { if (istDa() && S.doc && (e.detail?.kasten ?? 'stx-an') === 'stx-an') liste(); });
 // #zinskurve springt zur Zinskurve
 const zurKurve = () => requestAnimationFrame(() => window.anlageRolle($('ankh')));
 addEventListener('ansicht', e => {

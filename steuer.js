@@ -1,8 +1,8 @@
 /* Anlage-Vergleich: Steuerrechner für alle Bereiche.
    Rechnet Abgeltungsteuer, Solidaritätszuschlag und Kirchensteuer auf Kapitalerträge (§ 32d EStG),
    zieht vorher den Freibetrag (Sparerpauschbetrag) und bei Fonds die Teilfreistellung ab und zeigt,
-   wofür die Steuer gezahlt wird. Der Rechner ist ausgeblendet, bis jemand ihn einschaltet.
-   Die Einstellungen gelten für alle Bereiche; gespeichert werden sie mit den übrigen Einstellungen (rahmen.js).
+   wofür die Steuer gezahlt wird. Der Rechner ist immer erst eingeklappt; auf geht nur der, den jemand antippt.
+   Die Werte darin gelten für alle Bereiche; gespeichert werden sie mit den übrigen Einstellungen (rahmen.js).
 
    Ein Bereich zeigt den Rechner so:
      anlageSteuer.zeige(element oder id, {ertrag, was, wann, freiJahre, jahre, teilfrei, tfWahl, tfKey, hinweis, steuerfrei, privat})
@@ -12,7 +12,8 @@
    persönlichen Steuersatz und der Freigrenze von 1.000 € im Jahr statt mit der Abgeltungsteuer.
    oder als HTML-Text, der erst aufgebaut wird, wenn er sichtbar ist:
      anlageSteuer.markup(id, {...})
-   Ändert sich eine Einstellung, kommt das Ereignis „anlage-steuer“. */
+   offen(id): Ist dieser Rechner aufgeklappt? Dann zeigt der Bereich sein Ergebnis nach Steuern.
+   Ändert sich ein Wert oder geht ein Rechner auf oder zu, kommt das Ereignis „anlage-steuer“ (beim Klappen steht seine id in detail.kasten). */
 (() => {
 'use strict';
 const NB = '\u00a0';
@@ -29,14 +30,13 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const bewegung = () => !reduce.matches && document.documentElement.dataset.bewegung !== 'aus' && !!Element.prototype.animate;
 
 /* ---------- Einstellungen ---------- */
-const STD = Object.freeze({an: false, kirche: true, satz: 9, frei: 1000, est: 30});
+const STD = Object.freeze({kirche: true, satz: 9, frei: 1000, est: 30});
 // Persönlicher Steuersatz (Grenzsteuersatz) für private Veräußerungsgewinne: 14 % bis 45 % (§ 32a EStG)
 const EST = [14, 20, 25, 30, 35, 42, 45];
 const FREIGRENZE = 1000;  // § 23 Abs. 3 Satz 5 EStG, seit 2024
 const S = {...STD};
 function uebernimm(x) {
   if (!x || typeof x !== 'object') return;
-  if (typeof x.an === 'boolean') S.an = x.an;
   if (typeof x.kirche === 'boolean') S.kirche = x.kirche;
   if (x.satz === 8 || x.satz === 9) S.satz = x.satz;
   if (typeof x.frei === 'number' && isFinite(x.frei) && x.frei >= 0 && x.frei <= 1e6) S.frei = Math.round(x.frei);
@@ -64,10 +64,38 @@ function setzen(x, o = {}) {
   if (JSON.stringify(S) === vorher) return false;
   halten(o.fest, () => {
     alleFuellen(o.panel || null);
-    document.dispatchEvent(new CustomEvent('anlage-steuer', {detail: {...S, quelle: o.quelle || 'nutzer'}}));
+    melden({quelle: o.quelle || 'nutzer'});
   });
   return true;
 }
+const melden = x => document.dispatchEvent(new CustomEvent('anlage-steuer', {detail: {...S, ...x}}));
+
+/* ---------- Auf und zu ----------
+   Jeder Kasten hat seinen eigenen Stand, auch beim Inflationsrechner (inflation.js). Offen bleibt er nur, solange man dort ist: In einem anderen
+   Bereich, bei einem anderen Fonds und nach dem Zuklappen seiner Zeile ist er wieder zu. Gespeichert wird das nicht.
+   neu(id, anim) füllt den Kasten nach jeder Änderung und sagt dem Bereich Bescheid */
+function klappStand(neu) {
+  const M = new Set(), hier = z => `${z?.v} ${z?.isin}`;
+  let ort = '';
+  const zu = id => { if (M.delete(id)) neu(id, false); };
+  addEventListener('ansicht', e => { if (hier(e.detail) !== ort) for (const id of [...M]) zu(id); });
+  return {
+    hat: id => M.has(id),
+    stelle(id, auf, anim) {
+      if (M.has(id) === auf) return;
+      if (auf) { ort = hier(window.anlageZiel); M.add(id); } else M.delete(id);
+      neu(id, anim);
+    },
+    // Zeile zugeklappt oder nicht mehr da. Ein Kasten, den sein Bereich selbst ausblendet (kein Betrag), behält seinen Stand
+    pruefen() { for (const id of [...M]) { const el = document.getElementById(id); if (!el || (!el.hidden && !sichtbar(el))) zu(id); } },
+    alleZu() { for (const id of [...M]) zu(id); },
+  };
+}
+const AUF = klappStand((id, anim) => {
+  const el = document.getElementById(id);
+  if (el?.classList.contains('gebaut')) fuellen(el, anim);
+  melden({quelle: 'kasten', kasten: id});
+});
 
 /* ---------- Rechnen ---------- */
 // KapESt = Bemessungsgrundlage / (4 + k), k = Kirchensteuersatz (0,08 oder 0,09); ohne Kirchensteuer 25 %
@@ -121,8 +149,6 @@ function rechne(o = {}) {
 // Verluste mit Aktien: Stand nach dem Beschluss des Bundesverfassungsgerichts vom 17.11.2026 (2 BvL 3/21). Kommt die neue Regel, hier ändern
 const AKTIENVERLUST = {text: 'Verluste mit Aktien lassen sich vorerst nur mit Aktiengewinnen verrechnen. Das Bundesverfassungsgericht verlangt dafür bis Ende 2027 eine neue Regel.',
   quelle: ['Stiftung Warentest: Aktienverluste', 'https://www.test.de/Aktienverluste-Verfassungsgericht-kippt-enge-Begrenzung-der-Verlustverrechnung-6364379-0/']};
-// Für Listen: nach Steuern, wenn der Rechner an ist, sonst vor Steuern
-const netto = o => S.an ? rechne(o).netto : c2(Number(o.ertrag) || 0);
 
 /* ---------- Aufbau ---------- */
 const TF = new Map();  // Teilfreistellung, die jemand für einen Fonds selbst gewählt hat
@@ -261,7 +287,7 @@ function fuellen(el, anim) {
   if (o.hinweis) hin.push(String(o.hinweis));
   q('-hin').textContent = hin.join(' ');
   q('-hin').hidden = !hin.length;
-  oeffnen(el, S.an, anim);
+  oeffnen(el, AUF.hat(p), anim);
 }
 // Kopfzahl zählt sanft zum neuen Wert
 function zahl(n, v, anim, text = eur2) {
@@ -343,6 +369,7 @@ const sichtbar = el => el.checkVisibility ? el.checkVisibility() : el.offsetPare
 let mRaf = 0;
 function aufbauenWoSichtbar() {
   mRaf = 0;
+  AUF.pruefen();
   for (const el of document.querySelectorAll('.stx[data-stx]:not(.gebaut)')) {
     if (!sichtbar(el)) continue;
     let o;
@@ -362,7 +389,6 @@ function einstellungenFuellen() {
   if (!box) return;
   if (!box.firstChild) {
     box.innerHTML = `<div class="grp">
-      <div class="trow"><label class="sw" for="es-an">Steuerrechner zeigen<input type="checkbox" role="switch" id="es-an" data-st="an"><span class="tr" aria-hidden="true"></span></label></div>
       <div class="trow"><label class="sw" for="es-ki">Kirchensteuer<input type="checkbox" role="switch" id="es-ki" data-st="kirche"><span class="tr" aria-hidden="true"></span></label></div>
       <div class="trow" id="es-satzrow"><span id="es-sl">Kirchensteuersatz</span><div class="seg" role="radiogroup" aria-labelledby="es-sl">
         <input type="radio" name="es-satz" id="es-s8" value="8" data-st="satz"><label for="es-s8">8 %</label>
@@ -373,7 +399,6 @@ function einstellungenFuellen() {
     <p class="hint" id="es-fbh">Sparerpauschbetrag: 1.000 € pro Person, 2.000 € für Ehepaare. Nutzt du ihn schon bei einer anderen Bank, trag den Rest ein. Kirchensteuer: 8 % in Bayern und Baden-Württemberg, sonst 9 %.</p>
     <p class="hint" id="es-esth">Der persönliche Steuersatz gilt für Gewinne aus Gold, Silber & Co., die du innerhalb eines Jahres verkaufst. Gemeint ist der Satz auf zusätzliches Einkommen (Grenzsteuersatz).</p>`;
   }
-  document.getElementById('es-an').checked = S.an;
   document.getElementById('es-ki').checked = S.kirche;
   // Ohne Kirchensteuer bleibt die Satz-Zeile stehen und ist nur gesperrt: so springt das Fenster beim Umschalten nicht.
   document.getElementById('es-satzrow').classList.toggle('aus', !S.kirche);
@@ -392,7 +417,7 @@ document.addEventListener('click', e => {
   const el = panelVon(b);
   if (!el) return;
   if (bewegung()) b.querySelector('.stxi')?.animate([{transform: 'rotateY(0deg) scale(1)'}, {transform: 'rotateY(180deg) scale(1.12)'}, {transform: 'rotateY(360deg) scale(1)'}], {duration: 620, easing: 'cubic-bezier(.3,.7,.2,1)'});
-  setzen({an: !S.an}, {panel: el, fest: b});
+  halten(b, () => AUF.stelle(el.id, !AUF.hat(el.id), true));
 });
 document.addEventListener('change', e => {
   const t = e.target, st = t.dataset?.st, el = panelVon(t);
@@ -401,7 +426,6 @@ document.addEventListener('change', e => {
   else if (st === 'satz' && t.checked) setzen({satz: +t.value}, o);
   else if (st === 'frei') setzen({frei: +t.value}, o);
   else if (st === 'est') setzen({est: +t.value}, o);
-  else if (st === 'an') setzen({an: t.checked});
   else if (st === 'freitext') { const v = geld(t.value); if (v >= 0 && v <= 1e6) setzen({frei: Math.round(v)}); t.value = nf0.format(S.frei); }
   else if ('tf' in (t.dataset || {}) && el) {
     const o = OPT.get(el), v = Math.min(80, Math.max(0, +t.value || 0)) / 100;
@@ -420,6 +444,6 @@ document.addEventListener('input', e => {
   tippT = setTimeout(() => { const v = geld(t.value); if (v >= 0 && v <= 1e6) setzen({frei: Math.round(v)}); }, 350);
 });
 
-window.anlageSteuer = {AKTIENVERLUST, STD, EST, FREIGRENZE, zustand, setzen, rechne, netto, teilfrei: tfSatz, zeige, markup, klappen, halten, zaehlen: zahl, bewegung, sichtbar};
+window.anlageSteuer = {AKTIENVERLUST, STD, EST, FREIGRENZE, zustand, setzen, rechne, offen: AUF.hat, alleZu: AUF.alleZu, teilfrei: tfSatz, zeige, markup, klappStand, klappen, halten, zaehlen: zahl, bewegung, sichtbar};
 einstellungenFuellen();
 })();

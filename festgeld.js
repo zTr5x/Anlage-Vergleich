@@ -311,7 +311,7 @@ function held(r, n) {
   if (!num.querySelector('.fgv')) num.innerHTML = '<span class="sr">Zins im Jahr: </span><span class="fgv"></span><small>%</small>';
   zaehle(num.querySelector('.fgv'), r.p, v => nf(2).format(v));
   $('fgsub').textContent = `im Jahr, fest für ${dauer(r.m)}` + (a.neu ? ` · ${gross(a.neu)}` : '') + '.';
-  const opt = steuerOpt(r), an = !!st?.zustand().an, netto = st ? st.netto(opt) : r.zins;
+  const opt = steuerOpt(r), an = !!st?.offen('stx-fg'), netto = an ? st.rechne(opt).netto : r.zins;
   const stats = [[netto, `Zinsen ${an ? 'nach' : 'vor'} Steuern in ${dauer(r.m, true)}`, eur2], [r.A + netto, 'Guthaben am Ende', eur2]];
   const box = $('fgstats');
   if (box.children.length !== stats.length + 1) {
@@ -326,11 +326,10 @@ function held(r, n) {
   const fakten = [ART_NAME[a.art], `Zinszahlung ${zahlungKurz(a, r.m)}`, a.ident ? `Kontoeröffnung per ${a.ident}-Ident` : '',
     a.abzug === true ? 'Steuer wird abgeführt' : a.abzug === false ? 'Steuer nicht automatisch' : '', ok(a.min) && a.min > 1 ? 'ab ' + eur0(a.min) : ''].filter(Boolean);
   const w = web(a), t = testLink(a);
-  $('fginfo').innerHTML = `<p>${esc(fakten.join(' · '))}</p><div class="links">${bankLink(a, w)}${vglKnopf(r)}`
+  $('fginfo').innerHTML = `<p>${esc(fakten.join(' · '))}</p><div class="links">${vglKnopf(r)}${bankLink(a, w)}`
     + `<button type="button" class="linkbtn" data-zeige="${esc(a.id)}">Alle Bedingungen ›</button>${t ? `<a href="${esc(t)}" target="_blank" rel="noopener">Test bei biallo.de ›</a>` : ''}</div>`;
 }
 
-// Knopf zur Bank und „Vergleichen“
 function bankLink(a, w) {
   return w ? `<a href="${esc(w)}" target="_blank" rel="noopener">Zur Website der Bank ›</a>` : '';
 }
@@ -404,7 +403,7 @@ function details(r) {
   const inf = IN() && !r.weg ? IN().markup('inf-' + did(a.id), inflOpt(r)) : '';
   const hin = [a.sicherung, a.info, ...(Array.isArray(a.hinweise) ? a.hinweise : [])].filter(x => typeof x === 'string' && x);
   const w = web(a), t = testLink(a);
-  const links = [bankLink(a, w), vglKnopf(r), t && `<a href="${esc(t)}" target="_blank" rel="noopener">Test und Bedingungen bei biallo.de ›</a>`].filter(Boolean);
+  const links = [vglKnopf(r), bankLink(a, w), t && `<a href="${esc(t)}" target="_blank" rel="noopener">Test und Bedingungen bei biallo.de ›</a>`].filter(Boolean);
   return `<div class="bsg"><div class="bsb"><h4>Für dich</h4><dl>${dl(fuer)}</dl></div><div class="bsb"><h4>Bedingungen</h4><dl>${dl(bed)}</dl></div>${zinsen}</div>`
     + st + inf + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : '')
     + (links.length ? `<p class="fglinks">${links.join('')}</p>` : '');
@@ -611,7 +610,7 @@ async function verbinde() {
     document.dispatchEvent(new CustomEvent('anlage-daten', {detail: 'fg'}));
   }, () => { clearTimeout(timer); S.fehler = 'Die Festgeld-Angebote konnten nicht geladen werden.'; liste(); });
 }
-document.addEventListener('anlage-steuer', () => { if (window.anlageZiel?.v === 'festgeld' && S.doc) liste(); });
+document.addEventListener('anlage-steuer', e => { if (window.anlageZiel?.v === 'festgeld' && S.doc && (e.detail?.kasten ?? 'stx-fg') === 'stx-fg') liste(); });
 addEventListener('ansicht', e => { if (e.detail?.v === 'festgeld') liste(); });
 if (window.anlageZiel?.v === 'festgeld') liste();
 verbinde();

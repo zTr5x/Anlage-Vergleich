@@ -460,7 +460,7 @@ function rechne(a, A, T, g) {
   const st = ST(), auf = kostenVon(a, A), wert = (A - auf) * (1 + g / 100), ab = kostenVon(a, wert), r = {a, kosten: auf + ab, ende: wert - ab, frei: T > 1, unterFG: false, steuer: 0};
   r.gewinn = r.ende - A;
   if (!r.frei && st) { const x = st.rechne({ertrag: r.gewinn, privat: true}); r.steuer = x.summe; r.unterFG = !!x.unterFG; }
-  r.bleibt = st?.zustand().an ? r.ende - r.steuer : r.ende;
+  r.bleibt = st?.offen('stx-kr') ? r.ende - r.steuer : r.ende;
   return r;
 }
 // Auswahl der Börsen, die günstigste zuerst. Neu gefüllt wird nur, wenn sich etwas geändert hat, damit eine offene Liste nicht zuklappt
@@ -472,7 +472,7 @@ function boersenWahl(L, a) {
 }
 function rechner() {
   if (!S.gebaut || !S.doc) return;
-  const L = boersen(), a = L.find(x => x.id === S.boerse) || L[0] || null, A = S.betrag, d = DAUER.find(x => x[0] === S.dauer) || DAUER[1], T = d[3], st = ST(), an = !!st?.zustand().an, n = NAME[S.coin], r = rechne(a, A, T, S.entw);
+  const L = boersen(), a = L.find(x => x.id === S.boerse) || L[0] || null, A = S.betrag, d = DAUER.find(x => x[0] === S.dauer) || DAUER[1], T = d[3], st = ST(), an = !!st?.offen('stx-kr'), n = NAME[S.coin], r = rechne(a, A, T, S.entw);
   boersenWahl(L, a);
   const pf = S.doc.coins[S.coin]?.perf || {}, hist = [];
   if (ok(pf.y1)) hist.push(`im letzten Jahr ${spz(pf.y1, 0)}`);
@@ -487,7 +487,7 @@ function rechner() {
     : `Bei ${esc(v.name)}, der ${v === L[0] ? 'günstigsten' : 'teuersten'} Börse hier, wären es <b>${esc(euro(um))} ${v === L[0] ? 'mehr' : 'weniger'}</b>.`;
   const aus = $('kraus');
   aus.hidden = an;
-  aus.innerHTML = an ? '' : 'Vor Steuern gerechnet. Schalte unten den <b>Steuerrechner</b> ein, dann siehst du, was dir nach Steuern bleibt.';
+  aus.innerHTML = an ? '' : 'Vor Steuern gerechnet. Klapp unten den <b>Steuerrechner</b> auf, dann siehst du, was dir nach Steuern bleibt.';
   $('krrnote').textContent = a ? 'Kosten: Gebühr und Kursaufschlag beim Kauf und beim Verkauf, so viel wie bei einem Kauf für 500 €. Volksbanken und Sparkassen fehlen hier: Bei den Volksbanken legt jede Bank ihren Preis selbst fest, bei den Sparkassen ist der Kursaufschlag nicht bekannt.'
     : 'Die Gebühren der Börsen fehlen gerade, deshalb ist hier ohne Kosten gerechnet.';
   if (!st) return;

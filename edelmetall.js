@@ -481,7 +481,7 @@ function details(w) {
     ['5 Jahre pro Jahr', ok(pa.y5) ? spz(pa.y5, 1) : null], ['10 Jahre pro Jahr', ok(pa.y10) ? spz(pa.y10, 1) : null], ['Schwankung 1 Jahr', ok(rk.v1) ? pz(rk.v1, 1) : null], ['Größter Rückgang 1 Jahr', ok(rk.dd1) ? pz(rk.dd1, 1) : null]])}</div>`;
   h += '</div>';
   const kid = okUrl(p.dok?.kid), fs = okUrl(p.dok?.factsheet);
-  h += `<div class="fglinks"><button type="button" class="linkbtn" data-chart="${esc(p.isin)}">Im Chart zeigen</button>${vglKnopf(w)}${kid ? `<a href="${esc(kid)}" target="_blank" rel="noopener">Basisinformationsblatt (PDF)</a>` : ''}${fs ? `<a href="${esc(fs)}" target="_blank" rel="noopener">Factsheet (PDF)</a>` : ''}</div>`;
+  h += `<div class="fglinks">${vglKnopf(w)}<button type="button" class="linkbtn" data-chart="${esc(p.isin)}">Im Chart zeigen</button>${kid ? `<a href="${esc(kid)}" target="_blank" rel="noopener">Basisinformationsblatt (PDF)</a>` : ''}${fs ? `<a href="${esc(fs)}" target="_blank" rel="noopener">Factsheet (PDF)</a>` : ''}</div>`;
   if (f.q) h += `<ul class="bsn emq">${quellen(f.q)}</ul>`;
   return h;
 }
@@ -509,7 +509,7 @@ function rechneWeg(w, A, T, g) {
 function rechner() {
   if (!S.gebaut || !S.doc) return;
   const m = S.metall, A = S.betrag, d = DAUER.find(x => x[0] === S.dauer) || DAUER[1], T = d[3], g = S.entw;
-  const an = !!ST()?.zustand().an;
+  const an = !!ST()?.offen('stx-em');
   const R = wege(m).filter(w => w.steuer !== 'offen').map(w => rechneWeg(w, A, T, g));
   const wert = r => an ? r.netto : r.ende;
   R.sort((a, b) => wert(b) - wert(a));
@@ -522,7 +522,7 @@ function rechner() {
   $('emhist').textContent = hist.length ? `Zum Vergleich ${kurzName(ref)}: ${hist.join(', ')}. Vergangene Preise sagen nichts über die Zukunft.` : '';
   const aus = $('emaus');
   aus.hidden = an;
-  aus.innerHTML = an ? '' : 'Vor Steuern gerechnet. Schalte unten den <b>Steuerrechner</b> ein: Dann siehst du, was dir nach Steuern bleibt. Gerade hier ist der Unterschied groß.';
+  aus.innerHTML = an ? '' : 'Vor Steuern gerechnet. Klapp unten den <b>Steuerrechner</b> auf: Dann siehst du, was dir nach Steuern bleibt. Gerade hier ist der Unterschied groß.';
   const sub = r => {
     const t = [];
     t.push(r.gewinn >= 0 ? `${eur0(r.gewinn)} Gewinn` : `${eur0(-r.gewinn)} Verlust`);

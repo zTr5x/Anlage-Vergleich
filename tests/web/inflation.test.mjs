@@ -78,23 +78,24 @@ test('Unsinnige Eingaben ergeben keine unsinnigen Zahlen', () => {
   }
 });
 
-test('Ist der Steuerrechner an, zählt auf beiden Seiten, was nach Steuern bleibt', () => {
+test('Ist der Steuerrechner darüber offen (netto), zählt auf beiden Seiten, was nach Steuern bleibt', () => {
   // 25 % auf den Gewinn über 1.000 € je Jahr, der Freibetrag kommt aus freiJahre
-  const rufe = [], st = an => ({zustand: () => ({an}), rechne: o => { rufe.push(o); return {summe: Math.max(0, o.ertrag - 1000 * Math.max(1, o.freiJahre || 1)) * .25}; }});
+  const J = laden({rechne: o => ({summe: Math.max(0, o.ertrag - 1000 * Math.max(1, o.freiJahre || 1)) * .25})});
   const o = {...einmal(50000, 5, 5), steuer: t => ({freiJahre: t})}, w = {rate: 2, spar: .5, jahre: 5};
-  const r = laden(st(true)).rechne(o, w);
+  const r = J.rechne(o, {...w, netto: true});
   nah(r.anlage.konto, 61610.56, 'Anlage nach Steuern'); nah(r.anlage.real, 55802.58);
   nah(r.sparbuch.real, 46430.08, 'Zinsen auf dem Sparbuch liegen im Freibetrag');
   assert.equal(r.netto, true);
   nah(r.pts[0][1], 50000, 'der Verlauf fängt beim Einsatz an'); nah(r.pts[r.pts.length - 1][1], r.anlage.real);
-  const v = laden(st(false)).rechne(o, w);
+  const v = J.rechne(o, w);
   nah(v.anlage.konto, 50000 * 1.05 ** 5); assert.equal(v.netto, false);
-  // Bereiche ohne Steuerangabe (Altersvorsorge) rechnen immer vor Steuern
-  assert.equal(laden(st(true)).rechne(einmal(50000, 5, 5), w).netto, false);
+  // Bereiche ohne Steuerangabe (Altersvorsorge) rechnen immer vor Steuern, und ohne Steuerrechner geht es auch
+  assert.equal(J.rechne(einmal(50000, 5, 5), {...w, netto: true}).netto, false);
+  assert.equal(laden().rechne(o, {...w, netto: true}).netto, false);
 });
 
 test('Bausparen: Die Abschlussgebühr mindert die Steuer nicht, versteuert werden die ganzen Zinsen', () => {
-  const st = {zustand: () => ({an: true}), rechne: o => ({summe: Math.max(0, o.ertrag - 1000) * .25})}, w = {rate: 2, spar: .5, jahre: 5};
+  const st = {rechne: o => ({summe: Math.max(0, o.ertrag - 1000) * .25})}, w = {rate: 2, spar: .5, jahre: 5, netto: true};
   // 10.000 € eingezahlt, 1.000 € Gebühr gleich am Anfang, 1.500 € oder 800 € Zinsen bis zum Ende: Steuer auf 1.500 €, einmal mit Gewinn, einmal mit Verlust
   for (const [ende, soll] of [[10500, 10375], [9800, 9675]]) {
     const r = laden(st).rechne({jahre: 5, ein: () => 10000, wert: t => 9000 + (ende - 9000) * t / 5, steuer: () => ({ertrag: 1500})}, w);
@@ -125,14 +126,15 @@ test('Die feste Reihe ist vollständig und stimmt mit den amtlichen Raten übere
 
 test('Einstellungen: Startwerte, Grenzen und Schritte, Unsinn wird ignoriert', () => {
   const J = laden();
-  assert.deepEqual({...J.zustand()}, {auf: false, rate: 2, spar: .5});
-  assert.equal(J.setzen({rate: 3.14159, spar: .7, auf: true}), true);
-  assert.deepEqual({...J.zustand()}, {auf: true, rate: 3.1, spar: .7});
-  assert.equal(J.setzen({rate: 3.1}), false, 'nichts geändert');
-  for (const x of [null, 5, {rate: '4'}, {rate: NaN}, {rate: 8.5}, {rate: -1}, {spar: 0}, {spar: 1.2}, {auf: 'ja'}]) J.setzen(x);
-  assert.deepEqual({...J.zustand()}, {auf: true, rate: 3.1, spar: .7});
+  assert.deepEqual({...J.zustand()}, {rate: 2, spar: .5});
+  assert.equal(J.setzen({rate: 3.14159, spar: .7}), true);
+  assert.deepEqual({...J.zustand()}, {rate: 3.1, spar: .7});
+  // Früher stand auch „auf“ dabei: Das zählt nicht mehr, der Kasten ist immer erst zu
+  for (const x of [{rate: 3.1}, {auf: true}, {rate: 3.1, spar: .7, auf: true}]) assert.equal(J.setzen(x), false, 'nichts geändert');
+  for (const x of [null, 5, {rate: '4'}, {rate: NaN}, {rate: 8.5}, {rate: -1}, {spar: 0}, {spar: 1.2}]) J.setzen(x);
+  assert.deepEqual({...J.zustand()}, {rate: 3.1, spar: .7});
   J.setzen(J.STD);
-  assert.deepEqual({...J.zustand()}, {auf: false, rate: 2, spar: .5});
+  assert.deepEqual({...J.zustand()}, {rate: 2, spar: .5});
   assert.throws(() => { 'use strict'; J.STD.rate = 9; });
 });
 test('Neue Zahlen: übernommen wird nur, was glaubhaft und nicht älter ist', () => {

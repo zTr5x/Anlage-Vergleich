@@ -751,7 +751,7 @@ function detailTeile(f) {
     <h1 tabindex="-1">${esc(f.name)}</h1>
     <p class="dids"><span>ISIN ${esc(f.isin)}</span>${f.wkn ? `<span>WKN ${esc(f.wkn)}</span>` : ''}<button type="button" class="linkbtn copy" data-copy="${esc(f.isin)}">ISIN kopieren</button></p>
   </div></header>`, `
-  <div class="dact">${VGL().knopf({key: vglKey(f.isin), name: f.name}, {pill: true})}<span id="ddok"></span></div>`,
+  <div class="dact">${VGL().knopf({key: vglKey(f.isin), name: f.name})}<span id="ddok"></span></div>`,
   stopp ? `<div class="note fstopp" role="note"><b>${stopp.art === 'teil' ? 'Rückgabe ist begrenzt' : 'Rückgabe ist gestoppt'}</b><p>${esc(stopp.text)}</p><p class="fsq">Stand ${esc(stopp.stand)}, Quelle: <a href="${esc(stopp.url)}" target="_blank" rel="noopener">${esc(stopp.quelle)}</a>. Ob das noch gilt, sagt dir die Fondsgesellschaft oder deine Bank.</p></div>` : '', `
   <section class="box dkurs" aria-labelledby="dkh">
     <h2 id="dkh" class="sr">Kurs und Kursverlauf</h2>
@@ -903,8 +903,8 @@ function infoZeigen(f, info) {
   $('dbes').textContent = beschreibung(f, info);
   const dok = info?.dok || {};
   const kid = okUrl(dok.kid), fs = okUrl(dok.factsheet);
-  $('ddok').innerHTML = (kid ? `<a class="pill ghost" href="${esc(kid)}" target="_blank" rel="noopener">Basisinformationsblatt (PDF)</a>` : '')
-    + (fs ? `<a class="pill ghost" href="${esc(fs)}" target="_blank" rel="noopener">Factsheet (PDF)</a>` : '');
+  $('ddok').innerHTML = (kid ? `<a href="${esc(kid)}" target="_blank" rel="noopener">Basisinformationsblatt (PDF)</a>` : '')
+    + (fs ? `<a href="${esc(fs)}" target="_blank" rel="noopener">Factsheet (PDF)</a>` : '');
   // dieselben Angaben wie beim letzten Mal: Karte und Listen bleiben, wie sie sind
   const box = $('dkarte'), inhalt = JSON.stringify([info?.laender, info?.top10, info?.sektoren, info?.anlage, !info, f.top10]);
   if (box._inhalt === inhalt) return;

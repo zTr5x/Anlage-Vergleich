@@ -80,7 +80,7 @@ const link = (t, url) => `<a href="${url}" target="_blank" rel="noopener">${t}<s
 // Einmal gekauft, jedes Jahr die gleiche Rendite, am Ende verkauft
 function rechner() {
   if (!S.gebaut) return;
-  const ST = window.anlageSteuer, an = ST.zustand().an, A = S.betrag, J = S.jahre, nach = 'nach ' + jahre(J, true), wert = t => A * (1 + S.rendite / 100) ** t;
+  const ST = window.anlageSteuer, an = ST.offen('stx-ak'), A = S.betrag, J = S.jahre, nach = 'nach ' + jahre(J, true), wert = t => A * (1 + S.rendite / 100) ** t;
   const gewinn = rund(wert(J) - A, 2), steuer = an ? ST.rechne({ertrag: gewinn}).summe : 0, z = eur0(A + gewinn - steuer);
   const teile = [gewinn ? `${eur0(Math.abs(gewinn))} ${gewinn > 0 ? 'Gewinn' : 'Verlust'}` : 'kein Gewinn', !an ? '' : steuer > 0 ? eur0(steuer) + ' Steuer' : 'keine Steuer'].filter(Boolean).map(t => t.replace(/ /g, NB));
   $('akerg').innerHTML = `<p class="krerg1">Aus ${eur0(A)} werden ${nach}</p><p class="krerg2" style="--n:${z.length}">${z}</p><p class="krerg3">${teile.join(NB + '· ')}</p>`;
@@ -143,7 +143,7 @@ function bauen() {
           unten: `<p class="bshint">Mit 6${NB}% rechnet ${link('Finanztip', 'https://www.finanztip.de/aktien/')} auf lange Sicht, wenn du breit streust. Mit dem Dax gab es über 15${NB}Jahre je nach Einstieg zwischen 2,3 und 15,4${NB}% im Jahr.</p>`})}
       </form>
       <div class="krerg" id="akerg" aria-live="polite"></div>
-      <p class="emaus" id="akaus" hidden>Vor Steuern gerechnet. Schalte unten den <b>Steuerrechner</b> ein, dann siehst du, was dir nach Steuern bleibt.</p>
+      <p class="emaus" id="akaus" hidden>Vor Steuern gerechnet. Klapp unten den <b>Steuerrechner</b> auf, dann siehst du, was dir nach Steuern bleibt.</p>
       <div class="stx" id="stx-ak" hidden></div>
       <div class="inf" id="inf-ak" hidden></div>
       <p class="cnote">Ohne Ordergebühren gerechnet. Mehr zur Steuer: ${link('Finanztip', 'https://www.finanztip.de/abgeltungsteuer/')}</p>
@@ -242,7 +242,7 @@ function details(r, x) {
     ['Tagesumsatz', r.vol ? `${r.vol} ${whgZ(x.whg)}` : null], ['Branche', r.br], ['ISIN', r.isin]].filter(z => z[1]);
   const link = r.isin ? `<a class="aklink" href="https://www.comdirect.de/inf/aktien/${encodeURIComponent(r.isin)}" target="_blank" rel="noopener">Kurs und Chart bei comdirect<span class="sr"> (öffnet ein neues Fenster)</span> ↗</a>` : '';
   const vgl = r.isin ? window.anlageVergleich?.knopf({key: 'ak:' + r.isin, name: r.n}) || '' : '';
-  return `<dl>${dl.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${link}${vgl}`;
+  return `<dl>${dl.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${vgl || link ? `<p class="fglinks">${vgl}${link}</p>` : ''}`;
 }
 function listen(anim) {
   const g = $('akg'), v = $('akv');

@@ -82,13 +82,13 @@ const NAMEN = new Map();  // Kennung → Name aus dem Bereich, für den Klick au
 const IC_WAAGE = '<svg class="mki waage" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2v11.3M5.2 13.7h5.6M3.2 4.4h9.6"/><path d="M1.2 9.3 3.2 4.6l2 4.7a2.1 2.1 0 0 1-4 0zM10.8 9.3l2-4.7 2 4.7a2.1 2.1 0 0 1-4 0z"/></svg>';
 const IC_OK = '<svg class="mki" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.8 7.4 5.6 10l5.6-6"/></svg>';
 const inhalt = an => an ? IC_OK + 'Im Vergleich' : IC_WAAGE + 'Vergleichen';
-function knopf(p, opt = {}) {
+function knopf(p) {
   const key = String(p?.key || '');
   if (!KENNUNG.test(key)) return '';
   NAMEN.set(key, String(p.name || ''));
   if (NAMEN.size > 500) NAMEN.delete(NAMEN.keys().next().value);
   const an = hat(key);
-  return `<button type="button" class="${opt.pill ? 'pill' + (an ? ' ghost' : '') : 'linkbtn'} vglb" data-vgl="${esc(key)}" aria-pressed="${an}">${inhalt(an)}</button>`;
+  return `<button type="button" class="vglb" data-vgl="${esc(key)}" aria-pressed="${an}">${inhalt(an)}</button>`;
 }
 function knoepfe() {
   for (const b of document.querySelectorAll('button[data-vgl]')) {
@@ -96,7 +96,6 @@ function knoepfe() {
     if (b.getAttribute('aria-pressed') === String(an)) continue;
     b.setAttribute('aria-pressed', String(an));
     b.innerHTML = inhalt(an);
-    if (b.classList.contains('pill')) b.classList.toggle('ghost', an);
   }
 }
 document.addEventListener('click', e => {
@@ -192,18 +191,19 @@ const ARTEN = {
   rueck: ['Rückblick', 'so war es bisher'],
 };
 
-// Betrag und Dauer; feld ist der getippte Betrag, 0 heißt leer
+// Betrag, Dauer und ob nach Steuern; feld ist der getippte Betrag, 0 heißt leer
 const RKEY = 'anlageVergleichRechnung', DAUERN = [1, 3, 5, 10];
 const WARTEN = 10000;  // so lange „Wird geladen …“, danach der Hinweis, dass etwas fehlt
-const S = {A: 10000, J: 5, feld: 0, beispiel: false, seit: new Map(), auf: new Set()};  // seit: Kennung → lädt seit; auf: aufgeklappte Fragen
+const S = {A: 10000, J: 5, netto: false, feld: 0, beispiel: false, seit: new Map(), auf: new Set()};  // seit: Kennung → lädt seit; auf: aufgeklappte Fragen
 {
   let r = null;
   try { r = json(localStorage.getItem(RKEY)); } catch {}
   if (ok(r?.A) && r.A > 0) S.A = Math.min(r.A, 1e9);
   if (DAUERN.includes(r?.J)) S.J = r.J;
+  S.netto = r?.netto === true;
   S.feld = S.A;
 }
-const merken = () => { try { localStorage.setItem(RKEY, JSON.stringify({A: S.A, J: S.J})); } catch {} };
+const merken = () => { try { localStorage.setItem(RKEY, JSON.stringify({A: S.A, J: S.J, netto: S.netto})); } catch {} };
 const sichtbar = () => window.anlageZiel?.v === 'vergleich';
 
 function fakten(key) {
@@ -260,7 +260,7 @@ function karte(r) {
 // Ertrag pro Jahr in Euro als Balken mit gemeinsamer Nulllinie. Bei verschieden langen Laufzeiten vergleicht nur der Wert pro Jahr
 // fair, die Summe steht mit ihrer eigenen Laufzeit daneben.
 function bringt(R) {
-  const leer = !(S.feld > 0), st = ST().zustand(), an = !!st.an;
+  const leer = !(S.feld > 0), st = ST().zustand(), an = S.netto;
   $('vbringt').hidden = !R.length;
   $('vbl').hidden = $('vbfuss').hidden = leer;
   $('vbkopf').textContent = leer ? 'Bitte gib einen Betrag ein.' : `Ertrag aus ${euro(S.A)} pro Jahr, ${an ? 'nach' : 'vor'} Steuern. Darunter steht, was in der ganzen Zeit zusammenkommt.`;
@@ -268,7 +268,7 @@ function bringt(R) {
   const Z = R.map(r => {
     const e = r.f.ertrag;
     if (!e) return {r};
-    const summe = ST().netto({...e.steuer, ertrag: e.summe});
+    const summe = an ? ST().rechne({...e.steuer, ertrag: e.summe}).netto : e.summe;
     return {r, e, summe, pa: summe / e.jahre};
   });
   const P = Z.filter(z => z.e).map(z => z.pa), lo = Math.min(0, ...P), hi = Math.max(0, ...P), spanne = hi - lo || 1;
@@ -321,7 +321,7 @@ function seite() {
   $('vs').hidden = n >= MAX;
   $('vplatz').textContent = !n ? '' : n >= MAX ? 'Mehr als fünf passen nicht nebeneinander. Entferne eine, wenn du eine andere dazunehmen willst.' : n === MAX - 1 ? 'Noch ein Platz frei.' : `Noch ${['', '', 'zwei', 'drei', 'vier'][MAX - n]} Plätze frei.`;
   $('vhin').hidden = !S.beispiel;
-  $('vnetto').checked = !!ST().zustand().an;
+  $('vnetto').checked = S.netto;
   const R = L.map(e => ({e, c: farbe(e.key), f: fakten(e.key)}));
   for (const r of R) {
     if (r.f !== undefined) { S.seit.delete(r.e.key); continue; }
@@ -371,7 +371,7 @@ $('vbetrag').addEventListener('input', () => {
 });
 $('vbetrag').addEventListener('blur', () => { if (S.feld > 0) $('vbetrag').value = NF[0].format(Math.round(S.A)); });
 $('vjahre').addEventListener('change', e => { S.J = Number(e.target.value); merken(); bald(); });
-$('vnetto').addEventListener('change', e => ST().setzen({an: e.target.checked}));
+$('vnetto').addEventListener('change', e => { S.netto = e.target.checked; merken(); bald(); });
 $('vstein').addEventListener('click', () => window.anlageRahmen?.einstellungen('esteuer'));
 $('vkarten').addEventListener('click', e => {
   const z = e.target.closest('[data-zeig]'), w = e.target.closest('[data-weg]');

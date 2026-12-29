@@ -1,21 +1,21 @@
 /* Anlage-Vergleich: Inflationsrechner für alle Bereiche, aufklappbar wie der Steuerrechner (steuer.js).
    Er zeigt, was dasselbe Geld auf einem Sparbuch wert wäre, was die Anlage bringt und was davon nach der Inflation übrig bleibt,
-   alles in heutiger Kaufkraft. Die Einstellungen (auf/zu, Inflation, Zins auf dem Sparbuch) gelten für alle Bereiche;
-   gespeichert werden sie mit den übrigen Einstellungen (rahmen.js).
+   alles in heutiger Kaufkraft. Wie der Steuerrechner ist er immer erst eingeklappt. Die Werte (Inflation, Zins auf dem Sparbuch) gelten für alle
+   Bereiche; gespeichert werden sie mit den übrigen Einstellungen (rahmen.js).
 
    Ein Bereich zeigt den Rechner so:
      anlageInflation.zeige(element oder id, {name, mit, wo, jahre, wert, ein, ende, steuer, verlaengern, wann, hinweis, rund})
    name: Überschrift der Spalte („Tagesgeld“), mit: im Satz nach „mit“ („dem Tagesgeld“), wo: sonst „Auf dem Konto“, ihr: true spricht ein Paar an
    jahre: Dauer aus dem Bereich. wert(t): Wert nach t Jahren vor Steuern, ein(t): bis dahin eingezahlt.
    ende: true, wenn die Raten am Monatsende kommen (sonst am Anfang)
-   steuer(t): Angaben für anlageSteuer.rechne. Ist der Steuerrechner an, zählt auf beiden Seiten, was nach Steuern bleibt.
+   steuer(t): Angaben für anlageSteuer.rechne. Ist der Steuerrechner darüber offen (inf-tg: stx-tg), zählt auf beiden Seiten, was nach Steuern bleibt.
      ertrag nur angeben, wenn er nicht Wert minus Einzahlung ist (Bausparen: Die Abschlussgebühr mindert die Steuer nicht)
    verlaengern: Die Jahre lassen sich hier weiterstellen (wert und ein rechnen dann über die Dauer des Bereichs hinaus);
      ein Text steht dann als Hinweis dabei
    wann: Text für das Ende („Mit 67“), sonst „Nach 10 Jahren“. rund: auf so viele Euro gerundet
    oder als HTML-Text, der erst aufgebaut wird, wenn er sichtbar ist:
      anlageInflation.markup(id, {...})
-   Ändert sich eine Einstellung, kommt das Ereignis „anlage-inflation“. */
+   oeffne(id) klappt ihn auf (aus der Suche). Ändert sich ein Wert, kommt das Ereignis „anlage-inflation“. */
 (() => {
 'use strict';
 const zahl = v => typeof v === 'number' && isFinite(v) ? v : 0;
@@ -48,12 +48,11 @@ function neu(x) {
 const daten = () => JSON.parse(JSON.stringify(D));
 
 /* ---------- Einstellungen ---------- */
-const STD = Object.freeze({auf: false, rate: 2, spar: .5});
+const STD = Object.freeze({rate: 2, spar: .5});
 const GRENZE = {rate: [0, 8], spar: [.1, 1]};
 const S = {...STD};
 function uebernimm(x) {
   if (!x || typeof x !== 'object') return;
-  if (typeof x.auf === 'boolean') S.auf = x.auf;
   for (const [k, [lo, hi]] of Object.entries(GRENZE)) if (typeof x[k] === 'number' && x[k] >= lo && x[k] <= hi) S[k] = Math.round(x[k] * 10) / 10;
 }
 try { uebernimm(JSON.parse(localStorage.getItem('anlageEinst') || 'null')?.infl); } catch {}
@@ -72,7 +71,7 @@ function setzen(x, o = {}) {
 const real = (v, t, rate = S.rate) => v / (1 + rate / 100) ** t;
 
 // Monat für Monat: Das Sparbuch bekommt dieselben Einzahlungen am selben Tag wie die Anlage.
-// pts: [Jahre, Anlage, Sparbuch, Eingezahlt], alles in heutiger Kaufkraft
+// pts: [Jahre, Anlage, Sparbuch, Eingezahlt], alles in heutiger Kaufkraft. w: {jahre, rate, spar} statt der eingestellten Werte; netto: nach Steuern
 function rechne(o, w = {}) {
   const rate = zahl(w.rate ?? S.rate), spar = zahl(w.spar ?? S.spar), i = 1 + rate / 100, T = Math.max(1 / 365, zahl(w.jahre ?? o.jahre)), n = Math.ceil(T * 12 - 1e-9);
   const wert = t => zahl(o.wert(t)), ein = t => zahl(o.ein(t));
@@ -86,7 +85,7 @@ function rechne(o, w = {}) {
     P.push([t, wert(t), s, e, er]);
   }
   // Steuern fallen am Ende an. Auf dem Weg dorthin zählt der Teil, der zum Gewinn bis dahin gehört, bei eigenem Ertrag der Teil der Zeit
-  const st = typeof window.anlageSteuer?.rechne === 'function' ? window.anlageSteuer : null, netto = !!(o.steuer && st?.zustand().an);
+  const st = typeof window.anlageSteuer?.rechne === 'function' ? window.anlageSteuer : null, netto = !!(o.steuer && w.netto && st);
   const nach = (k, opt) => {
     const eigen = zahl(opt?.ertrag), g = P[n][k] - e, ertrag = eigen || g, x = netto && ertrag > 0 ? zahl(st.rechne({...opt, ertrag}).summe) : 0;
     return p => p[k] - (x ? x * (eigen ? p[0] / T : Math.min(1, Math.max(0, (p[k] - p[3]) / g))) : 0);
@@ -176,7 +175,7 @@ function bauen(el) {
 
 // Alle Zahlen, Texte und Regler; die Grafik zuletzt
 function inhalt(el) {
-  const b = K.get(el), o = b.o, p = el.id, q = s => $(p + s), r = b.r = rechne(o, {jahre: b.jahre ?? o.jahre});
+  const b = K.get(el), o = b.o, p = el.id, q = s => $(p + s), r = b.r = rechne(o, {jahre: b.jahre ?? o.jahre, netto: ST.offen(p.replace(/^inf-/, 'stx-'))});
   // Beträge ab 1.000 € in ganzen Euro, darunter mit Cent; o.rund: so gerundet wie im Bereich. Unterschiede aus den gezeigten Zahlen, damit alles aufgeht
   const cent = Math.max(r.anlage.konto, r.sparbuch.konto, r.ein.konto) < 1000, k = cent ? 100 : 1 / (o.rund || 1), rd = v => Math.round(v * k) / k, g = b.geld = v => euro(rd(v), cent ? F2 : F0);
   const ein = rd(r.ein.real), T = r.jahre, plan = r.ein.konto - zahl(o.ein(0)) > .005, mit = o.mit || 'der Anlage', wer = o.ihr ? 'habt ihr' : 'hast du';
@@ -222,7 +221,7 @@ function zeichnen(el) {
   if (!r) return;
   if (!linie) { addEventListener('load', () => zeichnen(el), {once: true}); return; }
   const reihe = (n, name, cls) => ({name, cls, pts: r.pts.map(p => [p[0], p[n]])});
-  const rand = [1, 3].flatMap(rate => rechne(o, {jahre: r.jahre, rate}).pts.flatMap(p => p.slice(1))), y = [Math.min(...rand), Math.max(...rand)];
+  const rand = [1, 3].flatMap(rate => rechne(o, {jahre: r.jahre, rate, netto: r.netto}).pts.flatMap(p => p.slice(1))), y = [Math.min(...rand), Math.max(...rand)];
   const klein = y[1] - y[0] < 8 && y[1] < 1000, gross = v => Math.abs(v) >= 1e6 ? `${FX.format(v / 1e6)}${NB}Mio.${NB}€` : euro(v, klein ? F2 : F0);
   linie(box, [reihe(3, 'Eingezahlt', 'grau'), reihe(2, 'Sparbuch', 's2'), reihe(1, o.name, 's1')], {fmt: b.geld, tick: gross, y, band: [0, 1], letzteOben: true, h: box.clientWidth < 560 ? 200 : 240,
     xt: n => achse(r.jahre, n), tl: t => t ? 'Nach ' + dauer(t, true) : 'Heute',
@@ -244,12 +243,12 @@ function auftritt(el) {
 function fuellen(el, anim) {
   const b = K.get(el), knopf = $(el.id + '-k'), body = $(el.id + '-b');
   if (!b || !knopf || !body) return;
-  const da = ST.sichtbar(el);
-  b.alt = S.auf && !da;
-  knopf.setAttribute('aria-expanded', String(S.auf));
-  knopf.querySelector('small').textContent = S.auf ? 'Ausblenden' : FRAGE;
-  if (S.auf && da && !body.hidden) inhalt(el);
-  ST.klappen(el, body, S.auf, anim, {inhalt: () => { if (da) inhalt(el); }, dabei: () => auftritt(el)});
+  const da = ST.sichtbar(el), auf = AUF.hat(el.id);
+  b.alt = auf && !da;
+  knopf.setAttribute('aria-expanded', String(auf));
+  knopf.querySelector('small').textContent = auf ? 'Ausblenden' : FRAGE;
+  if (auf && da && !body.hidden) inhalt(el);
+  ST.klappen(el, body, auf, anim, {inhalt: () => { if (da) inhalt(el); }, dabei: () => auftritt(el)});
 }
 function zeige(el, o) {
   if (typeof el === 'string') el = $(el);
@@ -268,6 +267,7 @@ const markup = (id, o) => { TEXT.set(id, o); return `<div class="inf" id="${esc(
 let mRaf = 0;
 function nachsehen() {
   mRaf = 0;
+  AUF.pruefen();
   for (const el of document.querySelectorAll('.inf[data-inf]:not(.gebaut)')) if (TEXT.has(el.id) && ST.sichtbar(el)) zeige(el, TEXT.get(el.id));
   for (const el of document.querySelectorAll('.inf.gebaut.auf')) if (K.get(el)?.alt && ST.sichtbar(el)) fuellen(el, false);
 }
@@ -281,6 +281,7 @@ const breiten = typeof ResizeObserver === 'function' ? new ResizeObserver(L => {
   }
 }) : null;
 
+const AUF = ST.klappStand((id, anim) => { const el = $(id); if (el?.classList.contains('gebaut')) fuellen(el, anim); });  // auf und zu, je Kasten
 // o.fest: was gerade bedient wird. Es bleibt an seinem Platz, auch wenn sich Kästen und Texte darüber ändern
 nachher = o => ST.halten(o.fest, () => {
   for (const el of document.querySelectorAll('.inf.gebaut')) fuellen(el, el === o.panel);
@@ -294,7 +295,7 @@ document.addEventListener('click', e => {
   const knopf = e.target.closest('.infk'), wahl = e.target.closest('[data-rate]');
   if (knopf) {
     if (ST.bewegung()) knopf.querySelector('.infi').animate([{transform: 'rotateY(0deg) scale(1)'}, {transform: 'rotateY(180deg) scale(1.12)'}, {transform: 'rotateY(360deg) scale(1)'}], {duration: 620, easing: 'cubic-bezier(.3,.7,.2,1)'});
-    setzen({auf: !S.auf}, {panel: el, fest: knopf});
+    ST.halten(knopf, () => AUF.stelle(el.id, !AUF.hat(el.id), true));
   } else if (wahl) {
     const i = [...wahl.parentElement.children].indexOf(wahl);
     setzen({rate: +wahl.dataset.rate}, {panel: el, fest: wahl.parentElement});
@@ -313,7 +314,7 @@ document.addEventListener('input', e => {
   else if (id === el.id + '-is') setzen({spar: +e.target.value}, {panel: el, fest: e.target});
   else if (id === el.id + '-ij') { b.jahre = +e.target.value; ST.halten(e.target, () => inhalt(el)); }
 });
-Object.assign(API, {zeige, markup, dauer});
+Object.assign(API, {zeige, markup, dauer, oeffne: id => AUF.stelle(id, true, false), alleZu: AUF.alleZu});
 
 // Neuere Zahlen aus dem Datenlauf; ohne sie gelten die fest eingetragenen. Woher die Daten kommen, ist erst klar, wenn alle Skripte da sind
 addEventListener('DOMContentLoaded', async () => {

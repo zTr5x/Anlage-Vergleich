@@ -706,7 +706,8 @@ body:has(.cmpbar:not([hidden])) .foot .wrap{padding-bottom:110px}
 .dids{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;font-size:14px;color:var(--mut);margin-top:6px}
 .dids .linkbtn{font-size:14px}
 @media(max-width:600px){.dh{flex-direction:column;align-items:flex-start}.lg-hero{--lw:120px;--lh:52px;--lf:20px}}
-.dact{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.dact{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px;margin-top:14px;font-size:15px}
+.dact a{display:inline-flex;align-items:center;min-height:44px;font-weight:500}
 #ddok{display:contents}
 .dkurs{margin-top:22px}
 .dpreis{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
@@ -1029,7 +1030,7 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .fglzt li.an{color:var(--ink);font-weight:600}
 .fglzt li.an i{background:var(--blue)}
 .fglzt li.an b{font-weight:700}
-.fglinks{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:6px;font-size:15px}
+.fglinks{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px;margin-top:6px;font-size:15px}
 .fglinks a{display:inline-flex;align-items:center;min-height:44px}
 .fgcmp .cr span b{display:block;font-weight:600}
 .fgcmp .cr span small{display:block;font-size:13px;color:var(--mut);margin-top:1px}
@@ -1441,7 +1442,7 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .akd dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0;font-size:15px}
 .akd dt{color:var(--mut)}
 .akd dd{margin:0;text-align:right;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.aklink{display:inline-flex;align-items:center;min-height:44px;margin-top:4px;font-size:15px;font-weight:500}
+.aklink{gap:.3em;font-weight:500}
 .akfuss{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 22px;margin-top:20px}
 .aketf{margin:24px auto 0;text-align:center}
 .aketf p{margin:0 0 10px;font-size:15px;color:var(--mut)}
@@ -1561,7 +1562,7 @@ button.anemc:hover{background:color-mix(in srgb,var(--blue) 9%,var(--field))}
 .aasec{padding-top:clamp(40px,6vw,64px)}
 .aatx{font-size:15px;line-height:1.5}
 .aatx+.aatx{margin-top:8px}
-.aalinks{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:8px;font-size:15px}
+.aalinks{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;margin-top:8px;font-size:15px}
 .aalinks a{display:inline-flex;align-items:center;min-height:44px}
 .aal .bsz{grid-template-columns:6em 7.4em 10.6em 7.6em}
 @media(max-width:900px){.aal .bsz{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -1934,9 +1935,16 @@ a.eila:hover #eilkopf{text-decoration:underline}
 /* Zahl in der Seitenleiste, Knopf „Vergleichen“ */
 .sbz{margin-left:auto;min-width:22px;padding:1px 7px;border-radius:980px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--mut);font-size:13px;font-weight:600;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
 .sbz:empty{display:none}
-.vglb{display:inline-flex;align-items:center;gap:6px}
+/* Ein voller Knopf, hell auf Dunkel und dunkel auf Hell: Er steht immer vor den Links (PDF, Website, Bedingungen) und ist der einzige Knopf in der Zeile */
+.vglb{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:172px;min-height:48px;margin:6px 0;padding:4px 22px 4px 18px;border:2px solid transparent;border-radius:980px;background:var(--ink);background-clip:border-box;color:var(--bg);font-size:16px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background-color .16s ease,transform .16s ease}
+.vglb .mki{width:20px;height:20px}
+.vglb:hover{background:color-mix(in srgb,var(--ink) 84%,var(--blue))}
+.vglb[aria-pressed=true]{background:none;border-color:var(--c2);color:var(--ink)}
+.vglb[aria-pressed=true] .mki{color:var(--c2)}
+.vglb[aria-pressed=true]:hover{background:color-mix(in srgb,var(--c2) 14%,transparent)}
+@media(prefers-reduced-motion:no-preference){:root:not([data-bewegung=aus]) .vglb:active{transform:scale(.97)}}
 .mki{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.mki.waage{width:16px;height:16px;stroke-width:1.4}
+.mki.waage{stroke-width:1.4}
 </style>
 </head>
 <body>
@@ -2504,6 +2512,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
         </div>
       </section>
       <section class="vachtung" id="vachtung" aria-labelledby="vah" hidden><h2 class="vh2" id="vah">Darauf achten</h2><ul class="vwarn" id="vwarn"></ul></section>
+      <div id="vfonds"></div>
       <section class="vfragen" id="vfragen" aria-labelledby="vfh">
         <h2 class="vh2" id="vfh">Worin unterscheiden sie sich?</h2>
         <div class="vfb" data-frage="zusage"><div class="vfk"><h3>Was ist zugesagt?</h3><button type="button" class="linkbtn vfm" data-fuer="zusage" aria-expanded="false" aria-controls="vfr-zusage">Erklärung<span class="sr">: Was ist zugesagt?</span></button></div><ul class="vfr" id="vfr-zusage" data-fuer="zusage"></ul></div>
@@ -2514,7 +2523,6 @@ a.eila:hover #eilkopf{text-decoration:underline}
         <div class="vfb"><div class="vfk"><h3>Eckdaten</h3><button type="button" class="linkbtn vfm" data-fuer="daten" aria-expanded="false" aria-controls="vfr-daten">Anzeigen<span class="sr">: Eckdaten</span></button></div><ul class="vfr" id="vfr-daten" data-fuer="daten" hidden></ul></div>
       </section>
     </div>
-    <div id="vfonds"></div>
   </div>
 </div>
 </main>
@@ -3095,7 +3103,7 @@ function stufenText(o) {
 }
 /* ---------- Steuern: der gemeinsame Steuerrechner (steuer.js) ---------- */
 const ST = window.anlageSteuer;
-// Zinsen nach Steuern, wenn der Steuerrechner an ist; Freibetrag für jedes angefangene Anlagejahr
+// Zinsen nach Steuern, wenn der Steuerrechner offen ist; Freibetrag für jedes angefangene Anlagejahr
 function steuer(eur, f) {
   if (!f.tax.an || !(eur > 0)) return {netto: eur, summe: 0, an: f.tax.an};
   return {...ST.rechne({ertrag: eur, freiJahre: f.M / 12}), an: true};
@@ -3140,7 +3148,7 @@ function inputs() {
   return {A: num($('betrag').value), M: dauerM(), neu: radio('kunde') !== 'best', bank: $('bank').value, hb: $('hausbank').value,
     typ: radio('typ'), sicher: $('sicher').value, giro: $('f-giro').checked, depot: $('f-depot').checked, akt: $('f-akt').checked,
     steuer: $('f-steuer').checked, monat: $('f-monat').checked, q: $('suche').value.trim().toLowerCase(), sort: $('sort').value,
-    tax: ST.zustand()};
+    tax: {an: ST.offen('stx-tg')}};
 }
 function pass(o, f) {
   const tg = Array.isArray(o.tags) ? o.tags : [];
@@ -3243,10 +3251,10 @@ function renderInfo(o, r) {
     + (infoOpen ? `<div class="det">${detHtml(o, r)}</div>` : '');
 }
 
-// Knopf zur Bank und „Vergleichen“
+// „Vergleichen“ und der Link zur Bank
 function tgLinks(o, r) {
-  return (okUrl(o.web) ? `<a href="${esc(o.web)}" target="_blank" rel="noopener">Zur Website der Bank ›</a>` : '')
-    + (r.ok ? window.anlageVergleich?.knopf({key: 'tg:' + o.id, name: o.bank}) || '' : '');
+  return (r.ok ? window.anlageVergleich?.knopf({key: 'tg:' + o.id, name: o.bank}) || '' : '')
+    + (okUrl(o.web) ? `<a href="${esc(o.web)}" target="_blank" rel="noopener">Zur Website der Bank ›</a>` : '');
 }
 
 function hbWahl(f, A) {

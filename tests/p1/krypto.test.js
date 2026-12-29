@@ -284,7 +284,7 @@ const LAEUFE = {
     const fehl = [];
     let n = 0;
     for (const an of [false, true]) {
-      await p.evaluate(an => window.anlageSteuer.setzen({an, kirche: false, frei: 1000, est: 35}), an);
+      await p.evaluate(an => { window.anlageSteuer.setzen({kirche: false, frei: 1000, est: 35}); if (an) document.getElementById('stx-kr-k').click(); }, an);
       for (const [A, g, d, c, a] of [[10000, 50, 'j1', 'btc', billig], [10000, 50, 'm6', 'btc', teuer], [10000, -50, 'j3', 'btc', mitte], [1000, 105, 'j3', 'eth', billig], [500, 0, 'm6', 'sol', teuer], [25000, 300, 'm6', 'algo', mitte], [1000, -100, 'j1', 'xrp', billig]]) {
         await waehle(p, c, 120); await setze(A, g, d, a.id);
         const x = await lesen(), y = soll(a, A, g, T[d], an ? 35 : 0), betrag = v => Math.abs(v) < 100 ? nf(v, 2) : nf(v, 0), nein = (w, z) => fehl.push(`${an ? 'nach' : 'vor'} ${A} ${g} ${d} ${c} ${a.id} ${w}: ${kurz(z)}`);

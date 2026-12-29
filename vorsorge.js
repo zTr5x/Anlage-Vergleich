@@ -634,8 +634,8 @@ function details(a) {
   const k = kost(a), v = verlust(a), o = mittelwert(standards(false));
   const mehr = a.vers && a.art === 'standard' && v !== null && o !== null ? v - frisst('standard', o) : 0;
   const L = [];
-  L.push(`<button type="button" class="linkbtn" data-rechne="${a.id}">${k === null ? 'Mit üblichen Kosten rechnen' : 'Damit rechnen'}</button>`);
   if (window.anlageVergleich) L.push(window.anlageVergleich.knopf({key: 'av:' + a.id, name: a.anbieter + ' ' + a.name}));
+  L.push(`<button type="button" class="linkbtn" data-rechne="${a.id}">${k === null ? 'Mit üblichen Kosten rechnen' : 'Damit rechnen'}</button>`);
   if (a.url) L.push(link('Zum Anbieter ›', a.url));
   const hin = [a.text, ok(a.ter) ? `Die Fonds allein kosten ${pz(a.ter)} im Jahr.` : '', k === null ? 'Ohne bekannte Kosten lässt sich nicht sagen, was bis zur Rente übrig bleibt.' : ''].filter(Boolean);
   return `<div class="bsg">${block('Kosten', [['Kosten auf Dauer', kostenText(a)], a.fix && ['Feste Gebühr', eurG(a.fix) + ' im Jahr'], ['Zurzeit', erstText(a)], v !== null && ['Kosten bis zur Rente', eur0(v)],

@@ -47,7 +47,8 @@ const reglerBreit = (p, id) => p.evaluate(id => {
 const breitGenug = b => b.rest <= 2 && Math.max(...b.breiten) - Math.min(...b.breiten) <= 1;
 const wahl = async (p, fuer) => { await p.evaluate(f => document.querySelector(`label[for="${f}"]`).click(), fuer); await p.waitForTimeout(260); };
 const betrag = async (p, id, v) => { await p.fill('#' + id, String(v)); await p.evaluate(() => document.activeElement?.blur()); await p.waitForTimeout(420); };
-const steuern = async (p, an) => { await p.evaluate(an => window.anlageSteuer.setzen({an}), an); await p.waitForTimeout(350); };
+// Die Steuerrechner, die gerade zu sehen sind, auf- oder zuklappen: Nur der offene rechnet in den Inflationsrechner darunter hinein
+const steuern = async (p, an) => { await p.evaluate(an => { for (const e of document.querySelectorAll('.stx.gebaut')) if (!e.hidden && e.checkVisibility() && e.classList.contains('auf') !== an) document.getElementById(e.id + '-k').click(); }, an); await p.waitForTimeout(350); };
 const ganz = v => eur(Math.round(v));
 // Erst zu und an der richtigen Stelle, dann aufklappen
 async function oeffnen(p, was, id, vor) {
@@ -104,7 +105,7 @@ const LAEUFE = {
       // In einer aufgeklappten Zeile, mit dem Zins dieser Bank
       const li = await zeileAuf(p, '#fgl > li:nth-child(3)'), id = await p.evaluate(li => document.querySelector(`#${li} .inf`)?.id || '', li), d = await zeilen(p, `#${li} .bsd`);
       ok('festgeld_zeile_kasten', id && await davor(p, id) === id.replace(/^inf-/, 'stx-'), kurz([li, id]));
-      if (id) await stimmt(p, 'festgeld_zeile', id, {kopf: 'Nach 1 Jahr', name: 'Festgeld', konto: zahl(d['Guthaben am Ende']), jahre: 1});
+      if (id) { await klapp(p, id); await stimmt(p, 'festgeld_zeile', id, {kopf: 'Nach 1 Jahr', name: 'Festgeld', konto: zahl(d['Guthaben am Ende']), jahre: 1}); }
       await betrag(p, 'fgbetrag', 100);
       ok('festgeld_ohne_angebot_kein_kasten', !(await lies(p, 'inf-fg')).da || /Prüf|\d/.test((await lies(p, 'inf-fg')).anlage.konto), 'steht noch da');
     }
@@ -125,7 +126,7 @@ const LAEUFE = {
       await steuern(p, false);
       const li = await zeileAuf(p, 'li[id^=anr-]:nth-child(2)'), id = await p.evaluate(li => document.querySelector(`#${li} .inf`)?.id || '', li), d = await zeilen(p, `#${li} .bsd`);
       ok('anleihe_zeile_kasten', id && await davor(p, id) === id.replace(/^inf-/, 'stx-'), kurz([li, id]));
-      if (id) { const z = await lies(p, id); ok('anleihe_zeile', z.offen && z.anlage.konto === 'Im Depot: ' + ganz(zahl(d['Du zahlst']) + zahl(d['Ertrag vor Steuern'])), kurz([z.anlage, d['Du zahlst'], d['Ertrag vor Steuern']])); }
+      if (id) { await klapp(p, id); const z = await lies(p, id); ok('anleihe_zeile', z.offen && z.anlage.konto === 'Im Depot: ' + ganz(zahl(d['Du zahlst']) + zahl(d['Ertrag vor Steuern'])), kurz([z.anlage, d['Du zahlst'], d['Ertrag vor Steuern']])); }
     }
     await s.zu('anleihen');
   },
@@ -166,6 +167,7 @@ const LAEUFE = {
         const d = Object.fromEntries([...li.querySelectorAll('.bsd dt')].map(x => [g(x.textContent), g(x.nextElementSibling?.textContent)])), k = li.querySelector('.inf'), v = d['Guthaben bei Zuteilung'];
         if (!v) { if (k) falsch.push(li.id + ' Kasten ohne Zuteilung'); continue; }
         da++;
+        if (k && !k.classList.contains('auf')) { k.querySelector('.infk').click(); await new Promise(r => setTimeout(r, 30)); }
         const x = g(k?.querySelector('.infs[data-s=anlage] small')?.textContent), extra = n(d['Bonus dazu'] || d['Bonus'] || '') || 0;
         const w = n(x.replace(/^.*: /, ''));
         if (!(Math.abs(w - n(v)) <= 1.01 || Math.abs(w - n(v) - extra) <= 1.01)) falsch.push(`${li.id}: ${x} statt ${v} ${JSON.stringify(d).slice(0, 200)}`);
@@ -225,7 +227,8 @@ const LAEUFE = {
       await stimmt(p, 'fonds_10_jahre', 'inf-fd', {kopf: 'Nach 10 Jahren', name: 'Fonds', satz: 'dem Fonds', konto: await kost(), jahre: 10, spar: 1e4 * 1.005 ** 10});
       // Sparplan: gleiche Raten auf dem Sparbuch, Kaufkraft wie im Rechner darüber
       const sp = async (was, jahre, rate = 2) => { const k = await kpi(), x = await stimmt(p, was, 'inf-sp', {kopf: `Nach ${jahre} Jahren`, name: 'Sparplan', satz: 'dem Sparplan', konto: zahl(k[1][1]), jahre, rate}); ok(was + '_wie_darueber', nah(zahl(x.anlage.wert), zahl(k[2][1]), 1.01) && x.satz.includes(`Eingezahlt hast du bis dahin ${k[0][1]}`), kurz([k, x.anlage, x.satz])); return k; };
-      ok('sparplan_kasten', (await lies(p, 'inf-sp'))?.offen && await davor(p, 'inf-sp') === 'stx-sp', kurz(await davor(p, 'inf-sp')));
+      ok('sparplan_kasten_erst_zu', (await lies(p, 'inf-sp'))?.offen === false && await davor(p, 'inf-sp') === 'stx-sp', kurz(await davor(p, 'inf-sp')));
+      await klapp(p, 'inf-sp');
       await sp('sparplan_20_jahre', 20);
       await wahl(p, 'sj40'); await sp('sparplan_40_jahre', 40);
       // Eine Inflation für alles: Auswahl im Sparplan und Regler im Kasten gehören zusammen
@@ -240,7 +243,7 @@ const LAEUFE = {
       await schieb(p, 'inf-sp-ir', 2);
       // Steuern mit der gewählten Teilfreistellung
       await betrag(p, 'rbetrag', 200000); await steuern(p, true);
-      const mit = await kost(), netto = tf => p.evaluate(([e, tf]) => window.anlageSteuer.netto({ertrag: e, teilfrei: tf}), [mit - 2e5, tf]);
+      const mit = await kost(), netto = tf => p.evaluate(([e, tf]) => window.anlageSteuer.rechne({ertrag: e, teilfrei: tf}).netto, [mit - 2e5, tf]);
       const tf0 = await p.evaluate(() => +document.querySelector('#stx-fd select[data-tf]').value), a = await lies(p, 'inf-fd');
       ok('fonds_nach_steuern', tf0 === 30 && nah(zahl(a.anlage.konto.slice(9)), 2e5 + await netto(.3), 1.6), kurz([tf0, a.anlage, 2e5 + await netto(.3)]));
       await p.selectOption('#stx-fd select[data-tf]', '0'); await p.waitForTimeout(350);
@@ -305,7 +308,8 @@ const LAEUFE = {
   async suche() {
     const s = await seite({hash: '#start', w: 1280, h: 900, warte: 1900}, RUHIG), p = s.page;
     for (const w of ['Inflation', 'Kaufkraft', 'Sparbuch', 'Inflationsrechner']) {
-      await p.evaluate(() => { window.anlageInflation.setzen({auf: false}); location.hash = 'start'; }); await p.waitForTimeout(500);
+      await p.evaluate(() => { location.hash = 'start'; }); await p.waitForTimeout(500);
+      ok('suche_vorher_zu_' + w, !(await lies(p)).offen, 'noch offen');
       await p.fill('#gsuche', w); await p.waitForTimeout(350);
       const L = await p.evaluate(() => [...document.querySelectorAll('[role=option]')].filter(o => o.checkVisibility()).slice(0, 3).map(o => o.innerText.replace(/\u00ad/g, '').replace(/[\u00a0\s]+/g, ' ').trim()));
       ok('suche_' + w, /Inflationsrechner/.test(L[0] || ''), kurz(L));
@@ -445,19 +449,19 @@ const LAEUFE = {
     const s = await auf(), p = s.page;
     await bank(p); await klapp(p); await schieb(p, 'inf-tg-ir', 3.5); await schieb(p, 'inf-tg-is', .2); await p.waitForTimeout(300);
     const l = await p.evaluate(() => JSON.parse(localStorage.getItem('anlageEinst')).infl);
-    ok('gespeichert', kurz(l) === kurz({auf: true, rate: 3.5, spar: .2}), kurz(l));
+    ok('gespeichert', kurz(l) === kurz({rate: 3.5, spar: .2}), kurz(l));
     await p.reload(); await p.waitForTimeout(1900);
-    const n = await lies(p);
-    ok('nach_neuladen_offen', n.offen && n.regler[0][3] === '3.5' && n.regler[1][3] === '0.2', kurz([n.offen, n.regler]));
-    // Einmal aufgeklappt gilt überall, wie beim Steuerrechner
+    const z0 = await lies(p); await klapp(p); const n = await lies(p);
+    ok('nach_neuladen_mit_den_werten', !z0.offen && n.offen && n.regler[0][3] === '3.5' && n.regler[1][3] === '0.2', kurz([z0.offen, n.offen, n.regler]));
+    // Die Werte gelten überall, offen ist nur, was man hier aufklappt
     await p.evaluate(() => { location.hash = 'festgeld'; }); await p.waitForTimeout(700);
-    const f = await lies(p, 'inf-fg');
-    ok('gilt_in_allen_bereichen', f?.da && f.offen && f.regler[0][3] === '3.5' && f.spar.name.includes('0,2 %'), kurz(f && [f.offen, f.regler, f.spar]));
+    const f0 = await lies(p, 'inf-fg'); await klapp(p, 'inf-fg'); const f = await lies(p, 'inf-fg');
+    ok('werte_gelten_in_allen_bereichen', f0?.da && !f0.offen && f.offen && f.regler[0][3] === '3.5' && f.spar.name.includes('0,2 %'), kurz(f && [f0.offen, f.offen, f.regler, f.spar]));
     // „Alles zurücksetzen“ in den Einstellungen stellt auch den Inflationsrechner auf Anfang
     await p.evaluate(() => window.anlageRahmen?.einstellungen?.() ?? document.getElementById('nset')?.click()); await p.waitForTimeout(300);
     await p.evaluate(() => document.getElementById('ereset').click()); await p.waitForTimeout(400);
     const z = await p.evaluate(() => [window.anlageInflation.zustand(), JSON.parse(localStorage.getItem('anlageEinst')).infl]);
-    ok('zurueckgesetzt', z.every(x => kurz({auf: x.auf, rate: x.rate, spar: x.spar}) === kurz({auf: false, rate: 2, spar: .5})), kurz(z));
+    ok('zurueckgesetzt', z.every(x => kurz(x) === kurz({rate: 2, spar: .5})), kurz(z));
     await s.zu('merken');
   },
 
@@ -478,7 +482,7 @@ const LAEUFE = {
   },
 
   // Wer etwas antippt oder schiebt, hat es unter dem Finger: Es bleibt an seinem Platz, auch wenn sich darüber etwas ändert (auf der Fondsseite
-  // geht mit einem Kasten auch der darüber auf). Chrome gleicht das von selbst aus, Safari nicht. Hier läuft deshalb alles wie in Safari
+  // rechnet ein offener Kasten weiter oben mit). Chrome gleicht das von selbst aus, Safari nicht. Hier läuft deshalb alles wie in Safari
   async ruhig() {
     const wieSafari = async p => { await p.addStyleTag({content: '*{overflow-anchor:none !important}'}); await p.evaluate(() => { const f = CSS.supports.bind(CSS); CSS.supports = (...a) => !/overflow-anchor/.test(a.join()) && f(...a); }); };
     let bewegt = 0;
@@ -517,8 +521,8 @@ const LAEUFE = {
       ['zahlen_neu', neu, 'Dez. 2026: 2,4 %', 'Im Schnitt 0,81 % (November 2026)', 2016, 2026, 1e4 * 95 / 125.3, '2,8 %'],
       ['zahlen_unsinn', {vpi: {2026: 9}, monat: {wert: 'viel', monat: '2026-12'}, sparbuch: null}, 'Nov. 2026: 2,6 %', 'Im Schnitt 0,78 % (Oktober 2026)', 2015, 2025, 1e4 * 94.5 / 121.9, '2,6 %'],
       ['zahlen_fehlen', null, 'Nov. 2026: 2,6 %', 'Im Schnitt 0,78 % (Oktober 2026)', 2015, 2025, 1e4 * 94.5 / 121.9, '2,6 %']]) {
-      const s = await auf(doc ? {dazu: {angebote: {pruef: PRUEF}, inflation: {zahlen: doc}}} : {}, {lokal: {...RUHIG.lokal, infl: {auf: true, rate: 2, spar: .5}}}), p = s.page;
-      await bank(p); await p.fill('#betrag', '10.000'); await schieb(p, 'inf-tg-ij', 10);
+      const s = await auf(doc ? {dazu: {angebote: {pruef: PRUEF}, inflation: {zahlen: doc}}} : {}, RUHIG), p = s.page;
+      await bank(p); await klapp(p); await p.fill('#betrag', '10.000'); await schieb(p, 'inf-tg-ij', 10);
       const x = await was(p);
       ok(name, x.knoepfe[1] === monat && x.sparbuch === schnitt && x.preis.includes(`10.000 € aus dem Jahr ${von} hatten ${bis} nur noch die Kaufkraft von ${ganz(wert)} (${rate} Inflation im Jahr)`), kurz(x));
       await s.zu(name);

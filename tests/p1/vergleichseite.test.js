@@ -42,16 +42,16 @@ const lies = p => p.evaluate(() => {
     ueber: [...document.querySelectorAll('#v-vergleich h1,#v-vergleich h2')].filter(sichtbar).map(h => h.tagName + ' ' + t(h)), ansicht: document.body.dataset.view,
   };
 });
-// Auswahl, Betrag, Dauer und Steuer vorbelegen und die Seite neu laden; wartet, bis alle Karten ihre Fakten haben
-async function mit(p, keys, {A = 10000, J = 5, steuer = null, hash = 'vergleich'} = {}) {
+// Auswahl, Betrag, Dauer, nach Steuern und die Steuerwerte vorbelegen und die Seite neu laden; wartet, bis alle Karten ihre Fakten haben
+async function mit(p, keys, {A = 10000, J = 5, netto = false, steuer = null, hash = 'vergleich'} = {}) {
   await p.evaluate(([L, e, st, hash]) => {
     localStorage.setItem('anlageVergleich', JSON.stringify(L));
     localStorage.setItem('anlageVergleichRechnung', JSON.stringify(e));
     const x = JSON.parse(localStorage.getItem('anlageEinst') || '{}');
-    x.steuer = {an: false, kirche: true, satz: 9, frei: 1000, est: 30, ...st};
+    x.steuer = {kirche: true, satz: 9, frei: 1000, est: 30, ...st};
     localStorage.setItem('anlageEinst', JSON.stringify(x));
     history.replaceState(null, '', '#' + hash);
-  }, [keys.map((k, i) => Array.isArray(k) ? {key: k[0], name: k[1], f: i} : {key: k, name: 'Gespeicherter Name ' + (i + 1), f: i}), {A, J}, steuer, hash]);
+  }, [keys.map((k, i) => Array.isArray(k) ? {key: k[0], name: k[1], f: i} : {key: k, name: 'Gespeicherter Name ' + (i + 1), f: i}), {A, J, netto}, steuer, hash]);
   await p.reload();
   await p.waitForFunction(n => document.querySelectorAll('#vkarten li[data-key]').length === n && !document.querySelector('#vkarten li.laedt'), keys.length, {timeout: 9000}).catch(() => {});
   await p.waitForTimeout(250);
@@ -212,17 +212,17 @@ const abgelt = v => v / (4 + .09) * (1 + .055 + .09);  // Abgeltungsteuer, Soli 
     ok('quelle_steht_dabei', qu.some(([f, k, h, r, t]) => f === 'steuer' && k === 'ak:' + AK[0] && h.startsWith('https://www.test.de/') && /noopener/.test(r) && t), kurz(qu));
 
     /* ---------- Nach Steuern ---------- */
-    const v7 = await mit(p, [K.fd, K.pg, K.tg, K.fg], {A: 50000, steuer: {an: true}});
+    const v7 = await mit(p, [K.fd, K.pg, K.tg, K.fg], {A: 50000, netto: true});
     const gf = 50000 * fonds(WELT).perf.y5 / 100, gt = tgSoll(tgEinfach, 50000, 5), gz = fgSoll(fgWahl, 50000, '24');
     const nf = gf - abgelt(Math.max(0, gf * .7 - 1000)), nt = gt - abgelt(Math.max(0, gt - 5000));
     ok('steuer_etf', nah(zahl(zu(v7, K.fd).pa), nf / 5, 2), `${zu(v7, K.fd).pa} erwartet ${(nf / 5).toFixed(2)} (vor Steuern ${(gf / 5).toFixed(2)})`);
     ok('steuer_gold_frei', nah(zahl(zu(v7, K.pg).pa), 50000 * metall(XGOLD).perf.y5 / 100 / 5, 1.5), zu(v7, K.pg).pa);
     ok('steuer_tagesgeld', nah(zahl(zu(v7, K.tg).pa), nt / 5, 2), `${zu(v7, K.tg).pa} erwartet ${(nt / 5).toFixed(2)}`);
     ok('steuer_festgeld', [1, 2].some(j => nah(zahl(zu(v7, K.fg).pa), (gz - abgelt(Math.max(0, gz - 1000 * j))) / 2, 2)), `${zu(v7, K.fg).pa} aus ${gz.toFixed(2)}`);
-    const an1 = await p.evaluate(() => ({schalter: document.getElementById('vnetto')?.checked, an: window.anlageSteuer.zustand().an}));
+    const lage = () => p.evaluate(() => ({schalter: document.getElementById('vnetto')?.checked, gemerkt: JSON.parse(localStorage.getItem('anlageVergleichRechnung')).netto})), an1 = await lage();
     await p.click('label[for="vnetto"]'); await p.waitForTimeout(500);
-    const v8 = await lies(p), an2 = await p.evaluate(() => ({schalter: document.getElementById('vnetto')?.checked, an: window.anlageSteuer.zustand().an}));
-    ok('steuer_schalter', an1.schalter === true && an1.an && an2.schalter === false && !an2.an && nah(zahl(zu(v8, K.fd).pa), gf / 5, 1.5), kurz([an1, an2, zu(v8, K.fd).pa]));
+    const v8 = await lies(p), an2 = await lage();
+    ok('steuer_schalter', an1.schalter === true && an1.gemerkt === true && an2.schalter === false && an2.gemerkt === false && nah(zahl(zu(v8, K.fd).pa), gf / 5, 1.5), kurz([an1, an2, zu(v8, K.fd).pa]));
     await s.zu('rechnung');
   }
 
@@ -288,6 +288,10 @@ const abgelt = v => v / (4 + .09) * (1 + .055 + .09);  // Abgeltungsteuer, Soli 
     await p.fill('#vbetrag', '20000'); await p.waitForTimeout(500);
     const t3 = await teil();
     ok('fondsteil_ab_zwei_fonds', !t1.h && /Fonds/.test(t2.h) && t2.zeilen > 8 && t2.spalten === 3 && t2.linien >= 2 && t2.erg.length > 40 && t3.erg !== t2.erg && /20\.000/.test(t3.erg), kurz([t1, {...t2, erg: t2.erg.slice(0, 160)}, t3.erg.slice(0, 160)]));
+
+    // Die Fonds im Detail stehen über „Worin unterscheiden sie sich?“
+    const folge = await p.evaluate(() => [...document.querySelectorAll('#v-vergleich h2')].filter(h => h.getClientRects().length).map(h => [h.textContent.trim(), Math.round(h.getBoundingClientRect().top)]).sort((a, b) => a[1] - b[1]).map(x => x[0]));
+    ok('fonds_im_detail_vor_den_unterschieden', folge.indexOf('Was bringt es?') === 0 && folge.indexOf('Die Fonds im Detail') > 0 && folge.indexOf('Worin unterscheiden sie sich?') === folge.indexOf('Die Fonds im Detail') + 1, JSON.stringify(folge));
 
     // Übersetzt in einen anderen Bereich und zurück: Neues ist da
     await geh(p, 'gold', 700);

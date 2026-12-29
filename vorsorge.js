@@ -174,7 +174,7 @@ const marken = (L, f) => L.map(v => [v, f(v)]);
 const wahl = (cls, name, vor, L, an) => `<div class="${cls}" role="radiogroup">${L.map(([v, t]) => `<input type="radio" name="${name}" id="${vor}${v || 'alle'}" value="${v}"${v === an ? ' checked' : ''}><label for="${vor}${v || 'alle'}">${esc(t)}</label>`).join('')}</div>`;
 const schalter = (id, text, an) => `<div class="grp"><div class="trow"><label class="sw" for="${id}">${text}<input type="checkbox" role="switch" id="${id}"${an ? ' checked' : ''}><span class="tr" aria-hidden="true"></span></label></div></div>`;
 const feld = (titel, inhalt, cls = '') => `<fieldset class="ctl ${cls}"><legend>${titel}</legend>${inhalt}</fieldset>`;
-const TEILE = [['rechner', 'Rechner'], ['varianten', 'Garantie und Versicherung'], ['angebote', 'Angebote'], ['fonds', 'Fonds'], ['finder', 'Dein Angebot'], ['wissen', 'Gut zu wissen']];
+const TEILE = [['finder', 'Dein Angebot'], ['rechner', 'Rechner'], ['varianten', 'Garantie und Versicherung'], ['angebote', 'Angebote'], ['fonds', 'Fonds'], ['wissen', 'Gut zu wissen']];
 const FONDSARTEN = [['welt', 'Welt-ETFs'], ['aktiv', 'Aktive Aktienfonds'], ['misch', 'Mischfonds'], ['sicher', 'Sicherer Teil'], ['std', 'In den Standarddepots']];
 const HAEUSER = {vb: ['Volksbank oder Raiffeisenbank', a => ['Union Investment', 'R+V'].includes(a.anbieter)], spk: ['Sparkasse', a => a.anbieter === 'Deka'],
   db: ['Deutsche Bank oder Postbank', a => /Deutsche[rn]? Bank/.test(a.name + ' ' + (a.text || ''))], coba: ['Commerzbank', a => a.anbieter === 'Commerzbank'], vers: ['Versicherung', a => a.vers && a.filiale === true]};
@@ -229,6 +229,23 @@ function bauen() {
       <li><b>Auszahlen</b><p>Ab 65 jeden Monat, nach Plan bis mindestens 85 oder lebenslang. Bis zu 30 % gibt es auf einmal. Erst jetzt zahlst du Steuern.</p></li>
     </ol>
     ${quellen('tip', 'biallo')}
+  </section>
+  <section class="wrap sec avsec" id="av-finder" aria-labelledby="avdh">
+    <h2 id="avdh">Dein Angebot</h2>
+    <p class="lead2">Vier Fragen, dann steht hier das günstigste Angebot, das dazu passt.</p>
+    <div class="card avs avfinder">
+      <div class="avgrid">
+        <form class="avin" id="avfinder" autocomplete="off" novalidate>
+          ${feld('Soll dein Geld garantiert sein?', wahl('seg', 'avqg', 'avqg-', [['0', 'Nein'], ['80', '80 %'], ['100', '100 %']], S.q.g))}
+          <div id="avqwbox">${feld('Wer wählt die Fonds?', wahl('chips', 'avqw', 'avqw-', [['standard', 'Fertige Mischung'], ['frei', 'Ich selbst'], ['gemanagt', 'Ein Verwalter']], S.q.w))}</div>
+          ${feld('Wo willst du abschließen?', wahl('seg', 'avqo', 'avqo-', [['online', 'Online'], ['ort', 'Vor Ort']], S.q.o))}
+          <div class="ctl" id="avqhbox" hidden><label for="avqh">Bei wem?</label><select id="avqh"><option value="">Egal</option>${Object.entries(HAEUSER).map(([k, h]) => `<option value="${k}"${k === S.q.haus ? ' selected' : ''}>${h[0]}</option>`).join('')}</select></div>
+          ${feld('Wie soll die Rente kommen?', wahl('seg', 'avqz', 'avqz-', [['plan', 'Nach Plan'], ['leib', 'Lebenslang'], ['egal', 'Egal']], S.q.z))}
+          <fieldset class="ctl"><legend>Wichtig ist mir auch</legend><div class="checks">${[['ohne', 'Keine Versicherung dahinter'], ['eigenheim', 'Geld fürs eigene Zuhause nutzen'], ['riester', 'Riester-Guthaben mitnehmen']].map(([k, t]) => `<label><input type="checkbox" id="avq${k}"${S.q[k] ? ' checked' : ''}>${t}</label>`).join('')}</div></fieldset>
+        </form>
+        <div class="avferg" id="avferg" aria-live="polite"></div>
+      </div>
+    </div>
   </section>
   <section class="wrap sec avsec" id="av-rechner" aria-labelledby="avrh">
     <h2 id="avrh">Was bringt es dir?</h2>
@@ -293,23 +310,6 @@ ${schritt(3, 'Was bekommst du im Monat?', s3)}
     <p class="fcount" id="avfcount" aria-live="polite"></p>
     <ol class="fip avfl" id="avfl"><li class="leer">Fonds werden geladen …</li></ol>
     <button type="button" class="pill ghost avmehr" id="avfalle">Alle erlaubten Fonds zeigen</button>
-  </section>
-  <section class="wrap sec avsec" id="av-finder" aria-labelledby="avdh">
-    <h2 id="avdh">Dein Angebot</h2>
-    <p class="lead2">Vier Fragen, dann steht hier das günstigste Angebot, das dazu passt.</p>
-    <div class="card avs avfinder">
-      <div class="avgrid">
-        <form class="avin" id="avfinder" autocomplete="off" novalidate>
-          ${feld('Soll dein Geld garantiert sein?', wahl('seg', 'avqg', 'avqg-', [['0', 'Nein'], ['80', '80 %'], ['100', '100 %']], S.q.g))}
-          <div id="avqwbox">${feld('Wer wählt die Fonds?', wahl('chips', 'avqw', 'avqw-', [['standard', 'Fertige Mischung'], ['frei', 'Ich selbst'], ['gemanagt', 'Ein Verwalter']], S.q.w))}</div>
-          ${feld('Wo willst du abschließen?', wahl('seg', 'avqo', 'avqo-', [['online', 'Online'], ['ort', 'Vor Ort']], S.q.o))}
-          <div class="ctl" id="avqhbox" hidden><label for="avqh">Bei wem?</label><select id="avqh"><option value="">Egal</option>${Object.entries(HAEUSER).map(([k, h]) => `<option value="${k}"${k === S.q.haus ? ' selected' : ''}>${h[0]}</option>`).join('')}</select></div>
-          ${feld('Wie soll die Rente kommen?', wahl('seg', 'avqz', 'avqz-', [['plan', 'Nach Plan'], ['leib', 'Lebenslang'], ['egal', 'Egal']], S.q.z))}
-          <fieldset class="ctl"><legend>Wichtig ist mir auch</legend><div class="checks">${[['ohne', 'Keine Versicherung dahinter'], ['eigenheim', 'Geld fürs eigene Zuhause nutzen'], ['riester', 'Riester-Guthaben mitnehmen']].map(([k, t]) => `<label><input type="checkbox" id="avq${k}"${S.q[k] ? ' checked' : ''}>${t}</label>`).join('')}</div></fieldset>
-        </form>
-        <div class="avferg" id="avferg" aria-live="polite"></div>
-      </div>
-    </div>
   </section>
   <section class="wrap sec avsec" id="av-wissen" aria-labelledby="avkh">
     <h2 id="avkh">Gut zu wissen</h2>
@@ -559,7 +559,7 @@ function rechnen() {
   schritt1(); schritt2(); schritt3(); varianten();
   speichern();
   clearTimeout(planT);
-  planT = setTimeout(() => { mittel(); angebote(); fragen(); }, 120);
+  planT = setTimeout(() => { mittel(); angebote(); vorschlagKosten(); }, 120);
 }
 
 /* ---------- Angebote ---------- */
@@ -731,6 +731,7 @@ const fertig = q => q.g && (q.g !== '0' || q.w) && q.o && q.z;
 function fragen() {
   const q = S.q, el = $('avferg');
   if (!el) return;
+  el.ariaLive = 'polite';
   $('avqwbox').hidden = !!q.g && q.g !== '0';
   $('avqhbox').hidden = q.o !== 'ort';
   if (!S.A.size) { el.innerHTML = `<p class="avfleer">${esc(S.fehler || 'Angebote werden geladen …')}</p>`; return; }
@@ -738,7 +739,7 @@ function fragen() {
   const v = vorschlag(q);
   if (!v) { el.innerHTML = '<p class="avfleer">Dafür nennt noch kein Anbieter seine Kosten. Schau in ein paar Wochen wieder vorbei.</p>'; return; }
   const a = v.a, k = kost(a), w = [
-    `${vorsatz(a) + pz(k)} Kosten im Jahr${a.plus ? ' mit einem Welt-ETF' : ''}, bis zur Rente ${eur0(verlust(a))}.${v.zahl > 1 && !v.weg.length ? ' Weniger kostet kein passendes Angebot.' : ''}`,
+    v.zahl > 1 && !v.weg.length ? 'Weniger kostet kein passendes Angebot.' : '',
     ok(a.jetzt) && a.jetzt < a.kosten ? `Zurzeit ${erstText(a)}.` : '',
     a.garantie ? `Zum Rentenbeginn sind ${a.garantie}${NB}% von Einzahlungen und Zulagen sicher.` : a.art === 'standard' ? 'Zwei fertige Fonds, vor der Rente wird von selbst umgeschichtet.' : a.art === 'frei' ? (a.etf ? `Du wählst aus ${nf(0).format(a.etf)} ETFs.` : 'Du wählst die Fonds selbst.') : 'Um die Fonds kümmert sich der Anbieter.',
     a.vers === true ? `Dahinter steckt eine Versicherung${a.partner ? `: ${a.partner}` : ''}.` : a.vers === false ? 'Keine Versicherung, die Fonds liegen in deinem Depot.' : '',
@@ -746,8 +747,16 @@ function fragen() {
     q.z === 'leib' && a.rente ? 'Zahlt auf Wunsch lebenslang.' : '', a.fix ? `Dazu kommen ${eurG(a.fix)} fest im Jahr.` : ''].filter(Boolean);
   el.innerHTML = `<div class="avfk" data-angebot="${a.id}"><p class="avfh">${v.weg.length ? 'Am nächsten kommt' : 'Das passt zu dir'}</p><div class="avfz">${logo(a, 'lg-row')}<div><b>${esc(a.anbieter)}</b><span>${esc(a.name)}</span></div></div>`
     + (v.weg.length ? `<p class="avfn">Genau dafür gibt es noch kein Angebot mit bekannten Kosten. Dieses passt nicht bei: ${esc(und(v.weg))}.</p>` : '')
+    + `<div class="avangz">${fk(vorsatz(a) + pz(k), a.plus ? 'Kosten mit Welt-ETF' : 'Kosten im Jahr')}${fk(eur0(verlust(a)), 'Kosten bis zur Rente')}</div>`
     + `<ul class="avfw">${w.map(t => `<li>${esc(fest(t))}</li>`).join('')}</ul><div class="avfb"><button type="button" class="pill" data-rechne="${a.id}">Damit rechnen</button><button type="button" class="linkbtn" data-zeige="${a.id}">Alle Einzelheiten</button>${a.url ? link('Zum Anbieter ›', a.url) : ''}</div>`
     + '<p class="cnote">Ausgewählt nach Kosten und deinen Antworten, keine Anlageberatung.</p></div>';
+}
+// Der Rechner steht darunter: Von dort ändert sich nur diese Zahl, sonst würde er beim Ziehen springen
+function vorschlagKosten() {
+  const el = $('avferg'), k = el.querySelector('[data-angebot]'), a = k && S.A.get(k.dataset.angebot);
+  if (!a) return;
+  el.ariaLive = 'off';
+  k.querySelector('.fk:last-child b').textContent = eur0(verlust(a));
 }
 
 /* ---------- Startseite, Suche, Vergleich über alle Anlagearten ---------- */

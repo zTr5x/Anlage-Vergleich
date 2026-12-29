@@ -503,6 +503,9 @@ const LAEUFE = {
     const frag = async o => { for (const [k, v] of Object.entries(o)) await filter(p, k === 'haus' ? 'avqh' : 'avq' + k + (typeof v === 'boolean' ? '' : '-' + v), v); await p.waitForTimeout(120); return erg(); };
     // unabhängig nachgerechnet: günstigstes Angebot mit bekannten Kosten und bekanntem Start, das zu allen Antworten passt
     const beste = f => ALLE.filter(a => kost(a) !== null && a.start && f(a)).sort((a, b) => kost(a) - kost(b))[0];
+    const ORT = await p.evaluate(() => ({teile: [...document.querySelectorAll('#av-inhalt > section')].map(e => e.id.slice(3)), leiste: [...document.querySelectorAll('.avsprung a')].map(a => a.hash.replace('#altersvorsorge-', ''))}));
+    ok('steht_ueber_dem_rechner', ORT.teile.join() === 'was,finder,rechner,varianten,angebote,fonds,wissen', kurz(ORT.teile));
+    ok('leiste_in_derselben_reihenfolge', ORT.leiste.join() === ORT.teile.slice(1).join(), kurz(ORT.leiste));
     let e = await erg();
     ok('ohne_antworten_noch_kein_vorschlag', !e.ids.length && /antwort/i.test(e.text), kurz(e));
     e = await frag({g: '0', w: 'standard', o: 'online', z: 'egal'});
@@ -537,9 +540,38 @@ const LAEUFE = {
     ok('texte_sauber', !SCHLIMM.test(e.text), e.text);
     // Knopf: damit rechnen
     e = await frag({g: '0', o: 'online'});
-    await p.evaluate(() => document.querySelector('#avferg button[data-rechne]').click()); await p.waitForTimeout(500);
-    ok('vorschlag_rechnen', await p.evaluate(() => +document.getElementById('avkosten').value) === kost(A[e.ids[0]]), kurz(e.ids));
+    await p.evaluate(() => { const b = document.querySelector('#avferg button[data-rechne]'); b.focus(); b.click(); }); await p.waitForTimeout(500);
+    const a = A[e.ids[0]];
+    ok('vorschlag_rechnen', await p.evaluate(() => +document.getElementById('avkosten').value) === kost(a), kurz(e.ids));
+    const N = await p.evaluate(() => ({y: Math.round(document.getElementById('avs2').getBoundingClientRect().top), wahl: document.getElementById('avangq').value, fokus: document.activeElement?.dataset.rechne}));
+    ok('springt_zum_rechner', N.y > -30 && N.y < 140 && N.wahl.startsWith(a.anbieter), kurz(N));
+    ok('knopf_behaelt_den_fokus', N.fokus === a.id, kurz(N));
+    // Die Kosten bis zur Rente im Vorschlag folgen dem Rechner darunter
+    const falsch = [];
+    for (const eigen of [10, 60, 210, 570]) {
+      await stell(p, {eigen});
+      const t = (await erg()).text, soll = eur(rund(spar(artVon(a), 0, {eigen}).wert - spar(artVon(a), kost(a), {eigen, fix: a.fix || 0}).wert));
+      if (!t.includes(soll + ' Kosten bis zur Rente')) falsch.push([eigen, soll, t.slice(0, 200)]);
+    }
+    ok('kosten_folgen_dem_rechner', !falsch.length, kurz(falsch));
     await s.zu('finder');
+  },
+
+  /* ---------- Der Vorschlag steht über dem Rechner: Wer unten zieht, darf oben nichts verschieben ---------- */
+  async ruhig() {
+    const s = await auf({w: 344, h: 844}), p = s.page, falsch = [];
+    for (const [w, L] of [[344, ['g-0', 'w-frei', 'o-online', 'z-egal']], [350, ['w-standard', 'o-ort']], [356, []], [356, ['z-leib']], [374, ['g-80']], [320, []]]) {
+      await p.setViewportSize({width: w, height: 844});
+      for (const id of L) await filter(p, 'avq' + id);
+      const H = new Map();
+      for (const eigen of [10, 60, 150, 300, 570]) {
+        await stell(p, {eigen}, 170);
+        H.set(eigen, await p.evaluate(() => Math.round(document.getElementById('av-finder').getBoundingClientRect().height)));
+      }
+      if (new Set(H.values()).size !== 1) falsch.push([w, L.join(), ...H]);
+    }
+    ok('rechner_springt_nicht', !falsch.length, kurz(falsch));
+    await s.zu('ruhig');
   },
 
   /* ---------- Wissen, Quellen, Texte ---------- */

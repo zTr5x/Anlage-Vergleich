@@ -268,7 +268,7 @@ function bauen() {
     </div>
 ${schritt(1, 'Was legt der Staat drauf?', s1, '<details class="fiwie" id="avweg1"><summary>So entsteht der Steuervorteil</summary><div id="avweg1t"></div></details>')}
 ${schritt(2, 'Was wird daraus?', s2)}
-${schritt(3, 'Was bekommst du im Monat?', s3)}
+${schritt(3, 'Was bekommst du im Monat?', s3, '<p class="avrlink">Dazu kommt deine gesetzliche Rente. <a href="#rente-gesamt">Alles zusammen ausrechnen ›</a></p>')}
     </form>
     <div class="inf" id="inf-av" hidden></div>
     <p class="cnote">Alle Ergebnisse sind Modellrechnungen, keine Zusagen. Sie rechnen mit den Regeln und dem Steuertarif von heute.</p>
@@ -415,7 +415,7 @@ function verdrahten() {
     else if (/^avq(eigenheim|riester|ohne)$/.test(t.id)) q[t.id.slice(3)] = t.checked;
     fragen();
   });
-  document.querySelector('.avsprung').addEventListener('click', e => {
+  document.querySelector('#v-vorsorge .avsprung').addEventListener('click', e => {
     const a = e.target.closest('a');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
     // Steht der Teil schon in der Adresse, gibt es keinen neuen Aufruf der Ansicht
@@ -835,7 +835,15 @@ function vglFakten(id) {
       ['Fonds', fonds || (a.etf ? `${nf(0).format(a.etf)} ETFs zur Auswahl` : '')], ['Start', tagLang(a.start)], ['Stand', tagLang(a.stand || S.stand)]].filter(z => z[1]).map(([n, t]) => [n, N.kuerze(fest(t), 200)]),
   };
 }
-Object.assign(D(), {avSuche: suche, avVgl: vglFakten, avZeige: zeigeAngebot});
+/* Für den Rentenrechner: was die Angaben aus diesem Rechner mit einem anderen Alter im Monat ergeben, in Euro von dann und vor Steuern.
+   pflichtig: Anteil, der versteuert wird. null: Zum Ansparen ist es zu spät */
+function rente({alter, rente: beginn}) {
+  const ab = Math.min(GRENZEN.rente[1], Math.max(GRENZEN.rente[0], Math.floor(beginn)));
+  if (alter >= ab) return null;
+  const x = spar(S.art, S.kosten, {alter, rente: ab, fix: gewaehlt()?.fix || 0}), z = V.rente(x, {rente: ab, form: S.form, bis: S.bis, rendite: S.qr, faktor: S.faktor, einmal: S.einmal, satz: 100, jahre: x.jahre});
+  return {monat: z.monat, pflichtig: z.monat > 0 ? 1 - z.monatNetto / z.monat : 1, ab, bis: S.form === 'plan' ? S.bis : 0, eigen: S.eigen};
+}
+Object.assign(D(), {avSuche: suche, avVgl: vglFakten, avZeige: zeigeAngebot, avRente: rente});
 
 /* ---------- Ansicht ---------- */
 function springe(teil, sofort) {

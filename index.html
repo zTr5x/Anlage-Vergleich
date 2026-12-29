@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--web:kopf-->
 <title>Anlage-Vergleich</title>
-<meta name="claude:search" content="Persönlicher Anlage-Vergleich für über 900 Fonds und ETFs, Tagesgeld, Festgeld, rund 2.300 Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Bausparen und Darlehen. Der Bereich Altersvorsorgedepot erklärt die Förderung, rechnet Zulagen, Steuervorteil und Rente aus und vergleicht gut 100 Angebote mit ihren Kosten und der Frage, ob eine Versicherung dahintersteckt. Ein Anlage-Finder gibt genau eine Empfehlung, eine Vergleichsseite stellt bis zu fünf Anlagen nebeneinander. Bei den Geldanlagen zeigen ein Steuerrechner und ein Inflationsrechner, was übrig bleibt.">
+<meta name="claude:search" content="Persönlicher Anlage-Vergleich für über 900 Fonds und ETFs, Tagesgeld, Festgeld, rund 2.300 Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Bausparen und Darlehen. Der Rentenrechner zeigt gesetzliche und weitere Renten nach Abzügen, die Ausgaben im Alter und die Rentenlücke in heutigem Geld. Der Bereich Altersvorsorgedepot rechnet Förderung und Rente aus und vergleicht gut 100 Angebote. Ein Anlage-Finder gibt genau eine Empfehlung, eine Vergleichsseite stellt bis zu fünf Anlagen nebeneinander, Steuer- und Inflationsrechner zeigen, was übrig bleibt.">
 <script>try{const j=k=>{try{const x=JSON.parse(localStorage.getItem(k)||'null');return x&&typeof x==='object'?x:{}}catch(e){return{}}},o=j('anlageEinst'),r=document.documentElement,v2=o.v===2,a=typeof o.t==='number'&&o.t>0?{}:j('anlageVorgaben'),m=['auto','hell','dunkel'].includes(a.modus)?(a.modus==='auto'?'':a.modus):o.modus==='hell'||o.modus==='dunkel'?o.modus:v2&&o.modus==='auto'?'':'dunkel',t=['blau','gruen','orange','tuerkis','violett','pink'].includes(a.thema)?a.thema:v2?o.thema:{tuerkis:'tuerkis',beere:'pink'}[o.palette];if(m)r.dataset.modus=m;if(['gruen','orange','tuerkis','violett','pink'].includes(t))r.dataset.thema=t;if(o.leiste==='fest')r.dataset.leiste='fest';if(o.bewegung===false)r.dataset.bewegung='aus'}catch(e){document.documentElement.dataset.modus='dunkel'}</script>
 <script>
 /* Absturz-Protokoll (nur zur Fehlersuche): merkt sich im Browser die letzten Schritte, also welcher Bereich
@@ -515,13 +515,14 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 .t-fg{--k0:#032b2b;--k1:#07696a;--k2:#2fbdb1;--kb:#ddfcf6;--bk:1.3}
 .t-an{--k0:#230a38;--k1:#64279c;--k2:#ac66dc;--kb:#f5e8ff;--bk:1.1}
 .t-av{--k0:#260b30;--k1:#9c3560;--k2:#f4905c;--kb:#fff4e6;--bk:1.35}
+.t-rt{--k0:#0d1b33;--k1:#2b5587;--k2:#e6c795;--kb:#fff3e0;--bk:1.3}
 .t-em{--k0:#2b1d03;--k1:#7a5508;--k2:#c99a2e;--bk:1.5}
 .t-kr{--k0:#090d20;--k1:#1c2857;--k2:#4d63b8;--bk:1.25}
 .t-aa{--k0:#3a0522;--k1:#a11b62;--k2:#ee61a4;--kb:#ffe6f1;--bk:1.2}
 .t-bsv{--k0:#062b22;--k1:#0b6a4f;--k2:#2aa67b;--bk:1.15}
 .t-dl{--k0:#3a1502;--k1:#a4510b;--k2:#ef8f35;--kb:#fff0dd;--bk:1.5}
 .t-vg{--k0:#2b0407;--k1:#780d14;--k2:#c22d34;--kb:#ffe9e4;--bk:1.3}
-.b-fonds,.b-aktien,.b-edelmetalle,.b-krypto,.b-bauspar,.b-vorsorge{color:#fff}
+.b-fonds,.b-aktien,.b-edelmetalle,.b-krypto,.b-bauspar,.b-vorsorge,.b-rente{color:#fff}
 .b-tagesgeld{color:var(--blue)}
 .b-festgeld{color:light-dark(#0b7373,#5ad1c3)}
 .b-anleihen{color:light-dark(#7d3cb5,#c99cf0)}
@@ -571,6 +572,7 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 .hg-satz.b-aa{--hgf:light-dark(#d1407f,#b82a68);--hoch:30}
 .hg-satz.b-bauspar{color:light-dark(#0b6a4f,#fff);--hgf:light-dark(#0b9a6e,#0d8a66);--hoch:35}
 .hg-satz.b-vorsorge{color:light-dark(#a8324f,#fff);--hgf:light-dark(#e0705a,#b23a5c);--hoch:42}
+.hg-satz.b-rente{color:light-dark(#2f5f96,#fff);--hgf:light-dark(#4f86c2,#2f5d99);--hoch:44}
 .hg-satz.b-darlehen{--hgf:light-dark(#d9771c,#b85c12);--hoch:48}
 .hg .k-auf{color:light-dark(#1f9d4d,#8ff0a4)}
 .hg .k-ab{color:light-dark(#d8453a,#ffb3ad)}
@@ -992,7 +994,7 @@ button.vkn:hover>span{text-decoration:underline}
 .vchk{width:14px;height:14px;flex:none;fill:none;stroke:var(--up);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media(prefers-reduced-motion:no-preference){.bt i{transition:width .3s ease}}
 .foot [data-fuer]{display:none}
-body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [data-fuer~=tagesgeld],body[data-view=aa] .foot [data-fuer~=aa],body[data-view=bauspar] .foot [data-fuer~=bauspar],body[data-view=festgeld] .foot [data-fuer~=festgeld],body[data-view=darlehen] .foot [data-fuer~=darlehen],body[data-view=edelmetalle] .foot [data-fuer~=edelmetalle],body[data-view=krypto] .foot [data-fuer~=krypto],body[data-view=vorsorge] .foot [data-fuer~=vorsorge],body[data-view=aktien] .foot [data-fuer~=aktien],body[data-view=anleihen] .foot [data-fuer~=anleihen],body[data-view=fonds] .foot [data-fuer~=fonds],body[data-view=detail] .foot [data-fuer~=fonds],body[data-view=vergleich] .foot [data-fuer~=vergleich]{display:block}
+body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [data-fuer~=tagesgeld],body[data-view=aa] .foot [data-fuer~=aa],body[data-view=bauspar] .foot [data-fuer~=bauspar],body[data-view=festgeld] .foot [data-fuer~=festgeld],body[data-view=darlehen] .foot [data-fuer~=darlehen],body[data-view=edelmetalle] .foot [data-fuer~=edelmetalle],body[data-view=krypto] .foot [data-fuer~=krypto],body[data-view=rente] .foot [data-fuer~=rente],body[data-view=vorsorge] .foot [data-fuer~=vorsorge],body[data-view=aktien] .foot [data-fuer~=aktien],body[data-view=anleihen] .foot [data-fuer~=anleihen],body[data-view=fonds] .foot [data-fuer~=fonds],body[data-view=detail] .foot [data-fuer~=fonds],body[data-view=vergleich] .foot [data-fuer~=vergleich]{display:block}
 /* Bausparen */
 .bsrech{padding:clamp(20px,3.4vw,32px)}
 .bsin{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -1329,7 +1331,8 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .avs .fiwie{max-width:40em}
 .avs .fiwie dl{max-width:26em;margin:12px 0;color:var(--ink)}
 .avzw{margin-top:20px;font-size:14px;font-weight:600}
-#v-vorsorge .cr>i{border-radius:0 5px 5px 0;background:var(--c,var(--av))}
+.avrlink{margin-top:clamp(18px,2.6vw,26px);font-size:16px;line-height:1.45}
+:is(#v-vorsorge,#v-rente) .cr>i{border-radius:0 5px 5px 0;background:var(--c,var(--av))}
 .averg .cmp{gap:12px;margin-top:10px}
 .averg .cr{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
 .averg .cr>span{grid-column:1/-1}
@@ -1351,6 +1354,47 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
   .avferg{position:static}
 }
 @media(max-width:374px){.avg1{font-size:14px}.avin .seg label{font-size:13px}}
+/* Rente: Aufbau wie bei der Altersvorsorge (.av…), dazu die Angaben oben, die Liste weiterer Renten, die Ausgaben in zwei Spalten und die Wege aus der Lücke */
+#v-rente{--av:light-dark(#2a5a94,#9cc4f5);--avg:light-dark(#e9f1fa,#172433);--avt:light-dark(#46586c,#b9c9da)}
+#v-rente .avh i{color:light-dark(#fff,#0d1b33)}
+#v-rente .rglk{flex-wrap:wrap}
+.rtkopf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px}
+.rtzu{font-size:clamp(21px,2.6vw,28px);line-height:1.2;font-weight:700;letter-spacing:-.015em}
+.rtich{display:grid;gap:24px clamp(24px,3.6vw,44px);grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;margin-top:22px}
+.rtich .bshint{margin-top:10px}
+.rterz{margin-top:12px}
+.rtdazu{display:flex;flex-wrap:wrap;gap:8px}
+.rtplus{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 15px 6px 12px;border:0;border-radius:980px;background:var(--seg);color:var(--ink);font-size:15px;font-weight:500;cursor:pointer}
+.rtplus:disabled{opacity:.45;cursor:default}
+.rtplus svg,.rtweg svg{flex:none;width:12px;height:12px;fill:none;stroke:var(--av);stroke-width:2.2;stroke-linecap:round}
+.rtteile{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.rtteile>li{display:grid;gap:18px;padding:14px 16px 18px;border:1px solid var(--line);border-radius:18px}
+.rttk{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rttk b{font-size:17px;font-weight:600;line-height:1.3}
+.rtweg{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;margin:-6px -10px -10px 0;border:0;border-radius:50%;background:none;cursor:pointer}
+.rtweg svg{stroke:var(--mut)}
+.rttf{display:grid;gap:18px}
+.rtteile .bshint{margin-top:0}
+.rttf .bshint{margin-top:10px}
+.rtpl{display:grid;gap:22px 26px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.rtpl .rglk b{font-size:21px}
+.rtpl .bshint{margin-top:8px}
+#rtp-miete-box,.rtpl .rtphin{grid-column:1/-1}
+.rtpl .rtphin{margin-top:-10px}
+.rtpl .rglm span:only-child{left:calc(14px + (100% - 28px)*var(--f));right:auto;transform:translateX(-.42em)}
+.rthebel{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.rthebel li{padding:14px 16px;border:1px solid var(--line);border-radius:16px}
+.rthebel b{display:block;font-size:15px;font-weight:600;line-height:1.35}
+.rthebel strong{display:block;margin-top:2px;font-size:23px;font-weight:700;line-height:1.2;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--av)}
+.rthebel p{margin-top:4px;font-size:14px;line-height:1.45;color:var(--mut)}
+.rthebel a,.rtteile .bshint a{white-space:nowrap}
+.rtgegen{margin-top:18px}
+.rtverlauf{margin-top:clamp(24px,3.4vw,36px)}
+.rtverlauf .avzw{margin:0 0 12px}
+#rtlegende i.infv{background:var(--down);opacity:.4}
+@media(min-width:860px){.rtbreit .avgrid{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
+@media(max-width:700px){.rtich{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.rtpl{grid-template-columns:minmax(0,1fr)}}
 /* Garantie und Versicherung */
 .avszw{max-width:560px;margin-top:24px}
 .avszw+.avszt{min-height:3em}
@@ -1364,7 +1408,7 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .avv .cr{grid-template-columns:10.6em minmax(0,1fr) 6.2em}
 .avv .cr>b{font-size:18px;font-weight:700;letter-spacing:-.01em;text-align:right;white-space:nowrap}
 .avv .cr.nix>b{grid-column:2/-1;font-size:14px;font-weight:400;letter-spacing:0;text-align:left;color:var(--mut)}
-@media(prefers-reduced-motion:no-preference){#v-vorsorge .cr>i,#v-vorsorge .segbar i{transition:width .25s ease,flex-grow .25s ease}}
+@media(prefers-reduced-motion:no-preference){:is(#v-vorsorge,#v-rente) :is(.cr>i,.segbar i){transition:width .25s ease,flex-grow .25s ease}}
 @media(max-width:900px){.avv>li{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.avv .cr{grid-template-columns:minmax(0,1fr) auto}.avv .cr.nix{gap:0}.avv .cr.nix>b{grid-column:1/-1}}
 /* Wie die Märkte laufen: auf jedem Knopf ein Wort und die Zahl, darunter ein Satz dazu */
@@ -2003,6 +2047,8 @@ a.eila:hover #eilkopf{text-decoration:underline}
     <a href="#tagesgeld" data-nav="tagesgeld"><span class="sbi" style="--ic:#2e9e4f" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M5 13 13 5"/><circle cx="5.6" cy="5.6" r="1.6"/><circle cx="12.4" cy="12.4" r="1.6"/></svg></span>Tagesgeld</a>
     <a href="#festgeld" data-nav="festgeld"><span class="sbi" style="--ic:#0b7373" aria-hidden="true"><svg viewBox="0 0 18 18"><rect x="3.5" y="8" width="11" height="7.5" rx="1.8"/><path d="M6 8V6.2a3 3 0 0 1 6 0V8"/></svg></span>Festgeld</a>
     <a href="#bausparen" data-nav="bauspar"><span class="sbi" style="--ic:#0b7a5a" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2.5 8.5 9 3l6.5 5.5"/><path d="M4.5 7v8h9V7"/><path d="M7.5 15v-4h3v4"/></svg></span>Bausparen</a>
+    <p class="sbh">Vorsorge</p>
+    <a href="#rente" data-nav="rente"><span class="sbi" style="--ic:#2a7ba3" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2.8 7.2 9 3l6.2 4.2zM2.8 15.2h12.4M5 9.5v3.4M9 9.5v3.4M13 9.5v3.4"/></svg></span>Rente</a>
     <a href="#altersvorsorge" data-nav="vorsorge"><span class="sbi" style="--ic:#86345f" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2.5 13h13M5 13a4 4 0 0 1 8 0"/><path d="M9 4v1.9M3.9 6.9l1.3 1.3M14.1 6.9l-1.3 1.3"/></svg></span>Altersvorsorge</a>
     <p class="sbh">Anlegen</p>
     <a href="#fonds" data-nav="fonds"><span class="sbi" style="--ic:#0a66d8" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2.5 13.5 6.5 9l3 2.5 6-6.5"/><path d="M11.5 5h4v4"/></svg></span>Fonds und ETFs</a>
@@ -2119,6 +2165,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
           <a href="#edelmetalle"><span class="sbi" style="--ic:#b07d0b" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2.5 14.5 4.6 9h8.8l2.1 5.5z"/><path d="M6 9l.9-3h4.2l.9 3"/></svg></span>Edelmetalle</a>
           <a href="#krypto"><span class="sbi" style="--ic:#4f6282" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 2.4 14.8 5.7v6.6L9 15.6l-5.8-3.3V5.7z"/><path d="M3.4 5.8 9 9l5.6-3.2M9 9v6.4"/></svg></span>Kryptowährungen</a>
           <a href="#bausparen"><span class="sbi" style="--ic:#0b7a5a" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2.5 8.5 9 3l6.5 5.5"/><path d="M4.5 7v8h9V7"/><path d="M7.5 15v-4h3v4"/></svg></span>Bausparen</a>
+          <a href="#rente"><span class="sbi" style="--ic:#2a7ba3" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2.8 7.2 9 3l6.2 4.2zM2.8 15.2h12.4M5 9.5v3.4M9 9.5v3.4M13 9.5v3.4"/></svg></span>Rente</a>
           <a href="#altersvorsorge"><span class="sbi" style="--ic:#86345f" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2.5 13h13M5 13a4 4 0 0 1 8 0"/><path d="M9 4v1.9M3.9 6.9l1.3 1.3M14.1 6.9l-1.3 1.3"/></svg></span>Altersvorsorge</a>
           <a href="#darlehen"><span class="sbi" style="--ic:#c2620e" aria-hidden="true"><svg viewBox="0 0 18 18"><circle cx="6" cy="9" r="3.2"/><path d="M9.2 9h6.3M12.6 9v2.6M15.5 9v2.2"/></svg></span>Darlehen</a>
         </div>
@@ -2131,12 +2178,13 @@ a.eila:hover #eilkopf{text-decoration:underline}
   <section class="wrap tsec" aria-labelledby="tsh">
     <h2 class="tsh" id="tsh">Alle Vergleiche</h2>
     <ul class="tiles">
+      <li class="tile t-rt"><h3><a class="tcl" href="#rente">Rente</a></h3><p class="tbig" id="t-rt-zins"></p><p class="tlive" id="t-rt-live"></p></li>
+      <li class="tile t-av"><h3><a class="tcl" href="#altersvorsorge">Alters&shy;vorsorge</a></h3><p class="tbig" id="t-av-zins"></p><p class="tlive" id="t-av-live"></p></li>
       <li class="tile t-fonds"><h3><a class="tcl" href="#fonds">Fonds</a></h3><p class="tbig" id="t-fonds-zins"></p><p class="tlive" id="t-fonds-live"></p></li>
       <li class="tile t-tg"><h3><a class="tcl" href="#tagesgeld">Tages&shy;geld</a></h3><p class="tbig" id="t-tg-zins"></p><p class="tlive" id="t-tg-live"></p></li>
       <li class="tile t-ak"><h3><a class="tcl" href="#aktien">Aktien</a></h3><p class="tbig" id="t-ak-zins"></p><p class="tlive" id="t-ak-live"></p></li>
       <li class="tile t-fg"><h3><a class="tcl" href="#festgeld">Fest&shy;geld</a></h3><p class="tbig" id="t-fg-zins"></p><p class="tlive" id="t-fg-live"></p></li>
       <li class="tile t-an"><h3><a class="tcl" href="#anleihen">Anleihen</a></h3><p class="tbig" id="t-an-zins"></p><p class="tlive" id="t-an-live"></p></li>
-      <li class="tile t-av"><h3><a class="tcl" href="#altersvorsorge">Alters&shy;vorsorge</a></h3><p class="tbig" id="t-av-zins"></p><p class="tlive" id="t-av-live"></p></li>
       <li class="tile t-em"><h3><a class="tcl" href="#edelmetalle">Edel&shy;metalle</a></h3><p class="tbig" id="t-em-zins"></p><p class="tlive" id="t-em-live"></p></li>
       <li class="tile t-kr"><h3><a class="tcl" href="#krypto">Krypto</a></h3><p class="tbig" id="t-kr-zins"></p><p class="tlive" id="t-kr-live"></p></li>
       <li class="tile t-bsv"><h3><a class="tcl" href="#bausparen">Bau&shy;sparen</a></h3><p class="tbig" id="t-bsv-zins"></p><p class="tlive" id="t-bsv-live"></p></li>
@@ -2486,6 +2534,15 @@ a.eila:hover #eilkopf{text-decoration:underline}
   <div id="kr-inhalt"></div>
 </div>
 
+<div class="view" id="v-rente" hidden>
+  <header class="wrap hero mitbild">
+    <h1 tabindex="-1">Deine Rente</h1>
+    <p class="lead">Was kommt im Alter jeden Monat an, was brauchst du zum Leben, und was fehlt?</p>
+    <p class="stand" id="rtstand"></p>
+  </header>
+  <div id="rt-inhalt"></div>
+</div>
+
 <div class="view" id="v-vorsorge" hidden>
   <header class="wrap hero mitbild">
     <h1 tabindex="-1">Alters&shy;vorsorge&shy;depot</h1>
@@ -2667,6 +2724,11 @@ a.eila:hover #eilkopf{text-decoration:underline}
       <p>Kurse und Tageskurse der Währungen von der Krypto-Übersicht von <a href="https://www.comdirect.de/inf/maerkte/kryptowaehrungen.html" target="_blank" rel="noopener">comdirect.de</a>, Euro-Referenzkurs der <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.de.html" target="_blank" rel="noopener">EZB</a>, Kosten der Börsen aus dem <a href="https://www.finanzfluss.de/vergleich/krypto-boersen/" target="_blank" rel="noopener">Vergleich von finanzfluss.de</a>. Was Volksbanken und Sparkassen anbieten und was für die Steuer gilt, steht mit den Links im Bereich Kryptowährungen (Stand 23.12.2026). Zeichen der Währungen: Paket <a href="https://www.npmjs.com/package/cryptocurrency-icons" target="_blank" rel="noopener">cryptocurrency-icons</a> (CC0).</p>
       <p>Angaben ohne Gewähr, keine Anlageberatung und keine Steuerberatung. Kryptowährungen können ganz wertlos werden und sind nicht durch die Einlagensicherung geschützt. Die Namen und Logos sind Marken der jeweiligen Anbieter.</p>
     </div>
+    <div data-fuer="rente start">
+      <h2>Quellen zum Rentenrechner</h2>
+      <p>Rentenwert, Grenzen und Beiträge von der <a href="https://www.deutsche-rentenversicherung.de/DRV/DE/Ueber-uns-und-Presse/Presse/Meldungen/2026/260922-sv-rechengroessen-vo-2027" target="_blank" rel="noopener">Deutschen Rentenversicherung</a> und der <a href="https://www.bundesregierung.de/breg-de/aktuelles/rentenanpassung-2026-2337000" target="_blank" rel="noopener">Bundesregierung</a>, durchschnittliche Ausgaben vom <a href="https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Einkommen-Konsum-Lebensbedingungen/Konsumausgaben-Lebenshaltungskosten/Tabellen/privater-konsum-haushaltstyp-evs.html" target="_blank" rel="noopener">Statistischen Bundesamt</a>, Regeln und Faustregeln von <a href="https://www.finanztip.de/gesetzliche-rentenversicherung/" target="_blank" rel="noopener">Finanztip</a>.</p>
+      <p>Angaben ohne Gewähr, keine Renten-, Anlage- oder Steuerberatung. Verbindlich ist nur die Auskunft der Deutschen Rentenversicherung.</p>
+    </div>
     <div data-fuer="vorsorge">
       <h2>So wird gerechnet</h2>
       <p>Förderung nach dem Altersvorsorgereformgesetz, Steuervorteil mit dem Einkommensteuertarif 2026. Wertentwicklung mit gleichbleibender Rendite abzüglich der Kosten. Der ganze Rechenweg steht oben unter „So rechnen wir“. Die Märkte schwanken, das Ergebnis kann deutlich höher oder niedriger sein.</p>
@@ -2740,12 +2802,15 @@ a.eila:hover #eilkopf{text-decoration:underline}
 <script src="wahlfeld.js"></script>
 <script>
 {
-/* Ansichten über den Hash: #start, #tagesgeld, #festgeld, #fonds, #fonds-ISIN, #vergleich (alte Links: #vergleich-ISIN-ISIN), #aktienanleihen, #bausparen, #altersvorsorge (#altersvorsorge-rechner, …), #darlehen, #edelmetalle (#gold, #silber, …), #krypto (#bitcoin, #ethereum, …), #aktien (#aktien-ndx, …), #anleihen (#bundesanleihen, #unternehmensanleihen, #anleihen-ISIN) */
-const V = ['start', 'tagesgeld', 'festgeld', 'fonds', 'detail', 'vergleich', 'aa', 'bauspar', 'vorsorge', 'darlehen', 'edelmetalle', 'krypto', 'aktien', 'anleihen'];
+/* Ansichten über den Hash: #start, #tagesgeld, #festgeld, #fonds, #fonds-ISIN, #vergleich (alte Links: #vergleich-ISIN-ISIN), #aktienanleihen, #bausparen, #rente (#rente-luecke, #rentenrechner, …), #altersvorsorge (#altersvorsorge-rechner, …), #darlehen, #edelmetalle (#gold, #silber, …), #krypto (#bitcoin, #ethereum, …), #aktien (#aktien-ndx, …), #anleihen (#bundesanleihen, #unternehmensanleihen, #anleihen-ISIN) */
+const V = ['start', 'tagesgeld', 'festgeld', 'fonds', 'detail', 'vergleich', 'aa', 'bauspar', 'rente', 'vorsorge', 'darlehen', 'edelmetalle', 'krypto', 'aktien', 'anleihen'];
 const COIN = {bitcoin: 'btc', ethereum: 'eth', solana: 'sol', xrp: 'xrp', cardano: 'ada', litecoin: 'ltc', chainlink: '', polkadot: 'dot', tron: 'trx', uniswap: 'uni', algorand: 'algo', krypto: '', kryptowaehrungen: '', 'kryptowährungen': '', crypto: ''};
 const ISIN = '[a-z]{2}[a-z0-9]{9}[0-9]';
 const RD = new RegExp('^fonds-(' + ISIN + ')$'), RA = new RegExp('^anleihen?-(' + ISIN + ')$'), RV = new RegExp('^vergleich((?:-' + ISIN + '){0,4})$');
 const RS = /^(?:altersvorsorge(?:depot)?|av-?depot|vorsorge)(?:-(rechner|varianten|angebote|fonds|finder|wissen))?$/;
+// Teile der Rentenseite, dazu die Wörter, unter denen man sie sucht
+const RT = {rente: '', rentenrechner: '', 'gesetzliche-rente': 'gesetzlich', ausgabenrechner: 'ausgaben', rentenluecke: 'luecke', 'rentenlücke': 'luecke', 'rente-lücke': 'luecke'};
+for (const t of ['gesetzlich', 'gesamt', 'ausgaben', 'luecke', 'wissen']) RT['rente-' + t] = t;
 const pos = {};
 let key = null, ansicht = null;
 try { history.scrollRestoration = 'manual'; } catch {}
@@ -2756,6 +2821,7 @@ function ziel() {
   if (h === 'tagesgeld' || h === 'fonds' || h === 'festgeld') return {v: h, k: h};
   if (h === 'aktienanleihen') return {v: 'aa', k: 'aa'};
   if (h === 'bausparen') return {v: 'bauspar', k: 'bauspar'};
+  if (Object.hasOwn(RT, h)) return {v: 'rente', k: 'rente', teil: RT[h]};
   if ((m = RS.exec(h))) return {v: 'vorsorge', k: 'vorsorge', teil: m[1] || ''};
   if (h === 'darlehen' || h === 'kredit' || h === 'kredite') return {v: 'darlehen', k: 'darlehen'};
   if (h === 'edelmetalle' || h === 'gold' || h === 'silber' || h === 'platin' || h === 'palladium') return {v: 'edelmetalle', k: 'edelmetalle', metall: h === 'edelmetalle' ? '' : h};
@@ -2883,7 +2949,8 @@ window.anlageStaende.push({stand: () => 0, setzen() { for (const k in pos) delet
 
 /* Regler für eine Zahl. html(o) liefert Feld mit Beschriftung, Wert, Regler und Marken; o: {id, name, min, max, step, wert, text: v => 'Text zum Wert',
    marken: [[Wert, Text], …], null: ab hier wird gefärbt, darüber grün und darunter rot (sonst vom Anfang an), cls, unten: HTML darunter}.
-   Der Bereich hört auf „input“ und „change“ des Feldes; Wert und Farbe daneben gehen hier von selbst mit. setzen(id, v) stellt den Regler um */
+   Der Bereich hört auf „input“ und „change“ des Feldes; Wert und Farbe daneben gehen hier von selbst mit. setzen(id, v) stellt den Regler um,
+   setzen(id, v, {min, max, marken}) dazu auch seine Grenzen und Marken */
 {
   const R = new Map(), rund = v => String(+v.toFixed(4)), anteil = (o, v) => (Math.min(o.max, Math.max(o.min, v)) - o.min) / (o.max - o.min);
   const lage = (o, v) => { const x = anteil(o, v), n = o.null === undefined ? 0 : anteil(o, o.null); return [rund(Math.min(x, n)), rund(Math.max(x, n))]; };
@@ -2895,15 +2962,26 @@ window.anlageStaende.push({stand: () => 0, setzen() { for (const k in pos) delet
     for (const x of [el, f]) { if (r) x.dataset.r = r; else delete x.dataset.r; }
     document.getElementById(o.id + '-w').textContent = t;
   };
+  const markenHtml = o => o.marken.map(([w, x]) => `<span style="--f:${rund(anteil(o, w))}">${x}</span>`).join('');
   window.anlageRegler = {
     html(o) {
       R.set(o.id, o);
       const v = o.wert, [a, b] = lage(o, v), r = seite(o, v), s = r ? ` data-r="${r}"` : '', t = o.text(v);
       return `<div class="ctl rgl${o.cls ? ' ' + o.cls : ''}"${s}><div class="rglk"><label for="${o.id}">${o.name}</label><b id="${o.id}-w" aria-hidden="true">${t}</b></div>`
         + `<input type="range" class="gslider" id="${o.id}" min="${o.min}" max="${o.max}" step="${o.step}" value="${v}" aria-valuetext="${t}" style="--a:${a};--b:${b}"${s}>`
-        + (o.marken ? `<div class="rglm" aria-hidden="true">${o.marken.map(([w, x]) => `<span style="--f:${rund(anteil(o, w))}">${x}</span>`).join('')}</div>` : '') + (o.unten || '') + '</div>';
+        + (o.marken ? `<div class="rglm" aria-hidden="true">${markenHtml(o)}</div>` : '') + (o.unten || '') + '</div>';
     },
-    setzen(id, v) { const el = document.getElementById(id), o = R.get(id); if (el && o) { el.value = v; malen(el, o); } },
+    setzen(id, v, neu) {
+      const el = document.getElementById(id), o = R.get(id);
+      if (!el || !o) return;
+      if (neu) {
+        Object.assign(o, neu);
+        el.min = o.min; el.max = o.max;
+        if (neu.marken) el.closest('.rgl').querySelector('.rglm').innerHTML = markenHtml(o);
+      }
+      el.value = v;
+      malen(el, o);
+    },
   };
   document.addEventListener('input', e => { const o = R.get(e.target.id); if (o) malen(e.target, o); }, true);
 }
@@ -3879,6 +3957,8 @@ start();
 <script src="krypto.js"></script>
 <script src="vorsorge-rechnen.js"></script>
 <script src="vorsorge.js"></script>
+<script src="rente-rechnen.js"></script>
+<script src="rente.js"></script>
 <script src="aktien.js"></script>
 <script src="anleihen.js"></script>
 <script src="start.js"></script>

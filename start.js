@@ -225,7 +225,7 @@ function finder() {
   let html = `<h3>Deine Empfehlung</h3><p class="fisum">${sum.map(esc).join(PUNKT)}</p>`
     + `<div class="fib" style="--c:${x.farbe}"><h4>${esc(x.titel)}</h4>${x.li ? `<ul class="fip">${x.li}</ul>` : `<p class="fileer">${esc(x.leer)}</p>`}`
     + `<p class="fiwarum"><b>Warum das passt:</b> ${satz(x.warum)}</p>${x.hin.map(h => `<p class="fialt">${satz(h)}</p>`).join('')}`
-    + (e.ziel === 'rente' ? `<p class="fialt">${satz('Im Altersvorsorgedepot zahlt der Staat bis zu 540 € im Jahr dazu. Das Geld ist dann bis 65 gebunden.')} <a href="#altersvorsorge-rechner">Ausrechnen${NB}›</a></p>` : '')
+    + (e.ziel === 'rente' ? `<p class="fialt">${satz('Im Altersvorsorgedepot zahlt der Staat bis zu 540 € im Jahr dazu. Das Geld ist dann bis 65 gebunden.')} <a href="#altersvorsorge-rechner">Ausrechnen${NB}›</a></p><p class="fialt">${satz('Wie viel dir im Alter fehlt, zeigt der Rentenrechner.')} <a href="#rente">Rentenlücke berechnen${NB}›</a></p>` : '')
     + `<p class="fiak">${x.li ? `<a class="pill">${esc(x.knopf)}</a>` : ''}<a class="fiweiter" href="${x.weiter[0]}"${x.weiter[2] || ''}>${satz(x.weiter[1])}${NB}›</a></p></div>`;
   const dd = ddMax(x.fonds);
   if (dd != null) {
@@ -310,8 +310,8 @@ function treffer(q, v = null) {
         p: {key: 'tg:' + o.id, name: [o.bank, o.produkt || 'Tagesgeld'].join(' ')}, go: () => D().tgZeige?.(o.id, 0, 0)};
     })});
   }
-  // Festgeld, Aktien, Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Altersvorsorge, Bausparen und Kredite liefern ihre Treffer selbst
-  for (const [k, t2] of [['fgSuche', 'Festgeld'], ['akSuche', 'Aktien'], ['anSuche', 'Anleihen'], ['aaSuche', 'Aktienanleihen'], ['emSuche', 'Edelmetalle'], ['krSuche', 'Kryptowährungen'], ['avSuche', 'Altersvorsorge'], ['bsvSuche', 'Bausparen'], ['dlSuche', 'Kredite']]) {
+  // Festgeld, Aktien, Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Rente, Altersvorsorge, Bausparen und Kredite liefern ihre Treffer selbst
+  for (const [k, t2] of [['fgSuche', 'Festgeld'], ['akSuche', 'Aktien'], ['anSuche', 'Anleihen'], ['aaSuche', 'Aktienanleihen'], ['emSuche', 'Edelmetalle'], ['krSuche', 'Kryptowährungen'], ['rtSuche', 'Rente'], ['avSuche', 'Altersvorsorge'], ['bsvSuche', 'Bausparen'], ['dlSuche', 'Kredite']]) {
     const L = D()[k] && !(v && k === 'dlSuche') ? D()[k](t, q, v) : [];
     if (L.length) gruppen.push({t: t2, items: L});
   }
@@ -324,6 +324,7 @@ function treffer(q, v = null) {
   };
   vor(KREDIT, 'Kredite');
   vor(/^(altersvorsorge|avdepot|av$|vorsorge|riester|rente$|zulage|grundzulage|kinderzulage|standarddepot|foerderung|forderung|eigenheimrente)/, 'Altersvorsorge');
+  vor(/^(rente|gesetzliche|ausgaben|ruhestand|altersrente|pension)/, 'Rente');
   vor(/^(gold|silber|platin|palladium|edelmetall|xetra|euwax|barren|muenze|munze)/, 'Edelmetalle');
   vor(/^(krypto|crypto|bitcoin|btc$|ether|eth$|solana|xrp|ripple|cardano|ada$|litecoin|ltc$|polkadot|tron$|trx$|uniswap|algorand|algo$|coin$|blockchain)/, 'Kryptowährungen');
   vor(/^(anleihe|bundesanl|bundesobl|bundesschatz|bundeswert|bubill|staatsanl|unternehmensanl|firmenanl|bankanl|landesanl|landeranl|laenderanl|pfandbrief|foerderbank|forderbank|kfw|rentenbank|zinskurve|rating|bond)/, 'Anleihen');

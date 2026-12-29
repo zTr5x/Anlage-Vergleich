@@ -34,6 +34,8 @@ const WEGE = [
   ['aktie', {f: 'akZeige', a: [{ix: IX.id, k: letzte(IX.verlierer).isin || letzte(IX.verlierer).n}]}, '', 'mitte'],
   ['altersvorsorge_angebot', {f: 'avZeige', a: [letzte(AV).id]}, '', 'oben'],
   ...['finder', 'rechner', 'varianten', 'angebote', 'fonds', 'wissen'].map(t => ['altersvorsorge_' + t, {h: '#altersvorsorge-' + t}, '#av-' + t, 'oben']),
+  ...['gesetzlich', 'gesamt', 'ausgaben', 'luecke', 'wissen'].map(t => ['rente_' + t, {h: '#rente-' + t}, '#rt-' + t, 'oben']),
+  ['rentenluecke_suche', {suche: 'rentenlücke'}, '#rt-luecke', 'oben'],
 ];
 
 const gehe = (p, wohin, ziel) => p.evaluate(async ({wohin, ziel}) => {

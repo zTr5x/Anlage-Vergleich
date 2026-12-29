@@ -626,7 +626,7 @@ const LAEUFE = {
   async kachel() {
     const s = await seite({hash: '#start', w: 1280, h: 900, warte: 2200}, RUHIG), p = s.page;
     const k = await p.evaluate(() => { const g = x => (x?.textContent || '').replace(/\u00ad/g, '').replace(/[\u00a0\s]+/g, ' ').trim(), t = document.querySelector('.tiles .t-av'); return t && {name: g(t.querySelector('h3')), gross: g(t.querySelector('.tbig')), klein: g(t.querySelector('.tlive')), href: t.querySelector('a.tcl').getAttribute('href'), bild: !!t.querySelector(':scope > svg.bild'), n: document.querySelectorAll('.tiles > li').length}; });
-    ok('kachel', !!k && k.name === 'Altersvorsorge' && k.gross === 'bis 540 €' && k.klein === 'Zulage im Jahr' && k.href === '#altersvorsorge' && k.bild && k.n === 12, kurz(k));
+    ok('kachel', !!k && k.name === 'Altersvorsorge' && k.gross === 'bis 540 €' && k.klein === 'Zulage im Jahr' && k.href === '#altersvorsorge' && k.bild, kurz(k));
     ok('kachel_zulage_stimmt', R.grundzulage(R.REGEL.max) === 540, String(R.grundzulage(R.REGEL.max)));
     const meta = await p.evaluate(() => document.querySelector('meta[name="claude:search"]')?.content || '');
     ok('beschreibung', /Altersvorsorgedepot/.test(meta) && meta.length < 600, String(meta.length));

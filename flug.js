@@ -14,6 +14,7 @@ const SEK = {
   krypto: {kachel: 't-kr', view: 'krypto'},
   aa: {kachel: 't-aa', view: 'aa'},
   bauspar: {kachel: 't-bsv', view: 'bauspar'},
+  rente: {kachel: 't-rt', view: 'rente'},
   vorsorge: {kachel: 't-av', view: 'vorsorge'},
   darlehen: {kachel: 't-dl', view: 'darlehen'},
 };
@@ -411,6 +412,36 @@ const ZEICHNE = {
         `<path d="M${ox + 178} 113.5H${ox + 238}" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>`,
       zf: funkeln(ox + 258, 70, 5.5) + funkeln(ox + 350, 130, 3.6, .7) + funkeln(ox + 222, 92, 3, .55),
       zx: ['blitz', cx - 21, cy - 21, blitz(g, cx - 21, cy - 21, 11)],
+    };
+  },
+  rente(W, g) { // Tempel auf drei Säulen (gesetzliche, betriebliche und private Rente) vor der tiefen Sonne, davor Zypressen
+    const ox = W - 360, z = zufall(53), cx = ox + 262, LICHT = '#ffd9a0', H = [], F = [];
+    for (let x = -10; x <= W + 40; x += 45) { H.push([x, R(199 + Math.sin(x / 70) * 3.6 + (z() - .5) * 2)]); F.push([x, R(174 + Math.sin(x / 96 + 2) * 9 + (z() - .5) * 4)]); }
+    const zypresse = (x, boden, h, o) => { const b = h * .16, u = boden - 5; return `<g opacity="${o}"><path d="M${R(x)} ${boden}V${R(u - 6)}" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M${R(x)} ${R(boden - h)}C${R(x + b * .55)} ${R(boden - h * .78)} ${R(x + b)} ${R(boden - h * .55)} ${R(x + b)} ${R(boden - h * .32)}Q${R(x + b)} ${R(u)} ${R(x)} ${R(u)}Q${R(x - b)} ${R(u)} ${R(x - b)} ${R(boden - h * .32)}C${R(x - b)} ${R(boden - h * .55)} ${R(x - b * .55)} ${R(boden - h * .78)} ${R(x)} ${R(boden - h)}Z" fill="currentColor"/></g>`; };
+    // nach links weiter: Hügel mit einzelnen und kleinen Gruppen von Zypressen
+    let links = '';
+    for (let x = ox + 88, i = 0; ox > 0 && x > -30; x -= 74, i++) {
+      const o = R(deckung(x, ox, i) * .55);
+      links += zypresse(x, 204, 44 + z() * 22, o);
+      if (i % 2) links += zypresse(x + 17, 205, 28 + z() * 12, R(o * .8));
+    }
+    const saeule = x => `<path d="M${x - 10} 118H${x + 10}L${x + 12} 183H${x - 12}Z" fill="url(#${g('sa')})"/>` +
+      `<path d="M${x - 5} 122L${x - 6} 180M${x} 122V180M${x + 5} 122L${x + 6} 180" stroke="#000" stroke-opacity=".16" stroke-width="1.8" stroke-linecap="round"/>` +
+      `<rect x="${x - 15}" y="110" width="30" height="8.5" rx="2.5" fill="currentColor"/><rect x="${x - 15}" y="182" width="30" height="7" rx="2" fill="currentColor"/>`;
+    return {fx: cx + 26, fy: 152,
+      defs: glanz(g, LICHT, .62) + auslauf(g, 192, .22) + schein(g) + `<linearGradient id="${g('sa')}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="currentColor"/><stop offset=".5" stop-color="currentColor" stop-opacity=".97"/><stop offset="1" stop-color="currentColor" stop-opacity=".72"/></linearGradient>` +
+        `<linearGradient id="${g('so')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d8"/><stop offset="1" stop-color="#ffbf73"/></linearGradient>`,
+      zb: `<path d="${glatt(F)}L${W + 40} 220L-10 220Z" fill="currentColor" fill-opacity=".07"/>` + links +
+        `<path d="${glatt(H)}L${W + 40} 220L-10 220Z" fill="url(#${g('hu')})"/><path d="${glatt(H)}" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.4"/>`,
+      zl: leuchten(g, cx, 140, 118),
+      zm: `<circle cx="${cx}" cy="152" r="37" fill="url(#${g('so')})"/>` + zypresse(ox + 144, 206, 62, .55) + zypresse(ox + 162, 207, 42, .4) + zypresse(ox + 350, 207, 52, .5) + schatten(cx, 207, 96, 4.6, .2) +
+        `<path d="M${cx - 90} 198H${cx + 90}V206H${cx - 90}Z" fill="currentColor"/><path d="M${cx - 90} 198H${cx + 90}V206H${cx - 90}Z" fill="#000" fill-opacity=".14"/><path d="M${cx - 80} 189H${cx + 80}V198H${cx - 80}Z" fill="currentColor"/>` +
+        saeule(cx - 54) + saeule(cx) + saeule(cx + 54) +
+        `<rect x="${cx - 78}" y="99" width="156" height="11.5" rx="2" fill="currentColor" fill-opacity=".94"/><path d="M${cx} 52L${cx + 88} 93Q${cx + 90} 99 ${cx + 84} 99H${cx - 84}Q${cx - 90} 99 ${cx - 88} 93Z" fill="currentColor"/>` +
+        `<path d="M${cx} 64L${cx + 62} 92.5H${cx - 62}Z" fill="#000" fill-opacity=".12"/><path d="M${cx - 70} 104.5H${cx + 70}" stroke="#000" stroke-opacity=".14" stroke-width="1.8" stroke-linecap="round"/>` +
+        `<circle cx="${cx}" cy="82" r="8.5" fill="url(#${g('so')})"/>`,
+      zf: funkeln(ox + 344, 74, 5.5, .85) + funkeln(ox + 172, 92, 4.2, .7) + funkeln(ox + 326, 48, 3.2, .6),
+      zx: ['blitz', cx + 44, 91, blitz(g, cx + 44, 91, 10)],
     };
   },
   vorsorge(W, g) { // Sonnenuntergang am Meer, davor Liegestuhl und Sonnenschirm

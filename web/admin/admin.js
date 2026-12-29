@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const API = '/api/admin/einstellungen';
   const BEREICHE = [['start', 'Startseite'], ['tagesgeld', 'Tagesgeld'], ['festgeld', 'Festgeld'],
-    ['bauspar', 'Bausparen'], ['vorsorge', 'Altersvorsorge'], ['fonds', 'Fonds und ETFs'], ['aktien', 'Aktien'], ['anleihen', 'Anleihen'], ['aa', 'Aktienanleihen'],
+    ['bauspar', 'Bausparen'], ['rente', 'Rente'], ['vorsorge', 'Altersvorsorge'], ['fonds', 'Fonds und ETFs'], ['aktien', 'Aktien'], ['anleihen', 'Anleihen'], ['aa', 'Aktienanleihen'],
     ['edelmetalle', 'Edelmetalle'], ['krypto', 'Kryptowährungen'], ['darlehen', 'Darlehen']];
   const BEREICH_NAME = Object.fromEntries(BEREICHE);
   const STEUERBAR = ['tagesgeld', 'festgeld', 'fonds'];

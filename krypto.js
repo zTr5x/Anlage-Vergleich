@@ -137,6 +137,12 @@ const CHEV = '<svg class="bsch" viewBox="0 0 20 20" aria-hidden="true"><path d="
 
 /* ---------- Zustand ---------- */
 const S = {doc: null, da: false, fehler: '', coin: 'btc', per: 'y1', betrag: 1000, dauer: 'j1', entw: 0, boerse: '', halt: null, offen: new Set(), gebaut: false, kurse: new Map(), db: null, chartNr: 0};
+window.anlageAnfang(S, ['coin', 'per', 'betrag', 'dauer', 'entw', 'boerse', 'offen'], wieder => {
+  if (!wieder && istDa()) merkeCoin(window.anlageZiel.coin);  // #ethereum
+  speichern(); Object.assign(S, {halt: null, gebaut: false});  // baut sich beim nächsten Zeigen neu auf
+  faerben();
+  if (istDa()) zeigen();
+});
 try {
   const x = JSON.parse(localStorage.getItem(SKEY) || 'null');
   if (x && typeof x === 'object') {

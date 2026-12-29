@@ -84,6 +84,12 @@ const S = {doc: null, da: false, fehler: '', tab: 'rk', gebaut: false, offen: ne
   rk: {betrag: 10000, lz: 36, bon: 'mitte', sort: 'zins', pause: false, sonder: false, fest: false},
   bf: {preis: 400000, ek: 100000, makler: false, bind: 10, tilg: 2, ort: '80331', sort: 'zins', ohnev: false, bayern: false, sonder: false},
   fi: {zweck: '', betrag: 10000, rate: 300, preis: 400000, ek: 100000, budget: 1600, bind: 10, w: []}};
+window.anlageAnfang(S, ['tab', 'fiZu', 'offen', 'rk', 'bf', 'fi'], wieder => {
+  const hier = {'#ratenkredit': 'rk', '#baufinanzierung': 'bf'}[location.hash];
+  if (!wieder && hier) S.tab = hier;  // man bleibt, wo man ist
+  speichern(); S.gebaut = false;  // baut sich beim nächsten Zeigen neu auf
+  if (window.anlageZiel?.v === 'darlehen') zeigen();
+});
 const zahlIn = (v, lo, hi) => ok(v) && v >= lo && v <= hi;
 try {
   const x = JSON.parse(localStorage.getItem(SKEY) || 'null');

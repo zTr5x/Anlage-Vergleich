@@ -96,6 +96,27 @@ button{font:inherit;color:inherit}
 .lb .ot small{display:block;font-size:13px;color:var(--mut);font-weight:400}
 .lb b{flex:none;font-weight:600}
 .lb li.none{color:var(--mut);cursor:default}
+/* Auswahlfelder am Computer (wahlfeld.js): .an leuchtet, weil es zum Getippten passt, .akt nimmt Enter */
+.wf{position:fixed;z-index:60;left:0;top:0;max-width:min(460px,calc(100vw - 16px));border:1px solid var(--line);border-radius:16px;background:var(--field);color:var(--ink);box-shadow:0 14px 44px rgba(0,0,0,.24);overflow:hidden}
+.wfl{position:relative;padding:6px;overflow-y:auto;overscroll-behavior:contain;outline:none;scrollbar-width:thin}
+.wf [role=option]{position:relative;min-height:44px;padding:11px 38px 11px 12px;border-radius:10px;font-size:15px;line-height:22px;cursor:pointer}
+.wf [role=option][aria-selected=true]{font-weight:600}
+.wf [role=option][aria-selected=true]::after{content:"";position:absolute;right:16px;top:14px;width:6px;height:11px;border:solid var(--blue);border-width:0 2px 2px 0;transform:rotate(42deg)}
+.wf [aria-disabled=true]{opacity:.45;cursor:default}
+.wf .akt{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.wf.sucht [role=option]:not(.an){opacity:.5}
+.wf .an{background:color-mix(in srgb,var(--blue) 24%,transparent)}
+.wf .an.akt{background:color-mix(in srgb,var(--blue) 42%,transparent);box-shadow:inset 0 0 0 2px var(--blue)}
+.wf .an b{font-weight:700;text-decoration:underline;text-decoration-color:var(--blue);text-decoration-thickness:2px;text-underline-offset:4px}
+.wfg{padding:12px 12px 4px;font-size:13px;font-weight:600;color:var(--mut)}
+select.wfauf{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 25%,transparent)}
+@media(prefers-reduced-motion:no-preference){
+  .wf{animation:wfauf .12s ease-out}
+  .wf [role=option]{transition:opacity .16s ease}
+  .wf .an{animation:wfan .5s ease-out}
+}
+@keyframes wfauf{from{opacity:0}}
+@keyframes wfan{from{background:color-mix(in srgb,var(--blue) 75%,transparent)}}
 
 .eigen{display:flex;align-items:center;gap:8px;margin-top:10px}
 .eigen .unit{flex:1}
@@ -1611,11 +1632,15 @@ button.anemc:hover{background:color-mix(in srgb,var(--blue) 9%,var(--field))}
   .sb .sbbrand .sbtx{overflow:hidden;text-overflow:ellipsis}
   .sbkopf .sbzu,.sbschirm{display:none}
   .sb .sbpfeil{display:flex}
+  .sb.weit .sbpfeil,:root[data-leiste=fest] .sb .sbpfeil{flex:1 0 160px;width:auto}
+  .sb .sbzr{justify-content:center;flex:none;width:44px;padding:0;border-radius:50%}
+  .sbzr .sbzt{display:none}
   .sbnav a,.sbknopf{white-space:nowrap;overflow:hidden}
   .sbnav a,.sbh{position:relative}
   .sb .sbmodus{width:228px}
   .cmpbar,.toast{left:calc(50% + var(--sbw) / 2)}
   :root:not([data-leiste=fest]) .sb:not(.weit) .sbtx{opacity:0}
+  :root:not([data-leiste=fest]) .sb:not(.weit) .sbzr{display:none}
   :root:not([data-leiste=fest]) .sb:not(.weit) .sbh{color:transparent}
   :root:not([data-leiste=fest]) .sb:not(.weit) .sbh::before{content:"";position:absolute;left:12px;right:12px;top:25px;height:1px;background:var(--line)}
   :root:not([data-leiste=fest]) .sb:not(.weit) .sbmodus{display:none}
@@ -1637,6 +1662,8 @@ button.anemc:hover{background:color-mix(in srgb,var(--blue) 9%,var(--field))}
 @media(max-width:1099.98px){
   .sb{position:fixed;z-index:50;top:0;bottom:0;left:0;width:min(320px,86vw);transform:translateX(-104%);visibility:hidden;border-radius:0 24px 24px 0;box-shadow:18px 0 60px rgba(0,0,0,.2),0 0 0 1px color-mix(in srgb,var(--line) 60%,transparent)}
   .sb.auf{transform:none;visibility:visible}
+  .sbzeile{order:1;margin-top:auto;padding-top:18px}
+  .sb .sbfuss{order:2;margin-top:0;padding-top:4px}
   .sbschirm{position:fixed;inset:0;z-index:49;background:rgba(0,0,0,.36);opacity:0;pointer-events:none}
   .sbschirm.auf{opacity:1;pointer-events:auto}
 }
@@ -1658,6 +1685,11 @@ button.anemc:hover{background:color-mix(in srgb,var(--blue) 9%,var(--field))}
 .sbpfeil:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
 .sbpfeil svg{flex:none;width:28px;height:28px;padding:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 :root[data-leiste=fest] .sbpfeil svg{transform:rotate(180deg)}
+/* Rädchen „Alles zurücksetzen“: am Computer rechts neben „Fixieren“, im Menü am Handy eine eigene Zeile mit Text unten bei Hell/Dunkel */
+.sbzeile{display:flex;align-items:center;gap:2px}
+.sbzr{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:4px 10px;border:0;border-radius:12px;background:transparent;color:var(--mut);font:inherit;font-size:15px;font-weight:500;text-align:left;cursor:pointer}
+.sbzr:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+.sbzr svg{flex:none;width:28px;height:28px;padding:5px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 /* Suche in der Leiste (nur am Computer): Lupe sitzt an der Stelle der Symbole, Treffer fließen in der Leiste */
 .sbs{display:none;position:relative;margin:0 0 8px}
 .sblupe{position:absolute;left:0;top:0;z-index:1;display:grid;place-items:center;width:48px;height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--mut);cursor:pointer}
@@ -1954,7 +1986,10 @@ a.eila:hover #eilkopf{text-decoration:underline}
     <a class="sbbrand" href="#start" data-nav="start"><span class="sbmark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 14.5 7.5 10l3 2.5L17 5.5"/><path d="M12.5 5.5H17V10"/></svg></span><span class="sbtx">Anlage-Vergleich</span></a>
     <button type="button" class="sbzu" id="sbzu" aria-label="Menü schließen"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 4.5l9 9M13.5 4.5l-9 9"/></svg></button>
   </div>
-  <button type="button" class="sbpfeil" id="sbpin" aria-label="Seitenleiste fixieren" title="Seitenleiste fixieren"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 4.5 11.5 9 7 13.5"/></svg><span class="sbtx">Fixieren</span></button>
+  <div class="sbzeile">
+    <button type="button" class="sbpfeil" id="sbpin" aria-label="Seitenleiste fixieren" title="Seitenleiste fixieren"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 4.5 11.5 9 7 13.5"/></svg><span class="sbtx">Fixieren</span></button>
+    <button type="button" class="sbzr" id="sbzr" aria-label="Alles zurücksetzen" title="Alles zurücksetzen"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M3.2 2.8v3.4h3.4"/></svg><span class="sbzt">Alles zurücksetzen</span></button>
+  </div>
   <div class="sbs" id="sbs" role="search">
     <button type="button" class="sblupe" id="sblupe" tabindex="-1" aria-label="Suche öffnen" title="Suchen"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.75"/><path d="m13 13 4.5 4.5"/></svg></button>
     <label class="sr" for="sbsuche">Alle Produkte durchsuchen</label>
@@ -2702,6 +2737,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
 <script src="steuer.js"></script>
 <script src="inflation.js"></script>
 <script src="vergleich.js"></script>
+<script src="wahlfeld.js"></script>
 <script>
 {
 /* Ansichten über den Hash: #start, #tagesgeld, #festgeld, #fonds, #fonds-ISIN, #vergleich (alte Links: #vergleich-ISIN-ISIN), #aktienanleihen, #bausparen, #altersvorsorge (#altersvorsorge-rechner, …), #darlehen, #edelmetalle (#gold, #silber, …), #krypto (#bitcoin, #ethereum, …), #aktien (#aktien-ndx, …), #anleihen (#bundesanleihen, #unternehmensanleihen, #anleihen-ISIN) */
@@ -2830,6 +2866,20 @@ window.anlageKachel = (k, zahl, einheit, worte, vor) => {
   z.classList.toggle('lang', `${vor || ''}${zahl || ''}`.length > 6);
   l.textContent = zahl ? worte : '';
 };
+
+/* Alles zurücksetzen (Rädchen in der Seitenleiste, rahmen.js): In anlageStaende meldet jeder Bereich an, was man bei ihm einstellen kann.
+   stand() liefert den jetzigen Stand (als JSON darstellbar), setzen(x) stellt ihn wieder her, setzen(null) den vom Anfang.
+   anlageAnfang(S, felder, neu) erledigt das für Bereiche, deren Angaben in einem Objekt S stehen. Aufrufen, bevor gespeicherte Angaben
+   geladen werden: Was dann in S steht, ist der Anfang. neu(wieder) speichert und zeichnet den Bereich; wieder: „Rückgängig“ */
+window.anlageAnfang = (S, felder, neu) => {
+  const lies = () => felder.map(k => S[k] instanceof Set ? [...S[k]] : S[k]), anfang = JSON.stringify(lies());
+  window.anlageStaende.push({stand: lies, setzen(x) {
+    (x || JSON.parse(anfang)).forEach((v, i) => { S[felder[i]] = S[felder[i]] instanceof Set ? new Set(v) : v; });
+    neu(!!x);
+  }});
+};
+// Wo man in jedem Bereich war: Danach fängt jeder wieder oben an
+window.anlageStaende.push({stand: () => 0, setzen() { for (const k in pos) delete pos[k]; }});
 
 /* Regler für eine Zahl. html(o) liefert Feld mit Beschriftung, Wert, Regler und Marken; o: {id, name, min, max, step, wert, text: v => 'Text zum Wert',
    marken: [[Wert, Text], …], null: ab hier wird gefärbt, darüber grün und darunter rot (sonst vom Anfang an), cls, unten: HTML darunter}.
@@ -3456,17 +3506,11 @@ const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; 
 const KEY = 'tagesgeld-vergleich-v3', KEY_ALT = 'tagesgeld-vergleich-v2';
 const IDS = ['betrag', 'monate', 'bank', 'hausbank', 'sicher', 'suche', 'sort', 'f-giro', 'f-depot', 'f-akt', 'f-steuer', 'f-monat'];
 const RADIOS = ['dauer', 'kunde', 'typ'];
+const eingaben = () => Object.fromEntries([...IDS.map(id => { const e = $(id); return [id, e.type === 'checkbox' ? e.checked : e.value]; }), ...RADIOS.map(n => [n, radio(n)])]);
 let saveT = 0;
 function save() {
   clearTimeout(saveT);
-  saveT = setTimeout(() => {
-    try {
-      const p = {};
-      for (const id of IDS) { const e = $(id); p[id] = e.type === 'checkbox' ? e.checked : e.value; }
-      for (const n of RADIOS) p[n] = radio(n);
-      localStorage.setItem(KEY, JSON.stringify(p));
-    } catch {}
-  }, 300);
+  saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(eingaben())); } catch {} }, 300);
 }
 function load() {
   try {
@@ -3483,6 +3527,26 @@ function load() {
     for (const n of RADIOS) { const e = document.querySelector(`input[name="${n}"][value="${CSS.escape(String(p[n] ?? ''))}"]`); if (e) e.checked = true; }
   } catch {}
 }
+/* Alles zurücksetzen (Rädchen in der Seitenleiste). Der Anfang steht im HTML; nur bei den versteckten Feldern wandert er beim Ändern mit */
+const AN = {bank: '', hausbank: 'spk'};
+const anfang = () => ({...Object.fromEntries(IDS.map(id => { const e = $(id); return [id, AN[id] ?? (e.type === 'checkbox' ? e.defaultChecked : e.options ? ([...e.options].find(o => o.defaultSelected) || e.options[0]).value : e.defaultValue)]; })),
+  ...Object.fromEntries([...RADIOS, 'nart'].map(n => [n, document.querySelector(`input[name="${n}"][checked]`).value])), offen: [], info: false, alle: false, filter: false, m: 18});
+window.anlageStaende.push({
+  // vor den Angeboten warten Bank und Hausbank noch in want
+  stand: () => ({...eingaben(), ...want, nart: radio('nart'), offen: [...open], info: infoOpen, alle: showAll, filter: !$('filter').hidden, m: lastM}),
+  setzen(x) {
+    x ||= anfang();
+    for (const id of IDS) { const e = $(id); if (e.type === 'checkbox') e.checked = x[id]; else e.value = x[id]; }
+    for (const n of [...RADIOS, 'nart']) document.querySelector(`input[name="${n}"][value="${x[n]}"]`).checked = true;
+    if (offerList.length) { delete want.bank; delete want.hausbank; } else Object.assign(want, {bank: x.bank, hausbank: x.hausbank});
+    open.clear(); for (const id of x.offen) open.add(id);
+    infoOpen = x.info; showAll = x.alle; lastM = x.m;
+    $('filter').hidden = !x.filter; $('fbtn').setAttribute('aria-expanded', String(x.filter));
+    cBank.show(); cHaus.show(); eigenUI(); render();
+    renderNews(); $('news').scrollLeft = 0; pfeile();
+    save();
+  },
+});
 function resetFilter() {
   $('t-alle').checked = true; $('sicher').value = ''; $('suche').value = '';
   for (const id of ['f-giro', 'f-depot', 'f-akt', 'f-steuer', 'f-monat']) $(id).checked = false;

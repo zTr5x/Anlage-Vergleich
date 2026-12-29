@@ -80,6 +80,7 @@ const quellen = (...k) => `<p class="avq">Quelle${k.length > 1 ? 'n' : ''}: ${k.
 /* ---------- Zustand ---------- */
 const SKEY = 'vorsorgeRechner';
 const GRENZEN = {eigen: [10, 570], alter: [16, 64], rente: [65, 70], zve: [0, 1e7], rendite: [0, 10], kosten: [0, 3], bis: [G.planBis, 100], qr: [0, 6], faktor: [15, 40], einmal: [0, G.einmal], satz: [0, 45]};
+const VIELE = 1e6;  // Angebote ohne Grenze zeigen (eine Zahl, die sich merken lässt)
 const LEER = {art: '', vers: '', anb: '', ort: false, rente: false, haus: false, riester: false};  // Filter der Angebote
 const S = {
   eigen: 150, alter: 35, rente: 67, kinder: [], kg25: false, paar: false, partner: 'ohne', peigen: {selbst: 150, mittelbar: 10}, zve: 45000,
@@ -93,6 +94,12 @@ const S = {
 const RECHNER = [...Object.keys(GRENZEN), 'kg25', 'paar', 'anlegen', 'kinder', 'partner', 'peigen', 'art', 'vers', 'form', 'angebot'];
 const einstellungen = L => JSON.stringify(Object.fromEntries(L.map(k => [k, S[k]])));
 const ALLES = [...RECHNER, 'sz', 'f', 'fa', 'fkvg', 'q'], ANFANG = einstellungen(ALLES);
+// Das Rädchen in der Seitenleiste setzt auch die geöffneten Zeilen zurück
+window.anlageAnfang(S, [...ALLES, 'offen', 'n'], () => {
+  Object.assign(S, {kalt: null, davor: '', gebaut: false});  // baut sich beim nächsten Zeigen neu auf
+  speichern(); E.x = null;
+  if (window.anlageZiel?.v === 'vorsorge') zeichnen();
+});
 const zwischen = (v, [lo, hi]) => ok(v) && v >= lo && v <= hi;
 const maxAlter = () => S.kg25 ? 24 : 17;
 try {
@@ -318,7 +325,7 @@ ${schritt(3, 'Was bekommst du im Monat?', s3)}
   </section>`);
   S.wahl = window.anlageAuswahl('avang', angebotsliste, {chip: (x, cls) => x.a ? logo(x.a, cls) : '', leer: 'Kein Angebot gefunden'});
   verdrahten();
-  filterFelder(); felder(); fondsFelder(); fragen();
+  filterFelder(); felder(); fondsFelder(); fonds(); fragen();
 }
 // Die Angebote für das Auswahlfeld oben, nach Anbieter
 const angebotsliste = () => [{v: '', t: 'Kein bestimmtes Angebot', immer: true, sub: S.A.size ? 'Mit üblichen Kosten rechnen, Art und Versicherung wählst du unten' : S.fehler || 'Angebote werden geladen …'},
@@ -391,7 +398,7 @@ function verdrahten() {
     S.n = 12;
     angebote();
   });
-  $('avmehr').addEventListener('click', () => { S.n = Infinity; angebote(); });
+  $('avmehr').addEventListener('click', () => { S.n = VIELE; angebote(); });
   $('avl').addEventListener('click', klickListe);
   for (const id of ['avl', 'avferg']) $(id).addEventListener('click', e => { const b = e.target.closest('button[data-rechne]'); if (b) damitRechnen(b.dataset.rechne); });
   $('avferg').addEventListener('click', e => { const b = e.target.closest('button[data-zeige]'); if (b) zeigeAngebot(b.dataset.zeige); });
@@ -417,10 +424,11 @@ function verdrahten() {
 }
 /* ---------- Alles zurücksetzen ---------- */
 // Baut den Bereich mit den Einstellungen aus json neu auf. Der Knopf bleibt dabei an seiner Stelle im Bild und behält den Fokus
+const zeichnen = () => { bauen(); rechnen(); mittel(); angebote(); };
 function aufbauen(json) {
   const oben = () => $('avreset').getBoundingClientRect().top, y = oben();
   Object.assign(S, JSON.parse(json), {kalt: null, offen: new Set(), n: 12, gebaut: false});
-  bauen(); rechnen(); mittel(); angebote(); fonds();
+  zeichnen();
   scrollBy({top: oben() - y, behavior: 'instant'});
   $('avreset').focus({preventScroll: true});
 }
@@ -671,7 +679,7 @@ function zeigeAngebot(id) {
   const a = S.A.get(id);
   if (a) {
     if (!passtFilter(a)) { S.f = {...LEER, sort: S.f.sort}; filterFelder(); }
-    S.offen.add(id); S.n = Infinity;
+    S.offen.add(id); S.n = VIELE;
     angebote();
   }
   const los = () => requestAnimationFrame(() => {

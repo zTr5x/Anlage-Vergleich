@@ -211,6 +211,30 @@ pinBtn.addEventListener('click', () => {
 });
 window.anlageLeiste = {oeffnen: () => weit(true), zu: () => weit(false)};
 
+/* ---------- Alles zurücksetzen (Rädchen rechts neben „Fixieren“) ----------
+   Jeder Bereich meldet in anlageStaende an, was man bei ihm einstellen kann (siehe anlageAnfang in index.html). Das Rädchen stellt alle auf den
+   Anfang, „Rückgängig“ in der Meldung unten bringt den Stand von vorher wieder. Man bleibt, wo man ist; Aussehen und Leiste (Einstellungen) bleiben auch. */
+const ALLE = window.anlageStaende, radBtn = $('sbzr');
+ALLE.push({stand: () => ({zu: finderZu}), setzen(x) { finderZu = x ? x.zu : true; finderZustand(false); }});
+const staende = () => ALLE.map(a => JSON.stringify(a.stand()));
+let davor = null, danach = '';
+function setzeAlle(L) {
+  const y = scrollY;
+  ALLE.forEach((a, i) => {
+    try { a.setzen(L ? JSON.parse(L[i]) : null); } catch (e) { setTimeout(() => { throw e; }); }  // ein Fehler in einem Bereich hält die anderen nicht auf
+  });
+  scrollTo({top: y, behavior: 'instant'});
+}
+radBtn.addEventListener('click', () => {
+  leiste(false, false);  // am Handy liegt die Meldung sonst unter dem Menü
+  if (bewegung()) radBtn.querySelector('svg').animate([{transform: 'rotate(0deg)'}, {transform: 'rotate(-360deg)'}], {duration: 640, easing: 'cubic-bezier(.3,.7,.2,1)'});
+  const jetzt = staende();
+  if (jetzt.join() !== danach) davor = jetzt;  // sonst zweimal gedrückt: „Rückgängig“ führt weiter zu dem, was vor dem ersten Mal da war
+  setzeAlle(null);
+  danach = staende().join();
+  window.anlageVergleich.hinweis('Alles zurückgesetzt.', {text: 'Rückgängig', fn: () => setzeAlle(davor)}, 12000);
+});
+
 /* ---------- Einstellungen-Fenster ---------- */
 const dlg = $('einst');
 function einstellungen(abschnitt) {

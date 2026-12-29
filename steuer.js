@@ -444,6 +444,13 @@ document.addEventListener('input', e => {
   tippT = setTimeout(() => { const v = geld(t.value); if (v >= 0 && v <= 1e6) setzen({frei: Math.round(v)}); }, 350);
 });
 
+// Alles zurücksetzen (Rädchen in der Seitenleiste): Kästen zu, Werte wie am Anfang. „Rückgängig“ bringt die Werte wieder, aufgeklappt wird nichts
+(window.anlageStaende ||= []).push({stand: () => [{...S}, [...TF]], setzen(x) {
+  AUF.alleZu();
+  TF.clear();
+  for (const [k, v] of x?.[1] || []) TF.set(k, v);
+  if (!setzen(x?.[0] || STD, {quelle: 'reset'})) alleFuellen();
+}});
 window.anlageSteuer = {AKTIENVERLUST, STD, EST, FREIGRENZE, zustand, setzen, rechne, offen: AUF.hat, alleZu: AUF.alleZu, teilfrei: tfSatz, zeige, markup, klappStand, klappen, halten, zaehlen: zahl, bewegung, sichtbar};
 einstellungenFuellen();
 })();

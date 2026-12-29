@@ -315,6 +315,13 @@ document.addEventListener('input', e => {
   else if (id === el.id + '-ij') { b.jahre = +e.target.value; ST.halten(e.target, () => inhalt(el)); }
 });
 Object.assign(API, {zeige, markup, dauer, oeffne: id => AUF.stelle(id, true, false), alleZu: AUF.alleZu});
+// Alles zurücksetzen (Rädchen in der Seitenleiste), wie beim Steuerrechner. Auch die eigene Dauer je Kasten ist wieder die des Bereichs
+(window.anlageStaende ||= []).push({stand: zustand, setzen(x) {
+  AUF.alleZu();
+  const L = [...document.querySelectorAll('.inf.gebaut')];
+  for (const el of L) K.get(el).jahre = null;
+  if (!setzen(x || STD, {quelle: 'reset'})) for (const el of L) fuellen(el, false);
+}});
 
 // Neuere Zahlen aus dem Datenlauf; ohne sie gelten die fest eingetragenen. Woher die Daten kommen, ist erst klar, wenn alle Skripte da sind
 addEventListener('DOMContentLoaded', async () => {

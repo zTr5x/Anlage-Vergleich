@@ -101,6 +101,12 @@ const badge = st => `<span class="embd ${st}">${st === 'frei' ? ICH : st === 'ab
 /* ---------- Zustand ---------- */
 const S = {doc: null, da: false, fehler: '', metall: 'gold', per: 'y1', ref: {}, betrag: 10000, dauer: 'j1', entw: 5, wahl: '', offen: new Set(), gebaut: false,
   kurse: new Map(), db: null, chartNr: 0};
+window.anlageAnfang(S, ['metall', 'per', 'ref', 'betrag', 'dauer', 'entw', 'wahl', 'offen'], wieder => {
+  if (!wieder && istDa() && MNAME[window.anlageZiel.metall]) S.metall = window.anlageZiel.metall;  // #silber
+  speichern(); S.gebaut = false;  // baut sich beim nächsten Zeigen neu auf
+  faerben();
+  if (istDa()) zeigen();
+});
 try {
   const x = JSON.parse(localStorage.getItem(SKEY) || 'null');
   if (x && typeof x === 'object') {

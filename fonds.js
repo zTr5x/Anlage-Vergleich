@@ -114,10 +114,20 @@ const sriText = L => L.length > 2 && L[L.length - 1] - L[0] === L.length - 1 ? `
   : L.length > 1 ? `${L.slice(0, -1).join(', ')} und ${L[L.length - 1]}` : String(L[0] ?? '');
 const S = {
   db: null, fonds: new Map(), neust: '', da: false, fehler: '', info: new Map(), kurse: new Map(), news: [], newsDa: false, welt: null,
-  f: Object.assign({}, F0, lade('fondsFilter', {})), n: 30, ziel: null, dper: 'y1', vper: 'y1', rper: '3',
-  rech: Object.assign({betrag: 10000, jahre: 10, rendite: 5, aa: true}, lade('fondsRechner', {})), top: null, liste: [],
-  spar: Object.assign({rate: 100, jahre: 20, rendite: 5, dyn: 2}, lade('fondsSparplan', {})),
+  f: {...F0}, n: 30, ziel: null, dper: 'y1', vper: 'y1', rper: '3',
+  rech: {betrag: 10000, jahre: 10, rendite: 5, aa: true}, top: null, liste: [],
+  spar: {rate: 100, jahre: 20, rendite: 5, dyn: 2},
 };
+window.anlageAnfang(S, ['f', 'n', 'dper', 'vper', 'rper', 'rech', 'spar'], wieder => {
+  merke('fondsFilter', {...S.f, q: ''}); merke('fondsRechner', S.rech); merke('fondsSparplan', S.spar);
+  steuerSetzen(); $('fq').value = S.f.q;
+  const per = S.dper;
+  dIsin = null; vKey = '';  // die Fondsseite und der Fondsteil im Vergleich zeichnen sich neu
+  zeige();
+  if (wieder && dIsin && S.dper !== per) { S.dper = per; $('dp-' + per).checked = true; zeichneKurs(dF); }
+  if (S.ziel?.v === 'vergleich') document.dispatchEvent(new CustomEvent('anlage-vergleich'));
+});
+Object.assign(S.f, lade('fondsFilter', {})); Object.assign(S.rech, lade('fondsRechner', {})); Object.assign(S.spar, lade('fondsSparplan', {}));
 if (!PERL[S.f.per]) S.f.per = 'y1';
 S.f.sri = sriWahl(S.f.sri);
 S.f.avd = S.f.avd === true;
@@ -1241,6 +1251,11 @@ function binden() {
   $('mnews').addEventListener('scroll', () => requestAnimationFrame(pfeile), {passive: true});
   $('mnews').addEventListener('keydown', e => { if (e.target === e.currentTarget && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); blaettern(e.key === 'ArrowLeft' ? -1 : 1); } });
   $('mart').addEventListener('change', () => { zeigeNews(); $('mnews').scrollLeft = 0; pfeile(); });
+  // Alles zurücksetzen (Rädchen in der Seitenleiste): was nur in den Feldern steht
+  window.anlageStaende.push({stand: () => ({art: document.querySelector('input[name=mart]:checked')?.value || '', wunsch: $('fwisin').value}), setzen(x) {
+    $('ma-' + (x?.art || 'alle')).checked = true; zeigeNews(); $('mnews').scrollLeft = 0; pfeile();
+    $('fwisin').value = x?.wunsch || ''; $('fwstat').textContent = '';
+  }});
   const db = $('dbody');
   db.addEventListener('click', async e => {
     const c = e.target.closest('[data-copy]');

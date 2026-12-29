@@ -65,16 +65,16 @@ function setzen(p, an) {
 }
 function geaendert(alsBeispiel = false) { frisch = true; S.beispiel = alsBeispiel; schreiben(); zeigen(); }
 
-// kurzer Hinweis unten, verschwindet nach sechs Sekunden; aktion {text, fn} ergibt einen Knopf dazu
+// kurzer Hinweis unten, verschwindet nach sechs Sekunden (oder ms); aktion {text, fn} ergibt einen Knopf dazu
 let hinweisT = 0;
-function hinweis(text, aktion) {
+function hinweis(text, aktion, ms = 6000) {
   let t = $('hinweis');
   if (!t) { t = document.createElement('div'); t.id = 'hinweis'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
   t.innerHTML = `<span>${esc(text)}</span>` + (aktion ? `<button type="button">${esc(aktion.text)}</button>` : '');
   if (aktion) t.querySelector('button').onclick = () => { t.hidden = true; aktion.fn(); };
   t.hidden = false;
   clearTimeout(hinweisT);
-  hinweisT = setTimeout(() => { t.hidden = true; }, 6000);
+  hinweisT = setTimeout(() => { t.hidden = true; }, ms);
 }
 
 /* ---------- Knopf „Vergleichen“ ---------- */
@@ -194,7 +194,8 @@ const ARTEN = {
 // Betrag, Dauer und ob nach Steuern; feld ist der getippte Betrag, 0 heißt leer
 const RKEY = 'anlageVergleichRechnung', DAUERN = [1, 3, 5, 10];
 const WARTEN = 10000;  // so lange „Wird geladen …“, danach der Hinweis, dass etwas fehlt
-const S = {A: 10000, J: 5, netto: false, feld: 0, beispiel: false, seit: new Map(), auf: new Set()};  // seit: Kennung → lädt seit; auf: aufgeklappte Fragen
+const ANFANG = Object.freeze({A: 10000, J: 5, netto: false});
+const S = {...ANFANG, feld: 0, beispiel: false, seit: new Map(), auf: new Set()};  // seit: Kennung → lädt seit; auf: aufgeklappte Fragen
 {
   let r = null;
   try { r = json(localStorage.getItem(RKEY)); } catch {}
@@ -402,10 +403,20 @@ addEventListener('storage', e => { if (e.key === LKEY) { L = lesen(); zeigen(); 
 document.addEventListener('anlage-vergleich', seite);
 document.addEventListener('anlage-daten', bald);
 document.addEventListener('anlage-steuer', bald);
-window.anlageVergleich = {knopf, hat, setzen, liste: () => L.map(e => ({...e})), farbe, kuerze, satz, schutz};
+// Alles zurücksetzen (Rädchen in der Seitenleiste): die Liste, der Balken unten und was auf der Seite eingestellt ist
+(window.anlageStaende ||= []).push({
+  stand: () => ({L, A: S.A, J: S.J, netto: S.netto, auf: [...S.auf], beispiel: S.beispiel, frisch}),
+  setzen(x) {
+    x ||= {L: [], ...ANFANG, auf: [], beispiel: false, frisch: false};
+    L = sauber(x.L); frisch = x.frisch;
+    Object.assign(S, {A: x.A, J: x.J, netto: x.netto, feld: x.A, auf: new Set(x.auf), beispiel: x.beispiel});
+    felder(); merken(); schreiben(); zeigen();
+  },
+});
+window.anlageVergleich = {hinweis, knopf, hat, setzen, liste: () => L.map(e => ({...e})), farbe, kuerze, satz, schutz};
+const felder = () => { $('vbetrag').value = NF[0].format(Math.round(S.A)); $('vj-' + S.J).checked = true; };
 function start() {
-  $('vbetrag').value = NF[0].format(Math.round(S.A));
-  $('vj-' + S.J).checked = true;
+  felder();
   D().suchfeld?.({inp: 'vsuche', box: 'vsbox', ul: 'vsliste', note: 'vsnote', wrap: 'vs', pre: 'vso-', vgl: {dauer: () => S.J, waehle: dazu}});
   schreiben(); ausLink(window.anlageZiel); zeigen();
 }

@@ -253,6 +253,11 @@ const logo = (a, cls) => {
 // gr '' heißt alle Herausgeber; zeig: so viele Zeilen der Liste R sind zu sehen; vorn: gezielt geöffnete Anleihe, sie steht dann ganz oben
 const S = {doc: null, gr: 'bund', lz: '3', art: '', rt: 'mit', ra: '', fb: '', pf: '', bl: '', em: '', land: '', sort: 'rendite', betrag: 10000, offen: new Set(), zeig: TOP, vorn: '', R: [],
   gebaut: false, fehler: '', da: false, fertig: new Set(), ziel: null, held: null};
+window.anlageAnfang(S, ['gr', 'lz', 'art', 'rt', 'ra', 'fb', 'pf', 'bl', 'em', 'land', 'sort', 'betrag', 'offen', 'zeig', 'vorn'], wieder => {
+  if (!wieder && istDa()) ausAdresse(window.anlageZiel);
+  speichern(); S.gebaut = false;  // baut sich beim nächsten Zeigen neu auf
+  if (istDa()) zeigen();
+});
 try {
   const x = JSON.parse(localStorage.getItem(SKEY) || 'null');
   if (x && typeof x === 'object') {
@@ -1294,6 +1299,11 @@ async function verbinde() {
   if (istDa()) S.mehr(); else setTimeout(() => S.mehr?.(), 1500);
 }
 document.addEventListener('anlage-steuer', e => { if (istDa() && S.doc && (e.detail?.kasten ?? 'stx-an') === 'stx-an') liste(); });
+// #staatsanleihen, #pfandbriefe: Die Auswahl steht in der Adresse
+function ausAdresse(z) {
+  if (z.gr && GRUPPEN.some(g => g[0] === z.gr)) { S.gr = z.gr; S.em = ''; }
+  if (z.pf) S.pf = z.pf;
+}
 // #zinskurve springt zur Zinskurve
 const zurKurve = () => requestAnimationFrame(() => window.anlageRolle($('ankh')));
 addEventListener('ansicht', e => {
@@ -1308,8 +1318,7 @@ addEventListener('ansicht', e => {
 });
 if (istDa()) {
   const z = window.anlageZiel;
-  if (z.gr && GRUPPEN.some(g => g[0] === z.gr)) { S.gr = z.gr; S.em = ''; }
-  if (z.pf) S.pf = z.pf;
+  ausAdresse(z);
   if (z.isin) S.ziel = {isin: z.isin};
   zeigen();
   if (z.teil === 'kurve') setTimeout(zurKurve, 300);

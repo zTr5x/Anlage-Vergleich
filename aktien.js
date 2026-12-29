@@ -36,6 +36,11 @@ const AB = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5 8 10.5l3
 // Rechner: kleinster und größter Wert der Eingaben
 const GRENZE = {betrag: [1, 1e9], rendite: [-10, 15], jahre: [1, 40]};
 const S = {doc: null, ix: 'dax', mehr: false, offen: new Set(), gebaut: false, fehler: '', da: false, betrag: 10000, rendite: 6, jahre: 10};
+window.anlageAnfang(S, ['ix', 'mehr', 'offen', 'betrag', 'rendite', 'jahre'], wieder => {
+  if (!wieder && istDa() && IXNAME[window.anlageZiel.ix]) S.ix = window.anlageZiel.ix;  // #aktien-dow
+  speichern(); S.gebaut = false;  // baut sich beim nächsten Zeigen neu auf
+  if (istDa()) zeigen();
+});
 try {
   const x = JSON.parse(localStorage.getItem(SKEY) || '{}');
   if (IXNAME[x.ix]) S.ix = x.ix;
@@ -159,7 +164,6 @@ function bauen() {
   </section>`;
   el.querySelector('#akix').addEventListener('change', e => { if (e.target.name === 'akix') indexWahl(e.target.value); });
   el.querySelector('#akix').addEventListener('scroll', () => kanten(false), {passive: true});
-  addEventListener('resize', () => kanten(false), {passive: true});
   $('akmehr').addEventListener('click', () => { S.mehr = !S.mehr; speichern(); listen(); });
   $('aketf').addEventListener('click', e => { if (!e.target.closest('button[data-mehr]')) return; const q = ETF[S.ix]; if (q && D().fondsSuchen) D().fondsSuchen(q); else location.hash = 'fonds'; });
   el.querySelector('.akgrid').addEventListener('click', e => {
@@ -177,6 +181,7 @@ function bauen() {
   rechnerBinden();
   rechner();
 }
+addEventListener('resize', () => kanten(false), {passive: true});
 // Index-Leiste am Handy: zeigen, dass es seitlich weitergeht, und den gewählten Index sichtbar halten
 function kanten(mitte) {
   const e = $('akix');

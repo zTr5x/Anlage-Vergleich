@@ -30,6 +30,11 @@ const LAENDER = ['Baden-Württemberg', 'Bayern', 'Berlin', 'Brandenburg', 'Breme
 const SKEY = 'bausparRechner';
 
 const S = {tarife: new Map(), meta: null, da: false, fehler: '', bs: 50000, rate: null, ein: 0, ziel: '', land: '', kasse: '', sort: 'sz', offen: new Set(), gebaut: false};
+window.anlageAnfang(S, ['bs', 'rate', 'ein', 'ziel', 'land', 'kasse', 'sort', 'offen'], () => {
+  speichern(); S.gebaut = false;  // baut sich beim nächsten Zeigen neu auf
+  if (window.anlageZiel?.v === 'bauspar') liste();
+  kachel();
+});
 try {
   const x = JSON.parse(localStorage.getItem(SKEY) || 'null');
   if (x && typeof x === 'object') {
@@ -228,6 +233,7 @@ function bauen() {
     const d = $('bsd-' + id);
     if (d) d.hidden = !auf;
   });
+  kassenListe(); zielListe();
 }
 function lesen() {
   const bs = geld($('bsum')), rate = geld($('brate')), ein = geld($('bein'));
@@ -533,7 +539,7 @@ async function verbinde() {
     if (!snap.metadata?.fromCache) { S.da = true; clearTimeout(timer); }
     S.fehler = m.size ? '' : (S.da ? 'Gerade sind keine Bauspartarife gespeichert.' : '');
     D().bsv = m;
-    bauen(); kassenListe(); zielListe(); liste(); kachel();
+    kassenListe(); zielListe(); liste(); kachel();
     document.dispatchEvent(new CustomEvent('anlage-daten', {detail: 'bsv'}));
   }, () => { clearTimeout(timer); S.fehler = 'Die Bauspartarife konnten nicht geladen werden.'; liste(); });
   try {

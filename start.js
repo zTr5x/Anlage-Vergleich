@@ -47,13 +47,14 @@ const geld = s => { const v = Number(String(s ?? '').replace(/\./g, '').replace(
 function eingaben() {
   return {ziel: radio('fziel'), dauer: +radio('fdauer') || 0, risiko: +radio('frisiko') || 0, betrag: geld($('fbetrag').value), rate: geld($('frate').value)};
 }
-function speichern() {
-  try { localStorage.setItem(FKEY, JSON.stringify({ziel: radio('fziel'), dauer: radio('fdauer'), risiko: radio('frisiko'), betrag: $('fbetrag').value, rate: $('frate').value, selbst: dauerSelbst})); } catch {}
-}
+const angaben = () => ({ziel: radio('fziel'), dauer: radio('fdauer'), risiko: radio('frisiko'), betrag: $('fbetrag').value, rate: $('frate').value, selbst: dauerSelbst});
+function speichern() { try { localStorage.setItem(FKEY, JSON.stringify(angaben())); } catch {} }
 function laden() {
   let p = null;
   try { p = JSON.parse(localStorage.getItem(FKEY) || 'null'); } catch {}
-  if (!p || typeof p !== 'object') return;
+  if (p && typeof p === 'object') eintragen(p);
+}
+function eintragen(p) {
   for (const [n, v] of [['fziel', p.ziel], ['fdauer', p.dauer], ['frisiko', p.risiko]]) {
     const r = typeof v === 'string' && v ? document.querySelector(`input[name="${n}"][value="${CSS.escape(v)}"]`) : null;
     if (r) r.checked = true;
@@ -61,6 +62,12 @@ function laden() {
   for (const [id, v] of [['fbetrag', p.betrag], ['frate', p.rate]]) if (typeof v === 'string' && v.length < 16) $(id).value = v;
   dauerSelbst = !!radio('fdauer') && p.selbst !== false;
 }
+// Alles zurücksetzen (Rädchen in der Seitenleiste)
+window.anlageStaende.push({stand: angaben, setzen(x) {
+  for (const r of $('fiform').querySelectorAll('input')) if (r.type === 'radio') r.checked = false; else r.value = r.defaultValue;
+  eintragen(x || {});
+  speichern(); finder();
+}});
 function dauerVorwaehlen() {
   const d = ZIEL_DAUER[radio('fziel')] || 0;
   for (const r of document.querySelectorAll('input[name="fdauer"]')) r.checked = +r.value === d;
@@ -415,6 +422,7 @@ function suchfeld({inp, box, ul, note, wrap, pre, vgl = null}) {
   document.addEventListener('pointerdown', e => { if (!B.hidden && !W.contains(e.target)) zu(); });
   I.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== I) zu(); }, 0));
   felder.push({zeigen, zu, offen: () => !B.hidden, start: !inLeiste && !vgl});
+  window.anlageStaende.push({stand: () => I.value, setzen(x) { clearTimeout(T); I.value = st.q = x || ''; zu(); }});
 }
 window.anlage = window.anlage || {};
 Object.assign(window.anlage, {suchfeld, besteFonds});

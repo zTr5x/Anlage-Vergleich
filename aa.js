@@ -74,6 +74,10 @@ const preis = (a, v) => ok(v) ? zahl(v, v >= 1000 ? 0 : 2) + NB + einheit(a) : '
 const schwelle = a => ok(a.barr) ? a.barr : a.strike;
 
 const S = {liste: [], stand: '', quelle: '', da: false, fehler: '', q: '', puffer: 0, art: '', em: '', lz: '', sort: 'rang', betrag: 10000, offen: new Set(), gebaut: false, zeigen: 40};
+window.anlageAnfang(S, ['q', 'puffer', 'art', 'em', 'lz', 'sort', 'betrag', 'offen', 'zeigen'], () => {
+  speichern(); S.gebaut = false;  // baut sich beim nächsten Zeigen neu auf
+  if (window.anlageZiel?.v === 'aa') liste();
+});
 try {
   const x = JSON.parse(localStorage.getItem(SKEY) || 'null');
   if (x && typeof x === 'object') for (const k of ['puffer', 'art', 'em', 'lz', 'sort']) if (k in x) S[k] = x[k];
@@ -129,7 +133,7 @@ function bauen() {
   </section>`;
   $('aaq').value = S.q;
   let t = 0;
-  $('aaq').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { S.q = e.target.value; S.zeigen = 40; liste(); }, 120); });
+  $('aaq').addEventListener('input', e => { S.q = e.target.value; S.zeigen = 40; clearTimeout(t); t = setTimeout(liste, 120); });
   $('aapuffer').addEventListener('change', e => { S.puffer = +e.target.value; S.zeigen = 40; speichern(); liste(); });
   $('aaart').addEventListener('change', e => { S.art = e.target.value; S.zeigen = 40; speichern(); liste(); });
   $('aaem').addEventListener('change', e => { S.em = e.target.value; S.zeigen = 40; speichern(); liste(); });
@@ -139,7 +143,8 @@ function bauen() {
   $('aabetrag').addEventListener('input', e => {
     const v = Number(String(e.target.value).replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, ''));
     if (!(v > 0 && v <= 1e7)) return;
-    clearTimeout(bt); bt = setTimeout(() => { S.betrag = v; speichern(); liste(); }, 160);
+    S.betrag = v; speichern();
+    clearTimeout(bt); bt = setTimeout(liste, 160);
   });
   $('aabetrag').addEventListener('focusout', e => { e.target.value = nf(0).format(S.betrag); });
   $('aamehr').addEventListener('click', () => { S.zeigen += 40; liste(); });
@@ -153,6 +158,7 @@ function bauen() {
     const d = $('aad-' + id);
     if (d) d.hidden = !auf;
   });
+  emListe();
 }
 function emListe() {
   const sel = $('aaem');

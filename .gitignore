@@ -21,6 +21,7 @@
 !/vergleich.js
 !/vorsorge.js
 !/vorsorge-rechnen.js
+!/wahlfeld.js
 !/update_*.js
 !/update_*.py
 !/build_data.py

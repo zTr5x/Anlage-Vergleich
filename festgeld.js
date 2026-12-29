@@ -57,6 +57,10 @@ function logo(a, cls) {
 
 const S = {doc: null, orte: new Map(), da: false, fehler: '', betrag: 10000, lz: 12, ort: '', art: '', sort: 'zins', sicher: '', ohneNeu: false, abzug: false,
   hb: '', offen: new Set(), alle: false, gebaut: false};
+window.anlageAnfang(S, ['betrag', 'lz', 'ort', 'art', 'sort', 'sicher', 'ohneNeu', 'abzug', 'hb', 'offen', 'alle'], () => {
+  speichern(); S.gebaut = false;  // baut sich beim nächsten Zeigen neu auf
+  if (window.anlageZiel?.v === 'festgeld') liste();
+});
 try {
   const x = JSON.parse(localStorage.getItem(SKEY) || 'null');
   if (x && typeof x === 'object') {
@@ -259,6 +263,7 @@ function bauen() {
     const b = e.target.closest('[data-zeige]');
     if (b) zeigeAngebot(b.dataset.zeige);
   });
+  hbOptionen();
 }
 let planT = 0;
 const planen = () => { clearTimeout(planT); planT = setTimeout(liste, 120); };

@@ -185,7 +185,7 @@ const LAEUFE = {
         }
       }
     };
-    for (const h of ['tagesgeld', 'festgeld', 'bausparen', 'rente', 'altersvorsorge', 'fonds', 'fonds-ie00b4l5y983', 'aktienanleihen', 'anleihen', 'edelmetalle', 'krypto', 'ratenkredit', 'baufinanzierung']) {
+    for (const h of ['tagesgeld', 'festgeld', 'bausparen', 'rente', 'altersvorsorge', 'rentenversicherung', 'lebensversicherung', 'risikoleben', 'berufsunfaehigkeit', 'fonds', 'fonds-ie00b4l5y983', 'aktienanleihen', 'anleihen', 'edelmetalle', 'krypto', 'ratenkredit', 'baufinanzierung']) {
       await p.evaluate(h => { location.hash = h; }, h); await p.waitForTimeout(900);
       // Filter, Steuer- und Inflationsrechner aufklappen: Darin stecken weitere Felder
       await p.evaluate(() => { for (const b of document.querySelectorAll('.views > :not([hidden]) :is(#fbtn, .stxk), [id^=v-]:not([hidden]) :is(#fbtn, .stxk)')) if (b.getAttribute('aria-expanded') === 'false') b.click(); document.getElementById('angr-alle')?.click(); }); await p.waitForTimeout(400);

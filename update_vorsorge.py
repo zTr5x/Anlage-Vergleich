@@ -40,7 +40,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from update_edelmetall import ISIN, TZ, dateien, get, lade_export, sha  # noqa: E402
 
 HOST = "https://www.finanzfluss.de"
-SEITE = HOST + "/vergleich/altersvorsorgedepot/"
+VERGLEICH = "altersvorsorgedepot"
+SEITE = f"{HOST}/vergleich/{VERGLEICH}/"
+FELDER = ("home_withdrawal", "custody_fee")  # daran sind die Angebote in der Antwort zu erkennen
 MINDEST = 50  # so viele Angebote muss eine Antwort haben, sonst ist sie unvollständig
 ARTEN = ("standard", "frei", "gemanagt", "garantie")
 ALLGEMEIN = "zeitweise, Bedingungen beim Anbieter prüfen"
@@ -74,13 +76,13 @@ def kosten(v):
     return aus
 
 
-def adresse(seite):
+def adresse(seite, vergleich=VERGLEICH):
     """Adresse der Daten zur Vergleichsseite; sie enthält eine Kennung, die sich mit jeder neuen Fassung ändert."""
-    m = re.search(r'"(/vergleich/altersvorsorgedepot/_payload\.json\?[A-Za-z0-9_=&.-]{1,120})"', seite or "")
+    m = re.search(r'"(/vergleich/' + re.escape(vergleich) + r'/_payload\.json\?[A-Za-z0-9_=&.-]{1,120})"', seite or "")
     return HOST + m.group(1) if m else None
 
 
-def produkte(a):
+def produkte(a, felder=FELDER):
     """Alle Angebote aus der Antwort (Nuxt): eine Liste, in der jeder Wert auf die Nummer eines anderen zeigt."""
     if not isinstance(a, list):
         return []
@@ -96,7 +98,7 @@ def produkte(a):
                 return wert(v[1], tiefe + 1) if len(v) > 1 else None
             return [wert(j, tiefe + 1) for j in v]
         return v
-    return [wert(i) for i, v in enumerate(a) if isinstance(v, dict) and "home_withdrawal" in v and "custody_fee" in v]
+    return [wert(i) for i, v in enumerate(a) if isinstance(v, dict) and all(f in v for f in felder)]
 
 
 def gute_adresse(u):
@@ -259,16 +261,17 @@ def mit_logo(x, fest):
 
 
 # ------------------------------------------------------------------ Abruf und Plan
-def holen(a):
+def holen(a, vergleich=VERGLEICH, felder=FELDER, mindest=MINDEST):
+    """Legt DIR/angebote.json ab. update_versicherung.py holt damit einen anderen Vergleich derselben Seite."""
     os.makedirs(a.cache, exist_ok=True)
     res = {"fehler": [], "gesperrt": [], "anzahl": 0}
     try:
-        ziel = adresse(get(SEITE))
+        ziel = adresse(get(f"{HOST}/vergleich/{vergleich}/"), vergleich)
         if not ziel:
             raise RuntimeError("Adresse der Daten nicht gefunden")
-        roh = produkte(json.loads(get(ziel, accept="application/json") or "null"))
+        roh = produkte(json.loads(get(ziel, accept="application/json") or "null"), felder)
         res["anzahl"] = len(roh)
-        if len(roh) < MINDEST:
+        if len(roh) < mindest:
             raise RuntimeError(f"nur {len(roh)} Angebote gelesen")
         with open(os.path.join(a.cache, "angebote.json"), "w", encoding="utf-8") as f:
             json.dump(roh, f, ensure_ascii=False)
@@ -287,20 +290,27 @@ def lies(pfad):
         return None
 
 
-def plan(a):
+def ohne_abruf(alt, fest):
+    """Kam nichts an: die Angebote der Quelle von gestern, dazu die eigenen in der neuen Fassung."""
+    return [x for x in alt.get("angebote") or [] if not str(x.get("id")).startswith("x-")] + [mit_logo(x, fest) for x in fest["dazu"]]
+
+
+def plan(a, sammlung="vorsorge", baue=liste, sonst=ohne_abruf, eigene=None):
+    """Schreibt <sammlung>/liste. baue(roh, fest) gibt (Angebote, Hinweise), sonst(alt, fest) die Angebote ohne neuen Abruf.
+    Unter fest[eigene] stehen Angebote von Hand, die auch dann etwas wert sind, wenn von der Quelle noch nie etwas kam."""
     jetzt = datetime.now(TZ).isoformat(timespec="seconds")
     res = {"fehler": [], "warnungen": [], "unveraendert": 0, "ops": 0, "dateien": []}
     fest, roh, vorher = lies(a.fest), lies(os.path.join(a.cache, "angebote.json")), lade_export(a.alt).get("liste")
     alt = (vorher or {}).get("data") or {}
-    if not fest or not (roh or alt.get("angebote")):
-        res["fehler"].append("vorsorge-fest.json fehlt" if not fest else "keine Daten")
+    if not fest or not (roh or alt.get("angebote") or eigene and fest.get(eigene)):
+        res["fehler"].append(f"{sammlung}-fest.json fehlt" if not fest else "keine Daten")
         print(json.dumps(res, ensure_ascii=False))
         return
     if roh:
-        angebote, res["warnungen"] = liste(roh, fest)
+        angebote, res["warnungen"] = baue(roh, fest)
         stand = jetzt
     else:
-        angebote = [x for x in alt["angebote"] if not str(x.get("id")).startswith("x-")] + [mit_logo(x, fest) for x in fest["dazu"]]
+        angebote = sonst(alt, fest)
         stand = alt.get("stand") or jetzt
     res["angebote"] = len(angebote)
     doc = {"angebote": angebote}
@@ -308,7 +318,7 @@ def plan(a):
     if alt.get("h") == h and str(alt.get("stand"))[:10] == stand[:10]:
         res["unveraendert"] = 1
     else:
-        op = {"op": "set", "path": "vorsorge/liste", "data": {**doc, "stand": stand, "h": h, "aktualisiert": jetzt}, "vorhanden": bool(vorher)}
+        op = {"op": "set", "path": f"{sammlung}/liste", "data": {**doc, "stand": stand, "h": h, "aktualisiert": jetzt}, "vorhanden": bool(vorher)}
         if vorher and vorher.get("version"):
             op["ifVersion"] = vorher["version"]
         res["ops"] = 1

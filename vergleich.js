@@ -22,7 +22,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const LKEY = 'anlageVergleich', ALT = 'fondsVergleich', MAX = 5;
-const KENNUNG = /^(?:(?:tg|fg|bs|av):[A-Za-z0-9][A-Za-z0-9:._-]{0,80}|(?:fd|ak|an|aa|em|kr):[A-Z]{2}[A-Z0-9]{9}\d|em:phys-[a-z]{4,12}|kr:coin-[a-z]{2,8})$/;
+const KENNUNG = /^(?:(?:tg|fg|bs|av|vs):[A-Za-z0-9][A-Za-z0-9:._-]{0,80}|(?:fd|ak|an|aa|em|kr):[A-Z]{2}[A-Z0-9]{9}\d|em:phys-[a-z]{4,12}|kr:coin-[a-z]{2,8})$/;
 
 /* ---------- Gemeinsame Liste ---------- */
 const freieFarbe = E => [0, 1, 2, 3, 4].find(f => !E.some(e => e.f === f));
@@ -133,6 +133,8 @@ function ausLink(z) {
 /* ---------- Hilfen für die Fakten der Bereiche (tgVgl, fgVgl, …) ---------- */
 const NB = '\u00a0';
 // langen Text an einer Wortgrenze kürzen
+// Lange Wörter lassen sich trennen: weiches Trennzeichen an der Wortfuge, sonst bricht ein schmaler Kasten sie mitten in der Silbe
+const weich = s => esc(s).replace(/([a-zäöüß])(?=[Vv]ersicherung|lebensv|kammer\b|unfähig|praxis\b|Depot\b|Plan\b)|(Conti)(?=nentale)|(Gesundheits)(?=fragen|prüfung)/g, '$&\u00ad');
 function kuerze(s, n) {
   const t = String(s ?? '').replace(/[ \t\r\n]+/g, ' ').trim();
   return t.length <= n ? t : t.slice(0, n - 2).replace(/[ \u00a0]+\S*$/, '').replace(/[,;:.]+$/, '') + ' …';
@@ -176,6 +178,7 @@ const BEREICH = {
   fg: ['fgVgl', 'Festgeld', 'Dieses Angebot gibt es hier nicht mehr oder nicht mehr mit dieser Laufzeit.'],
   bs: ['bsvVgl', 'Bausparvertrag', 'Diesen Tarif gibt es hier nicht mehr.'],
   av: ['avVgl', 'Altersvorsorgedepot', 'Dieses Angebot gibt es hier nicht mehr.'],
+  vs: ['vsVgl', 'Versicherung', 'Dieses Angebot gibt es hier nicht mehr.'],
   fd: ['fdVgl', 'Fonds', 'Diesen Fonds gibt es hier nicht mehr.'],
   ak: ['akVgl', 'Aktie', 'Diese Aktie steht nicht mehr in den Top Movers. Nur für die Aktien dort haben wir Kurse.'],
   an: ['anVgl', 'Anleihe', 'Diese Anleihe gibt es hier nicht mehr. Vielleicht ist sie schon zurückgezahlt.'],
@@ -250,11 +253,11 @@ function karte(r) {
   const weg = `<button type="button" class="rnd vweg" data-weg="${esc(key)}" aria-label="${esc(r.name)} aus dem Vergleich entfernen">×</button>`;
   if (!f) {
     const text = f === null ? fort : r.lang ? 'Die Daten konnten gerade nicht geladen werden. Bitte später noch einmal öffnen.' : 'Wird geladen …';
-    return {key, cls: `vkarte ${r.c} ${f === null ? 'fort' : r.lang ? 'fehlt' : 'laedt'}`, html: `<div class="vkk"><span class="vks">${esc(art)}</span>${weg}</div><span class="vkn">${esc(r.name)}</span><p class="vkt">${esc(text)}</p>`};
+    return {key, cls: `vkarte ${r.c} ${f === null ? 'fort' : r.lang ? 'fehlt' : 'laedt'}`, html: `<div class="vkk"><span class="vks">${weich(art)}</span>${weg}</div><span class="vkn">${weich(r.name)}</span><p class="vkt">${esc(text)}</p>`};
   }
   return {key, cls: 'vkarte ' + r.c, html: `<div class="vkk">${f.logo('lg-vk')}${weg}</div>
-    <button type="button" class="vkn" data-zeig="${esc(key)}" title="${esc(f.name)}"><span>${esc(r.name)}</span><span class="vkz" aria-hidden="true">${NB}›</span></button>
-    <span class="vks">${esc(f.art)}</span><b class="vkp">${esc(f.zahl.v)}</b><span class="vkpl">${esc(f.zahl.t)}</span>
+    <button type="button" class="vkn" data-zeig="${esc(key)}" title="${esc(f.name)}"><span>${weich(r.name)}</span><span class="vkz" aria-hidden="true">${NB}›</span></button>
+    <span class="vks">${weich(f.art)}</span><b class="vkp">${esc(f.zahl.v)}</b><span class="vkpl">${esc(f.zahl.t)}</span>
     <dl class="vkf"><div><dt>Zusage</dt><dd>${esc(f.fragen.zusage[0])}</dd></div><div><dt>Verfügbar</dt><dd>${esc(f.fragen.frei[0])}</dd></div></dl>`};
 }
 
@@ -275,7 +278,7 @@ function bringt(R) {
   const P = Z.filter(z => z.e).map(z => z.pa), lo = Math.min(0, ...P), hi = Math.max(0, ...P), spanne = hi - lo || 1;
   const d = P.length && P.every(v => Math.abs(v) < 100) ? 2 : 0, teil = v => (v / spanne * 100).toFixed(2) + '%';
   $('vbl').style.setProperty('--z', teil(-lo));
-  abgleichen($('vbl'), Z.map(({r, e, summe, pa}) => ({key: r.e.key, cls: r.c, html: `<span class="vdn">${punkt(r)}<span>${esc(r.name)}${e ? `<small>${ARTEN[e.art][0]}</small>` : ''}</span></span>`
+  abgleichen($('vbl'), Z.map(({r, e, summe, pa}) => ({key: r.e.key, cls: r.c, html: `<span class="vdn">${punkt(r)}<span>${weich(r.name)}${e ? `<small>${ARTEN[e.art][0]}</small>` : ''}</span></span>`
     + (e ? `<span class="vdt nl" aria-hidden="true"><i data-art="${e.art}" class="${pa < 0 ? 'minus' : ''}" style="left:${teil(Math.min(0, pa) - lo)};width:${teil(Math.abs(pa))}"></i></span>
       <span class="vdv"><b${pa < 0 ? ' class="down"' : ''}>${esc(plus(pa, d))}</b><small>zusammen${NB}${esc(plus(summe, d).replace('+', ''))} in${NB}${esc(dauer(e.jahre, true).replace(' ', NB))}</small></span>
       <span class="vdw">${esc([satz(e.wie), laufzeit(r.e.key, e)].filter(Boolean).join(' '))}</span>`
@@ -290,7 +293,7 @@ function bringt(R) {
 }
 
 function achtung(R) {
-  const W = R.flatMap(r => r.f.warn.map((t, i) => ({key: r.e.key + '#' + i, cls: r.c, html: `${punkt(r)}<span><b>${esc(r.name)}:</b> ${esc(t)}</span>`})));
+  const W = R.flatMap(r => r.f.warn.map((t, i) => ({key: r.e.key + '#' + i, cls: r.c, html: `${punkt(r)}<span><b>${weich(r.name)}:</b> ${esc(t)}</span>`})));
   $('vachtung').hidden = !W.length;
   abgleichen($('vwarn'), W);
 }
@@ -301,7 +304,7 @@ function fragen(R) {
   for (const ul of document.querySelectorAll('#vfragen .vfr')) {
     const id = ul.dataset.fuer, auf = S.auf.has(id);
     ul.className = 'vfr n' + R.length;
-    abgleichen(ul, R.map(r => ({key: r.e.key, cls: r.c, html: `<span class="vfn">${punkt(r)}<span>${esc(r.name)}</span></span>` + (id === 'daten'
+    abgleichen(ul, R.map(r => ({key: r.e.key, cls: r.c, html: `<span class="vfn">${punkt(r)}<span>${weich(r.name)}</span></span>` + (id === 'daten'
       ? `<dl class="vfd">${r.f.daten.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`
       : `<b>${esc(r.f.fragen[id][0])}</b><p${auf ? '' : ' hidden'}>${esc(r.f.fragen[id][1])}${quelle(r.f.fragen[id][2])}</p>`)})));
     if (id === 'daten') ul.hidden = !auf;
@@ -413,7 +416,7 @@ document.addEventListener('anlage-steuer', bald);
     felder(); merken(); schreiben(); zeigen();
   },
 });
-window.anlageVergleich = {hinweis, knopf, hat, setzen, liste: () => L.map(e => ({...e})), farbe, kuerze, satz, schutz};
+window.anlageVergleich = {hinweis, knopf, hat, setzen, liste: () => L.map(e => ({...e})), farbe, kuerze, satz, schutz, weich};
 const felder = () => { $('vbetrag').value = NF[0].format(Math.round(S.A)); $('vj-' + S.J).checked = true; };
 function start() {
   felder();

@@ -15,6 +15,7 @@ const SEK = [
   {sek: 'darlehen', kachel: '.t-dl', view: 'darlehen', hash: '#darlehen'},
   {sek: 'vorsorge', kachel: '.t-av', view: 'vorsorge', hash: '#altersvorsorge'},
   {sek: 'rente', kachel: '.t-rt', view: 'rente', hash: '#rente'},
+  {sek: 'versicherungen', kachel: '.t-vs', view: 'versicherungen', hash: '#versicherungen'},
 ];
 const TEIL = process.env.TEIL || '';
 const teil = n => !TEIL || TEIL === String(n);

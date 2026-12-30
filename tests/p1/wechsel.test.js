@@ -3,7 +3,7 @@ process.env.EXPORT = process.env.EXPORT_FONDS || 'live-export-voll';
 const {seite, ok, ende} = require('./hilfe');
 const RUHIG = {lokal: {v: 2, modus: 'dunkel', bewegung: false, t: 5}};
 const BEREICHE = {tagesgeld: 'v-tagesgeld', festgeld: 'v-festgeld', fonds: 'v-fonds', 'fonds-ie00b4l5y983': 'v-detail', vergleich: 'v-vergleich', aktienanleihen: 'v-aa', bausparen: 'v-bauspar',
-  altersvorsorge: 'v-vorsorge', rente: 'v-rente', darlehen: 'v-darlehen', edelmetalle: 'v-edelmetalle', krypto: 'v-krypto', aktien: 'v-aktien', anleihen: 'v-anleihen'};
+  altersvorsorge: 'v-vorsorge', rente: 'v-rente', versicherungen: 'v-versicherungen', rentenversicherung: 'v-rv', lebensversicherung: 'v-lv', risikoleben: 'v-rlv', berufsunfaehigkeit: 'v-bu', darlehen: 'v-darlehen', edelmetalle: 'v-edelmetalle', krypto: 'v-krypto', aktien: 'v-aktien', anleihen: 'v-anleihen'};
 // Text und Felder, sobald sich nichts mehr ändert
 const bild = (p, id) => p.evaluate(async id => {
   const lies = () => { const W = document.getElementById(id); return W.innerText.replace(/[\u00a0\s]+/g, ' ').trim() + ' | ' + [...W.querySelectorAll('input, select')].map(e => (e.id || e.name) + '=' + (/radio|checkbox/.test(e.type) ? e.checked : e.value)).join(' '); };

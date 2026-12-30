@@ -3,7 +3,7 @@
    Startseite und groß im Hintergrund seiner Seite. Dort ist es dasselbe Bild, nach links ruhig weitergezeichnet. */
 (() => {
 'use strict';
-// Bereich → Kachel-Klasse auf der Startseite und Ansicht (#v-…)
+// Bereich → Kachel-Klasse auf der Startseite und Ansicht (#v-…); auch: weitere Ansichten mit demselben Bild
 const SEK = {
   fonds: {kachel: 't-fonds', view: 'fonds'},
   aktien: {kachel: 't-ak', view: 'aktien'},
@@ -16,11 +16,14 @@ const SEK = {
   bauspar: {kachel: 't-bsv', view: 'bauspar'},
   rente: {kachel: 't-rt', view: 'rente'},
   vorsorge: {kachel: 't-av', view: 'vorsorge'},
+  versicherungen: {kachel: 't-vs', view: 'versicherungen', auch: ['rv', 'lv', 'rlv', 'bu']},
   darlehen: {kachel: 't-dl', view: 'darlehen'},
 };
 const NUR_KACHEL = {vergleich: 't-vg'};  // Kachel mit Bild, aber ohne Flug und ohne Hintergrund
 // Bereiche, deren Bild es in mehreren Farben gibt: Attribut, das am Bereich steht (edelmetall.js, krypto.js) und mit an das Bild kommt
 const VARIANTE = {edelmetalle: 'metall', krypto: 'krypto'};
+
+const sekZu = v => Object.keys(SEK).find(k => SEK[k].view === v || SEK[k].auch?.includes(v)) || null;
 
 /* ---------- Zeichenhilfen ---------- */
 const R = n => Math.round(n * 10) / 10;
@@ -476,6 +479,35 @@ const ZEICHNE = {
       zx: ['puls', sx, sy, welle(sx, sy, 20)],
     };
   },
+  versicherungen(W, g) { // großer Schirm im Regen, darunter ist es trocken: ein Haus mit Licht und ein paar Münzen
+    const ox = W - 360, z = zufall(71), cx = ox + 252, LICHT = '#ffdf9e', H = [];
+    for (let x = -10; x <= W + 40; x += 45) H.push([x, R(201 + Math.sin(x / 66) * 3 + (z() - .5) * 2)]);
+    const regen = (x, y, l, o) => `<path d="M${R(x)} ${R(y)}l${R(-l * .3)} ${R(l)}" stroke="currentColor" stroke-opacity="${R(o * 10) / 10}" stroke-width="2" stroke-linecap="round"/>`;
+    // nach links weiter: leichter Regen, darunter kleine Häuser
+    let links = '';
+    for (let x = ox + 96, i = 0; ox > 0 && x > -30; x -= 66, i++) {
+      const o = deckung(x, ox, i);
+      links += regen(x + 10, 74 + z() * 40, 15, R(o * .55)) + regen(x - 24, 112 + z() * 34, 12, R(o * .45));
+      if (i % 3 !== 1) links += haus(x - 12, 204, 24 + z() * 8, 22 + z() * 10, R(o * .7));
+    }
+    // Schirm: fünf Bahnen von der Spitze zum gewellten Rand
+    const X = [-98, -61, -21, 21, 61, 98], rand = 124, zug = (f, y) => `${R(cx + f)} ${rand + y}`;
+    const bahn = i => { const a = X[i], b = X[i + 1]; return `M${zug(0, -60)}C${zug(a * .64, -59)} ${zug(a, -37)} ${zug(a, 0)}Q${zug((a + b) / 2, -13)} ${zug(b, 0)}C${zug(b, -37)} ${zug(b * .64, -59)} ${zug(0, -60)}Z`; };
+    return {fx: cx - 40, fy: 158,
+      defs: glanz(g, LICHT, .7) + auslauf(g, 192, .22) + schein(g) + `<linearGradient id="${g('li')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4d6"/><stop offset="1" stop-color="#ffc870"/></linearGradient>`,
+      zb: links + `<path d="${glatt(H)}L${W + 40} 220L-10 220Z" fill="url(#${g('hu')})"/><path d="${glatt(H)}" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.4"/>` +
+        [[136, 92, 15, .6], [116, 138, 15, .5], [150, 62, 12, .45], [318, 40, 14, .55], [342, 58, 16, .7]].map(([x, y, l, o]) => regen(ox + x, y, l, o)).join(''),
+      zl: leuchten(g, cx - 36, 160, 74),
+      zm: schatten(cx, 206, 88, 4.6, .2) +
+        `<path d="M${cx} 62V178q0 13 11 13t11 -12" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/>` +
+        `<path d="M${cx - 66} 166H${cx - 14}V206H${cx - 66}Z" fill="currentColor"/><path d="M${cx - 74} 168L${cx - 40} 138L${cx - 6} 168Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M${cx - 66} 169H${cx - 14}V175H${cx - 66}Z" fill="#000" fill-opacity=".14"/>` +
+        `<rect x="${cx - 48}" y="177" width="16" height="16" rx="2" fill="url(#${g('li')})"/><path d="M${cx - 40} 177V193M${cx - 48} 185H${cx - 32}" stroke="#000" stroke-opacity=".28" stroke-width="1.6"/>` +
+        stapel(cx + 46, 207, 4, {rx: 20, ry: 6.4, d: 8}) + stapel(cx + 80, 208, 2, {rx: 17, ry: 5.6, d: 8}) +
+        X.slice(0, 5).map((_, i) => `<path d="${bahn(i)}" fill="currentColor" fill-opacity="${i % 2 ? .6 : .97}"/>`).join('') + `<path d="${bahn(4)}" fill="#000" fill-opacity=".1"/><path d="M${zug(0, -68)}V${rand - 58}" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`,
+      zf: funkeln(ox + 338, 150, 4.6, .8) + funkeln(ox + 146, 122, 4, .7) + funkeln(ox + 312, 142, 3, .6),
+      zx: ['blitz', cx - 40, 92, blitz(g, cx - 40, 92, 10)],
+    };
+  },
   vergleich(W, g) { // drei Produkte nebeneinander, jedes mit Zeichen, Zeilen und Balken, das beste in der Mitte; nur für die Kachel
     const ox = W - 360, cx = ox + 258;
     const karte = (x, h, b, o, zeichen) => { const mx = ox + x + 26, my = 206 - h + 23; return `<rect x="${ox + x}" y="${206 - h}" width="52" height="${h}" rx="8" fill="currentColor" fill-opacity="${o}" stroke="currentColor" stroke-opacity=".85" stroke-width="2"/>` +
@@ -551,7 +583,7 @@ function messen() {
 }
 // Bild zur Ansicht v einsetzen, das alte geht. Das neue bewegt danach landen().
 function zeigen(v) {
-  const sek = Object.keys(SEK).find(k => SEK[k].view === v) || null;
+  const sek = sekZu(v);
   const variante = VARIANTE[sek] ? document.getElementById('v-' + v).dataset[VARIANTE[sek]] : undefined;
   if (sek === (satz?.sek ?? null)) { if (sek && variante !== satz.variante) umfaerben(variante); return; }
   const alt = satz?.el, hell = getComputedStyle(hg).opacity;
@@ -816,7 +848,7 @@ function landen(neu, alt, el) {
   for (const a of landung.splice(0)) a.cancel();
   if (flug && flug.view === neu && !flug.gelandet) { anfliegen(el); return true; }
   if (flug) abbrechen();
-  if (satz && SEK[satz.sek].view === neu) setzen(satz);
+  if (satz && sekZu(neu) === satz.sek && sekZu(alt) !== satz.sek) setzen(satz);  // zwischen Ansichten mit demselben Bild bleibt es ruhig stehen
   return false;
 }
 

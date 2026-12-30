@@ -1,0 +1,3293 @@
+{
+ "angebote": [
+  {
+   "id": "rv-e1",
+   "b": "rv",
+   "art": "etf",
+   "anbieter": "Alte Leipziger",
+   "name": "HFR10",
+   "zahlung": "monat",
+   "min": 25,
+   "zuz": [
+    500,
+    40000
+   ],
+   "gp": 0.3,
+   "fix": 36,
+   "zp": 0,
+   "entn": 0,
+   "rp": 1.5,
+   "rfg": 27.5,
+   "rfa": 28.94,
+   "bis": 90,
+   "ff": 4.4,
+   "einmalig": 299,
+   "depot": true,
+   "plan": true,
+   "teil": true,
+   "pause": true,
+   "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/",
+   "pib": "https://assets.finanzfluss.de/wp/2025/07/alte-leipziger-flexible-fondsrente-hfr10-pib.pdf",
+   "quellen": [
+    {
+     "name": "Finanzfluss",
+     "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-10-05",
+   "platz": 1,
+   "von": 15
+  },
+  {
+   "id": "rv-e2",
+   "b": "rv",
+   "art": "etf",
+   "anbieter": "LV 1871",
+   "name": "MeinPlan",
+   "zahlung": "monat",
+   "min": 25,
+   "zuz": [
+    200
+   ],
+   "bp": 4,
+   "gp": 0.22,
+   "gpMin": 30,
+   "zp": 0.5,
+   "entn": 0,
+   "rp": 1.5,
+   "rfg": 26.63,
+   "rfa": 28.79,
+   "bis": 90,
+   "ff": 4.3,
+   "einmalig": 299,
+   "depot": true,
+   "plan": true,
+   "teil": true,
+   "pause": true,
+   "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/",
+   "pib": "https://assets.finanzfluss.de/wp/2025/07/lv-1871-mein-plan-privatrente-pib.pdf",
+   "quellen": [
+    {
+     "name": "Finanzfluss",
+     "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-10-05",
+   "platz": 2,
+   "von": 15
+  },
+  {
+   "id": "rv-e21",
+   "b": "rv",
+   "art": "etf",
+   "anbieter": "Liechtenstein Life",
+   "name": "Invest",
+   "zahlung": "monat",
+   "min": 100,
+   "zuz": [
+    100
+   ],
+   "gp": 0.3,
+   "fix": 90,
+   "fixAb": 0,
+   "fixBis": 10000,
+   "zp": 0,
+   "entn": 0,
+   "rp": 3.5,
+   "rfg": 26,
+   "rpEin": 0.5,
+   "bis": 85,
+   "ff": 3.9,
+   "einmalig": 299,
+   "depot": true,
+   "sonder": true,
+   "teil": true,
+   "pause": true,
+   "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/",
+   "pib": "https://assets.finanzfluss.de/wp/2026/02/liechtenstein-life-pib-1.pdf",
+   "quellen": [
+    {
+     "name": "Finanzfluss",
+     "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-10-05",
+   "platz": 3,
+   "von": 15
+  },
+  {
+   "id": "rv-e3",
+   "b": "rv",
+   "art": "etf",
+   "anbieter": "MyLife",
+   "name": "Fondsrente (FRNK)",
+   "zahlung": "monat",
+   "min": 50,
+   "zuz": [
+    250,
+    400000
+   ],
+   "bp": 1,
+   "gp": 0.2,
+   "fix": 36,
+   "zp": 1,
+   "entn": 0,
+   "rp": 1.8,
+   "rfg": 27.24,
+   "rfa": 28.43,
+   "bis": 85,
+   "ff": 3.8,
+   "einmalig": 299,
+   "depot": true,
+   "teil": true,
+   "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/",
+   "pib": "https://assets.finanzfluss.de/wp/2025/07/mylife-fondsrente-frnk-pib.pdf",
+   "quellen": [
+    {
+     "name": "Finanzfluss",
+     "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-08-07",
+   "platz": 4,
+   "von": 15
+  },
+  {
+   "id": "rv-e8",
+   "b": "rv",
+   "art": "etf",
+   "anbieter": "Die Bayerische",
+   "name": "Hallo Zukunft",
+   "zahlung": "monat",
+   "min": 50,
+   "zuz": [
+    250,
+    500000
+   ],
+   "bp": 2.5,
+   "bpAb": 1.5,
+   "gp": 0.3,
+   "gpAb": 0.24,
+   "fix": 33,
+   "zp": 1,
+   "entn": 30,
+   "rp": 1.5,
+   "rfg": 24.66,
+   "rfa": 29.01,
+   "bis": 88,
+   "ff": 3.7,
+   "einmalig": 299,
+   "plan": true,
+   "teil": true,
+   "pause": true,
+   "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/",
+   "pib": "https://assets.finanzfluss.de/wp/2025/07/die-bayerische-hallo-zukunft-pib.pdf",
+   "quellen": [
+    {
+     "name": "Finanzfluss",
+     "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-06-23",
+   "platz": 5,
+   "von": 15
+  },
+  {
+   "id": "rv-e5",
+   "b": "rv",
+   "art": "etf",
+   "anbieter": "Volkswohl Bund",
+   "name": "FondsPur (FR)",
+   "logo": "avd-volkswohl-bund",
+   "zahlung": "monat",
+   "min": 10,
+   "zuz": [
+    300,
+    500000
+   ],
+   "bp": 4.4,
+   "gp": 0.28,
+   "zp": 1.5,
+   "entn": 0,
+   "rp": 1.5,
+   "rfg": 26.98,
+   "rfa": 28.93,
+   "bis": 88,
+   "ff": 3.6,
+   "einmalig": 299,
+   "depot": true,
+   "teil": true,
+   "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/",
+   "quellen": [
+    {
+     "name": "Finanzfluss",
+     "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-03-16",
+   "platz": 6,
+   "von": 15
+  },
+  {
+   "id": "rv-e7",
+   "b": "rv",
+   "art": "etf",
+   "anbieter": "ERGO",
+   "name": "Rente Chance",
+   "logo": "avd-ergo",
+   "zahlung": "monat",
+   "min": 25,
+   "zuz": [
+    500,
+    20000
+   ],
+   "bp": 7.9,
+   "gp": 0.36,
+   "zp": 1.5,
+   "entn": 0,
+   "rp": 1.5,
+   "rfg": 24.51,
+   "rfa": 29.22,
+   "bis": 85,
+   "ff": 3.4,
+   "einmalig": 299,
+   "plan": true,
+   "pause": true,
+   "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/",
+   "pib": "https://assets.finanzfluss.de/wp/2025/07/ergo-rente-chance-pib.pdf",
+   "quellen": [
+    {
+     "name": "Finanzfluss",
+     "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-10-05",
+   "platz": 7,
+   "von": 15
+  },
+  {
+   "id": "rv-e17",
+   "b": "rv",
+   "art": "etf",
+   "anbieter": "InterRisk",
+   "name": "myIndex next",
+   "zahlung": "monat",
+   "min": 25,
+   "zuz": [
+    300
+   ],
+   "gp": 0.3,
+   "fix": 36,
+   "zp": 0.5,
+   "entn": 0,
+   "rp": 1.5,
+   "rfg": 25.23,
+   "rfa": 28.53,
+   "bis": 85,
+   "ff": 3.4,
+   "einmalig": 299,
+   "depot": true,
+   "pause": true,
+   "nurGz": true,
+   "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/",
+   "pib": "https://assets.finanzfluss.de/wp/2026/02/interrisk-pib.pdf",
+   "quellen": [
+    {
+     "name": "Finanzfluss",
+     "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-04-27",
+   "platz": 8,
+   "von": 15
+  },
+  {
+   "id": "rv-e10",
+   "b": "rv",
+   "art": "etf",
+   "anbieter": "Continentale",
+   "name": "Rente Invest",
+   "zahlung": "monat",
+   "min": 10,
+   "zuz": [
+    250,
+    25000
+   ],
+   "bp": 5.94,
+   "zp": 6.1,
+   "entn": 60,
+   "rp": 1.5,
+   "rfg": 26.41,
+   "rfa": 29.28,
+   "bis": 87,
+   "ff": 3.3,
+   "einmalig": 299,
+   "depot": true,
+   "teil": true,
+   "pause": true,
+   "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/",
+   "quellen": [
+    {
+     "name": "Finanzfluss",
+     "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-06-02",
+   "platz": 9,
+   "von": 15
+  },
+  {
+   "id": "rv-e18",
+   "b": "rv",
+   "art": "etf",
+   "anbieter": "Stuttgarter",
+   "name": "performance+ (73 oG)",
+   "zahlung": "monat",
+   "min": 20,
+   "zuz": [
+    250,
+    150000
+   ],
+   "bp": 3,
+   "gp": 0.48,
+   "zp": 2,
+   "entn": 50,
+   "rp": 1.5,
+   "rfg": 25.3,
+   "rfa": 29.6,
+   "bis": 88,
+   "ff": 3.2,
+   "einmalig": 299,
+   "depot": true,
+   "teil": true,
+   "pause": true,
+   "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/",
+   "pib": "https://assets.finanzfluss.de/wp/2025/09/die-stuttgarter-performance-73-og-pib.pdf",
+   "quellen": [
+    {
+     "name": "Finanzfluss",
+     "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-07-21",
+   "platz": 10,
+   "von": 15
+  },
+  {
+   "id": "rv-e9",
+   "b": "rv",
+   "art": "etf",
+   "anbieter": "Die Bayerische",
+   "name": "BlueInvest",
+   "zahlung": "monat",
+   "min": 50,
+   "zuz": [
+    500,
+    350000
+   ],
+   "bp": 2,
+   "bpAb": 1.5,
+   "gp": 0.36,
+   "gpAb": 0.06,
+   "fix": 36,
+   "zp": 1,
+   "entn": 30,
+   "rp": 1.5,
+   "rfg": 24.57,
+   "rfa": 28.9,
+   "bis": 85,
+   "ff": 3.1,
+   "einmalig": 299,
+   "teil": true,
+   "pause": true,
+   "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/",
+   "pib": "https://assets.finanzfluss.de/wp/2025/07/die-bayerische-blue-invest-pib.pdf",
+   "quellen": [
+    {
+     "name": "Finanzfluss",
+     "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-03-16",
+   "platz": 11,
+   "von": 15
+  },
+  {
+   "id": "rv-e14",
+   "b": "rv",
+   "art": "etf",
+   "anbieter": "PrismaLife",
+   "name": "Flexinvest",
+   "zahlung": "monat",
+   "min": 75,
+   "zuz": [
+    500
+   ],
+   "gp": 0.15,
+   "fix": 92,
+   "rfg": 21.92,
+   "bis": 85,
+   "ff": 3.1,
+   "einmalig": 299,
+   "depot": true,
+   "sonder": true,
+   "plan": true,
+   "teil": true,
+   "pause": true,
+   "nurGz": true,
+   "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/",
+   "quellen": [
+    {
+     "name": "Finanzfluss",
+     "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-10-05",
+   "platz": 12,
+   "von": 15
+  },
+  {
+   "id": "rv-e6",
+   "b": "rv",
+   "art": "etf",
+   "anbieter": "MyLife",
+   "name": "Invest Rente",
+   "zahlung": "monat",
+   "min": 150,
+   "zuz": [
+    1000,
+    400000
+   ],
+   "gp": 0.45,
+   "fix": 60,
+   "zp": 0,
+   "entn": 0,
+   "rp": 1.8,
+   "rfg": 20.43,
+   "bis": 85,
+   "ff": 3,
+   "einmalig": 299,
+   "depot": true,
+   "teil": true,
+   "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/",
+   "pib": "https://assets.finanzfluss.de/wp/2025/07/mylife-invest-rente-pib.pdf",
+   "quellen": [
+    {
+     "name": "Finanzfluss",
+     "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-10-05",
+   "platz": 13,
+   "von": 15
+  },
+  {
+   "id": "rv-e13",
+   "b": "rv",
+   "art": "etf",
+   "anbieter": "Münchener Verein",
+   "name": "Privatinvest (Tarif 89)",
+   "zahlung": "monat",
+   "min": 25,
+   "zuz": [
+    200,
+    100000
+   ],
+   "bp": 3.9,
+   "gp": 0.26,
+   "zp": 5,
+   "entn": 0,
+   "rfg": 25.67,
+   "bis": 85,
+   "ff": 2.7,
+   "einmalig": 299,
+   "plan": true,
+   "teil": true,
+   "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/",
+   "quellen": [
+    {
+     "name": "Finanzfluss",
+     "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-04-23",
+   "platz": 14,
+   "von": 15
+  },
+  {
+   "id": "rv-e11",
+   "b": "rv",
+   "art": "etf",
+   "anbieter": "Continentale",
+   "name": "EasyRente Invest",
+   "zahlung": "monat",
+   "min": 25,
+   "zuz": [
+    1000,
+    50000
+   ],
+   "bp": 5.74,
+   "zp": 4.6,
+   "entn": 60,
+   "rp": 1.5,
+   "rfg": 22.66,
+   "bis": 87,
+   "ff": 2.5,
+   "einmalig": 299,
+   "depot": true,
+   "teil": true,
+   "pause": true,
+   "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/",
+   "quellen": [
+    {
+     "name": "Finanzfluss",
+     "url": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-06-02",
+   "platz": 15,
+   "von": 15
+  },
+  {
+   "id": "rv-ruv-ansparkombi",
+   "b": "rv",
+   "art": "misch",
+   "anbieter": "R+V",
+   "name": "AnsparKombi Safe+Smart",
+   "text": "Mindestens die Hälfte jedes Beitrags ist sicher verzinst, der Rest folgt Aktien aus Deutschland, Europa und der Welt.",
+   "zahlung": "monat",
+   "min": 25,
+   "zuz": [
+    500,
+    20000
+   ],
+   "zins": {
+    "g": 3.15,
+    "jahr": 2027
+   },
+   "ort": true,
+   "punkte": [
+    "Beitrag jederzeit änderbar, eine Woche vorher Bescheid geben",
+    "Am Ende lebenslange Rente oder Auszahlung"
+   ],
+   "url": "https://www.ruv.de/geldanlage/ansparkombi",
+   "quellen": [
+    {
+     "name": "R+V",
+     "url": "https://www.ruv.de/geldanlage/ansparkombi"
+    },
+    {
+     "name": "Cash.Online",
+     "url": "https://www.cash-online.de/a/ueberschussbeteiligungen-auch-rv-erhoeht-verzinsung-fuer-private-altersvorsorge-2027-732527/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-ruv"
+  },
+  {
+   "id": "rv-ruv-anlagekombi",
+   "b": "rv",
+   "art": "misch",
+   "anbieter": "R+V",
+   "name": "AnlageKombi Safe+Smart",
+   "text": "Wie die AnsparKombi, aber für einen einmaligen Betrag: ein Teil sicher verzinst, ein Teil folgt den Aktienmärkten.",
+   "zahlung": "einmal",
+   "zins": {
+    "g": 3.1,
+    "jahr": 2027
+   },
+   "ort": true,
+   "url": "https://www.ruv.de/geldanlage/anlagekombi",
+   "quellen": [
+    {
+     "name": "R+V",
+     "url": "https://www.ruv.de/geldanlage/anlagekombi"
+    },
+    {
+     "name": "Cash.Online",
+     "url": "https://www.cash-online.de/a/ueberschussbeteiligungen-auch-rv-erhoeht-verzinsung-fuer-private-altersvorsorge-2027-732527/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-ruv"
+  },
+  {
+   "id": "rv-ruv-vorsorgekonzept",
+   "b": "rv",
+   "art": "fonds",
+   "anbieter": "R+V",
+   "name": "VorsorgeKonzept",
+   "text": "Fondsgebundene Rente mit Fonds von Union Investment.",
+   "zahlung": "beides",
+   "min": 25,
+   "minEinmal": 5000,
+   "ort": true,
+   "punkte": [
+    "Am Ende lebenslange Rente, Auszahlung oder beides"
+   ],
+   "url": "https://www.ruv.de/altersvorsorge/private-rentenversicherung/rv-vorsorge-konzept",
+   "quellen": [
+    {
+     "name": "R+V",
+     "url": "https://www.ruv.de/altersvorsorge/private-rentenversicherung/rv-vorsorge-konzept"
+    },
+    {
+     "name": "R+V PrivatRente Performance",
+     "url": "https://ruv.de/privatkunden/altersvorsorge/privatrente-performance"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-ruv"
+  },
+  {
+   "id": "rv-ruv-indexinvest",
+   "b": "rv",
+   "art": "misch",
+   "anbieter": "R+V",
+   "name": "PrivatRente IndexInvest",
+   "text": "Jedes Jahr wählst du: sichere Zinsen oder Beteiligung an einem Index. Mindestens 90 % deiner Beiträge sind garantiert.",
+   "zahlung": "beides",
+   "min": 25,
+   "minEinmal": 5000,
+   "zuz": [
+    500,
+    20000
+   ],
+   "garantie": 90,
+   "anlage": [
+    "misch",
+    "klassisch"
+   ],
+   "ort": true,
+   "punkte": [
+    "Das Guthaben liegt im sicheren Vermögen der R+V",
+    "Auf Wunsch „Turbo“ für 2 % vom Guthaben"
+   ],
+   "url": "https://www.ruv.de/altersvorsorge/private-rentenversicherung/privat-rente-indexinvest",
+   "quellen": [
+    {
+     "name": "R+V",
+     "url": "https://www.ruv.de/altersvorsorge/private-rentenversicherung/privat-rente-indexinvest"
+    },
+    {
+     "name": "R+V, Pressemitteilung",
+     "url": "https://www.ruv.de/newsroom/pressemitteilungen/20200901-indexinvest"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-ruv"
+  },
+  {
+   "id": "rv-europa-klassik",
+   "b": "rv",
+   "art": "klassisch",
+   "anbieter": "Europa",
+   "name": "Klassische Rentenversicherung",
+   "text": "Alle Beiträge sind zum Rentenbeginn garantiert. Direktversicherer, wenig Kosten.",
+   "zahlung": "beides",
+   "min": 25,
+   "minEinmal": 3000,
+   "garantie": 100,
+   "zins": {
+    "l": 2.9,
+    "jahr": 2025
+   },
+   "online": true,
+   "test": {
+    "note": 2.2,
+    "wort": "gut",
+    "heft": "Finanzen 6/2025",
+    "was": "klassische Rentenversicherung",
+    "teile": [
+     [
+      "Kosten",
+      1.3
+     ],
+     [
+      "Garantierte Rente",
+      2.7
+     ],
+     [
+      "Anlageerfolg",
+      3.4
+     ],
+     [
+      "Flexibilität",
+      1.7
+     ]
+    ]
+   },
+   "punkte": [
+    "Zuzahlungen ab 500 €, bis zu viermal im Jahr"
+   ],
+   "url": "https://www.europa.de/versicherungen/private-rentenversicherung/klassische-rentenversicherung/",
+   "quellen": [
+    {
+     "name": "Europa",
+     "url": "https://www.europa.de/versicherungen/private-rentenversicherung/klassische-rentenversicherung/"
+    },
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Vergleich-Private-Rentenversicherung-5069081-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/lebensversicherung/test/"
+    },
+    {
+     "name": "biallo",
+     "url": "https://www.biallo.de/altersvorsorge/news/wie-lebensversicherer-2026-die-verzinsung-erhoehen/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-hannoversche-r4",
+   "b": "rv",
+   "art": "klassisch",
+   "anbieter": "Hannoversche",
+   "name": "Bausteinrente R4",
+   "text": "Höchste garantierte Rente unter den 14 klassischen Tarifen im Test.",
+   "zahlung": "monat",
+   "zins": {
+    "l": 2.7,
+    "jahr": 2026
+   },
+   "online": true,
+   "test": {
+    "note": 2.3,
+    "wort": "gut",
+    "heft": "Finanzen 6/2025",
+    "was": "klassische Rentenversicherung",
+    "teile": [
+     [
+      "Kosten",
+      1.4
+     ],
+     [
+      "Garantierte Rente",
+      1.6
+     ],
+     [
+      "Anlageerfolg",
+      3.1
+     ],
+     [
+      "Flexibilität",
+      3.9
+     ]
+    ]
+   },
+   "punkte": [
+    "Rentenbeginn frei wählbar zwischen 62 und 80",
+    "Zuzahlungen ab 200 €"
+   ],
+   "url": "https://www.hannoversche.de/altersvorsorge/private-rentenversicherung",
+   "quellen": [
+    {
+     "name": "Hannoversche",
+     "url": "https://www.hannoversche.de/altersvorsorge/private-rentenversicherung"
+    },
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Vergleich-Private-Rentenversicherung-5069081-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/lebensversicherung/test/"
+    },
+    {
+     "name": "biallo",
+     "url": "https://www.biallo.de/altersvorsorge/news/wie-lebensversicherer-2026-die-verzinsung-erhoehen/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-bayerische-klassik",
+   "b": "rv",
+   "art": "klassisch",
+   "anbieter": "Die Bayerische",
+   "name": "KlassikRente",
+   "text": "Sehr guter Anlageerfolg im Test, die Kosten sind nur mittelmäßig.",
+   "zahlung": "monat",
+   "test": {
+    "note": 2.4,
+    "wort": "gut",
+    "heft": "Finanzen 6/2025",
+    "was": "klassische Rentenversicherung",
+    "teile": [
+     [
+      "Kosten",
+      3.0
+     ],
+     [
+      "Anlageerfolg",
+      1.1
+     ]
+    ]
+   },
+   "url": "https://www.test.de/Vergleich-Private-Rentenversicherung-5069081-0/",
+   "quellen": [
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Vergleich-Private-Rentenversicherung-5069081-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/lebensversicherung/test/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-wuerttembergische-klassik",
+   "b": "rv",
+   "art": "klassisch",
+   "anbieter": "Württembergische",
+   "name": "PrivatRente Genius Vorsorge Klassik",
+   "text": "Klassische Rente mit Beratung vor Ort, die Kosten sind höher als bei den Direktversicherern.",
+   "zahlung": "monat",
+   "zins": {
+    "l": 2.9,
+    "g": 3.66,
+    "jahr": 2027
+   },
+   "ort": true,
+   "test": {
+    "note": 3.1,
+    "wort": "befriedigend",
+    "heft": "Finanzen 6/2025",
+    "was": "klassische Rentenversicherung",
+    "teile": [
+     [
+      "Kosten",
+      3.8
+     ]
+    ]
+   },
+   "url": "https://www.test.de/Vergleich-Private-Rentenversicherung-5069081-0/",
+   "quellen": [
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Vergleich-Private-Rentenversicherung-5069081-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/lebensversicherung/test/"
+    },
+    {
+     "name": "Cash.Online",
+     "url": "https://www.cash-online.de/a/wuerttembergische-lebensversicherung-erhoeht-ueberschussbeteiligung-fuer-2027-732204/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-wuerttembergische"
+  },
+  {
+   "id": "rv-allianz-perspektive",
+   "b": "rv",
+   "art": "klassisch",
+   "anbieter": "Allianz",
+   "name": "PrivatRente Perspektive",
+   "text": "Mindestens 90 % der Beiträge sind zum Rentenbeginn sicher, bei einmaliger Zahlung alles.",
+   "zahlung": "beides",
+   "garantie": 90,
+   "zins": {
+    "l": 2.9,
+    "g": 3.8,
+    "jahr": 2027
+   },
+   "ort": true,
+   "test": {
+    "note": 3.5,
+    "wort": "befriedigend",
+    "heft": "Finanzen 6/2025",
+    "was": "klassische Rentenversicherung",
+    "teile": [
+     [
+      "Kosten",
+      4.3
+     ],
+     [
+      "Garantierte Rente",
+      3.4
+     ],
+     [
+      "Flexibilität",
+      2.6
+     ]
+    ]
+   },
+   "url": "https://www.allianz.de/vorsorge/vorsorgekonzept/perspektive/",
+   "quellen": [
+    {
+     "name": "Allianz",
+     "url": "https://www.allianz.de/vorsorge/vorsorgekonzept/perspektive/"
+    },
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Vergleich-Private-Rentenversicherung-5069081-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/lebensversicherung/test/"
+    },
+    {
+     "name": "Versicherungsbote",
+     "url": "https://www.versicherungsbote.de/id/4953427/Allianz-Lebensversicherung-erhoeht-Zinsen/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-allianz"
+  },
+  {
+   "id": "rv-continentale-classic-pro",
+   "b": "rv",
+   "art": "klassisch",
+   "anbieter": "Continentale",
+   "name": "Rente Classic Pro",
+   "text": "Alle Beiträge und eine lebenslange Rente sind garantiert.",
+   "zahlung": "monat",
+   "garantie": 100,
+   "zins": {
+    "l": 2.6,
+    "jahr": 2025
+   },
+   "ort": true,
+   "url": "https://www.continentale.de/continentale-rente-classic-pro",
+   "quellen": [
+    {
+     "name": "Continentale",
+     "url": "https://www.continentale.de/continentale-rente-classic-pro"
+    },
+    {
+     "name": "biallo",
+     "url": "https://www.biallo.de/altersvorsorge/news/wie-lebensversicherer-2026-die-verzinsung-erhoehen/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-huk-premium",
+   "b": "rv",
+   "art": "misch",
+   "anbieter": "HUK-COBURG",
+   "name": "Premium Rente",
+   "text": "Mischung aus sicherer Anlage und Fonds. Wie viel garantiert ist, wählst du selbst.",
+   "zahlung": "monat",
+   "min": 25,
+   "garantie": [
+    50,
+    70,
+    90
+   ],
+   "ort": true,
+   "punkte": [
+    "Zuzahlungen bis 25.000 € im Jahr"
+   ],
+   "url": "https://www.huk.de/gesundheit-vorsorge-vermoegen/altersvorsorge/privatrente.html",
+   "quellen": [
+    {
+     "name": "HUK-COBURG",
+     "url": "https://www.huk.de/gesundheit-vorsorge-vermoegen/altersvorsorge/privatrente.html"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-huk-coburg"
+  },
+  {
+   "id": "rv-allianz-komfortdynamik",
+   "b": "rv",
+   "art": "misch",
+   "anbieter": "Allianz",
+   "name": "PrivatRente KomfortDynamik",
+   "text": "Mischung aus sicherer Anlage und Fonds, um die Aufteilung kümmert sich die Allianz.",
+   "zahlung": "monat",
+   "garantie": [
+    60,
+    80,
+    90
+   ],
+   "ort": true,
+   "url": "https://www.allianz.de/vorsorge/vorsorgekonzept/komfortdynamik/",
+   "quellen": [
+    {
+     "name": "Allianz",
+     "url": "https://www.allianz.de/vorsorge/vorsorgekonzept/komfortdynamik/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-allianz"
+  },
+  {
+   "id": "rv-debeka-chance",
+   "b": "rv",
+   "art": "misch",
+   "anbieter": "Debeka",
+   "name": "Privatrente Chance",
+   "text": "Du wählst: ganz in Fonds, halb Fonds und halb sicher oder ganz garantiert.",
+   "zahlung": "monat",
+   "ort": true,
+   "punkte": [
+    "36 Monate vor der Rente wird schrittweise sicherer angelegt"
+   ],
+   "url": "https://www.debeka.de/privatkunden/vorsorgensparen/zukunftalter/privatrente.html",
+   "quellen": [
+    {
+     "name": "Debeka",
+     "url": "https://www.debeka.de/privatkunden/vorsorgensparen/zukunftalter/privatrente.html"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "bsv-debeka"
+  },
+  {
+   "id": "rv-generali-sicherheitsplan",
+   "b": "rv",
+   "art": "misch",
+   "anbieter": "Generali",
+   "name": "Vermögensaufbau & Sicherheitsplan",
+   "text": "Rentenversicherung mit weiteren Bausteinen, zum Beispiel einer Summe für deine Familie.",
+   "zahlung": "monat",
+   "ort": true,
+   "punkte": [
+    "Klassisch oder mit Fonds"
+   ],
+   "url": "https://www.generali.de/privatkunden/rundum-schutz/vermoegensaufbau-und-sicherheitsplan",
+   "quellen": [
+    {
+     "name": "Generali",
+     "url": "https://www.generali.de/privatkunden/rundum-schutz/vermoegensaufbau-und-sicherheitsplan"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "fa:Generali"
+  },
+  {
+   "id": "rv-europa-fonds",
+   "b": "rv",
+   "art": "fonds",
+   "anbieter": "Europa",
+   "name": "Fondsgebundene Rentenversicherung",
+   "text": "Bester Tarif unter 22 Fondspolicen im Test und der einzige mit sehr guter Note bei den Kosten.",
+   "zahlung": "monat",
+   "online": true,
+   "test": {
+    "note": 1.7,
+    "wort": "gut",
+    "heft": "Finanzen 6/2025",
+    "was": "fondsgebundene Rentenversicherung ohne Garantie",
+    "teile": [
+     [
+      "Kosten",
+      1.5
+     ]
+    ]
+   },
+   "url": "https://www.europa.de/versicherungen/private-rentenversicherung/fondsgebundene-rente/",
+   "quellen": [
+    {
+     "name": "Europa",
+     "url": "https://www.europa.de/versicherungen/private-rentenversicherung/fondsgebundene-rente/"
+    },
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Fondsgebundene-Rentenversicherung-Nur-drei-gute-Policen-4256486-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/lebensversicherung/fondsgebunden/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-hannoversche-fr3",
+   "b": "rv",
+   "art": "fonds",
+   "anbieter": "Hannoversche",
+   "name": "Fondsrente FR3",
+   "text": "Fondsrente eines Direktversicherers mit niedrigen Kosten.",
+   "zahlung": "monat",
+   "online": true,
+   "test": {
+    "note": 2.6,
+    "wort": "befriedigend",
+    "heft": "Finanzen 6/2025",
+    "was": "fondsgebundene Rentenversicherung ohne Garantie",
+    "teile": [
+     [
+      "Kosten",
+      1.6
+     ]
+    ]
+   },
+   "url": "https://www.test.de/Fondsgebundene-Rentenversicherung-Nur-drei-gute-Policen-4256486-0/",
+   "quellen": [
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Fondsgebundene-Rentenversicherung-Nur-drei-gute-Policen-4256486-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/lebensversicherung/fondsgebunden/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-allianz-investflex",
+   "b": "rv",
+   "art": "fonds",
+   "anbieter": "Allianz",
+   "name": "PrivatRente InvestFlex",
+   "text": "Du wählst die Fonds selbst, auch ETFs.",
+   "zahlung": "monat",
+   "ort": true,
+   "test": {
+    "note": 2.9,
+    "wort": "befriedigend",
+    "heft": "Finanzen 6/2025",
+    "was": "fondsgebundene Rentenversicherung ohne Garantie",
+    "teile": [
+     [
+      "Kosten",
+      3.6
+     ],
+     [
+      "ETFs",
+      0.9
+     ]
+    ]
+   },
+   "punkte": [
+    "Garantie von 10 bis 90 % wählbar"
+   ],
+   "url": "https://www.allianz.de/vorsorge/vorsorgekonzept/invest-flex/",
+   "quellen": [
+    {
+     "name": "Allianz",
+     "url": "https://www.allianz.de/vorsorge/vorsorgekonzept/invest-flex/"
+    },
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Fondsgebundene-Rentenversicherung-Nur-drei-gute-Policen-4256486-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/lebensversicherung/fondsgebunden/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-allianz"
+  },
+  {
+   "id": "rv-nuernberger-nfx",
+   "b": "rv",
+   "art": "fonds",
+   "anbieter": "Nürnberger",
+   "name": "Fondsgebundene Rentenversicherung NFX3300",
+   "text": "Fondsrente: fertige Mischungen oder bis zu zehn eigene Fonds.",
+   "zahlung": "monat",
+   "ort": true,
+   "test": {
+    "note": 2.9,
+    "wort": "befriedigend",
+    "heft": "Finanzen 6/2025",
+    "was": "fondsgebundene Rentenversicherung ohne Garantie"
+   },
+   "url": "https://www.nuernberger.de/beruf-vorsorge/rentenversicherung/fondsgebundene-rentenversicherung/",
+   "quellen": [
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Fondsgebundene-Rentenversicherung-Nur-drei-gute-Policen-4256486-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/lebensversicherung/fondsgebunden/"
+    },
+    {
+     "name": "Nürnberger",
+     "url": "https://www.nuernberger.de/beruf-vorsorge/rentenversicherung/fondsgebundene-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-canada-kapitalplan",
+   "b": "rv",
+   "art": "fonds",
+   "anbieter": "Canada Life",
+   "name": "Flexibler Kapitalplan",
+   "text": "Einmal in Fonds anlegen und Geld herausnehmen, wann du es brauchst.",
+   "zahlung": "einmal",
+   "minEinmal": 10000,
+   "punkte": [
+    "Im Todesfall gibt es mindestens die Einzahlung minus Entnahmen"
+   ],
+   "url": "https://www.canadalife.de/flexibler-kapitalplan/",
+   "quellen": [
+    {
+     "name": "Canada Life",
+     "url": "https://www.canadalife.de/flexibler-kapitalplan/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-ideal-universallife",
+   "b": "rv",
+   "art": "klassisch",
+   "anbieter": "IDEAL",
+   "name": "UniversalLife",
+   "text": "Flexibles Rentenkonto: einzahlen und entnehmen, wann du willst.",
+   "zahlung": "beides",
+   "zins": {
+    "l": 3.0,
+    "g": 3.7,
+    "jahr": 2027
+   },
+   "punkte": [
+    "Kein Ersatz fürs Tagesgeld, warnt die Stiftung Warentest: Die gute Verzinsung kommt erst nach vielen Jahren"
+   ],
+   "url": "https://www.versicherungsbote.de/id/4953237/Lebensversicherung-Ideal-und-VPV-setzen-auf-stabile-Zinsen/",
+   "quellen": [
+    {
+     "name": "Versicherungsbote",
+     "url": "https://www.versicherungsbote.de/id/4953237/Lebensversicherung-Ideal-und-VPV-setzen-auf-stabile-Zinsen/"
+    },
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Rentenversicherung-der-Ideal-Irrefuehrende-Werbung-kein-Tagesgeldersatz-5477885-0/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-sofort-wuerttembergische",
+   "b": "rv",
+   "art": "sofort",
+   "anbieter": "Württembergische",
+   "name": "Sofortrente SR",
+   "text": "Testsieger und die einzige Sofortrente mit der Note gut. Beste Überschüsse der letzten fünf Jahre.",
+   "zahlung": "einmal",
+   "rente100": 321.2,
+   "ort": true,
+   "test": {
+    "note": 2.5,
+    "wort": "gut",
+    "heft": "Finanzen 12/2026",
+    "was": "Sofortrente"
+   },
+   "url": "https://www.test.de/Vergleich-Sofortrente-5250384-0/",
+   "quellen": [
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Vergleich-Sofortrente-5250384-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/sofortrente/test/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-wuerttembergische"
+  },
+  {
+   "id": "rv-sofort-europa",
+   "b": "rv",
+   "art": "sofort",
+   "anbieter": "Europa",
+   "name": "Sofortrente E-RCP",
+   "text": "Höchste garantierte Rente im Test.",
+   "zahlung": "einmal",
+   "rente100": 334.49,
+   "test": {
+    "note": 3.1,
+    "wort": "befriedigend",
+    "heft": "Finanzen 12/2026",
+    "was": "Sofortrente"
+   },
+   "empf": [
+    {
+     "wer": "Finanztip",
+     "wann": "September 2026",
+     "was": "eine von zwei Empfehlungen"
+    }
+   ],
+   "punkte": [
+    "Zum Abschließen musst du dort anrufen"
+   ],
+   "url": "https://www.finanztip.de/altersvorsorge/sofortrente/",
+   "quellen": [
+    {
+     "name": "Finanztip",
+     "url": "https://www.finanztip.de/altersvorsorge/sofortrente/"
+    },
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Vergleich-Sofortrente-5250384-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/sofortrente/test/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-sofort-lv1871",
+   "b": "rv",
+   "art": "sofort",
+   "anbieter": "LV 1871",
+   "name": "Sofortrente",
+   "text": "Garantierte Rente ab sofort, solange du lebst.",
+   "zahlung": "einmal",
+   "rente100": 322.18,
+   "test": {
+    "note": 3.0,
+    "wort": "befriedigend",
+    "heft": "Finanzen 12/2026",
+    "was": "Sofortrente"
+   },
+   "url": "https://www.test.de/Vergleich-Sofortrente-5250384-0/",
+   "quellen": [
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Vergleich-Sofortrente-5250384-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/sofortrente/test/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-sofort-allianz",
+   "b": "rv",
+   "art": "sofort",
+   "anbieter": "Allianz",
+   "name": "Sofortrente",
+   "text": "Garantierte Rente ab sofort, mit Beratung vor Ort.",
+   "zahlung": "einmal",
+   "rente100": 321.5,
+   "ort": true,
+   "test": {
+    "note": 3.1,
+    "wort": "befriedigend",
+    "heft": "Finanzen 12/2026",
+    "was": "Sofortrente"
+   },
+   "url": "https://www.test.de/Vergleich-Sofortrente-5250384-0/",
+   "quellen": [
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Vergleich-Sofortrente-5250384-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/sofortrente/test/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-allianz"
+  },
+  {
+   "id": "rv-sofort-hannoversche",
+   "b": "rv",
+   "art": "sofort",
+   "anbieter": "Hannoversche",
+   "name": "Sofortrente R1",
+   "text": "Garantierte Rente vom Direktversicherer.",
+   "zahlung": "einmal",
+   "online": true,
+   "test": {
+    "note": 3.3,
+    "wort": "befriedigend",
+    "heft": "Finanzen 12/2026",
+    "was": "Sofortrente"
+   },
+   "empf": [
+    {
+     "wer": "Finanztip",
+     "wann": "September 2026",
+     "was": "eine von zwei Empfehlungen"
+    }
+   ],
+   "url": "https://www.finanztip.de/altersvorsorge/sofortrente/",
+   "quellen": [
+    {
+     "name": "Finanztip",
+     "url": "https://www.finanztip.de/altersvorsorge/sofortrente/"
+    },
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Vergleich-Sofortrente-5250384-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/sofortrente/test/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-sofort-inter",
+   "b": "rv",
+   "art": "sofort",
+   "anbieter": "Inter",
+   "name": "PrivatRente sofortbeginnend",
+   "text": "Garantierte Rente ab sofort, solange du lebst.",
+   "zahlung": "einmal",
+   "test": {
+    "note": 3.4,
+    "wort": "befriedigend",
+    "heft": "Finanzen 12/2026",
+    "was": "Sofortrente"
+   },
+   "url": "https://www.test.de/Vergleich-Sofortrente-5250384-0/",
+   "quellen": [
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Vergleich-Sofortrente-5250384-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/sofortrente/test/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-sofort-signal",
+   "b": "rv",
+   "art": "sofort",
+   "anbieter": "Signal Iduna",
+   "name": "SI Sofortrente",
+   "text": "Garantierte Rente ab sofort, mit Beratung vor Ort.",
+   "zahlung": "einmal",
+   "rente100": 314.78,
+   "ort": true,
+   "test": {
+    "note": 3.6,
+    "wort": "ausreichend",
+    "heft": "Finanzen 12/2026",
+    "was": "Sofortrente"
+   },
+   "url": "https://www.test.de/Vergleich-Sofortrente-5250384-0/",
+   "quellen": [
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Vergleich-Sofortrente-5250384-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/sofortrente/test/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "bsv-signal-iduna"
+  },
+  {
+   "id": "rv-sofort-volkswohl",
+   "b": "rv",
+   "art": "sofort",
+   "anbieter": "Volkswohl Bund",
+   "name": "Sofortrente SRO",
+   "text": "Garantierte Rente ab sofort, solange du lebst.",
+   "zahlung": "einmal",
+   "rente100": 315.17,
+   "test": {
+    "note": 3.7,
+    "wort": "ausreichend",
+    "heft": "Finanzen 12/2026",
+    "was": "Sofortrente"
+   },
+   "url": "https://www.test.de/Vergleich-Sofortrente-5250384-0/",
+   "quellen": [
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Vergleich-Sofortrente-5250384-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/sofortrente/test/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-volkswohl-bund"
+  },
+  {
+   "id": "rv-sofort-interrisk",
+   "b": "rv",
+   "art": "sofort",
+   "anbieter": "InterRisk",
+   "name": "Sofortrente ALR3",
+   "text": "Garantierte Rente ab sofort, solange du lebst.",
+   "zahlung": "einmal",
+   "test": {
+    "note": 3.7,
+    "wort": "ausreichend",
+    "heft": "Finanzen 12/2026",
+    "was": "Sofortrente"
+   },
+   "url": "https://www.test.de/Vergleich-Sofortrente-5250384-0/",
+   "quellen": [
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Vergleich-Sofortrente-5250384-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/sofortrente/test/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-sofort-ruv",
+   "b": "rv",
+   "art": "sofort",
+   "anbieter": "R+V",
+   "name": "SofortRente",
+   "text": "Garantierte Rente ab sofort, mit Beratung in der Volksbank oder Raiffeisenbank.",
+   "zahlung": "einmal",
+   "ort": true,
+   "punkte": [
+    "Mit Garantiezeit oder Rückgabe des restlichen Geldes an deine Familie"
+   ],
+   "url": "https://www.ruv.de/altersvorsorge/private-rentenversicherung/sofortrente",
+   "quellen": [
+    {
+     "name": "R+V",
+     "url": "https://www.ruv.de/altersvorsorge/private-rentenversicherung/sofortrente"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-ruv"
+  },
+  {
+   "id": "rv-ruerup-europa-klassik",
+   "b": "rv",
+   "art": "ruerup",
+   "anbieter": "Europa",
+   "name": "Basisrente klassisch E-BRCP",
+   "text": "Beste Note unter 39 Rürup-Renten im Test, sicher verzinst.",
+   "zahlung": "monat",
+   "online": true,
+   "anlage": [
+    "klassisch"
+   ],
+   "test": {
+    "note": 1.7,
+    "wort": "gut",
+    "heft": "Finanzen 6/2026",
+    "was": "klassische Rürup-Rente"
+   },
+   "url": "https://www.test.de/Ruerup-Rente-im-Vergleich-5093860-0/",
+   "quellen": [
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Ruerup-Rente-im-Vergleich-5093860-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/ruerup-rente/test/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-ruerup-hannoversche",
+   "b": "rv",
+   "art": "ruerup",
+   "anbieter": "Hannoversche",
+   "name": "Basisrente RB4",
+   "text": "Sicher verzinste Rürup-Rente vom Direktversicherer.",
+   "zahlung": "monat",
+   "online": true,
+   "anlage": [
+    "klassisch"
+   ],
+   "test": {
+    "note": 2.0,
+    "wort": "gut",
+    "heft": "Finanzen 6/2026",
+    "was": "klassische Rürup-Rente"
+   },
+   "url": "https://www.test.de/Ruerup-Rente-im-Vergleich-5093860-0/",
+   "quellen": [
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Ruerup-Rente-im-Vergleich-5093860-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/ruerup-rente/test/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-ruerup-europa-fonds",
+   "b": "rv",
+   "art": "ruerup",
+   "anbieter": "Europa",
+   "name": "Basisrente mit Fonds E-BRI",
+   "text": "Beste Rürup-Rente mit Fonds im Test.",
+   "zahlung": "monat",
+   "online": true,
+   "anlage": [
+    "fonds"
+   ],
+   "tip": {
+    "kosten": 100,
+    "rente": 58.9
+   },
+   "test": {
+    "note": 2.1,
+    "wort": "gut",
+    "heft": "Finanzen 6/2026",
+    "was": "Rürup-Rente mit Fonds"
+   },
+   "empf": [
+    {
+     "wer": "Finanztip",
+     "wann": "Ende 2023",
+     "was": "eine von drei Empfehlungen"
+    }
+   ],
+   "url": "https://www.test.de/Ruerup-Rente-im-Vergleich-5093860-0/",
+   "quellen": [
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Ruerup-Rente-im-Vergleich-5093860-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/ruerup-rente/test/"
+    },
+    {
+     "name": "Finanztip",
+     "url": "https://www.finanztip.de/ruerup-rente-basisrente/test-ruerup-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-ruerup-lv1871",
+   "b": "rv",
+   "art": "ruerup",
+   "anbieter": "LV 1871",
+   "name": "MeinPlan Basisrente PP",
+   "text": "Eine von zwei Rürup-Renten mit Fonds, die im Test gut waren. Gibt es über Vermittler.",
+   "zahlung": "monat",
+   "anlage": [
+    "fonds"
+   ],
+   "test": {
+    "note": 2.5,
+    "wort": "gut",
+    "heft": "Finanzen 6/2026",
+    "was": "Rürup-Rente mit Fonds"
+   },
+   "url": "https://www.test.de/Ruerup-Rente-im-Vergleich-5093860-0/",
+   "quellen": [
+    {
+     "name": "Stiftung Warentest",
+     "url": "https://www.test.de/Ruerup-Rente-im-Vergleich-5093860-0/"
+    },
+    {
+     "name": "transparent-beraten.de",
+     "url": "https://www.transparent-beraten.de/ruerup-rente/test/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rv-ruerup-raisin",
+   "b": "rv",
+   "art": "ruerup",
+   "anbieter": "Raisin",
+   "name": "Raisin Pension ETF Rürup",
+   "text": "Rürup-Depot der Sutor Bank mit ETFs, ohne Abschlusskosten. Die Rente zahlt später MyLife.",
+   "zahlung": "monat",
+   "online": true,
+   "anlage": [
+    "fonds"
+   ],
+   "tip": {
+    "kosten": 88.9,
+    "rente": 41.4
+   },
+   "empf": [
+    {
+     "wer": "Finanztip",
+     "wann": "Ende 2023",
+     "was": "eine von drei Empfehlungen"
+    }
+   ],
+   "url": "https://www.finanztip.de/ruerup-rente-basisrente/test-ruerup-rentenversicherung/",
+   "quellen": [
+    {
+     "name": "Finanztip",
+     "url": "https://www.finanztip.de/ruerup-rente-basisrente/test-ruerup-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "raisin"
+  },
+  {
+   "id": "rv-ruerup-condor",
+   "b": "rv",
+   "art": "ruerup",
+   "anbieter": "Condor",
+   "name": "Congenial Basis C79H",
+   "text": "Tarif ohne Provision mit Fonds. Du bezahlst stattdessen einen Honorarberater.",
+   "zahlung": "monat",
+   "anlage": [
+    "fonds"
+   ],
+   "tip": {
+    "kosten": 79.8,
+    "rente": 100
+   },
+   "empf": [
+    {
+     "wer": "Finanztip",
+     "wann": "Ende 2023",
+     "was": "eine von drei Empfehlungen"
+    }
+   ],
+   "punkte": [
+    "Honorar laut Finanztip etwa 150 bis 300 €"
+   ],
+   "url": "https://www.finanztip.de/ruerup-rente-basisrente/test-ruerup-rentenversicherung/",
+   "quellen": [
+    {
+     "name": "Finanztip",
+     "url": "https://www.finanztip.de/ruerup-rente-basisrente/test-ruerup-rentenversicherung/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "lv-ergo-kapital",
+   "b": "lv",
+   "art": "klassisch",
+   "anbieter": "ERGO",
+   "name": "Kapitallebensversicherung",
+   "text": "Jeden Monat sparen, am Ende gibt es das Geld, vorher ist deine Familie abgesichert.",
+   "zweck": [
+    "sparen"
+   ],
+   "zahlung": "monat",
+   "min": 15,
+   "ort": true,
+   "gesund": "Keine Gesundheitsfragen",
+   "punkte": [
+    "ERGO wirbt mit 2,75 % Zinsen. Ob sie garantiert sind, steht dort nicht: vor dem Abschluss fragen"
+   ],
+   "url": "https://www.ergo.de/de/Produkte/Lebensversicherung/Kapitallebensversicherung",
+   "quellen": [
+    {
+     "name": "ERGO",
+     "url": "https://www.ergo.de/de/Produkte/Lebensversicherung/Kapitallebensversicherung"
+    },
+    {
+     "name": "ERGO, Seite einer Agentur",
+     "url": "https://tuna-sevindik.ergo.de/de/Produkte/Lebensversicherung/Kapitallebensversicherung"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-ergo"
+  },
+  {
+   "id": "lv-allianz-vermoegenspolice",
+   "b": "lv",
+   "art": "klassisch",
+   "anbieter": "Allianz",
+   "name": "VermögensPolice",
+   "text": "Lebenslange Versicherung, um Geld weiterzugeben. Du legst sicher an oder mit mehr Chancen.",
+   "zweck": [
+    "erben"
+   ],
+   "zahlung": "beides",
+   "minEinmal": 3000,
+   "maxAlter": 80,
+   "anlage": [
+    "klassisch",
+    "fonds"
+   ],
+   "ort": true,
+   "gesund": "Ohne Gesundheitsprüfung möglich",
+   "punkte": [
+    "Zuzahlen und Geld herausnehmen möglich",
+    "Wer das Geld bekommt, kannst du jederzeit ändern",
+    "Ab 70 nur noch als einmalige Zahlung"
+   ],
+   "url": "https://www.allianz.de/vorsorge/vermoegenspolice/",
+   "quellen": [
+    {
+     "name": "Allianz",
+     "url": "https://www.allianz.de/vorsorge/vermoegenspolice/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-allianz"
+  },
+  {
+   "id": "lv-ruv-generationenplan",
+   "b": "lv",
+   "art": "fonds",
+   "anbieter": "R+V",
+   "name": "GenerationenPlan Invest-Plus",
+   "text": "Einmal anlegen und an die Familie weitergeben. Der volle Schutz gilt ab dem ersten Tag.",
+   "zweck": [
+    "erben"
+   ],
+   "todBis": 102,
+   "zahlung": "einmal",
+   "ort": true,
+   "tod": "102 % des Vertragswerts",
+   "gesund": "Keine Gesundheitsfragen bis 1 Mio. €",
+   "punkte": [
+    "Zuzahlungen ab 500 €",
+    "Läuft ein Leben lang"
+   ],
+   "url": "https://www.ruv.de/vermoegensuebertragung",
+   "quellen": [
+    {
+     "name": "R+V",
+     "url": "https://www.ruv.de/vermoegensuebertragung"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-ruv"
+  },
+  {
+   "id": "lv-vkb-generationendepot",
+   "b": "lv",
+   "art": "fonds",
+   "anbieter": "Versicherungskammer Bayern",
+   "name": "GenerationenDepot Invest",
+   "text": "Lebenslange Versicherung mit Fonds, um Vermögen weiterzugeben.",
+   "zweck": [
+    "erben"
+   ],
+   "zahlung": "einmal",
+   "minEinmal": 20000,
+   "ort": true,
+   "gesund": "Keine Gesundheitsfragen",
+   "tod": "Vertragswert, dazu ab dem dritten Jahr eine feste Leistung",
+   "punkte": [
+    "Bei besonders schwerer Krankheit gibt es das ganze Guthaben schon vorher"
+   ],
+   "url": "https://www.vkb.de/content/versicherungen/geldanlage/generationen-depot/",
+   "quellen": [
+    {
+     "name": "Versicherungskammer Bayern",
+     "url": "https://www.vkb.de/content/versicherungen/geldanlage/generationen-depot/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "lv-sv-generationenplan",
+   "b": "lv",
+   "art": "fonds",
+   "anbieter": "SV SparkassenVersicherung",
+   "name": "GenerationenPlan Invest",
+   "text": "Einmal in bis zu fünf Fonds anlegen und an die Familie weitergeben.",
+   "zweck": [
+    "erben"
+   ],
+   "todBis": 101,
+   "zahlung": "einmal",
+   "minEinmal": 10000,
+   "maxAlter": 80,
+   "ort": true,
+   "tod": "Vertragswert plus 1 % der Einzahlung",
+   "gesund": "Ohne Gesundheitsprüfung",
+   "url": "https://www.sparkassenversicherung.de/privatkunden/fondsgebundene-kapitalversicherung.html",
+   "quellen": [
+    {
+     "name": "SV SparkassenVersicherung",
+     "url": "https://www.sparkassenversicherung.de/privatkunden/fondsgebundene-kapitalversicherung.html"
+    },
+    {
+     "name": "SV, Pressemitteilung",
+     "url": "https://www.sparkassenversicherung.de/content/privatkunden/presse/detailseite/GenerationenPlan-Invest-Neues-Produkt-fuer-Vermoegensuebertragungen/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "lv-standardlife-weitblick",
+   "b": "lv",
+   "art": "fonds",
+   "anbieter": "Standard Life",
+   "name": "WeitBlick",
+   "text": "Einmal anlegen und weitergeben. Die Leistung im Todesfall steigt in fünf Jahren auf 110 %.",
+   "zweck": [
+    "erben"
+   ],
+   "todBis": 110,
+   "zahlung": "einmal",
+   "minEinmal": 15000,
+   "tod": "100 bis 110 % des Vertragswerts",
+   "gesund": "Ohne Gesundheitsprüfung bis 2,5 Mio. €",
+   "punkte": [
+    "Auch für zwei Personen zusammen",
+    "Keine Garantie auf den Wert der Fonds"
+   ],
+   "url": "https://www.standardlife.de/produkte/weitblick/",
+   "quellen": [
+    {
+     "name": "Standard Life",
+     "url": "https://www.standardlife.de/produkte/weitblick/"
+    },
+    {
+     "name": "Standard Life, Information für Vermittler",
+     "url": "https://www.standardlife.de/dl-012fd60"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "lv-liechtenstein-wealth",
+   "b": "lv",
+   "art": "fonds",
+   "anbieter": "Liechtenstein Life",
+   "name": "Wealth",
+   "text": "Lebensversicherung mit bis zu zehn Fonds, für monatliche Beiträge oder einen einmaligen Betrag.",
+   "zweck": [
+    "sparen",
+    "erben"
+   ],
+   "zahlung": "beides",
+   "tod": "Auf einmal oder als lebenslange Rente",
+   "punkte": [
+    "Läuft auf Wunsch bis zum Alter 120",
+    "Pausen bis zu 36 Monate"
+   ],
+   "url": "https://liechtensteinlife.com/de-DE/markets/de/produkte/liechtenstein-life-wealth",
+   "quellen": [
+    {
+     "name": "Liechtenstein Life",
+     "url": "https://liechtensteinlife.com/de-DE/markets/de/produkte/liechtenstein-life-wealth"
+    },
+    {
+     "name": "Cash.Online",
+     "url": "https://www.cash-online.de/a/neue-wealth-police-von-liechtenstein-life-ermoeglicht-vermoegensplanung-ueber-generationen-726945/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rlv-huk24",
+   "b": "rlv",
+   "art": "risiko",
+   "anbieter": "HUK24",
+   "name": "Risikolebensversicherung",
+   "text": "Direktversicherer ohne Berater. Classic ist eine von zwei Empfehlungen von Finanztip.",
+   "online": true,
+   "ab": 1.67,
+   "summe": [
+    "gleich",
+    "kredit"
+   ],
+   "empf": [
+    {
+     "wer": "Finanztip",
+     "wann": "Sommer 2025",
+     "was": "Empfehlung für Classic"
+    }
+   ],
+   "rating": [
+    {
+     "wer": "Morgen & Morgen",
+     "was": "LV-Rating",
+     "note": "4 Sterne"
+    }
+   ],
+   "preise": [
+    {
+     "tarif": "Classic",
+     "euro": 7.28,
+     "alter": 35,
+     "summe": 200000,
+     "jahre": 20
+    },
+    {
+     "tarif": "Classic",
+     "euro": 9.7,
+     "alter": 34,
+     "summe": 150000,
+     "jahre": 25
+    },
+    {
+     "tarif": "Premium",
+     "euro": 12.03,
+     "alter": 34,
+     "summe": 150000,
+     "jahre": 25
+    },
+    {
+     "tarif": "Premium Plus",
+     "euro": 15.14,
+     "alter": 34,
+     "summe": 150000,
+     "jahre": 25
+    }
+   ],
+   "stufen": [
+    [
+     "Classic",
+     "Summe später erhöhen, ohne neue Gesundheitsprüfung"
+    ],
+    [
+     "Premium",
+     "dazu Verlängerung und Geld vorab bei tödlicher Krankheit"
+    ],
+    [
+     "Premium Plus",
+     "dazu Bonus bei Geburt oder Hauskauf und Geld bei schwerer Krankheit"
+    ]
+   ],
+   "url": "https://www.huk24.de/risikolebensversicherung",
+   "quellen": [
+    {
+     "name": "Finanztip",
+     "url": "https://www.finanztip.de/risikolebensversicherung/"
+    },
+    {
+     "name": "HUK24",
+     "url": "https://www.huk24.de/risikolebensversicherung"
+    },
+    {
+     "name": "HUK24, Beispiele",
+     "url": "https://www.huk24.de/risikolebensversicherung/ratgeber-lebensversicherung/rechner"
+    },
+    {
+     "name": "HUK24, fallende Summe",
+     "url": "https://www.huk24.de/risikolebensversicherung/ratgeber-lebensversicherung/konstanter-schutz-oder-fallende-summe"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rlv-wgv",
+   "b": "rlv",
+   "art": "risiko",
+   "anbieter": "WGV",
+   "name": "Risikolebensversicherung",
+   "text": "Günstig und mit gutem Schutz. BASIS ist eine von zwei Empfehlungen von Finanztip.",
+   "online": true,
+   "ab": 2.21,
+   "empf": [
+    {
+     "wer": "Finanztip",
+     "wann": "Sommer 2025",
+     "was": "Empfehlung für BASIS"
+    }
+   ],
+   "rating": [
+    {
+     "wer": "Morgen & Morgen",
+     "was": "LV-Rating",
+     "note": "5 Sterne"
+    }
+   ],
+   "preise": [
+    {
+     "tarif": "BASIS",
+     "euro": 4.34,
+     "alter": 30,
+     "summe": 150000,
+     "jahre": 20
+    },
+    {
+     "tarif": "OPTIMAL",
+     "euro": 5.34,
+     "alter": 30,
+     "summe": 150000,
+     "jahre": 20
+    }
+   ],
+   "stufen": [
+    [
+     "BASIS",
+     "Summe später um 20.000 € je Anlass erhöhen, höchstens 60.000 €"
+    ],
+    [
+     "OPTIMAL",
+     "50.000 € je Anlass, höchstens 150.000 €, dazu Verlängerung, Kinderbonus und Geld vorab bei tödlicher Krankheit"
+    ]
+   ],
+   "url": "https://www.wgv.de/gesundheit-vorsorge/vorsorge/risiko-lebensversicherung/",
+   "quellen": [
+    {
+     "name": "Finanztip",
+     "url": "https://www.finanztip.de/risikolebensversicherung/"
+    },
+    {
+     "name": "WGV",
+     "url": "https://www.wgv.de/gesundheit-vorsorge/vorsorge/risiko-lebensversicherung/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rlv-cosmos",
+   "b": "rlv",
+   "art": "risiko",
+   "anbieter": "CosmosDirekt",
+   "name": "Risikolebensversicherung",
+   "text": "Direktversicherer mit drei Stufen. Für Kredite gibt es eine Summe, die mit der Restschuld sinkt.",
+   "online": true,
+   "summe": [
+    "gleich",
+    "kredit"
+   ],
+   "preise": [
+    {
+     "tarif": "Basis",
+     "euro": 1.73,
+     "alter": 27,
+     "summe": 100000,
+     "jahre": 10
+    },
+    {
+     "tarif": "Comfort",
+     "euro": 2.25,
+     "alter": 27,
+     "summe": 100000,
+     "jahre": 10
+    },
+    {
+     "tarif": "Premium",
+     "euro": 3.06,
+     "alter": 27,
+     "summe": 100000,
+     "jahre": 10
+    }
+   ],
+   "stufen": [
+    [
+     "Basis",
+     "Grundschutz"
+    ],
+    [
+     "Comfort",
+     "dazu Geld vorab bei tödlicher Krankheit"
+    ],
+    [
+     "Premium",
+     "dazu Geld bei Herzinfarkt, Schlaganfall und Krebs"
+    ]
+   ],
+   "url": "https://www.cosmosdirekt.de/risikolebensversicherung/",
+   "quellen": [
+    {
+     "name": "CosmosDirekt",
+     "url": "https://www.cosmosdirekt.de/risikolebensversicherung/"
+    },
+    {
+     "name": "CosmosDirekt, für Kredite",
+     "url": "https://www.cosmosdirekt.de/restschuldabsicherung/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "cosmos-direkt"
+  },
+  {
+   "id": "rlv-hannoversche",
+   "b": "rlv",
+   "art": "risiko",
+   "anbieter": "Hannoversche",
+   "name": "Risikolebensversicherung",
+   "text": "Direktversicherer mit drei Stufen. Für Kredite gibt es fallende Summen.",
+   "online": true,
+   "summe": [
+    "gleich",
+    "fallend"
+   ],
+   "preise": [
+    {
+     "tarif": "Basis",
+     "euro": 23.03,
+     "alter": 30,
+     "summe": 300000,
+     "jahre": 25
+    }
+   ],
+   "stufen": [
+    [
+     "Basis",
+     "Grundschutz"
+    ],
+    [
+     "Plus",
+     "dazu zehn Jahre Verlängerung und Geld vorab bei tödlicher Krankheit"
+    ],
+    [
+     "Exklusiv",
+     "dazu Geld bei Herzinfarkt, Schlaganfall und Krebs"
+    ]
+   ],
+   "punkte": [
+    "Kinderbonus: 20 % mehr Schutz für sechs Monate, höchstens 100.000 €"
+   ],
+   "url": "https://www.hannoversche.de/risikolebensversicherung",
+   "quellen": [
+    {
+     "name": "Hannoversche",
+     "url": "https://www.hannoversche.de/risikolebensversicherung"
+    },
+    {
+     "name": "Hannoversche, Vergleich",
+     "url": "https://www.hannoversche.de/risikolebensversicherung/vergleich"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rlv-ruv",
+   "b": "rlv",
+   "art": "risiko",
+   "anbieter": "R+V",
+   "name": "Risikolebensversicherung",
+   "text": "Mit Beratung in der Volksbank oder Raiffeisenbank, auch passend zum Kredit.",
+   "ort": true,
+   "summe": [
+    "gleich",
+    "fallend",
+    "kredit"
+   ],
+   "preise": [
+    {
+     "tarif": "classic",
+     "euro": 2.51,
+     "alter": 25,
+     "summe": 60000,
+     "jahre": 10
+    },
+    {
+     "tarif": "comfort",
+     "euro": 2.71,
+     "alter": 25,
+     "summe": 60000,
+     "jahre": 10
+    },
+    {
+     "tarif": "premium",
+     "euro": 2.79,
+     "alter": 25,
+     "summe": 60000,
+     "jahre": 10
+    }
+   ],
+   "stufen": [
+    [
+     "classic",
+     "Grundschutz"
+    ],
+    [
+     "comfort",
+     "dazu Kinder-Bonus und Bau-Bonus von je 25.000 € und eine Verlängerung"
+    ],
+    [
+     "premium",
+     "dazu Pflege-Bonus"
+    ]
+   ],
+   "punkte": [
+    "Nicht online abschließbar"
+   ],
+   "url": "https://www.ruv.de/risikolebensversicherung",
+   "quellen": [
+    {
+     "name": "R+V",
+     "url": "https://www.ruv.de/risikolebensversicherung"
+    },
+    {
+     "name": "Finanztip",
+     "url": "https://www.finanztip.de/risikolebensversicherung/"
+    },
+    {
+     "name": "R+V, Bedingungen",
+     "url": "https://www.ruv.de/dam/jcr:9430c828-992a-4cc7-9db7-ff541da1d517/LebenAG_1E29_Risikotarife.pdf"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-ruv"
+  },
+  {
+   "id": "rlv-allianz",
+   "b": "rlv",
+   "art": "risiko",
+   "anbieter": "Allianz",
+   "name": "Risikolebensversicherung",
+   "text": "Mit Beratung vor Ort. Auch mit fallender Summe oder lebenslang.",
+   "ort": true,
+   "summe": [
+    "gleich",
+    "fallend"
+   ],
+   "preise": [
+    {
+     "tarif": "Risikoleben",
+     "euro": 2.16,
+     "alter": 25,
+     "summe": 100000,
+     "jahre": 10
+    },
+    {
+     "tarif": "Risikoleben",
+     "euro": 3.3,
+     "alter": 25,
+     "summe": 200000,
+     "jahre": 10
+    },
+    {
+     "tarif": "Risikoleben",
+     "euro": 6.72,
+     "alter": 25,
+     "summe": 500000,
+     "jahre": 10
+    },
+    {
+     "tarif": "Risikoleben",
+     "euro": 3.74,
+     "alter": 25,
+     "summe": 100000,
+     "jahre": 30
+    },
+    {
+     "tarif": "Risikoleben",
+     "euro": 6.47,
+     "alter": 25,
+     "summe": 200000,
+     "jahre": 30
+    },
+    {
+     "tarif": "Risikoleben",
+     "euro": 14.65,
+     "alter": 25,
+     "summe": 500000,
+     "jahre": 30
+    },
+    {
+     "tarif": "Risikoleben",
+     "euro": 28.29,
+     "alter": 25,
+     "summe": 1000000,
+     "jahre": 30
+    },
+    {
+     "tarif": "Fallende Summe",
+     "euro": 6.84,
+     "alter": 40,
+     "summe": 200000,
+     "jahre": 20,
+     "art": "fallend"
+    }
+   ],
+   "url": "https://www.allianz.de/vorsorge/risikolebensversicherung/beitrag/",
+   "quellen": [
+    {
+     "name": "Allianz",
+     "url": "https://www.allianz.de/vorsorge/risikolebensversicherung/beitrag/"
+    },
+    {
+     "name": "Allianz, fallende Summe",
+     "url": "https://www.allianz.de/vorsorge/risikolebensversicherung/fallend/"
+    },
+    {
+     "name": "Allianz, lebenslang",
+     "url": "https://www.allianz.de/vorsorge/lebenslange-rlv/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-allianz"
+  },
+  {
+   "id": "rlv-ergo",
+   "b": "rlv",
+   "art": "risiko",
+   "anbieter": "ERGO",
+   "name": "Risikolebensversicherung",
+   "text": "Mit Beratung vor Ort. Premium hilft auch Waisen und bei Pflege.",
+   "ort": true,
+   "ab": 1.85,
+   "preise": [
+    {
+     "tarif": "Grundschutz",
+     "euro": 7.59,
+     "alter": 35,
+     "summe": 200000,
+     "jahre": 20
+    }
+   ],
+   "stufen": [
+    [
+     "Grundschutz",
+     "Geld im Todesfall"
+    ],
+    [
+     "Premium",
+     "dazu Waisenschutz bis 18, Verlängerung ohne neue Prüfung und bis zu 15.000 € bei Pflege"
+    ]
+   ],
+   "url": "https://www.ergo.de/de/Produkte/Lebensversicherung/Risikolebensversicherung",
+   "quellen": [
+    {
+     "name": "ERGO",
+     "url": "https://www.ergo.de/de/Produkte/Lebensversicherung/Risikolebensversicherung"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-ergo"
+  },
+  {
+   "id": "rlv-europa",
+   "b": "rlv",
+   "art": "risiko",
+   "anbieter": "Europa",
+   "name": "Risikolebensversicherung",
+   "text": "Direktversicherer mit zwei Stufen. In den ersten Jahren kannst du ohne Anlass erhöhen.",
+   "online": true,
+   "stufen": [
+    [
+     "Basis (E-RL)",
+     "in den ersten drei Jahren ohne Anlass erhöhen"
+    ],
+    [
+     "Premium (E-RLP)",
+     "in den ersten fünf Jahren ohne Anlass erhöhen"
+    ]
+   ],
+   "url": "https://www.europa.de/versicherungen/risikolebensversicherung/",
+   "quellen": [
+    {
+     "name": "Europa",
+     "url": "https://www.europa.de/versicherungen/risikolebensversicherung/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rlv-huk",
+   "b": "rlv",
+   "art": "risiko",
+   "anbieter": "HUK-COBURG",
+   "name": "Risikolebensversicherung",
+   "text": "Drei Stufen, mit Beratung vor Ort.",
+   "ort": true,
+   "ab": 2.9,
+   "stufen": [
+    [
+     "Classic",
+     "Grundschutz, am günstigsten"
+    ],
+    [
+     "Premium",
+     "dazu Geld vorab bei tödlicher Krankheit, Summe leichter anpassen, Verlängerung ohne neue Prüfung"
+    ],
+    [
+     "Premium Plus",
+     "dazu Geld bei schwerer Krankheit"
+    ]
+   ],
+   "url": "https://www.huk.de/gesundheit-vorsorge-vermoegen/existenzsicherung/risikolebensversicherung.html",
+   "quellen": [
+    {
+     "name": "HUK-COBURG",
+     "url": "https://www.huk.de/gesundheit-vorsorge-vermoegen/existenzsicherung/risikolebensversicherung.html"
+    },
+    {
+     "name": "HUK-COBURG, Leistungen",
+     "url": "https://www.huk.de/gesundheit-vorsorge-vermoegen/ratgeber/richtig-vorsorgen/risikolebensversicherung-leistungen.html"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-huk-coburg"
+  },
+  {
+   "id": "rlv-dela",
+   "b": "rlv",
+   "art": "risiko",
+   "anbieter": "DELA",
+   "name": "aktiv Leben",
+   "text": "Der Beitrag ist für die ganze Laufzeit garantiert.",
+   "stufen": [
+    [
+     "aktiv Leben",
+     "Summe bei zehn Anlässen erhöhen"
+    ],
+    [
+     "aktiv Leben plus+",
+     "dazu ohne Anlass bis 100.000 € mehr, Verlängerung und Geld vorab bei tödlicher Krankheit"
+    ]
+   ],
+   "punkte": [
+    "Bis 600.000 € ohne Bericht vom Arzt"
+   ],
+   "url": "https://vertriebspartner.dela.de/fileadmin/user_upload/09_Partnerbereich/downloadcenter/dela-highlightblatt-kunde-rlv-0326.pdf",
+   "quellen": [
+    {
+     "name": "DELA",
+     "url": "https://vertriebspartner.dela.de/fileadmin/user_upload/09_Partnerbereich/downloadcenter/dela-highlightblatt-kunde-rlv-0326.pdf"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rlv-lv1871",
+   "b": "rlv",
+   "art": "risiko",
+   "anbieter": "LV 1871",
+   "name": "Risikoleben Kompakt und Extra",
+   "text": "Gleiche, gleichmäßig fallende oder zum Kredit passende Summe. Gibt es über Vermittler.",
+   "summe": [
+    "gleich",
+    "fallend",
+    "kredit"
+   ],
+   "stufen": [
+    [
+     "Kompakt",
+     "Grundschutz"
+    ],
+    [
+     "Extra",
+     "dazu Verlängerung und Schutz bei Pflege"
+    ]
+   ],
+   "url": "https://www.lv1871.de/news/lv-1871-stellt-neue-risikolebensversicherung-vor/",
+   "quellen": [
+    {
+     "name": "LV 1871",
+     "url": "https://www.lv1871.de/news/lv-1871-stellt-neue-risikolebensversicherung-vor/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "rlv-nuernberger",
+   "b": "rlv",
+   "art": "risiko",
+   "anbieter": "Nürnberger",
+   "name": "Risikolebensversicherung",
+   "text": "Mit Beratung vor Ort.",
+   "ort": true,
+   "ab": 2.35,
+   "url": "https://www.nuernberger.de/lebensversicherung/risikolebensversicherung/",
+   "quellen": [
+    {
+     "name": "Nürnberger",
+     "url": "https://www.nuernberger.de/lebensversicherung/risikolebensversicherung/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "bu-hdi",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "HDI",
+   "name": "EGO Top",
+   "text": "Beste Note im Test und Bestnoten bei der Auszahlung im Ernstfall.",
+   "ort": true,
+   "test": {
+    "note": 0.8,
+    "wort": "sehr gut",
+    "heft": "Finanzen 6/2026"
+   },
+   "rating": [
+    {
+     "wer": "Franke und Bornberg",
+     "was": "Leistungspraxis 2026",
+     "note": "FFF+"
+    },
+    {
+     "wer": "Franke und Bornberg",
+     "was": "Unternehmen 2026",
+     "note": "FFF+"
+    }
+   ],
+   "url": "https://www.hdi.de/versicherungen/einkommensschutz/berufsunfaehigkeitsversicherung/ego-top/",
+   "quellen": [
+    {
+     "name": "HDI",
+     "url": "https://www.hdi.de/versicherungen/einkommensschutz/berufsunfaehigkeitsversicherung/ego-top/"
+    },
+    {
+     "name": "Franke und Bornberg",
+     "url": "https://franke-bornberg.de/de/news/bu-unternehmensrating-2026-zurich-neu-im-teilnehmerfeld-drei-versicherer-mit-fff"
+    },
+    {
+     "name": "Versicherungsbote",
+     "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "bu-hannoversche",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "Hannoversche",
+   "name": "SBU 24 Premium Exklusiv",
+   "text": "Beste Note im Test. Der Tarif Premium war im Beispiel von Verivox der günstigste.",
+   "online": true,
+   "test": {
+    "note": 0.8,
+    "wort": "sehr gut",
+    "heft": "Finanzen 6/2026"
+   },
+   "rating": [
+    {
+     "wer": "Franke und Bornberg",
+     "was": "Leistungspraxis 2026",
+     "note": "FFF"
+    }
+   ],
+   "preise": [
+    {
+     "tarif": "Premium",
+     "euro": 85.52,
+     "alter": 30,
+     "beruf": "Industriekaufmann",
+     "rente": 1500,
+     "bis": 67
+    }
+   ],
+   "url": "https://www.hannoversche.de/berufsunfaehigkeitsversicherung/vergleich",
+   "quellen": [
+    {
+     "name": "Hannoversche",
+     "url": "https://www.hannoversche.de/berufsunfaehigkeitsversicherung/vergleich"
+    },
+    {
+     "name": "Verivox",
+     "url": "https://www.verivox.de/berufsunfaehigkeitsversicherung/kosten/"
+    },
+    {
+     "name": "Versicherungsjournal",
+     "url": "https://versicherungsjournal.de/markt-und-politik/diese-berufsunfaehigkeitsversicherer-bieten-eine-hervorragende-schadenregulierung-157273"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "bu-baloise",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "Baloise",
+   "name": "SBU BAL 8408",
+   "text": "Beste Note im Test, gemeinsam mit HDI und Hannoverscher. Gibt es über Vermittler.",
+   "test": {
+    "note": 0.8,
+    "wort": "sehr gut",
+    "heft": "Finanzen 6/2026"
+   },
+   "url": "https://www.my-finanzheld.de/berufsunfaehigkeitsversicherung-stiftung-warentest.html",
+   "quellen": [
+    {
+     "name": "my-finanzheld.de",
+     "url": "https://www.my-finanzheld.de/berufsunfaehigkeitsversicherung-stiftung-warentest.html"
+    },
+    {
+     "name": "Versicherungsmakler Leistenschneider",
+     "url": "https://versicherungsmakler-leistenschneider.de/berufsunfaehigkeitsversicherung/test-berufsunfaehigkeitsversicherung/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "bu-cosmos",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "CosmosDirekt",
+   "name": "SBU Premium",
+   "text": "Direktversicherer mit sehr guter Note.",
+   "online": true,
+   "test": {
+    "note": 0.9,
+    "wort": "sehr gut",
+    "heft": "Finanzen 6/2026"
+   },
+   "url": "https://www.cosmosdirekt.de/berufsunfaehigkeitsversicherung/berufsunfaehigkeitsversicherung-vergleich/",
+   "quellen": [
+    {
+     "name": "CosmosDirekt",
+     "url": "https://www.cosmosdirekt.de/berufsunfaehigkeitsversicherung/berufsunfaehigkeitsversicherung-vergleich/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "cosmos-direkt"
+  },
+  {
+   "id": "bu-allianz",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "Allianz",
+   "name": "BU Premium",
+   "text": "Sehr gute Note und Bestnote bei der Auszahlung im Ernstfall.",
+   "ort": true,
+   "test": {
+    "note": 1.0,
+    "wort": "sehr gut",
+    "heft": "Finanzen 6/2026"
+   },
+   "rating": [
+    {
+     "wer": "Franke und Bornberg",
+     "was": "Leistungspraxis 2026",
+     "note": "FFF+"
+    }
+   ],
+   "preise": [
+    {
+     "tarif": "BU Komfort",
+     "euro": 63.54,
+     "alter": 20,
+     "beruf": "Elektrotechniker",
+     "rente": 1500,
+     "bis": 67
+    },
+    {
+     "tarif": "BU Komfort",
+     "euro": 72.37,
+     "alter": 30,
+     "beruf": "Elektrotechniker",
+     "rente": 1500,
+     "bis": 67
+    },
+    {
+     "tarif": "BU Komfort",
+     "euro": 83.38,
+     "alter": 40,
+     "beruf": "Elektrotechniker",
+     "rente": 1500,
+     "bis": 67
+    }
+   ],
+   "url": "https://www.allianz.de/vorsorge/berufsunfaehigkeitsversicherung/vergleich/",
+   "quellen": [
+    {
+     "name": "Allianz",
+     "url": "https://www.allianz.de/vorsorge/berufsunfaehigkeitsversicherung/vergleich/"
+    },
+    {
+     "name": "Allianz, Beiträge",
+     "url": "https://www.allianz.de/vorsorge/berufsunfaehigkeitsversicherung/beitrag/"
+    },
+    {
+     "name": "Versicherungsbote",
+     "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-allianz"
+  },
+  {
+   "id": "bu-ruv",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "R+V",
+   "name": "Berufsunfähigkeitsversicherung comfort",
+   "text": "Sehr gute Note und Beratung in der Volksbank oder Raiffeisenbank.",
+   "ort": true,
+   "test": {
+    "note": 1.1,
+    "wort": "sehr gut",
+    "heft": "Finanzen 6/2026"
+   },
+   "ab": 24.25,
+   "jung": true,
+   "stufen": [
+    [
+     "classic",
+     "Grundschutz"
+    ],
+    [
+     "comfort",
+     "im Test sehr gut"
+    ],
+    [
+     "premium",
+     "mehr Leistungen"
+    ]
+   ],
+   "punkte": [
+    "Volle Rente ab 50 % Berufsunfähigkeit",
+    "Für Schüler ab 24,25 € im Monat"
+   ],
+   "url": "https://www.ruv.de/berufsunfaehigkeitsversicherung/",
+   "quellen": [
+    {
+     "name": "R+V",
+     "url": "https://www.ruv.de/berufsunfaehigkeitsversicherung/"
+    },
+    {
+     "name": "R+V, Siegel der Stiftung Warentest",
+     "url": "https://www.ruv.de/siegel/stiftung-warentest-siegel"
+    },
+    {
+     "name": "R+V für Schüler",
+     "url": "https://www.ruv.de/ruvde/berufsunfaehigkeitsversicherung/schueler"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-ruv"
+  },
+  {
+   "id": "bu-huk",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "HUK-COBURG",
+   "name": "SBU Premium Plus",
+   "text": "Sehr gute Note und Beratung vor Ort.",
+   "ort": true,
+   "test": {
+    "note": 1.3,
+    "wort": "sehr gut",
+    "heft": "Finanzen 6/2026"
+   },
+   "punkte": [
+    "Volle Rente ab 50 % Berufsunfähigkeit",
+    "Kein Verweis auf einen anderen Beruf"
+   ],
+   "url": "https://www.huk.de/gesundheit-vorsorge-vermoegen/existenzsicherung/berufsunfaehigkeitsversicherung.html",
+   "quellen": [
+    {
+     "name": "HUK-COBURG",
+     "url": "https://www.huk.de/gesundheit-vorsorge-vermoegen/existenzsicherung/berufsunfaehigkeitsversicherung.html"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-huk-coburg"
+  },
+  {
+   "id": "bu-europa",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "Europa",
+   "name": "Berufsunfähigkeitsversicherung",
+   "text": "Direktversicherer, im Test sehr gut.",
+   "online": true,
+   "test": {
+    "wort": "sehr gut",
+    "heft": "Finanzen 6/2026"
+   },
+   "url": "https://www.europa.de/versicherungen/berufsunfaehigkeitsversicherung/",
+   "quellen": [
+    {
+     "name": "Europa",
+     "url": "https://www.europa.de/versicherungen/berufsunfaehigkeitsversicherung/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "bu-nuernberger",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "Nürnberger",
+   "name": "BU4Future aktiv",
+   "text": "Bestnoten bei der Auszahlung im Ernstfall und für das Unternehmen.",
+   "ort": true,
+   "rating": [
+    {
+     "wer": "Franke und Bornberg",
+     "was": "Leistungspraxis 2026",
+     "note": "FFF+"
+    },
+    {
+     "wer": "Franke und Bornberg",
+     "was": "Unternehmen 2026",
+     "note": "FFF+"
+    },
+    {
+     "wer": "Morgen & Morgen",
+     "was": "BU-Rating",
+     "note": "5 Sterne"
+    }
+   ],
+   "url": "https://www.nuernberger.de/ratings/",
+   "quellen": [
+    {
+     "name": "Nürnberger",
+     "url": "https://www.nuernberger.de/ratings/"
+    },
+    {
+     "name": "Franke und Bornberg",
+     "url": "https://franke-bornberg.de/de/news/bu-unternehmensrating-2026-zurich-neu-im-teilnehmerfeld-drei-versicherer-mit-fff"
+    },
+    {
+     "name": "Versicherungsbote",
+     "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "bu-ergo",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "ERGO",
+   "name": "Berufsunfähigkeitsversicherung",
+   "text": "Bestnoten bei der Auszahlung im Ernstfall und für das Unternehmen.",
+   "ort": true,
+   "ab": 18.55,
+   "rating": [
+    {
+     "wer": "Franke und Bornberg",
+     "was": "Leistungspraxis 2026",
+     "note": "FFF+"
+    },
+    {
+     "wer": "Franke und Bornberg",
+     "was": "Unternehmen 2026",
+     "note": "FFF+"
+    },
+    {
+     "wer": "Morgen & Morgen",
+     "was": "BU-Rating",
+     "note": "5 Sterne"
+    }
+   ],
+   "url": "https://www.ergo.de/de/Produkte/Berufsunfaehigkeitsversicherung",
+   "quellen": [
+    {
+     "name": "ERGO",
+     "url": "https://www.ergo.de/de/Produkte/Berufsunfaehigkeitsversicherung"
+    },
+    {
+     "name": "Franke und Bornberg",
+     "url": "https://franke-bornberg.de/de/news/bu-unternehmensrating-2026-zurich-neu-im-teilnehmerfeld-drei-versicherer-mit-fff"
+    },
+    {
+     "name": "Versicherungsbote",
+     "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-ergo"
+  },
+  {
+   "id": "bu-signal",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "Signal Iduna",
+   "name": "Berufsunfähigkeitsversicherung",
+   "text": "Bestnote bei der Auszahlung im Ernstfall.",
+   "ort": true,
+   "rating": [
+    {
+     "wer": "Franke und Bornberg",
+     "was": "Leistungspraxis 2026",
+     "note": "FFF+"
+    }
+   ],
+   "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/",
+   "quellen": [
+    {
+     "name": "Versicherungsbote",
+     "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
+    },
+    {
+     "name": "Versicherungsjournal",
+     "url": "https://versicherungsjournal.de/markt-und-politik/diese-berufsunfaehigkeitsversicherer-bieten-eine-hervorragende-schadenregulierung-157273"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "bsv-signal-iduna"
+  },
+  {
+   "id": "bu-alte-leipziger",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "Alte Leipziger",
+   "name": "Berufsunfähigkeitsversicherung",
+   "text": "Sehr gut bei der Auszahlung im Ernstfall. Gibt es über Vermittler.",
+   "rating": [
+    {
+     "wer": "Franke und Bornberg",
+     "was": "Leistungspraxis 2026",
+     "note": "FFF"
+    }
+   ],
+   "url": "https://versicherungsjournal.de/markt-und-politik/diese-berufsunfaehigkeitsversicherer-bieten-eine-hervorragende-schadenregulierung-157273",
+   "quellen": [
+    {
+     "name": "Versicherungsjournal",
+     "url": "https://versicherungsjournal.de/markt-und-politik/diese-berufsunfaehigkeitsversicherer-bieten-eine-hervorragende-schadenregulierung-157273"
+    },
+    {
+     "name": "Versicherungsbote",
+     "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "bu-barmenia",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "BarmeniaGothaer",
+   "name": "Berufsunfähigkeitsversicherung",
+   "text": "Sehr gut bei der Auszahlung im Ernstfall.",
+   "rating": [
+    {
+     "wer": "Franke und Bornberg",
+     "was": "Leistungspraxis 2026",
+     "note": "FFF"
+    }
+   ],
+   "ort": true,
+   "url": "https://versicherungsjournal.de/markt-und-politik/diese-berufsunfaehigkeitsversicherer-bieten-eine-hervorragende-schadenregulierung-157273",
+   "quellen": [
+    {
+     "name": "Versicherungsjournal",
+     "url": "https://versicherungsjournal.de/markt-und-politik/diese-berufsunfaehigkeitsversicherer-bieten-eine-hervorragende-schadenregulierung-157273"
+    },
+    {
+     "name": "Versicherungsbote",
+     "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "bu-dialog",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "Dialog",
+   "name": "Berufsunfähigkeitsversicherung",
+   "text": "Sehr gut bei der Auszahlung im Ernstfall. Gibt es über Vermittler.",
+   "rating": [
+    {
+     "wer": "Franke und Bornberg",
+     "was": "Leistungspraxis 2026",
+     "note": "FFF"
+    }
+   ],
+   "url": "https://versicherungsjournal.de/markt-und-politik/diese-berufsunfaehigkeitsversicherer-bieten-eine-hervorragende-schadenregulierung-157273",
+   "quellen": [
+    {
+     "name": "Versicherungsjournal",
+     "url": "https://versicherungsjournal.de/markt-und-politik/diese-berufsunfaehigkeitsversicherer-bieten-eine-hervorragende-schadenregulierung-157273"
+    },
+    {
+     "name": "Versicherungsbote",
+     "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "bu-generali",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "Generali",
+   "name": "Berufsunfähigkeitsversicherung",
+   "text": "Sehr gut bei der Auszahlung im Ernstfall.",
+   "rating": [
+    {
+     "wer": "Franke und Bornberg",
+     "was": "Leistungspraxis 2026",
+     "note": "FFF"
+    }
+   ],
+   "ort": true,
+   "url": "https://versicherungsjournal.de/markt-und-politik/diese-berufsunfaehigkeitsversicherer-bieten-eine-hervorragende-schadenregulierung-157273",
+   "quellen": [
+    {
+     "name": "Versicherungsjournal",
+     "url": "https://versicherungsjournal.de/markt-und-politik/diese-berufsunfaehigkeitsversicherer-bieten-eine-hervorragende-schadenregulierung-157273"
+    },
+    {
+     "name": "Versicherungsbote",
+     "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "fa:Generali"
+  },
+  {
+   "id": "bu-stuttgarter",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "Stuttgarter",
+   "name": "Berufsunfähigkeitsversicherung",
+   "text": "Sehr gut bei der Auszahlung im Ernstfall. Gibt es über Vermittler.",
+   "rating": [
+    {
+     "wer": "Franke und Bornberg",
+     "was": "Leistungspraxis 2026",
+     "note": "FFF"
+    }
+   ],
+   "url": "https://versicherungsjournal.de/markt-und-politik/diese-berufsunfaehigkeitsversicherer-bieten-eine-hervorragende-schadenregulierung-157273",
+   "quellen": [
+    {
+     "name": "Versicherungsjournal",
+     "url": "https://versicherungsjournal.de/markt-und-politik/diese-berufsunfaehigkeitsversicherer-bieten-eine-hervorragende-schadenregulierung-157273"
+    },
+    {
+     "name": "Versicherungsbote",
+     "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "bu-zurich",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "Zurich",
+   "name": "Berufsunfähigkeitsversicherung",
+   "text": "Sehr gut bei der Auszahlung im Ernstfall.",
+   "rating": [
+    {
+     "wer": "Franke und Bornberg",
+     "was": "Leistungspraxis 2026",
+     "note": "FFF"
+    }
+   ],
+   "ort": true,
+   "url": "https://versicherungsjournal.de/markt-und-politik/diese-berufsunfaehigkeitsversicherer-bieten-eine-hervorragende-schadenregulierung-157273",
+   "quellen": [
+    {
+     "name": "Versicherungsjournal",
+     "url": "https://versicherungsjournal.de/markt-und-politik/diese-berufsunfaehigkeitsversicherer-bieten-eine-hervorragende-schadenregulierung-157273"
+    },
+    {
+     "name": "Versicherungsbote",
+     "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-zurich"
+  },
+  {
+   "id": "bu-volkswohl",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "Volkswohl Bund",
+   "name": "Berufsunfähigkeitsversicherung",
+   "text": "Gute Bedingungen laut Morgen & Morgen. Gibt es über Vermittler.",
+   "rating": [
+    {
+     "wer": "Morgen & Morgen",
+     "was": "BU-Rating",
+     "note": "5 Sterne"
+    }
+   ],
+   "url": "https://blog.volkswohl-bund.de/fuenf-sterne-bu-versicherung/",
+   "quellen": [
+    {
+     "name": "Volkswohl Bund",
+     "url": "https://blog.volkswohl-bund.de/fuenf-sterne-bu-versicherung/"
+    }
+   ],
+   "stand": "2026-12-29",
+   "logo": "avd-volkswohl-bund"
+  },
+  {
+   "id": "bu-swisslife",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "Swiss Life",
+   "name": "KlinikRente.BU",
+   "text": "Für Berufe in Klinik und Pflege. Für Metallberufe gibt es eine eigene Variante.",
+   "rating": [
+    {
+     "wer": "Morgen & Morgen",
+     "was": "BU-Rating",
+     "note": "5 Sterne"
+    }
+   ],
+   "url": "https://www.swisslife.de/ueber-swiss-life/ihre-vorteile/ratings-und-auszeichnungen/bu-mundm-krbu.html",
+   "quellen": [
+    {
+     "name": "Swiss Life",
+     "url": "https://www.swisslife.de/ueber-swiss-life/ihre-vorteile/ratings-und-auszeichnungen/bu-mundm-krbu.html"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "bu-aerzte",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "Deutsche Ärzteversicherung",
+   "name": "Berufsunfähigkeitsversicherung",
+   "text": "Nur für Ärztinnen, Ärzte und verwandte Berufe.",
+   "rating": [
+    {
+     "wer": "Morgen & Morgen",
+     "was": "BU-Rating",
+     "note": "5 Sterne"
+    }
+   ],
+   "url": "https://www.aerzte-finanz.de/services/rating-beste-bu-versicherungen-2026",
+   "quellen": [
+    {
+     "name": "Ärzte-Finanz",
+     "url": "https://www.aerzte-finanz.de/services/rating-beste-bu-versicherungen-2026"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "bu-universa",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "uniVersa",
+   "name": "Premium BU",
+   "text": "Gute Bedingungen laut Morgen & Morgen.",
+   "rating": [
+    {
+     "wer": "Morgen & Morgen",
+     "was": "BU-Rating",
+     "note": "5 Sterne"
+    }
+   ],
+   "url": "https://morgenundmorgen.com/ratingsiegel/berufsunfaehigkeit/universa-lebensversicherung-a-g-premium-bu/",
+   "quellen": [
+    {
+     "name": "Morgen & Morgen, uniVersa",
+     "url": "https://morgenundmorgen.com/ratingsiegel/berufsunfaehigkeit/universa-lebensversicherung-a-g-premium-bu/"
+    }
+   ],
+   "stand": "2026-12-29"
+  },
+  {
+   "id": "bu-continentale",
+   "b": "bu",
+   "art": "bu",
+   "anbieter": "Continentale",
+   "name": "PremiumBU",
+   "text": "War im Beispiel von Verivox am günstigsten: 30,31 € im Monat für eine 25-jährige Person im IT-Beruf.",
+   "ort": true,
+   "url": "https://www.verivox.de/berufsunfaehigkeitsversicherung/kosten/",
+   "quellen": [
+    {
+     "name": "Verivox",
+     "url": "https://www.verivox.de/berufsunfaehigkeitsversicherung/kosten/"
+    }
+   ],
+   "stand": "2026-12-29"
+  }
+ ],
+ "stand": "2026-12-29T21:45:47+01:00",
+ "h": "a30b50f1c8ae",
+ "aktualisiert": "2026-12-29T21:45:47+01:00"
+}

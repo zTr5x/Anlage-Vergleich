@@ -1,7 +1,7 @@
 // Trennlinien in den Listen sind gerade: Ein Rahmen nur unten biegt sich an einer runden Zeile an den Enden nach oben.
 // Geprüft wird jeder Bereich mit seinen Listen, dazu, dass die Listen überhaupt noch eine Linie haben.
 const {seite, ok, ende} = require('./hilfe');
-const B = ['fonds', 'aktien', 'tagesgeld', 'festgeld', 'anleihen', 'edelmetalle', 'aktienanleihen', 'bausparen', 'darlehen', 'krypto', 'altersvorsorge', 'rente', 'vergleich', 'start'];
+const B = ['fonds', 'aktien', 'tagesgeld', 'festgeld', 'anleihen', 'edelmetalle', 'aktienanleihen', 'bausparen', 'darlehen', 'krypto', 'altersvorsorge', 'rente', 'versicherungen', 'rentenversicherung', 'lebensversicherung', 'risikoleben', 'berufsunfaehigkeit', 'vergleich', 'start'];
 (async () => {
   const s = await seite({hash: '#start', warte: 1500}, {lokal: {v: 2, modus: 'hell', bewegung: false, t: 5}}), p = s.page;
   const krumm = [], ohne = [], gesehen = {};

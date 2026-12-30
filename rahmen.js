@@ -292,7 +292,7 @@ let eilAkt = null;
 const tagVon = iso => typeof iso === 'string' && /^\d{4}-\d\d-\d\d/.test(iso) ? Date.parse(iso.slice(0, 10) + 'T00:00:00') : NaN;
 const datumLang = iso => new Date(tagVon(iso)).toLocaleDateString('de-DE', {day: 'numeric', month: 'long'});
 // Meldung aus dem Admin (öffentliche Seite): solange sie an ist und nicht abgelaufen, vor der automatischen
-const ROUTE = {bauspar: '#bausparen', aa: '#aktienanleihen'};
+const ROUTE = {bauspar: '#bausparen', aa: '#aktienanleihen', rv: '#rentenversicherung', lv: '#lebensversicherung', rlv: '#risikoleben', bu: '#berufsunfaehigkeit'};
 const kurzHash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return h.toString(36); };
 const heuteIso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 function adminMeldung() {
@@ -356,8 +356,8 @@ async function eilStart() {
 }
 
 /* ---------- 3D-Übergänge zwischen den Bereichen ---------- */
-const TIEFE = {start: 0, tagesgeld: 1, festgeld: 1, bauspar: 1, fonds: 1, aktien: 1, anleihen: 1, aa: 1, edelmetalle: 1, krypto: 1, rente: 1, vorsorge: 1, darlehen: 1, vergleich: 1, detail: 2};
-const REIHE = ['start', 'vergleich', 'tagesgeld', 'festgeld', 'bauspar', 'rente', 'vorsorge', 'fonds', 'aktien', 'anleihen', 'aa', 'edelmetalle', 'krypto', 'darlehen', 'detail'];
+const TIEFE = {start: 0, tagesgeld: 1, festgeld: 1, bauspar: 1, fonds: 1, aktien: 1, anleihen: 1, aa: 1, edelmetalle: 1, krypto: 1, rente: 1, vorsorge: 1, versicherungen: 1, rv: 2, lv: 2, rlv: 2, bu: 2, darlehen: 1, vergleich: 1, detail: 2};
+const REIHE = ['start', 'vergleich', 'tagesgeld', 'festgeld', 'bauspar', 'rente', 'vorsorge', 'versicherungen', 'rv', 'lv', 'rlv', 'bu', 'fonds', 'aktien', 'anleihen', 'aa', 'edelmetalle', 'krypto', 'darlehen', 'detail'];
 let laufend = null;
 function uebergang(neu, alt) {
   if (!bewegung() || !alt || neu === alt && neu !== 'detail') return;

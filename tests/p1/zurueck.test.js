@@ -81,7 +81,8 @@ const zurueck = p => p.click('#hinweis button', {timeout: 2000}).then(() => true
 // Hash, Ausschnitt der Seite, wie viele Felder sich beim Verstellen mindestens ändern müssen
 const BEREICHE = {
   start: ['start', '#v-start', 5], tagesgeld: ['tagesgeld', '#v-tagesgeld', 9], festgeld: ['festgeld', '#v-festgeld', 9], bausparen: ['bausparen', '#v-bauspar', 7],
-  vorsorge: ['altersvorsorge', '#v-vorsorge', 18], rente: ['rente', '#v-rente', 25], fonds: ['fonds', '#v-fonds', 7], fondsseite: ['fonds-ie00b4l5y983', '#v-detail', 8], aktien: ['aktien', '#v-aktien', 4],
+  vorsorge: ['altersvorsorge', '#v-vorsorge', 18], rente: ['rente', '#v-rente', 25],
+  versicherungen: ['versicherungen', '#v-versicherungen', 4], rv: ['rentenversicherung', '#v-rv', 14], lv: ['lebensversicherung', '#v-lv', 9], rlv: ['risikoleben', '#v-rlv', 11], bu: ['berufsunfaehigkeit', '#v-bu', 10], fonds: ['fonds', '#v-fonds', 7], fondsseite: ['fonds-ie00b4l5y983', '#v-detail', 8], aktien: ['aktien', '#v-aktien', 4],
   anleihen: ['anleihen', '#v-anleihen', 5], aktienanleihen: ['aktienanleihen', '#v-aa', 6], edelmetalle: ['edelmetalle', '#v-edelmetalle', 5], krypto: ['krypto', '#v-krypto', 5],
   ratenkredit: ['ratenkredit', '#v-darlehen', 6], baufinanzierung: ['baufinanzierung', '#v-darlehen', 6],
 };

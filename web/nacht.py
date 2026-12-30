@@ -5,8 +5,8 @@ Aufrufe:
   python3 -I web/nacht.py holen --stand STAND --arbeit ARBEIT [--teile alle|a,b] [--skripte DIR]
                                 [--jetzt ISO] [--zeitlimit SEK]
         Führt die Update-Skripte Teil für Teil aus (tagesgeld, festgeld_darlehen, maerkte, edelmetalle,
-        krypto, aktienanleihen, fonds, bauspar, vorsorge, inflation), wendet ihre "dateien" auf STAND an (web/anwenden.py),
-        kürzt log und news auf die 300 neuesten Dokumente und schreibt STAND/bericht.json. Druckt eine kurze
+        krypto, aktienanleihen, fonds, bauspar, vorsorge, versicherung, inflation), wendet ihre "dateien" auf STAND an
+        (web/anwenden.py), kürzt log und news auf die 300 neuesten Dokumente und schreibt STAND/bericht.json. Druckt eine kurze
         Zusammenfassung (Markdown). Ein Teil, der scheitert, ändert nichts; die anderen laufen weiter.
         Jeder Befehl darf 15 Minuten laufen (Fonds holen 25); --zeitlimit ersetzt beide Werte. Exit 0.
         Bei jedem Lauf: Zinsen, Preise von Kryptowährungen und Edelmetallen, neue Fonds und die Fondskurse, die neu
@@ -17,8 +17,8 @@ Aufrufe:
         - Bausparen sonntags, wenn meta/bauspar.geprueft älter als 7 Tage ist oder wenn bauspar-tarife.json (neben den
           Skripten) andere Tarife enthält als der Datenstand; höchstens ein Versuch am Tag, nur eine geänderte
           Tarifdatei gilt sofort,
-        - Altersvorsorge einmal am Tag oder wenn sich vorsorge-fest.json (neben den Skripten) geändert hat; kam beim Abruf
-          nichts an, versucht es der nächste Lauf wieder,
+        - Altersvorsorge und Versicherungen einmal am Tag oder wenn sich vorsorge-fest.json bzw. versicherung-fest.json
+          (neben den Skripten) geändert hat; kam beim Abruf nichts an, versucht es der nächste Lauf wieder,
         - die Zahlen für den Inflationsrechner einmal am Tag, bei einem Fehler wieder beim nächsten Lauf.
         Was dafür von Lauf zu Lauf zu merken ist, steht im Bericht beim jeweiligen Teil unter "merk".
   python3 -I web/nacht.py pruefe --stand STAND [--jetzt ISO]
@@ -55,11 +55,14 @@ except Exception:  # noqa: BLE001 – ohne Zeitzonendaten gilt Winterzeit
     BERLIN = timezone(timedelta(hours=1))
 
 REPO = Path(__file__).resolve().parents[1]
-TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "krypto", "aktienanleihen", "fonds", "bauspar", "vorsorge", "inflation"]
+TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "krypto", "aktienanleihen", "fonds", "bauspar", "vorsorge", "versicherung", "inflation"]
 NAMEN = {"tagesgeld": "Tagesgeld", "festgeld_darlehen": "Festgeld und Darlehen", "maerkte": "Aktien und Anleihen",
          "edelmetalle": "Edelmetalle", "krypto": "Kryptowährungen", "aktienanleihen": "Aktienanleihen", "fonds": "Fonds",
-         "bauspar": "Bausparen", "vorsorge": "Altersvorsorge", "inflation": "Inflationsrechner"}
-HINWEISE = ("tagesgeld", "bauspar", "vorsorge", "inflation")
+         "bauspar": "Bausparen", "vorsorge": "Altersvorsorge", "versicherung": "Versicherungen", "inflation": "Inflationsrechner"}
+HINWEISE = ("tagesgeld", "bauspar", "vorsorge", "versicherung", "inflation")
+# Zwei Vergleiche derselben Seite, beide mit einer Datei von Hand neben den Skripten (<Teil>-fest.json): die Adressen für Hinweise
+VERGLEICHE = {"vorsorge": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/",
+              "versicherung": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"}
 ZEIT, ZEIT_FONDS_HOLEN = 15 * 60, 25 * 60
 BEHALTE = 300
 WARNUNGEN = 5
@@ -71,7 +74,7 @@ ALTER = [("meta", "status", "stand", 4, "Tagesgeld"), ("festgeld", "liste", "sta
          ("edelmetalle", "liste", "stand", 6, "Edelmetalle"), ("krypto", "liste", "stand", 6, "Kryptowährungen"),
          ("maerkte", "movers", "stand", 6, "Top Movers"),
          ("maerkte", "anleihen", "stand", 6, "Anleihen"), ("meta", "bauspar", "geprueft", 10, "Bausparen"),
-         ("vorsorge", "liste", "stand", 6, "Altersvorsorge")]
+         ("vorsorge", "liste", "stand", 6, "Altersvorsorge"), ("versicherung", "liste", "stand", 6, "Versicherungen")]
 FONDS_TAGE = 6
 # Aktienanleihen pausieren am Wochenende; die Zahlen zur Inflation kommen monatlich, und die Seite kennt die letzten
 ERFOLG_STUNDEN = {"bauspar": 8 * 24, "aktienanleihen": 4 * 24, "inflation": 14 * 24}
@@ -462,21 +465,22 @@ def teil_bauspar(lauf: Lauf, t: Teil):
                        "--alt", lauf.s("bauspar"), *meta, "--quellen", pruef, plan=True)
 
 
-def vorsorge_datei(lauf: Lauf):
-    """Angaben von Hand neben den Skripten (Versicherung, Erstattungen, eigene Angebote)."""
-    return lauf.skripte / "vorsorge-fest.json"
+def festdatei(lauf: Lauf, name: str):
+    """Angaben von Hand neben den Skripten: Versicherung und Erstattungen, eigene Angebote."""
+    return lauf.skripte / f"{name}-fest.json"
 
 
-def teil_vorsorge(lauf: Lauf, t: Teil):
-    j = lauf.befehl(t, "update_vorsorge.py", "holen", "--cache", t.unter("cache"))
+def teil_vergleich(lauf: Lauf, t: Teil):
+    skript = f"update_{t.name}.py"
+    j = lauf.befehl(t, skript, "holen", "--cache", t.unter("cache"))
     if not fehlerliste(j):
-        t.merk = {"geholt": lauf.heute.isoformat(), "festdatei": pruefsumme(vorsorge_datei(lauf))}
-    alt = ["--alt", lauf.s("vorsorge")] if lauf.gibt("vorsorge") else []
-    j = lauf.befehl(t, "update_vorsorge.py", "plan", "--cache", t.unter("cache"), "--ops-dir", t.ops,
-                    "--fest", str(vorsorge_datei(lauf)), *alt, plan=True)
+        t.merk = {"geholt": lauf.heute.isoformat(), "festdatei": pruefsumme(festdatei(lauf, t.name))}
+    alt = ["--alt", lauf.s(t.name)] if lauf.gibt(t.name) else []
+    j = lauf.befehl(t, skript, "plan", "--cache", t.unter("cache"), "--ops-dir", t.ops,
+                    "--fest", str(festdatei(lauf, t.name)), *alt, plan=True)
     for w in j.get("warnungen") or []:
         name, _, grund = str(w).rpartition(": ")
-        t.hinweise.append({"name": name, "grund": grund, "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"})
+        t.hinweise.append({"name": name, "grund": grund, "quelle": VERGLEICHE[t.name]})
     return j
 
 
@@ -492,7 +496,8 @@ def teil_inflation(lauf: Lauf, t: Teil):
 
 AUFGABEN = {"tagesgeld": teil_tagesgeld, "festgeld_darlehen": teil_festgeld_darlehen, "maerkte": teil_maerkte,
             "edelmetalle": teil_edelmetalle, "krypto": teil_krypto, "aktienanleihen": teil_aktienanleihen,
-            "fonds": teil_fonds, "bauspar": teil_bauspar, "vorsorge": teil_vorsorge, "inflation": teil_inflation}
+            "fonds": teil_fonds, "bauspar": teil_bauspar, "vorsorge": teil_vergleich, "versicherung": teil_vergleich,
+            "inflation": teil_inflation}
 
 
 def bauspar_faellig(lauf: Lauf, merk: dict) -> bool:
@@ -513,7 +518,7 @@ def wartet(lauf: Lauf, name: str, alt: dict) -> str:
         return "kein Börsenhandel seit dem letzten Abruf"
     if name == "bauspar" and not bauspar_faellig(lauf, gemerkt(alt)):
         return "einmal in der Woche"
-    if name == "vorsorge" and gemerkt(alt) == {"geholt": lauf.heute.isoformat(), "festdatei": pruefsumme(vorsorge_datei(lauf))}:
+    if name in VERGLEICHE and gemerkt(alt) == {"geholt": lauf.heute.isoformat(), "festdatei": pruefsumme(festdatei(lauf, name))}:
         return "einmal am Tag"
     if name == "inflation" and gemerkt(alt).get("geholt") == lauf.heute.isoformat():
         return "einmal am Tag"

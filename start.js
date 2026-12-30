@@ -310,8 +310,8 @@ function treffer(q, v = null) {
         p: {key: 'tg:' + o.id, name: [o.bank, o.produkt || 'Tagesgeld'].join(' ')}, go: () => D().tgZeige?.(o.id, 0, 0)};
     })});
   }
-  // Festgeld, Aktien, Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Rente, Altersvorsorge, Bausparen und Kredite liefern ihre Treffer selbst
-  for (const [k, t2] of [['fgSuche', 'Festgeld'], ['akSuche', 'Aktien'], ['anSuche', 'Anleihen'], ['aaSuche', 'Aktienanleihen'], ['emSuche', 'Edelmetalle'], ['krSuche', 'Kryptowährungen'], ['rtSuche', 'Rente'], ['avSuche', 'Altersvorsorge'], ['bsvSuche', 'Bausparen'], ['dlSuche', 'Kredite']]) {
+  // Festgeld, Aktien, Anleihen, Aktienanleihen, Edelmetalle, Kryptowährungen, Rente, Altersvorsorge, Versicherungen, Bausparen und Kredite liefern ihre Treffer selbst
+  for (const [k, t2] of [['fgSuche', 'Festgeld'], ['akSuche', 'Aktien'], ['anSuche', 'Anleihen'], ['aaSuche', 'Aktienanleihen'], ['emSuche', 'Edelmetalle'], ['krSuche', 'Kryptowährungen'], ['rtSuche', 'Rente'], ['avSuche', 'Altersvorsorge'], ['vsSuche', 'Versicherungen'], ['bsvSuche', 'Bausparen'], ['dlSuche', 'Kredite']]) {
     const L = D()[k] && !(v && k === 'dlSuche') ? D()[k](t, q, v) : [];
     if (L.length) gruppen.push({t: t2, items: L});
   }
@@ -325,6 +325,7 @@ function treffer(q, v = null) {
   vor(KREDIT, 'Kredite');
   vor(/^(altersvorsorge|avdepot|av$|vorsorge|riester|rente$|zulage|grundzulage|kinderzulage|standarddepot|foerderung|forderung|eigenheimrente)/, 'Altersvorsorge');
   vor(/^(rente|gesetzliche|ausgaben|ruhestand|altersrente|pension)/, 'Rente');
+  vor(/^(versicher|rentenv|leben|kapitall|risikol|berufsunf|bu$|sofortr|leibr|ruerup|rurup|basisr|erwerbs|todesf|police)/, 'Versicherungen');
   vor(/^(gold|silber|platin|palladium|edelmetall|xetra|euwax|barren|muenze|munze)/, 'Edelmetalle');
   vor(/^(krypto|crypto|bitcoin|btc$|ether|eth$|solana|xrp|ripple|cardano|ada$|litecoin|ltc$|polkadot|tron$|trx$|uniswap|algorand|algo$|coin$|blockchain)/, 'Kryptowährungen');
   vor(/^(anleihe|bundesanl|bundesobl|bundesschatz|bundeswert|bubill|staatsanl|unternehmensanl|firmenanl|bankanl|landesanl|landeranl|laenderanl|pfandbrief|foerderbank|forderbank|kfw|rentenbank|zinskurve|rating|bond)/, 'Anleihen');

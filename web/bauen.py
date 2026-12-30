@@ -29,7 +29,8 @@ from zoneinfo import ZoneInfo
 REPO = Path(__file__).resolve().parents[1]
 SEITE = ["index.html", "aa.js", "aktien.js", "anleihen.js", "bauspar.js", "darlehen.js", "edelmetall.js",
          "festgeld.js", "firmen.js", "flug.js", "fonds.js", "inflation.js", "krypto.js", "rahmen.js", "rente-rechnen.js", "rente.js",
-         "start.js", "steuer.js", "vergleich.js", "vorsorge-rechnen.js", "vorsorge.js", "wahlfeld.js"]
+         "start.js", "steuer.js", "vergleich.js", "versicherung-rechnen.js", "versicherung-teile.js", "versicherung.js",
+         "vorsorge-rechnen.js", "vorsorge.js", "wahlfeld.js"]
 ORDNER = ("logos", "karte")
 # Dateien der öffentlichen Seite: (Pfad unter web/, Pfad in PUBLIC)
 WEB = [("robots.txt", "robots.txt"), ("daten.js", "daten.js"), ("404.html", "404.html"),
@@ -38,7 +39,7 @@ WEB = [("robots.txt", "robots.txt"), ("daten.js", "daten.js"), ("404.html", "404
        ("schrift/OFL.txt", "schrift/OFL.txt"),
        ("admin/index.html", "admin/index.html"), ("admin/admin.js", "admin/admin.js"), ("admin/admin.css", "admin/admin.css")]
 SAMMLUNGEN = ("angebote", "meta", "news", "log", "fonds", "fondsinfo", "kurse", "aktienanleihen", "bauspar",
-              "maerkte", "edelmetalle", "emkurse", "krypto", "krkurse", "festgeld", "darlehen", "vorsorge", "inflation")
+              "maerkte", "edelmetalle", "emkurse", "krypto", "krkurse", "festgeld", "darlehen", "vorsorge", "versicherung", "inflation")
 NUR_EINZELN = {"kurse", "fondsinfo", "emkurse", "krkurse"}
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$")
 INLINE = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S)

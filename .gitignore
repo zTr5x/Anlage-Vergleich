@@ -21,6 +21,9 @@
 !/start.js
 !/steuer.js
 !/vergleich.js
+!/versicherung.js
+!/versicherung-rechnen.js
+!/versicherung-teile.js
 !/vorsorge.js
 !/vorsorge-rechnen.js
 !/wahlfeld.js
@@ -31,6 +34,7 @@
 !/bauspar-tarife.json
 !/tagesgeld-geprueft.json
 !/vorsorge-fest.json
+!/versicherung-fest.json
 !/karte/
 !/logos/
 !/docs/

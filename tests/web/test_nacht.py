@@ -83,9 +83,10 @@ REIHENFOLGE = [
     ["update_fonds.py", "plan"],
     ["update_bauspar.py", "pruefen"], ["update_bauspar.py", "plan"],
     ["update_vorsorge.py", "holen"], ["update_vorsorge.py", "plan"],
+    ["update_versicherung.py", "holen"], ["update_versicherung.py", "plan"],
     ["update_inflation.py", "holen"], ["update_inflation.py", "plan"],
 ]
-TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "krypto", "aktienanleihen", "fonds", "bauspar", "vorsorge", "inflation"]
+TEILE = ["tagesgeld", "festgeld_darlehen", "maerkte", "edelmetalle", "krypto", "aktienanleihen", "fonds", "bauspar", "vorsorge", "versicherung", "inflation"]
 
 
 def schreibe(pfad: Path, daten) -> Path:
@@ -119,6 +120,8 @@ def grund_verhalten():
         "update_bauspar.py plan": {"ops": [{"pfad": "bauspar/t1", "daten": {"name": "Tarif"}}]},
         "update_vorsorge.py holen": {"ausgabe": {"fehler": [], "gesperrt": [], "anzahl": 83}},
         "update_vorsorge.py plan": {"ops": [{"pfad": "vorsorge/liste", "daten": {"stand": "neu"}}]},
+        "update_versicherung.py holen": {"ausgabe": {"fehler": [], "gesperrt": [], "anzahl": 15}},
+        "update_versicherung.py plan": {"ops": [{"pfad": "versicherung/liste", "daten": {"stand": "neu"}}]},
         "update_inflation.py holen": {"ausgabe": {"ok": ["preise", "monat", "sparbuch"], "fehler": [], "gesperrt": [], "hinweise": []}},
         "update_inflation.py plan": {"ops": [{"pfad": "inflation/zahlen", "daten": {"monat": {"wert": 2.6, "monat": "2026-11"}}}],
                                      "ausgabe": {"fehler": [], "hinweise": []}},
@@ -136,7 +139,7 @@ class NachtHolenTest(unittest.TestCase):
         self.skripte.mkdir()
         (self.skripte / "stellvertreter.py").write_text(STELLVERTRETER, encoding="utf-8")
         for name in ("update_tvn.py", "update_biallo.py", "update_edelmetall.py", "update_krypto.py", "update_fonds.py", "update_bauspar.py", "update_vorsorge.py",
-                     "update_inflation.py"):
+                     "update_versicherung.py", "update_inflation.py"):
             (self.skripte / name).write_text(PY_HUELLE, encoding="utf-8")
         for name in ("update_maerkte.js", "update_aa.js"):
             (self.skripte / name).write_text(JS_HUELLE, encoding="utf-8")
@@ -192,11 +195,11 @@ class NachtHolenTest(unittest.TestCase):
             self.assertIsInstance(t["dauer"], (int, float))
         self.assertEqual({k: b["teile"][k]["ops"] for k in TEILE},
                          {"tagesgeld": 2, "festgeld_darlehen": 2, "maerkte": 1, "edelmetalle": 1, "krypto": 1,
-                          "aktienanleihen": 1, "fonds": 1, "bauspar": 1, "vorsorge": 1, "inflation": 1})
+                          "aktienanleihen": 1, "fonds": 1, "bauspar": 1, "vorsorge": 1, "versicherung": 1, "inflation": 1})
         self.assertEqual(lies(self.stand / "angebote" / "neu1.json"), {"bank": "Neu"})
         self.assertEqual(lies(self.stand / "angebote" / "a1.json"), {"bank": "Alt"})
         for pfad in ("festgeld/liste", "darlehen/liste", "maerkte/movers", "edelmetalle/liste", "krypto/liste",
-                     "aktienanleihen/liste", "fonds/DE0000000001", "bauspar/t1", "vorsorge/liste", "inflation/zahlen"):
+                     "aktienanleihen/liste", "fonds/DE0000000001", "bauspar/t1", "vorsorge/liste", "versicherung/liste", "inflation/zahlen"):
             self.assertTrue((self.stand / (pfad + ".json")).exists(), pfad)
         self.assertEqual(b["hinweise"]["tagesgeld"],
                          [{"bank": "Bank X", "grund": "Produktseite zeigt geänderte Zinsen", "quelle": "https://example.test/x1"}])
@@ -588,6 +591,38 @@ class NachtHolenTest(unittest.TestCase):
         _, b = self.holen(uhr="04:41")
         self.assertEqual(b["hinweise"]["vorsorge"], soll)
 
+    def test_versicherung_einmal_am_tag(self):
+        # wie bei der Altersvorsorge: eine Anfrage am Tag, eine geänderte Datei mit den Angaben von Hand gilt sofort
+        fest = schreibe(self.skripte / "versicherung-fest.json", {"stand": "2026-12-28"})
+        geholt = lambda: self.aufgerufen("update_versicherung.py", "holen")  # noqa: E731
+        self.holen(uhr="02:41")
+        self.assertTrue(geholt())
+        self.assertEqual(self.wert("update_versicherung.py", "plan", "--fest"), str(fest.resolve()))
+        self.assertIsNone(self.wert("update_versicherung.py", "plan", "--alt"))
+        r, _ = self.holen(uhr="04:41")
+        self.assertFalse(geholt())
+        self.assertIn("| Versicherungen | nicht gelaufen (einmal am Tag) |", r.stdout)
+        schreibe(fest, {"stand": "2026-12-29"})
+        self.holen(uhr="06:41")
+        self.assertTrue(geholt())
+        self.assertEqual(self.wert("update_versicherung.py", "plan", "--alt"), str(self.stand / "versicherung"))
+
+    def test_versicherung_noch_einmal_nach_einem_fehler(self):
+        # Kam nichts an, gelten die eigenen Angebote und die Policen von gestern, und der nächste Lauf versucht es wieder
+        self.aendere("update_versicherung.py holen", ausgabe={"fehler": ["nur 3 Angebote gelesen"], "gesperrt": [], "anzahl": 3})
+        _, b = self.holen(uhr="02:41")
+        self.assertEqual((b["teile"]["versicherung"]["ok"], b["teile"]["versicherung"]["warnungen"]), (True, ["nur 3 Angebote gelesen"]))
+        self.assertTrue(self.aufgerufen("update_versicherung.py", "plan"))
+        self.holen(uhr="04:41")
+        self.assertTrue(self.aufgerufen("update_versicherung.py", "holen"))
+
+    def test_versicherung_hinweise(self):
+        self.aendere("update_versicherung.py plan", ausgabe={"fehler": [], "warnungen": ["Alte Leipziger HFR10: Kosten nicht lesbar (auf Anfrage)"]})
+        r, b = self.holen(uhr="02:41")
+        self.assertEqual(b["hinweise"]["versicherung"], [{"name": "Alte Leipziger HFR10", "grund": "Kosten nicht lesbar (auf Anfrage)",
+                                                          "quelle": "https://www.finanzfluss.de/vergleich/etf-rentenversicherung/"}])
+        self.assertIn("Versicherungen 1", r.stdout)
+
     def test_inflation_einmal_am_tag(self):
         # Neue Zahlen kommen einmal im Monat: ein Abruf am Tag reicht
         geholt = lambda: self.aufgerufen("update_inflation.py", "holen")  # noqa: E731
@@ -754,6 +789,7 @@ class NachtPruefeTest(unittest.TestCase):
         schreibe(s / "edelmetalle" / "liste.json", {"stand": "2026-12-20T09:25:16+01:00"})
         schreibe(s / "krypto" / "liste.json", {"stand": "2026-12-20T09:25:40+01:00"})
         schreibe(s / "vorsorge" / "liste.json", {"stand": "2026-12-20T02:41:00+01:00"})
+        schreibe(s / "versicherung" / "liste.json", {"stand": "2026-12-20T02:41:00+01:00"})
         schreibe(s / "maerkte" / "movers.json", {"stand": "2026-12-20T08:52:56.043Z"})
         schreibe(s / "maerkte" / "anleihen.json", {"stand": "2026-12-20T09:23:13.819Z"})
         schreibe(s / "fonds" / "DE0000000001.json", {"aktualisiert": "2026-12-10T18:04:18+01:00"})
@@ -818,10 +854,12 @@ class NachtPruefeTest(unittest.TestCase):
         schreibe(self.stand / "meta" / "status.json", {"stand": "2026-12-16"})
         schreibe(self.stand / "fonds" / "DE0000000002.json", {"aktualisiert": "2026-12-14T18:04:18+01:00"})
         schreibe(self.stand / "vorsorge" / "liste.json", {"stand": "2026-12-14T02:41:00+01:00"})
+        schreibe(self.stand / "versicherung" / "liste.json", {"stand": "2026-12-14T02:41:00+01:00"})
         (self.stand / "maerkte" / "anleihen.json").unlink()
         code, zeilen = self.pruefe()
         self.assertEqual(code, 1)
-        self.assertEqual(len(zeilen), 4, zeilen)
+        self.assertEqual(len(zeilen), 5, zeilen)
+        self.assertTrue(any(z.startswith("Versicherungen:") for z in zeilen), zeilen)
         self.assertTrue(any(z.startswith("Altersvorsorge:") for z in zeilen), zeilen)
         self.assertTrue(any(z.startswith("Tagesgeld:") for z in zeilen), zeilen)
         self.assertTrue(any(z.startswith("Fonds:") for z in zeilen), zeilen)

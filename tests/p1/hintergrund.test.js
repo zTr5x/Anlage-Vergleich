@@ -8,7 +8,10 @@ const SEK = [
   {sek: 'aa', view: 'aa', hash: '#aktienanleihen'}, {sek: 'bauspar', view: 'bauspar', hash: '#bausparen'},
   {sek: 'darlehen', view: 'darlehen', hash: '#darlehen'}, {sek: 'krypto', view: 'krypto', hash: '#krypto'},
   {sek: 'vorsorge', view: 'vorsorge', hash: '#altersvorsorge'}, {sek: 'rente', view: 'rente', hash: '#rente'},
+  {sek: 'versicherungen', view: 'versicherungen', hash: '#versicherungen'},
 ];
+// Die vier Arten von Versicherungen haben dasselbe Bild wie ihre Übersicht
+const ARTEN = [['rv', '#rentenversicherung'], ['lv', '#lebensversicherung'], ['rlv', '#risikoleben'], ['bu', '#berufsunfaehigkeit']];
 const TEIL = process.env.TEIL || '';
 const teil = n => !TEIL || TEIL === String(n);
 const AUS = {lokal: {v: 2, bewegung: false, t: 5}};
@@ -36,6 +39,13 @@ const saetze = p => p.evaluate(() => [...document.querySelectorAll('#hg .hg-satz
       if (!(m.da && m.still && m.lage === 'fixed,-1,none' && m.n === 1 && m.sek && !m.teile.length && m.gezeichnet && m.titel && !m.banner)) fehl.push(x.sek + ' ' + JSON.stringify(m));
     }
     ok('hintergrund_je_bereich', fehl.length === 0, fehl.join(' | ').slice(0, 900));
+    // zwischen den Versicherungen bleibt dasselbe Bild einfach stehen
+    const steht = [];
+    await gehe(p, '#versicherungen', 900); await p.evaluate(() => { document.querySelector('#hg .hg-satz').dataset.probe = '1'; });
+    for (const [v, h] of ARTEN) { await gehe(p, h, 500); steht.push(await p.evaluate(v => { const L = [...document.querySelectorAll('#hg .hg-satz')]; return document.body.dataset.view === v && L.length === 1 && L[0].dataset.sek === 'versicherungen' && L[0].dataset.probe === '1'; }, v)); }
+    await gehe(p, '#rente', 900); steht.push(await p.evaluate(() => [...document.querySelectorAll('#hg .hg-satz')].map(s => s.dataset.sek).join()) === 'rente');
+    await gehe(p, '#risikoleben', 900); steht.push((await saetze(p)).join() === 'versicherungen');
+    ok('versicherungen_teilen_ein_bild', steht.every(Boolean), JSON.stringify(steht));
     const ids = await p.evaluate(() => { const c = {}; for (const e of document.querySelectorAll('[id]')) c[e.id] = (c[e.id] || 0) + 1; return Object.entries(c).filter(([, n]) => n > 1).map(([i]) => i); });
     ok('ids_eindeutig', ids.length === 0, ids.join());
     // alle Verweise (Verläufe, Ausschnitte) des Bilds zeigen auf etwas, das es gibt
@@ -159,7 +169,7 @@ const saetze = p => p.evaluate(() => [...document.querySelectorAll('#hg .hg-satz
     ok('ruhig_bewegt', css.length >= 4 && css.every(x => x.zustand === 'running' && x.dauer >= 4000 && x.weg <= 12 && x.eigen.every(k => k === 'transform' || k === 'opacity')) &&
       css.filter(x => x.weg >= 4).length >= 5, JSON.stringify(a));
     // Jeder Bereich hat genau eine eigene kleine Bewegung. In der ersten guten Sekunde steht sie noch: beim Landen liegt das Bild des Flugs darüber (nur der Rauch zieht gleich los).
-    const EIGEN = {fonds: 'puls', aktien: 'puls', aa: 'puls', anleihen: 'puls', tagesgeld: 'muenze', festgeld: 'dreh', edelmetalle: 'blitz', darlehen: 'blitz', bauspar: 'rauch', krypto: 'puls', vorsorge: 'puls', rente: 'blitz'};
+    const EIGEN = {fonds: 'puls', aktien: 'puls', aa: 'puls', anleihen: 'puls', tagesgeld: 'muenze', festgeld: 'dreh', edelmetalle: 'blitz', darlehen: 'blitz', bauspar: 'rauch', krypto: 'puls', vorsorge: 'puls', rente: 'blitz', versicherungen: 'blitz'};
     const starr = [];
     for (const x of SEK) {
       await gehe(p, x.hash, 400);
@@ -176,9 +186,9 @@ const saetze = p => p.evaluate(() => [...document.querySelectorAll('#hg .hg-satz
       if (!(m.n === 1 && m.art && m.eigene === 1 && m.alle === 2 && m.dauer >= 6000 && m.zustaende >= 6 && (m.anfang === 1 || x.sek === 'bauspar'))) starr.push(x.sek + ' ' + JSON.stringify(m));
     }
     ok('eigene_bewegung', starr.length === 0, starr.join(' | ').slice(0, 900));
-    // Der Glanz liegt ganz auf Gold, Schlüssel und Tempel und auf keinem anderen Stern: auf hellem Grund fehlte sonst scheinbar ein Stück
+    // Der Glanz liegt ganz auf Gold, Schlüssel, Tempel und Schirm und auf keinem anderen Stern: auf hellem Grund fehlte sonst scheinbar ein Stück
     const glanz = [];
-    for (const h of ['#edelmetalle', '#darlehen', '#rente']) {
+    for (const h of ['#edelmetalle', '#darlehen', '#rente', '#versicherungen']) {
       await gehe(p, h, 300);
       glanz.push(await p.evaluate(() => {
         const neu = [...document.querySelectorAll('#hg .hg-satz')].pop(), b = neu.querySelector('.x-blitz path').getBBox(), r = b.height / 2, x = b.x + b.width / 2, y = b.y + r;

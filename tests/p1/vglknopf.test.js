@@ -7,7 +7,7 @@ const RUHIG = (modus, thema = 'blau') => ({lokal: {v: 2, modus, thema, bewegung:
 // Bereich, Adresse, was dafür aufzuklappen ist, Anfang der Kennung, Kasten mit dem Knopf
 const WEGE = [
   ['Tagesgeld', 'tagesgeld', null, 'tg:', '#info'], ['Festgeld oben', 'festgeld', null, 'fg:', '#fginfo'], ['Festgeld', 'festgeld', '#fgl button.bsk', 'fg:', '#fgl'],
-  ['Bausparen', 'bausparen', '#bsl button.bsk', 'bs:', '#bsl'], ['Altersvorsorge', 'altersvorsorge-angebote', '#avl button.bsk', 'av:', '#avl'], ['Fonds', 'fonds-ie00b4l5y983', null, 'fd:', '.dact'],
+  ['Bausparen', 'bausparen', '#bsl button.bsk', 'bs:', '#bsl'], ['Altersvorsorge', 'altersvorsorge-angebote', '#avl button.bsk', 'av:', '#avl'], ['Rentenversicherung', 'rentenversicherung-angebote', '#rv-liste button.bsk', 'vs:', '#rv-liste'], ['Risikoleben', 'risikoleben-angebote', '#rlv-liste button.bsk', 'vs:', '#rlv-liste'], ['Fonds', 'fonds-ie00b4l5y983', null, 'fd:', '.dact'],
   ['Aktien', 'aktien', '#akg button.akk', 'ak:', '#akg'], ['Anleihen oben', 'bundesanleihen', null, 'an:', '#aninfo'], ['Anleihen', 'bundesanleihen', '#anl button.bsk', 'an:', '#anl'],
   ['Aktienanleihen', 'aktienanleihen', '#aal button.bsk', 'aa:', '#aal'], ['Barren', 'gold', '#eml-phys button.bsk', 'em:', '#eml-phys'], ['Edelmetalle', 'gold', '#eml button.bsk', 'em:', '#eml'], ['Krypto', 'bitcoin', null, 'kr:coin-btc', '#krvgl']];
 const oeffne = async (p, hash, sel) => {

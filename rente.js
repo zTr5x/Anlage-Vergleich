@@ -135,6 +135,7 @@ function laden(x) {
     for (const [k, g] of [['dyn', [0, 3]], ['bis', [85, 100]], ['rendite', [0, 10]]]) if (zwischen(t[k], g)) z[k] = t[k];
     if (t.basis === 'heute' && ARTEN[t.art].basis) z.basis = 'heute';
     if (t.art === 'avd' && t.quelle === 'selbst') z.quelle = 'selbst';
+    if (t.vs === true) z.vs = true;
     S.teile.push(z);
   }
 }
@@ -376,6 +377,15 @@ function dazu(art) {
   felder(); rechnen();
   $('rtteile').lastElementChild.querySelector(art === 'avd' ? 'input:checked' : '.unit input').focus();
 }
+// Aus dem Rechner einer Versicherung: eine Zeile je Art, beim nächsten Mal wird sie erneuert. betrag: künftiges Geld
+function ausVersicherung({art, betrag}) {
+  let x = S.teile.find(y => y.vs && y.art === art);
+  if (!x && S.teile.length < ZEILEN) S.teile.push(x = {...neueZeile(art, Math.max(0, ...S.teile.map(y => y.id)) + 1), vs: true});
+  if (x) Object.assign(x, {betrag, basis: 'dann'});
+  gebaut = false; davor = '';
+  speichern();
+  location.hash = 'rente-gesamt';
+}
 function weg(id) {
   const x = S.teile.find(y => y.id === id);
   S.teile = S.teile.filter(y => y !== x);
@@ -554,7 +564,7 @@ function suche(tok) {
   return ZIELE.filter(z => { const s = ' ' + z[3]; return tok.every(w => s.includes(' ' + w)); })
     .map(([h, n, t]) => ({html: `${ZEICHEN}<span class="ot"><b>${n}</b><small>${t}</small></span>`, go: () => { if (location.hash === '#' + h) zeigen(h.slice(6)); else location.hash = h; }}));
 }
-Object.assign(D(), {rtSuche: suche});
+Object.assign(D(), {rtSuche: suche, rtDazu: ausVersicherung});
 
 /* ---------- Ansicht ---------- */
 const springe = (teil, sofort) => window.anlageRolle($('rt-' + teil), {sofort});

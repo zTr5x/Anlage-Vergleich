@@ -161,6 +161,9 @@ class BauenTest(unittest.TestCase):
         # auch die Angebote für die Altersvorsorge sind dabei
         vorsorge = json.loads((self.aus / "daten" / "vorsorge.json").read_text(encoding="utf-8"))["docs"]
         self.assertEqual([d["id"] for d in vorsorge], ["liste"])
+        # und die Versicherungen
+        vers = json.loads((self.aus / "daten" / "versicherung.json").read_text(encoding="utf-8"))["docs"]
+        self.assertEqual([d["id"] for d in vers], ["liste"])
         # und die Zahlen für den Inflationsrechner, einzeln und im Bündel
         zahlen = json.loads((REPO / "tests" / "web" / "fixture" / "stand" / "inflation" / "zahlen.json").read_text(encoding="utf-8"))
         self.assertEqual(json.loads((self.aus / "daten" / "inflation" / "zahlen.json").read_text(encoding="utf-8")), zahlen)

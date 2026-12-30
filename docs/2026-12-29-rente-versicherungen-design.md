@@ -56,5 +56,55 @@ Im eigenen Haus: Nebenkosten und Rücklage statt Miete (Mieterbund: 2,67 € je 
 
 ## Versicherungen
 
-Kommt danach. Angebote nur mit Quelle und Stand, keine erfundenen Beiträge, Überschüsse oder Noten. Wo es nur Beispiele gibt (Risikoleben,
-Berufsunfähigkeit), stehen veröffentlichte Spannen da.
+Kachel neben der Altersvorsorge. `#versicherungen` ist die Übersicht, darunter liegen vier eigene Seiten: `#rentenversicherung`,
+`#lebensversicherung`, `#risikoleben`, `#berufsunfaehigkeit`.
+
+- **Übersicht:** vier Fragen („Was willst du absichern?“ …) führen zu genau einer Versicherung oder ehrlich zu keiner. Darunter die vier Arten.
+- **Jede der vier Seiten in derselben Reihenfolge:** Welches Angebot passt zu dir → Rechner → alle Angebote → Gut zu wissen.
+- **Links in der Leiste** stehen die vier Arten nur, solange man bei den Versicherungen ist. Sonst rutschen Fonds, Festgeld und Co. aus dem Blick.
+- **Rentenrechner:** Die eigene Rentenversicherung lässt sich mit einem Knopf in den Rentenrechner übernehmen, die Lebensversicherung genauso.
+- **Vergleich, Suche, Steuer- und Inflationsrechner, Zurücksetzen** funktionieren wie in den anderen Bereichen (Kennung `vs:<Angebot>`).
+
+### So wird empfohlen
+
+| Seite | Regel |
+| --- | --- |
+| Übersicht | Lebt man von der Arbeit: Berufsunfähigkeit. Hängt jemand vom Geld ab: Risikoleben. Rentenversicherung nur, wenn man eine Rente bis ans Lebensende will. Lebensversicherung mit Kapital nur zum Vererben. |
+| Rentenversicherung | Fest: Einzahlung (monatlich, einmal, sofort) und Rürup ja oder nein. Danach zählen Anlage, Abschlussweg und Mindestbetrag, sortiert wird nach dem Wichtigsten (Kosten, garantierte Rente oder Testnote). |
+| … fast gleich teuer | Liegen Policen höchstens 0,05 Punkte über der günstigsten, gewinnt die höhere garantierte Rente. |
+| Lebensversicherung | Nur für Sparen oder Vererben. Geht es nur um Schutz, führt die Seite zur Risikolebensversicherung. |
+| Risikoleben | Empfehlungen von Finanztip zuerst, dann Sterne von Morgen & Morgen, dann das günstigste Preisbeispiel je 100.000 €. |
+| Berufsunfähigkeit | Testnote der Stiftung Warentest oder die Bewertung der Leistungspraxis von Franke und Bornberg. |
+
+- Passt kein Angebot zu allen Antworten, fällt die unwichtigste Bedingung weg, und die Seite sagt, welche.
+- Antworten zur Gesundheit („Rauchst du?“, „ernste Beschwerden?“) werden nie gespeichert.
+
+### Startwerte und Rechenregeln
+
+| Was | Wert | Quelle |
+| --- | --- | --- |
+| Rentenversicherung | 150 € im Monat, 35 Jahre, Rente ab 67, 6 % Rendite | Annahme, Finanztip (6 %) |
+| Kosten mit Fonds | 1,9 % im Jahr | BaFin über Finanztip |
+| Klassisch | 2,6 % Verzinsung (2026 im Schnitt 2,62 %), 1,1 Punkte Kosten | Finanztip |
+| Rentenfaktor | 27 € je 10.000 € (Spanne der ETF-Policen steht daneben) | Annahme, Finanzfluss |
+| Steuern auf die Rente | Ertragsanteil, mit 67: 17 %, mal eigener Satz (20 %) | Finanztip |
+| Auszahlung auf einmal | nach 12 Jahren und ab 62 halber Gewinn, Fonds 15 % frei, sonst Abgeltungsteuer | Finanztip |
+| Lebensversicherung | 100 € im Monat, 2,35 % nach Kosten, 8 € davon für Risikoleben | Versicherungsbote, Finanztip |
+| Risikoleben | 4 Jahresgehälter plus Kredit, bis das jüngste Kind 25 ist, höchstens bis 75 | Finanztip (Drei- bis Fünffaches) |
+| Berufsunfähigkeit | rund 80 % vom Netto, bis 67; Durchschnittspreise je Beruf für 1.800 € Rente mit 30 | Finanztip, Umrechnung nach Alter: Allianz |
+| Vom Staat | volle Erwerbsminderungsrente aus denselben Regeln wie im Rentenrechner | Deutsche Rentenversicherung |
+
+### Angebote
+
+- 92 Angebote: 51 Rentenversicherungen (15 ETF-Policen, 7 gemischte, 6 mit Fonds, 7 klassische, 10 Sofortrenten, 6 Rürup-Renten),
+  7 Lebensversicherungen, 12 Risikolebensversicherungen, 22 Berufsunfähigkeitsversicherungen.
+- `update_versicherung.py` holt die ETF-Policen aus dem Vergleich von Finanzfluss (einmal am Tag, Teil „versicherung“ in web/nacht.py) und fügt
+  die von Hand geprüften Angebote aus `versicherung-fest.json` dazu. Jedes hat eine Quelle mit Adresse und einen Stand.
+- Keine erfundenen Beiträge, Überschüsse oder Noten. Was ein Anbieter nicht veröffentlicht, bleibt leer oder heißt „steht im Angebot“.
+  Preise bei Risikoleben und Berufsunfähigkeit sind veröffentlichte Beispiele für andere Personen und so beschriftet.
+- Finanzfluss nennt die höchste Note seiner Bewertung nicht. Deshalb steht dort nur der Platz („Platz 1 von 15“).
+- `versicherung-fest.json` muss einmal im Jahr von Hand geprüft werden (Tests, Preise, Verzinsung).
+
+Dateien: `versicherung-rechnen.js` (Rechenwerk, `window.anlageVers`), `versicherung-teile.js` (was die vier Seiten unterscheidet),
+`versicherung.js` (Aufbau, Eingaben, Listen, Suche, Vergleich). Tests in `tests/web/versicherung.test.mjs`, `tests/web/test_versicherung.py` und
+`tests/p1/versicherung.test.js`.

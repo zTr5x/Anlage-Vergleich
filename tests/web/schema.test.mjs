@@ -15,7 +15,7 @@ const fehlerZu = (r, stueck) => { assert.equal(r.ok, false, JSON.stringify(r)); 
 
 test('leer_gueltig', () => {
   assert.deepEqual(saeubere(structuredClone(LEER)), {ok: true, wert: LEER});
-  assert.deepEqual(BEREICHE, ['start', 'tagesgeld', 'festgeld', 'bauspar', 'fonds', 'aktien', 'anleihen', 'aa', 'edelmetalle', 'krypto', 'rente', 'vorsorge', 'darlehen']);
+  assert.deepEqual(BEREICHE, ['start', 'tagesgeld', 'festgeld', 'bauspar', 'fonds', 'aktien', 'anleihen', 'aa', 'edelmetalle', 'krypto', 'rente', 'vorsorge', 'versicherungen', 'rv', 'lv', 'rlv', 'bu', 'darlehen']);
   assert.deepEqual(THEMEN, ['blau', 'gruen', 'orange', 'tuerkis', 'violett', 'pink']);
 });
 test('fehlendes_kommt_aus_leer', () => {

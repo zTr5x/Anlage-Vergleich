@@ -5,7 +5,9 @@
   const $ = id => document.getElementById(id);
   const API = '/api/admin/einstellungen';
   const BEREICHE = [['start', 'Startseite'], ['tagesgeld', 'Tagesgeld'], ['festgeld', 'Festgeld'],
-    ['bauspar', 'Bausparen'], ['rente', 'Rente'], ['vorsorge', 'Altersvorsorge'], ['fonds', 'Fonds und ETFs'], ['aktien', 'Aktien'], ['anleihen', 'Anleihen'], ['aa', 'Aktienanleihen'],
+    ['bauspar', 'Bausparen'], ['rente', 'Rente'], ['vorsorge', 'Altersvorsorge'],
+    ['versicherungen', 'Versicherungen'], ['rv', 'Rentenversicherung'], ['lv', 'Lebensversicherung'], ['rlv', 'Risikolebensversicherung'], ['bu', 'Berufsunfähigkeit'],
+    ['fonds', 'Fonds und ETFs'], ['aktien', 'Aktien'], ['anleihen', 'Anleihen'], ['aa', 'Aktienanleihen'],
     ['edelmetalle', 'Edelmetalle'], ['krypto', 'Kryptowährungen'], ['darlehen', 'Darlehen']];
   const BEREICH_NAME = Object.fromEntries(BEREICHE);
   const STEUERBAR = ['tagesgeld', 'festgeld', 'fonds'];
@@ -195,7 +197,7 @@
   // ---------- Stand und Hinweise ----------
   const TEILE = {tagesgeld: 'Tagesgeld', festgeld_darlehen: 'Festgeld und Darlehen', maerkte: 'Aktien und Anleihen',
     edelmetalle: 'Edelmetalle', krypto: 'Kryptowährungen', aktienanleihen: 'Aktienanleihen', fonds: 'Fonds', bauspar: 'Bausparen',
-    vorsorge: 'Altersvorsorge', inflation: 'Inflationsrechner'};
+    vorsorge: 'Altersvorsorge', versicherung: 'Versicherungen', inflation: 'Inflationsrechner'};
   async function standLaden() {
     const [b, v] = await Promise.all([holen('/admin/bericht.json'), holen('/version.json')]);
     const box = $('stand');

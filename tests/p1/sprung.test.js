@@ -12,7 +12,7 @@ const letzte = L => L[L.length - 1];
 
 // Ziele möglichst weit unten in ihrer Liste: Dort fällt ein falscher Maßstab am meisten auf
 const TG = roh('angebote').filter(x => x.data.aktiv !== false), FG = doc('festgeld', 'liste').angebote, DL = doc('darlehen', 'liste'), MK = Object.fromEntries(roh('maerkte').map(x => [x.id, x.data]));
-const AN = MK.anleihen.firmen, AV = doc('vorsorge', 'liste').angebote, AA = doc('aktienanleihen', 'liste').items, EM = doc('edelmetalle', 'liste').produkte;
+const AN = MK.anleihen.firmen, AV = doc('vorsorge', 'liste').angebote, VS = doc('versicherung', 'liste').angebote, AA = doc('aktienanleihen', 'liste').items, EM = doc('edelmetalle', 'liste').produkte;
 const IX = MK.movers.indizes.find(i => i.id === 'mdax') || MK.movers.indizes[0], KR = doc('krypto', 'liste').anbieter.liste;
 const schlusslicht = [...FG].filter(a => a.z?.[12]).sort((a, b) => a.z[12] - b.z[12])[0];
 const WEGE = [
@@ -36,6 +36,10 @@ const WEGE = [
   ...['finder', 'rechner', 'varianten', 'angebote', 'fonds', 'wissen'].map(t => ['altersvorsorge_' + t, {h: '#altersvorsorge-' + t}, '#av-' + t, 'oben']),
   ...['gesetzlich', 'gesamt', 'ausgaben', 'luecke', 'wissen'].map(t => ['rente_' + t, {h: '#rente-' + t}, '#rt-' + t, 'oben']),
   ['rentenluecke_suche', {suche: 'rentenlücke'}, '#rt-luecke', 'oben'],
+  ...['rv', 'lv', 'rlv', 'bu'].map(b => ['versicherung_' + b, {f: 'vsZeige', a: [letzte(VS.filter(a => a.b === b)).id]}, '', 'oben']),
+  ...['finder', 'rechner', 'angebote', 'wissen'].map(t => ['rentenversicherung_' + t, {h: '#rentenversicherung-' + t}, '#rv-' + t, 'oben']),
+  ...['finder', 'rechner', 'angebote'].map(t => ['berufsunfaehigkeit_' + t, {h: '#berufsunfaehigkeit-' + t}, '#bu-' + t, 'oben']),
+  ['versicherungen_alle', {h: '#versicherungen-alle'}, '#vs-alle', 'oben'],
 ];
 
 const gehe = (p, wohin, ziel) => p.evaluate(async ({wohin, ziel}) => {

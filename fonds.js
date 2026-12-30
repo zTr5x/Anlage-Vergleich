@@ -741,7 +741,7 @@ function detail(isin) {
   // Kurs und Kursverlauf (.dkurs) zeichnen sich unten an Ort und Stelle neu
   const teile = detailTeile(f), vorher = neu ? [] : detailTeile(dF);
   dIsin = isin; dF = f;
-  if (vorher.length !== teile.length) body.innerHTML = teile.join('');
+  if (vorher.length !== teile.length) { body.innerHTML = teile.join(''); dHier = ''; dSprung = null; dnavPlatz(); markiere(ABSCHNITTE[0][0]); if (!neu) woBinIch(); }
   else teile.forEach((t, i) => { if (t !== vorher[i] && !body.children[i].matches('.dkurs')) body.children[i].outerHTML = t; });
   kursKopf(f);
   zeichneKurs(f);
@@ -752,6 +752,57 @@ function detail(isin) {
   holeInfo(isin).then(info => { if (dIsin === isin) infoZeigen(f, info); });
   holeKurse(isin).then(k => { if (dIsin === isin) { kursKopf(f); zeichneKurs(f); risiko(f); } });
 }
+/* Leiste mit den Abschnitten der Fondsseite: springt genau hin und zeigt beim Rollen, wo man gerade ist.
+   Nach einem Klick gilt der angeklickte, bis jemand selbst rollt: Ganz unten auf der Seite kommt er vielleicht nicht bis nach oben */
+const ABSCHNITTE = [['dkurs', 'Kurs'], ['dwh', 'Wertentwicklung'], ['dih', 'Länder'], ['dpos', 'Größte Positionen'], ['dch', 'Kosten'], ['dsph', 'Sparplan'], ['drh', 'Risiko'], ['dsh', 'Steckbrief']];
+let dHier = '', dSprung = null, dBild = 0;
+// Am Computer bleibt die Leiste beim Rollen genau dort stehen, wo sie am Anfang steht: Sonst läge nach dem ersten Klick ein anderer Eintrag unter der Maus.
+// Es zählt die Lage im Layout, beim Hereinfliegen ist die Seite kurz kleiner und gekippt
+function dnavPlatz() {
+  const nav = $('dnav');
+  let y = 0;
+  for (let e = $('dbody'); e; e = e.offsetParent) y += e.offsetTop;
+  if (nav && nav.style.getPropertyValue('--do') !== y + 'px') nav.style.setProperty('--do', y + 'px');
+}
+function markiere(id) {
+  const ul = $('dnav')?.firstElementChild;
+  if (!ul || dHier === id) return;
+  dHier = id;
+  for (const b of ul.querySelectorAll('button')) {
+    if (b.dataset.zu !== id) { b.removeAttribute('aria-current'); continue; }
+    b.setAttribute('aria-current', 'location');
+    if (ul.scrollWidth > ul.clientWidth) ul.scrollTo({left: b.offsetLeft - (ul.clientWidth - b.offsetWidth) / 2, behavior: 'auto'});
+  }
+}
+function woBinIch() {
+  dBild = 0;
+  if (!$('dnav')?.offsetParent) return;
+  dnavPlatz();
+  const unten = scrollY > 2 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+  if (dSprung) {
+    // Der Rollbalken meldet weder Rad noch Klick: Ist der Abschnitt nach der Ankunft nicht mehr am Platz, hat jemand gerollt
+    const {ziel, bis} = dSprung, rand = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + parseFloat(getComputedStyle(ziel).scrollMarginTop);
+    const weg = ziel.getBoundingClientRect().top - rand;
+    if (Math.abs(weg) < 3 || (unten && weg > 0)) { dSprung.da = true; return; }
+    if (!dSprung.da && performance.now() < bis) return;  // noch unterwegs
+    dSprung = null;
+  }
+  markiere((unten ? ABSCHNITTE[ABSCHNITTE.length - 1] : ABSCHNITTE.filter(([id]) => $(id).getBoundingClientRect().top <= innerHeight * .35).pop() || ABSCHNITTE[0])[0]);
+}
+// Auch ohne Rollen kann sich alles verschieben, zum Beispiel, wenn jemand die Meldung ganz oben schließt
+{
+  const neuMessen = () => { dBild ||= requestAnimationFrame(woBinIch); };
+  for (const t of ['scroll', 'resize']) addEventListener(t, neuMessen, {passive: true});
+  new ResizeObserver(neuMessen).observe(document.body);
+}
+for (const t of ['wheel', 'touchmove', 'pointerdown', 'keydown']) addEventListener(t, () => { dSprung = null; }, {passive: true, capture: true});
+$('dbody')?.addEventListener('click', e => {
+  const b = e.target.closest('#dnav button'), ziel = b && $(b.dataset.zu);
+  if (!ziel) return;
+  markiere(b.dataset.zu); dSprung = {ziel, bis: performance.now() + 2500};
+  ziel.tabIndex = -1; ziel.focus({preventScroll: true});
+  window.anlageRolle(ziel);
+});
 // Fondsseite als Liste ihrer Teile, je Teil genau ein Element
 function detailTeile(f) {
   const sri = f.sri, stopp = rueckgabe(f), alt = zuAlt(f.stand);
@@ -763,7 +814,8 @@ function detailTeile(f) {
   </div></header>`, `
   <div class="dact">${VGL().knopf({key: vglKey(f.isin), name: f.name})}<span id="ddok"></span></div>`,
   stopp ? `<div class="note fstopp" role="note"><b>${stopp.art === 'teil' ? 'Rückgabe ist begrenzt' : 'Rückgabe ist gestoppt'}</b><p>${esc(stopp.text)}</p><p class="fsq">Stand ${esc(stopp.stand)}, Quelle: <a href="${esc(stopp.url)}" target="_blank" rel="noopener">${esc(stopp.quelle)}</a>. Ob das noch gilt, sagt dir die Fondsgesellschaft oder deine Bank.</p></div>` : '', `
-  <section class="box dkurs" aria-labelledby="dkh">
+  <nav class="dnav" id="dnav" aria-label="Auf dieser Seite"><ul>${ABSCHNITTE.map(([id, n]) => `<li><button type="button" data-zu="${id}">${n}</button></li>`).join('')}</ul></nav>`, `
+  <section class="box dkurs" id="dkurs" aria-labelledby="dkh">
     <h2 id="dkh" class="sr">Kurs und Kursverlauf</h2>
     <div class="dpreis"><b id="dwert"${f.kurs && ok(f.kurs.wert) ? '' : ' hidden'}>${f.kurs && ok(f.kurs.wert) ? esc(whgZ(f.kurs.wert, f.kurswhg)) : ''}</b><span class="delta" id="ddelta"></span></div>
     <p class="dstand" id="dstand"></p>
@@ -793,7 +845,7 @@ function detailTeile(f) {
     <div class="box dmap"><h3>Länder</h3><div class="karte" id="dkarte"><p class="leer">Weltkarte wird geladen …</p></div>
       <div class="kleg" aria-hidden="true">${STUFE_TXT.map((t, i) => `<span><i class="k${i + 1}"></i>${esc(t)}</span>`).join('')}<span><i class="k0"></i>nicht enthalten</span></div>
       <div id="dlaender"></div></div>
-    <div class="dgrid">
+    <div class="dgrid" id="dpos">
       <div class="box"><h3>Größte Positionen</h3><div id="dtop"><p class="leer">Wird geladen …</p></div></div>
       <div class="box"><h3>Branchen</h3><div id="dsek"><p class="leer">Wird geladen …</p></div></div>
     </div>

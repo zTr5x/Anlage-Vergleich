@@ -840,6 +840,31 @@ body:has(.cmpbar:not([hidden])) .foot .wrap{padding-bottom:110px}
 .facts dt{color:var(--mut)}
 .facts dd{margin:0}
 @media(max-width:600px){.facts div{grid-template-columns:minmax(0,10em) minmax(0,1fr)}}
+/* Leiste mit den Abschnitten der Fondsseite: am Handy und Tablet eine Zeile, die oben stehen bleibt, am Computer links neben dem Inhalt.
+   Es zählt der Platz neben der Seitenleiste, nicht das Fenster. Ist genug Platz, bleibt der Inhalt genau in der Mitte */
+#v-detail{container:fd/inline-size}
+#dbody{position:relative}
+.dnav{position:sticky;top:52px;z-index:5;margin:18px -22px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+.dnav ul{position:relative;list-style:none;margin:0;padding:0 12px;display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.dnav ul::-webkit-scrollbar{display:none}
+.dnav li{flex:none}
+.dnav button{display:block;width:100%;min-height:44px;padding:0 10px;border:0;background:none;color:var(--mut);font-size:15px;font-weight:500;text-align:left;white-space:nowrap;cursor:pointer}
+@media(hover:hover){.dnav button:hover{color:var(--ink)}}
+.dnav button[aria-current]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--blue)}
+.dnav button:focus-visible{outline-offset:-3px}
+#dbody :is(#dkurs,#dpos,h2){scroll-margin-top:36px}
+@media(min-width:1100px){.dnav{top:0}}
+@container fd (min-width:1000px){
+  .dwrap{max-width:none;padding-left:max(230px,50cqi - 490px);padding-right:max(22px,min(100cqi - 1210px,50cqi - 490px))}
+  /* --do: Abstand vom Seitenanfang (fonds.js). In niedrigen Fenstern rückt die Liste so weit hoch, dass alle Einträge zu sehen sind */
+  .dnav{--dm:72px;--dt:max(var(--dm),min(var(--do,var(--dm)),100vh - 376px));position:absolute;top:0;bottom:0;left:-208px;width:180px;margin:0;background:none;border:0}
+  .dnav ul{position:sticky;top:var(--dt);display:block;padding:0;max-height:calc(100vh - var(--dt) - 24px);overflow:hidden auto}
+  .dnav button{padding:0 14px 0 16px;box-shadow:inset 1px 0 0 var(--line)}
+  .dnav button[aria-current]{box-shadow:inset 3px 0 0 var(--blue)}
+  #dbody :is(#dkurs,#dpos,h2){scroll-margin-top:0}
+  @media(min-width:1100px){.dnav{--dm:24px}}
+}
+@media print{.dnav{display:none}}
 #dklassen .h3s{margin-top:30px}
 .aelist{list-style:none;margin:0;padding:0}
 .aelist li{display:flex;align-items:center;min-height:48px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
@@ -2972,6 +2997,7 @@ function wechsel(erst) {
   // Vor „ansicht“ angemeldet: Was ein Bereich danach selbst anrollt, bleibt
   const y = pos[key] || 0;
   if (neu) requestAnimationFrame(() => { if (key === z.k && scrollY !== y) scrollTo({top: y, behavior: 'instant'}); });
+  if (neu) window.anlageRolle(null);  // ein Sprung von vorher gilt hier nicht mehr
   dispatchEvent(new CustomEvent('ansicht', {detail: z}));
   if (!neu) return;
   scrollTo({top: y, behavior: 'instant'});

@@ -260,9 +260,9 @@ const zeilen = p => p.evaluate(() => [...document.querySelectorAll('#anl li.bsr'
     });
     await s.page.reload();
     await s.page.waitForTimeout(2500);
-    const r = await s.page.evaluate(() => ({bund: document.getElementById('angr-bund')?.checked, aus: ['staat', 'land', 'foerder', 'bank'].filter(g => document.getElementById('angr-' + g)?.disabled),
+    const r = await s.page.evaluate(() => ({alle: document.getElementById('angr-alle')?.checked, aus: ['staat', 'land', 'foerder', 'bank'].filter(g => document.getElementById('angr-' + g)?.disabled),
       zeilen: document.querySelectorAll('#anl li.bsr').length, stand: document.getElementById('anstand0').textContent}));
-    ok('alte_daten', r.bund && r.aus.join() === 'staat,land,foerder,bank' && r.zeilen > 0 && !/\s0\sv/.test(r.stand), JSON.stringify(r));
+    ok('alte_daten', r.alle && r.aus.join() === 'staat,land,foerder,bank' && r.zeilen > 0 && !/\s0\sv/.test(r.stand), JSON.stringify(r));
     await s.zu('alte_daten');
   }
   ende();

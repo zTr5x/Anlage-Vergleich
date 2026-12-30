@@ -16,15 +16,13 @@ const pm = v => ok(v) ? nf(2, 0).format(v) + NB + '‰' : '–';
 const pz0 = v => ok(v) ? nf(2, 0).format(v) + NB + '%' : '–';
 const eur0 = v => ok(v) ? nf(0).format(Math.round(v)) + NB + '€' : '–';
 const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9&]+/g, ' ').trim();
-const hue = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) % 360; return h; };
 const D = () => window.anlage || (window.anlage = {});
 const M = window.anlageBauspar, {plusAb, entgelt} = M;
 const DAUER_J = [1, 1, 2, 4, 7, 15];
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
 // Bilder in logos/bsv-*.webp; ohne Bild steht der Name in der Kachel (docs/logos-quellen.md)
-const LOGO = {BHW: 'bhw', Debeka: 'debeka', 'Schwäbisch Hall': 'schwaebisch-hall', 'Signal Iduna': 'signal-iduna', 'Wüstenrot': 'wuestenrot'};
-const KURZ = {'Alte Leipziger': 'AL', 'Bausparkasse Mainz': 'BKM'};
+const LOGO = {'Alte Leipziger': 'fa:Alte Leipziger', 'Bausparkasse Mainz': 'fa:Bausparkasse Mainz', BHW: 'bsv-bhw', Debeka: 'bsv-debeka', 'Schwäbisch Hall': 'bsv-schwaebisch-hall', 'Signal Iduna': 'bsv-signal-iduna', 'Wüstenrot': 'bsv-wuestenrot'};
 const ART_TAG = {sparen: 'Spartarif', sofort: 'Sofortfinanzierung', riester: 'Wohn-Riester', energie: 'nur energetisch'};
 const ZIELE = [['', 'Alle'], ['darlehen', 'Günstiges Darlehen'], ['sparen', 'Sparen mit Bonus'], ['riester', 'Wohn-Riester'], ['sofort', 'Sofortfinanzierung']];
 const SORT = [['sz', 'Niedrigster Darlehenszins'], ['eff', 'Niedrigster Effektivzins'], ['zut', 'Schnellste Zuteilung'], ['gz', 'Höchster Guthabenzins'], ['rp', 'Niedrigste Rückzahlung im Jahr'], ['kasse', 'Bausparkasse (A–Z)']];
@@ -114,11 +112,7 @@ const sicher = t => !t.laender || (!!S.land && t.laender.includes(S.land));  // 
 const passtKasse = t => !S.kasse || t.kasse === S.kasse || (S.kasse === 'LBS' && istLbs(t.kasse));
 const und = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1];
 const eurG = v => Number.isInteger(v) ? eur0(v) : nf(2).format(v) + NB + '€';
-function logo(t, cls) {
-  const k = t.kasse, bild = istLbs(k) ? 'lbs' : Object.hasOwn(LOGO, k) ? LOGO[k] : '', txt = KURZ[k] || k;
-  if (bild) return `<span class="logo ${cls}"><img src="logos/bsv-${bild}.webp" alt="" loading="lazy" decoding="async"></span>`;
-  return `<span class="logo mono kvg ${cls}${txt.length > 7 ? ' lang' : ''}" style="--h:${hue(k)}" aria-hidden="true">${esc(txt)}</span>`;
-}
+const logo = ({kasse: k}, cls) => D().anbieterLogo(istLbs(k) ? 'bsv-lbs' : Object.hasOwn(LOGO, k) ? LOGO[k] : '', cls) || D().namensschild(k, cls);
 
 /* ---------- Oberfläche ---------- */
 const sparBonus = t => !!t.gzPlus || t.art === 'sparen' || /Sparzahlungen|Einzahlungen|Zinsplus/.test(t.bonus || '');

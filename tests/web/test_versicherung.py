@@ -307,7 +307,18 @@ class FestdateiTest(unittest.TestCase):
         fehlt = [x for x in genannt if not x.startswith("fa:") and not (REPO / "logos" / f"{x}.webp").exists()]
         self.assertEqual(fehlt, [])
         anbieter = {a["anbieter"] for a in FEST["angebote"]}
-        self.assertEqual([n for n in FEST["logos"] if n not in anbieter and n not in FEST["namen"].values() and n not in ("Volkswohl Bund",)], [], "Logos ohne Angebot")
+        self.assertEqual([n for n in FEST["logos"] if n not in anbieter | set(FEST["namen"].values()) | {"Volkswohl Bund", "Münchener Verein"}], [], "Logos ohne Angebot")
+
+    def test_firmenlogos_stehen_in_der_tabelle(self):
+        # „fa:Name“ meint ein Logo aus firmen.js. Der Name muss dort genau so stehen, sonst bleiben Buchstaben
+        tabelle = re.search(r"const TABELLE = `\n(.*?)`;", (REPO / "firmen.js").read_text(encoding="utf-8"), re.S)[1]
+        namen = {n.strip() for z in tabelle.splitlines() if z and not z.startswith("#") for n in z.split("|")[2].split(",")}
+        self.assertEqual([v for v in FEST["logos"].values() if v.startswith("fa:") and v[3:] not in namen], [])
+
+    def test_fast_jeder_anbieter_hat_ein_logo(self):
+        # Nur hier fand sich kein freies Logo, oder nur ein veraltetes (Gründe in docs/logos-quellen.md)
+        ohne = {"Condor", "Deutsche Ärzteversicherung", "Die Bayerische", "Inter", "Standard Life", "uniVersa"}
+        self.assertEqual({a["anbieter"] for a in FEST["angebote"]} - set(FEST["logos"]), ohne)
 
     def test_jeder_bereich_hat_genug_auswahl(self):
         zahl = {b: sum(a["b"] == b for a in FEST["angebote"]) for b in self.ARTEN}

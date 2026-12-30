@@ -701,6 +701,7 @@ a.nzt,a.nzt:hover{color:var(--ink);text-decoration:none}
 .fcmp input{width:20px;height:20px;margin:0;accent-color:var(--blue)}
 .logo.kvg{font-size:calc(var(--lf) * .92)}
 .logo.kvg.lang{font-size:calc(var(--lf) * .74);letter-spacing:0}
+.logo.schild{padding-inline:3px;white-space:normal;text-align:center;line-height:1.12;hyphens:auto;overflow-wrap:anywhere}
 .lg-row{--lw:72px;--lh:40px;--lp:4px 6px;--lr:10px;--lf:14px}
 @media(max-width:760px){
   .frow{grid-template-columns:56px minmax(0,.9fr) minmax(0,1.2fr) minmax(0,.7fr) auto;grid-template-areas:"lg m m m m" "k1 k1 k2 k3 c";gap:10px 10px;padding:14px}
@@ -2940,9 +2941,9 @@ a.eila:hover #eilkopf{text-decoration:underline}
       <p>Konditionen aus dem <a href="https://www.biallo.de/kredit/" target="_blank" rel="noopener">Kreditvergleich</a> und dem <a href="https://www.biallo.de/baufinanzierung/" target="_blank" rel="noopener">Baufinanzierungsvergleich von biallo.de</a>. Regionale Banken bei der Baufinanzierung für München (80331) und Nürnberg (90402).</p>
       <p>Angaben ohne Gewähr, keine Finanzierungsberatung. Der Zins hängt von deiner Bonität und der Immobilie ab; verbindlich ist erst das Angebot der Bank. Die Namen und Logos sind Marken der jeweiligen Banken.</p>
     </div>
-    <div data-fuer="fonds aa aktien anleihen bauspar vorsorge versicherungen rv lv rlv bu vergleich start">
+    <div data-fuer="fonds aa aktien anleihen bauspar festgeld darlehen vorsorge versicherungen rv lv rlv bu vergleich start">
       <h2>Firmenlogos</h2>
-      <p>Gezeigt werden Logos, die bei <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a> als gemeinfrei oder CC0 geführt werden; das Logo von Nvidia steht unter der <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache-Lizenz 2.0</a>. Alle Namen und Logos sind Marken ihrer Inhaber. Fehlt ein Logo, stehen dort Buchstaben.<span class="nur-web"> <a href="/logos/LIZENZEN.txt">Lizenztexte</a></span></p>
+      <p>Gezeigt werden Logos, die bei <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a> als gemeinfrei oder CC0 geführt werden; das Logo von Nvidia steht unter der <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache-Lizenz 2.0</a>. Unter <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" target="_blank" rel="noopener">CC BY-SA 4.0</a> stehen die Logos von <a href="https://commons.wikimedia.org/wiki/File:Logo_ALH_Gruppe.svg" target="_blank" rel="noopener">Alte Leipziger</a> (Vu-alt-ah), <a href="https://commons.wikimedia.org/wiki/File:BKM_2024_UZ_72DPI.svg" target="_blank" rel="noopener">Bausparkasse Mainz</a> (BKM Kommunikation), <a href="https://commons.wikimedia.org/wiki/File:DELA_Logo_sRGB.jpg" target="_blank" rel="noopener">DELA</a> (DELA Lebensversicherungen), <a href="https://commons.wikimedia.org/wiki/File:Dialog_Versicherungen_Logo.jpg" target="_blank" rel="noopener">Dialog</a> (FH-Dialog), <a href="https://commons.wikimedia.org/wiki/File:Fondsdepot_Bank_Logo.svg" target="_blank" rel="noopener">Fondsdepot Bank</a> (Fondsdepot Bank), <a href="https://commons.wikimedia.org/wiki/File:LV_1871_logo.svg" target="_blank" rel="noopener">LV 1871</a> (JoPfeifff), <a href="https://commons.wikimedia.org/wiki/File:Logo_N%C3%BCrnberger.png" target="_blank" rel="noopener">Nürnberger</a> (NV1884), <a href="https://commons.wikimedia.org/wiki/File:Logo_Stuttgarter_Lebensversicherung_2021.png" target="_blank" rel="noopener">Stuttgarter</a> (Stuttgarter Lebensversicherung a.G.) und <a href="https://commons.wikimedia.org/wiki/File:SWK_Bank_2020_logo.svg" target="_blank" rel="noopener">SWK Bank</a> (Swk 35), jeweils zugeschnitten und verkleinert. Alle Namen und Logos sind Marken ihrer Inhaber. Fehlt ein Logo, steht dort der Name oder ein Kürzel.<span class="nur-web"> <a href="/logos/LIZENZEN.txt">Lizenztexte</a></span></p>
     </div>
     <p class="nur-web fussweb">Zinsen, Kurse und Fonds werden etwa alle zwei Stunden automatisch aktualisiert.<span id="datenstand"></span></p>
     <p class="fussweb" id="fusstext" hidden></p>
@@ -3402,7 +3403,8 @@ let logoBank = new Map();
 const LOGO_NAME = new Map([['debekabausparkasse', 'bsv-debeka'], ['wüstenrot', 'bsv-wuestenrot'], ['isbank', 'bank-isbank'], ['creditplusbank', 'bank-creditplus'], ['creditplus', 'bank-creditplus'],
   ['oberbank', 'bank-oberbank'], ['vakifbankinternational', 'bank-vakifbank'], ['ziraatbank', 'bank-ziraat'], ['fürstlichcastellschebank', 'bank-castell'], ['drklein', 'bank-dr-klein'],
   ['garantibankinternational', 'bank-garanti'], ['oldenburgischelandesbank', 'avd-olb'], ['finvestofnzbank', 'avd-fnz'], ['krakenpro', 'bank-kraken'], ['bitvavo', 'bank-bitvavo'],
-  ['münchnerbank', 'bank-vr'], ['mbsdirekt', 'bank-sparkasse'], ['bnpparibassa', 'fa:BNP Paribas'], ['mlpfinanzdienstleistungen', 'fa:MLP']]);
+  ['münchnerbank', 'bank-vr'], ['mbsdirekt', 'bank-sparkasse'], ['bnpparibassa', 'fa:BNP Paribas'], ['mlpfinanzdienstleistungen', 'fa:MLP'],
+  ['alteleipziger', 'fa:Alte Leipziger'], ['bkmbausparkassemainz', 'fa:Bausparkasse Mainz'], ['swkbank', 'fa:SWK Bank'], ['fondsdepotbank', 'fa:Fondsdepot Bank']]);
 // Banken einer Gruppe tragen das Zeichen der Gruppe. Bausparkassen und Banken aus dem Ausland mit ähnlichem Namen gehören nicht dazu
 const LOGO_GRUPPE = [[/(?:^|[^u])sparkasse/i, /südtirol/i, 'bank-sparkasse'], [/volksbank|raiffeisen|\bvr[ -]|genossenschaftsbank/i, /vorarlberg/i, 'bank-vr'], [/^sparda-bank/i, null, 'bank-sparda'], [/^psd bank/i, null, 'bank-psd']];
 const logoGruppe = o => o.land && o.land !== 'Deutschland' ? '' : LOGO_GRUPPE.find(([ja, nein]) => ja.test(o.bank || '') && !nein?.test(o.bank))?.[2] || '';

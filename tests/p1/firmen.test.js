@@ -97,9 +97,11 @@ const nachIsin = new Map(T.flatMap(z => (z[1] || '').split(' ').filter(Boolean).
       'European Invt Bk 1.25%': 'fa-eib', 'Asian Dev Bk Adb FRN 4.20828%': 'fa-adb', 'Abn Amro Bk N.V. FRN 4.50267%': 'fa-abnamro', 'Hsbc Hldgs FRN 3.37%': 'kvg-hsbc',
       // Töchter und frühere Namen mit eigenem Logo
       'TUI Cruises GmbH 5%': 'fa-tuicruises', 'Philips Lighting NV': 'fa-signify', 'Volkswagen Bank GmbH': 'fa-vwbank', 'Adtran Networks': 'fa-adtran', 'AvalonBay Communities Inc': 'fa-avalonbay',
+      'Swiss Life Holding AG': 'fa-swisslife', 'Baloise Holding AG': 'fa-baloise', 'LV 1871': 'fa-lv1871', 'Münchener Verein': 'fa-muenchenerverein',
       'Airbnb A': 'fa-airbnb', 'Dell Technologies C': 'fa-dell', 'Blackstone Inc': 'fa-blackstone', 'United Airlines Hldgs.': 'fa-unitedairlines', 'LPKF Laser & Electronics': 'fa-lpkf', 'Robert Bosch GmbH 4%': 'fa-bosch', 'Federal National Mortgage Association 6%': 'fa-fanniemae'};
     // andere Firmen mit ähnlichem Namen, Indizes, Staaten und Unsinn: kein Logo
     const leer = ['NASDAQ 100', 'EURO STOXX 50', 'COCA-COLA EUROPACIFIC PARTNERS PLC', 'Allianz Global Investors', 'Telefonica Deutschland Holding AG', 'Germany (Federal Republic Of) 0%', 'Orange County', 'AG', '', null, 'constructor', '__proto__', '<img src=x>',
+      'Dialog Semiconductor PLC', 'Helvetia Baloise Holding AG', 'Europa', 'Ideal', 'Continentale', 'Nürnberger Land', 'Stuttgarter Zeitung',
       'Hörmann Industries', 'Vistra Corp.', 'EQT Corp', 'Sampo Oyj', 'Shelly Group', 'SEB SA', 'Volvo Car AB', 'Mitsubishi Chemical Group Corp', 'Metro Bank Holdings Plc 12%', 'Hessen Land 2.5%', 'United States Treasury Notes 4.25%', 'France (Republic Of) 366%', 'Italy(Rep Of) 5%', '4.25%',
       'Matchpoint Finance PLC', 'PGE SA', 'International', 'New', 'Neu', 'Bank', 'Development Bank', 'Metropole Television SA', 'Generalitat de Catalunya 4.22%', 'Industrivarden AB C', 'MSCI Europe Index Net Total Return Future Sept 26', 'Finance', 'London Branch', 'Capital Markets PLC'];
     const H = await p.evaluate(({soll, leer, tab}) => {

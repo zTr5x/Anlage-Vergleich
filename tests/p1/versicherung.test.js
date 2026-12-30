@@ -138,6 +138,34 @@ const LAEUFE = {
   },
 
   /* ---------- Welches Angebot passt am besten zu mir? ---------- */
+  /* ---------- Logos: fast jeder Anbieter mit seinem Logo, die übrigen mit ihrem Namen in der Kachel ---------- */
+  async logos() {
+    const OHNE = {'Condor': 'Condor', 'Deutsche Ärzteversicherung': 'Deutsche Ärzte', 'Die Bayerische': 'die Bayerische', 'Inter': 'INTER', 'MyLife': 'myLife', 'PrismaLife': 'PrismaLife', 'Standard Life': 'Standard Life', 'uniVersa': 'uniVersa'};
+    const s = await auf('rv', {w: 1280, h: 900}), p = s.page, bilder = new Set(), namen = {};
+    for (const k of Object.keys(BEREICHE)) {
+      if (k !== 'rv') await geh(p, '#' + BEREICHE[k][0]);
+      await alleZeigen(p, k);
+      const L = await p.evaluate(async k => {
+        const g = s => s.replace(/\u00ad/g, '').replace(/[\u00a0\s]+/g, ' ').trim(), aus = [];
+        for (const li of document.querySelectorAll(`#${k}-liste > li.bsr`)) {
+          const l = li.querySelector('.logo'), img = l.querySelector('img'), i = l.querySelector('i');
+          if (img) { img.loading = 'eager'; await img.decode().catch(() => {}); }
+          for (let n = 0; i && n < 60 && getComputedStyle(i).backgroundImage === 'none'; n++) await new Promise(r => setTimeout(r, 50));
+          const R = document.createRange(); R.selectNodeContents(l);
+          const a = l.getBoundingClientRect(), b = R.getBoundingClientRect();
+          aus.push({anb: g(li.querySelector('.bsm b').textContent), bild: img ? img.naturalWidth > 0 : i ? getComputedStyle(i).backgroundImage !== 'none' : null, text: g(l.textContent),
+            passt: b.left >= a.left && b.right <= a.right + .5 && b.top >= a.top && b.bottom <= a.bottom + .5});
+        }
+        return aus;
+      }, k);
+      ok('logos_alle_' + k, L.length === n(k).length, `${L.length} statt ${n(k).length}`);
+      for (const z of L) { if (z.bild) bilder.add(z.anb); else if (z.bild === null) namen[z.anb] = [z.text, z.passt]; else ok('logo_laedt', false, z.anb); }
+    }
+    const fehlt = Object.keys(namen).filter(x => !OHNE[x]);
+    ok('logos_fast_alle', bilder.size >= 34 && !fehlt.length, bilder.size + ' mit Logo, ohne: ' + kurz(fehlt));
+    ok('logos_sonst_name', Object.entries(namen).every(([a, [t, passt]]) => t === OHNE[a] && passt), kurz(namen));
+    await s.zu('logos');
+  },
   async aufbau() {
     for (const [k, [h, name]] of Object.entries(BEREICHE)) {
       const s = await auf(k), p = s.page;

@@ -453,6 +453,13 @@ const LAEUFE = {
     ok('alle_details_sauber', !SCHLIMM.test(alles) && !/ {2}|\.\./.test(alles.replace(/[\n\t]+ */g, '\n').replace(/\u00a0/g, '_')), (SCHLIMM.exec(alles) || / {2}|\.\./.exec(alles) || [''])[0]);
     const k = await kaputt(p, '#avl');
     ok('logos_laden', !k.length, kurz(k));
+    // Versicherer mit einem Logo aus der gemeinsamen Tabelle; wo es keines gibt, steht der ganze Name in der Kachel
+    const lg = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#avl > li.bsr')].map(li => { const l = li.querySelector('.logo'), R = document.createRange(), a = l.getBoundingClientRect(); R.selectNodeContents(l); const b = R.getBoundingClientRect();
+      return [li.querySelector('.bsm b').textContent, [l.querySelector('i')?.className || '', l.textContent, b.left >= a.left && b.right <= a.right + .5 && b.top >= a.top && b.bottom <= a.bottom + .5]]; })));
+    const FA = {'Hannoversche': 'fa-hannoversche', 'LV 1871': 'fa-lv1871', 'Alte Leipziger': 'fa-alteleipziger', 'BarmeniaGothaer': 'fa-barmeniagothaer', 'DEVK': 'fa-devk', 'Stuttgarter': 'fa-stuttgarter'};
+    ok('logos_versicherer', Object.entries(FA).every(([a, k]) => lg[a]?.[0] === k), kurz(Object.keys(FA).map(a => [a, lg[a]])));
+    const schild = Object.entries(lg).filter(([, [, t]]) => t);
+    ok('namen_ganz_in_der_kachel', schild.length > 5 && schild.every(([a, [, t, passt]]) => t === a && passt), kurz(schild.filter(([a, [, t, passt]]) => t !== a || !passt)));
     // Mit diesem Angebot rechnen
     await p.evaluate(() => document.querySelector('#avl button[data-rechne="s48"]').click()); await p.waitForTimeout(500);
     const [, , b] = await lies(p), st = await p.evaluate(() => [document.querySelector('input[name=avart]:checked').value, document.getElementById('avkosten').value, document.getElementById('avgew').textContent.replace(/\u00a0/g, ' ')]);

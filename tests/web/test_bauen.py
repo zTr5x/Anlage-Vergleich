@@ -7,7 +7,9 @@ import shutil
 import sys
 import tempfile
 import unittest
+from html import escape
 from pathlib import Path
+from urllib.parse import quote
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "web"))
@@ -78,12 +80,27 @@ class BauenTest(unittest.TestCase):
         self.assertIn('href="/logos/LIZENZEN.txt"', (self.aus / "impressum.html").read_text(encoding="utf-8"))
         # jedes Logo steht mit Quelle in der Liste, und nichts darüber hinaus; dazu, ob sie das ganze Logo zeigt und woher die Bilddatei stammt
         quellen = (REPO / "docs" / "logos-quellen.md").read_text(encoding="utf-8")
-        liste = re.findall(r"^\| (fa-[a-z0-9]+) \| [^|]+ \| (ganzes Logo|Teil oder andere Anordnung) \| (Commons|Paket) \| [^|]+ \| (?:gemeinfrei|CC0|Apache License 2\.0) \|$", quellen, re.M)
+        liste = re.findall(r"^\| (fa-[a-z0-9]+) \| [^|]+ \| (ganzes Logo|Teil oder andere Anordnung) \| (Commons|Paket) \| [^|]+ \| (?:gemeinfrei|CC0|Apache License 2\.0|CC BY-SA 4\.0, [^|]+) \|$", quellen, re.M)
         self.assertEqual(sorted(d for d, _, _ in liste), sorted(firmen))
         self.assertEqual({z for _, z, _ in liste}, {"ganzes Logo", "Teil oder andere Anordnung"})
         self.assertEqual({q for _, _, q in liste}, {"Commons", "Paket"})   # direkt von Wikimedia oder als Zeichnung aus einem npm-Paket
         self.assertIn("Seitenverhältnis", quellen)       # so wurde verglichen
         self.assertNotIn("fa-hpe", firmen)          # allein nur ein leerer Rahmen, sieht aus wie ein fehlendes Bild
+        # Logos unter CC BY-SA: Der Name des Urhebers, der Titel mit Link zur Datei, die Lizenz und die Änderung stehen im Fuß der Seite und bei den Lizenztexten
+        genannt = re.findall(r"^\| fa-[a-z0-9]+ \| ([^|]+) \| [^|]+ \| Commons \| ([^|]+) \| CC BY-SA 4\.0, ([^|]+) \|$", quellen, re.M)
+        self.assertGreaterEqual(len(genannt), 5)
+        fuss = re.search(r"<h2>Firmenlogos</h2>.*?</div>", self.index, re.S)[0]
+        self.assertIn('href="https://creativecommons.org/licenses/by-sa/4.0/deed.de"', fuss)
+        self.assertIn("zugeschnitten und verkleinert", fuss)
+        self.assertIn("https://creativecommons.org/licenses/by-sa/4.0/legalcode", text)
+        for wer, datei, urheber in genannt:
+            with self.subTest(datei):
+                seite = "https://commons.wikimedia.org/wiki/File:" + quote(datei.replace(" ", "_"), safe="()")
+                self.assertIn(f'<a href="{seite}"', fuss)
+                self.assertIn(escape(wer, quote=False), fuss)
+                self.assertIn(escape(urheber, quote=False), fuss)
+                self.assertIn(f"{datei}, {urheber}", text)
+                self.assertIn(seite, text)
         # Logos der Bausparkassen: einzelne Dateien, jede mit Quelle, und jede wird auf der Seite gebraucht
         kassen = sorted(p.stem for p in (self.aus / "logos").glob("bsv-*"))
         self.assertEqual(sorted(re.findall(r"^\| (bsv-[a-z-]+) \| [^|]+ \| (?:ganzes Logo|ohne Zusatzzeile|nur das Zeichen) \| Commons \| [^|]+ \| gemeinfrei \|$", quellen, re.M)), kassen)

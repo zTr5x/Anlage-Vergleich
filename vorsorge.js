@@ -19,7 +19,6 @@ const pz0 = v => ok(v) ? nf(2, 0).format(v).replace('-', '−') + NB + '%' : '�
 const rund = v => Math.abs(v) < 1e4 ? Math.round(v / 10) * 10 : Math.round(v / 100) * 100;
 const eurR = v => eur0(rund(v));
 const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9&]+/g, ' ').trim();
-const hue = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) % 360; return h; };
 const und = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1];
 const fest = s => s.replace(/(\d) (€|%)/g, '$1' + NB + '$2');  // kein Umbruch zwischen Zahl und Einheit
 const D = () => window.anlage || (window.anlage = {});
@@ -131,12 +130,7 @@ const artVon = a => a.art === 'garantie' ? 'g' + a.garantie : a.art === 'standar
 const kost = a => ok(a.kosten) ? a.kosten + (a.plus ? ETF : 0) : null;  // damit wird gerechnet: auf Dauer, ohne befristete Erstattung
 const vorsatz = a => a.ab ? 'ab ' : a.bis || ok(a.von) ? 'bis ' : '';
 const spanne = a => ok(a.von) ? `${nf(2).format(a.von)} bis ${pz(a.kosten)}` : vorsatz(a) + pz(a.kosten);
-const NAME_KURZ = {'Württembergische': 'Württem.', 'Volkswohl Bund': 'Volkswohl', 'BarmeniaGothaer': 'Barmenia', 'Alte Leipziger': 'AL', 'Signal Iduna': 'Signal', 'Finanzen invest': 'finanzen', 'Hannoversche': 'Hannov.', 'Sunrise': 'Sunrise'};
-function logo(a, cls) {
-  if (a.logo) return `<span class="logo ${cls}"><img src="logos/${esc(a.logo)}.webp" alt="" loading="lazy" decoding="async"></span>`;
-  const t = NAME_KURZ[a.anbieter] || (a.anbieter.length > 10 ? a.anbieter.split(' ')[0] : a.anbieter);
-  return `<span class="logo mono kvg ${cls}${t.length > 7 ? ' lang' : ''}" style="--h:${hue(a.anbieter)}" aria-hidden="true">${esc(t)}</span>`;
-}
+const logo = (a, cls) => D().anbieterLogo(a.logo, cls) || D().namensschild(a.anbieter, cls);
 const ID = /^[a-z0-9][a-z0-9-]{0,40}$/, ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
 function gueltig(x) {
   if (!x || typeof x !== 'object' || !ID.test(x.id || '') || !Object.hasOwn(ART_NAME, x.art) || typeof x.anbieter !== 'string' || !x.anbieter || typeof x.name !== 'string' || !x.name) return null;
@@ -145,7 +139,7 @@ function gueltig(x) {
   for (const k of ['kosten', 'von', 'fix', 'jetzt', 'ter', 'wechsel', 'min', 'etf', 'order', 'orderPz', 'sparPz']) if (ok(x[k]) && x[k] >= 0) a[k] = x[k];
   for (const k of ['vers', 'plus', 'ab', 'bis', 'rente', 'eigenheim', 'riester', 'filiale']) if (typeof x[k] === 'boolean') a[k] = x[k];
   for (const k of ['partner', 'erst', 'text', 'depotbank', 'stand', 'start']) if (typeof x[k] === 'string') a[k] = x[k];
-  if (typeof x.logo === 'string' && /^[a-z0-9-]+$/.test(x.logo)) a.logo = x.logo;
+  if (typeof x.logo === 'string' && /^(fa:[\p{L}\d +-]{1,40}|[a-z0-9-]{1,40})$/u.test(x.logo)) a.logo = x.logo;
   if (typeof x.url === 'string' && /^https:\/\//.test(x.url)) a.url = x.url;
   if (typeof x.quelle?.name === 'string' && /^https:\/\//.test(x.quelle.url || '')) a.quelle = {name: x.quelle.name, url: x.quelle.url};
   for (const k of ['aktien', 'anleihen']) if (typeof x[k]?.name === 'string') a[k] = {name: x[k].name, isin: ISIN.test(x[k].isin || '') ? x[k].isin : ''};

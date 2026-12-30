@@ -14,12 +14,13 @@ const SOLL = [
   // einzelne Banken
   ['Isbank', 'bank-isbank'], ['Creditplus Bank', 'bank-creditplus'], ['Oberbank', 'bank-oberbank'], ['VakifBank International', 'bank-vakifbank'], ['Ziraat Bank', 'bank-ziraat'],
   ['Fürstlich Castell\'sche Bank', 'bank-castell'], ['Dr. Klein', 'bank-dr-klein'], ['GarantiBank International', 'bank-garanti'],
+  ['SWK Bank', 'fa-swkbank'], ['Fondsdepot Bank', 'fa-fondsdepotbank'], ['BKM - Bausparkasse Mainz', 'fa-bausparkassemainz'], ['Alte Leipziger', 'fa-alteleipziger'],
   ['Oldenburgische Landesbank', 'avd-olb'], ['BNP Paribas S.A.', 'fa-bnp'], ['MLP Finanzdienstleistungen', 'fa-mlp'],
   // hatten schon eins und behalten es
   ['Berliner Sparkasse', 'berliner-sparkasse'], ['BW-Bank', 'bw-bank'], ['Debeka Bausparkasse', 'bsv-debeka'],
   // gehören nicht zur Gruppe oder haben kein freies Logo: Buchstaben
   ['Volksbank Vorarlberg, Kleinwalsertal', ''], ['Landesbausparkasse Süd', ''], ['Badenia Bausparkasse', ''], ['Spar- und Bauverein Hannover', ''],
-  ['Berliner Bau- und Wohnungsgenossenschaft von 1892', ''], ['MEINE BANK', ''], ['Deutsche Skatbank', ''], ['HoistSpar', ''], ['SWK Bank', ''],
+  ['Berliner Bau- und Wohnungsgenossenschaft von 1892', ''], ['MEINE BANK', ''], ['Deutsche Skatbank', ''], ['HoistSpar', ''], ['abcbank', ''],
 ];
 (async () => {
   if (teil('regeln')) {
@@ -65,8 +66,8 @@ const SOLL = [
     ok('festgeld_gruppen', gruppe.length >= 60 && gruppe.every(([, h]) => datei(h)), kurz(gruppe.filter(([, h]) => !datei(h)).map(x => x[0])));
     // nur diese Banken haben kein freies Logo (Gründe in docs/logos-quellen.md)
     const OHNE = ['CA Auto Bank', 'HoistSpar', 'Yapi Kredi Bank Nederland', 'Yapi Kredi Bank Deutschland', 'Ascory Bank', 'Myntro', 'KT Bank', 'Kommunalkredit Invest', 'Bankhaus Rautenschlein', 'Oyak Anker Bank',
-      'Allgemeine Beamtenbank', 'SWK Bank', 'abcbank', 'MEINE BANK', 'Alte Leipziger', 'BKM - Bausparkasse Mainz', 'Spar- und Bauverein Hannover', 'Volksbank Vorarlberg, Kleinwalsertal', 'MMV Bank',
-      'Deutsche Skatbank', 'Steyler Ethik Bank', 'Fondsdepot Bank', 'Cronbank', 'Berliner Bau- und Wohnungsgenossenschaft von 1892', 'mediserv Bank', 'Schrobenhausener Bank', 'Evenord-Bank', 'Vietin Bank'];
+      'Allgemeine Beamtenbank', 'abcbank', 'MEINE BANK', 'Spar- und Bauverein Hannover', 'Volksbank Vorarlberg, Kleinwalsertal', 'MMV Bank',
+      'Deutsche Skatbank', 'Steyler Ethik Bank', 'Cronbank', 'Berliner Bau- und Wohnungsgenossenschaft von 1892', 'mediserv Bank', 'Schrobenhausener Bank', 'Evenord-Bank', 'Vietin Bank'];
     const ohne = [...new Set(L.filter(([, h]) => !datei(h)).map(x => x[0]))].filter(n => !OHNE.includes(n));
     ok('festgeld_fast_alle', L.length > 150 && !ohne.length, `n=${L.length} ohne=${ohne.length} ` + kurz(ohne));
     ok('festgeld_heil', !(await kaputt(p, '#v-festgeld')).length, kurz(await kaputt(p, '#v-festgeld')));

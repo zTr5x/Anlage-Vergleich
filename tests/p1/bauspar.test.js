@@ -19,10 +19,10 @@ const text = (p, id) => p.evaluate(id => {
 // Tarife der Landesbausparkassen mit Riester-Variante (neu nur bis 31.12.2026)
 const LBS_R = ['lbs-ht-home-l', 'lbs-ht-home-m', 'lbs-ht-home-xl', 'lbs-nw-fin-10v1', 'lbs-nw-fin-10v2', 'lbs-nw-fin-15v1', 'lbs-nw-fin-15v2', 'lbs-nw-fin-spezial',
   'lbs-nw-mod-ecoflex', 'lbs-nw-mod-flex', 'lbs-saar-klimafit', 'lbs-saar-toprate', 'lbs-saar-topzins', 'lbs-sued-sprinter'];
-// Logo je Bausparkasse; für Alte Leipziger, Badenia und Mainz gibt es kein aktuelles gemeinfreies Logo, dort bleibt die Schrift
-const LOGO = {BHW: 'bsv-bhw', Debeka: 'bsv-debeka', 'Schwäbisch Hall': 'bsv-schwaebisch-hall', 'Signal Iduna': 'bsv-signal-iduna', 'Wüstenrot': 'bsv-wuestenrot'};
+// Logo je Bausparkasse; für Badenia gibt es kein freies Logo, dort bleibt die Schrift
+const LOGO = {'Alte Leipziger': 'fa-alteleipziger', 'Bausparkasse Mainz': 'fa-bausparkassemainz', BHW: 'bsv-bhw', Debeka: 'bsv-debeka', 'Schwäbisch Hall': 'bsv-schwaebisch-hall', 'Signal Iduna': 'bsv-signal-iduna', 'Wüstenrot': 'bsv-wuestenrot'};
 const logoVon = kasse => kasse.startsWith('LBS ') ? 'bsv-lbs' : LOGO[kasse] || '';
-const SCHRIFT = {'Alte Leipziger': 'AL', Badenia: 'Badenia', 'Bausparkasse Mainz': 'BKM'};
+const SCHRIFT = {Badenia: 'Badenia'};
 const summe = async (p, v) => { await p.fill('#bsum', String(v)); await p.waitForTimeout(500); };
 (async () => {
   {
@@ -71,7 +71,7 @@ const summe = async (p, v) => { await p.fill('#bsum', String(v)); await p.waitFo
   {
     // Logos: in der Liste, in der Suche, im Vergleich, im Finder und bei anderen Angeboten derselben Bausparkassen
     const s = await seite({hash: '#bausparen', warte: 1800}), p = s.page;
-    const L = await p.evaluate(() => [...document.querySelectorAll('#bsl > li.bsr')].map(li => { const e = li.querySelector('.logo'); return {kasse: li.querySelector('.bsm small').textContent.split(' · ')[0], html: e.outerHTML, text: e.textContent, stumm: e.getAttribute('aria-hidden') === 'true' || e.querySelector('img')?.alt === ''}; }));
+    const L = await p.evaluate(() => [...document.querySelectorAll('#bsl > li.bsr')].map(li => { const e = li.querySelector('.logo'); return {kasse: li.querySelector('.bsm small').textContent.split(' · ')[0], html: e.outerHTML, text: e.textContent, stumm: e.getAttribute('aria-hidden') === 'true' || e.querySelector('img')?.alt === '' || !!e.querySelector('i:empty')}; }));
     const falsch = L.filter(z => datei(z.html) !== logoVon(z.kasse) || (logoVon(z.kasse) ? z.text !== '' : z.text !== SCHRIFT[z.kasse]) || !z.stumm);
     ok('logos_liste', new Set(L.map(z => z.kasse)).size === 13 && !falsch.length, JSON.stringify([new Set(L.map(z => z.kasse)).size, falsch.slice(0, 5)]));
     const weg = await kaputt(p, '#bsl');
@@ -86,7 +86,7 @@ const summe = async (p, v) => { await p.fill('#bsum', String(v)); await p.waitFo
     ok('logos_suche', X.suche[0].length > 1 && X.suche[0].every(h => datei(h) === 'bsv-schwaebisch-hall') && X.suche[1].length > 1 && X.suche[1].every(h => datei(h) === 'bsv-lbs'), JSON.stringify(X.suche.map(l => l.map(datei))));
     ok('logos_vergleich', X.vgl.map(datei).join() === 'bsv-schwaebisch-hall,bsv-lbs,bsv-bhw' && X.vgl.every(h => h.includes('lg-vk')), JSON.stringify(X.vgl));
     ok('logos_finder', X.finder.length > 3 && X.finder.every(([k, h]) => datei(h) === logoVon(k)), JSON.stringify(X.finder.map(([k, h]) => [k, datei(h)])));
-    ok('logos_andere_angebote', X.andere.map(datei).join() === 'bsv-debeka,bsv-wuestenrot,', JSON.stringify(X.andere));
+    ok('logos_andere_angebote', X.andere.map(datei).join() === 'bsv-debeka,bsv-wuestenrot,fa-alteleipziger', JSON.stringify(X.andere));
     await s.zu('logos');
   }
   {

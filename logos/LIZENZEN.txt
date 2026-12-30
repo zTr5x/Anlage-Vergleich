@@ -1,12 +1,43 @@
 Lizenzen der Firmenlogos (Dateien firmen-*.css, bank-*.webp, bsv-*.webp und avd-*.webp)
 
-Die Logos werden bei Wikimedia Commons als gemeinfrei oder CC0 geführt. Ausnahme: fa-nvidia (Apache License 2.0, Text unten).
+Die Logos werden bei Wikimedia Commons als gemeinfrei oder CC0 geführt. Ausnahmen: fa-nvidia (Apache License 2.0, Text unten)
+und 9 Logos unter CC BY-SA 4.0 (gleich hier darunter).
 Manche Dateien zeigen nur das Zeichen oder eine andere Anordnung des Logos.
 Alle Namen und Logos sind Marken ihrer Inhaber.
 
 Die meisten Bilder sind verkleinerte Vorschaubilder von Wikimedia Commons (https://commons.wikimedia.org).
 Die übrigen Zeichnungen stammen aus den Paketen @thesvg/icons (MIT License), brands-logo (MIT License)
 und @iconify-json/logos (CC0 1.0). Sie wurden verkleinert und als Bild gespeichert.
+
+========================================================================
+Logos unter CC BY-SA 4.0
+========================================================================
+
+Creative Commons Namensnennung - Weitergabe unter gleichen Bedingungen 4.0 International
+Kurzfassung: https://creativecommons.org/licenses/by-sa/4.0/deed.de
+Lizenztext:  https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+Diese Bilder wurden zugeschnitten und verkleinert und stehen auch hier unter CC BY-SA 4.0.
+Genannt sind Datei, Urheber und Seite bei Wikimedia Commons:
+
+fa-alteleipziger: Logo ALH Gruppe.svg, Vu-alt-ah
+  https://commons.wikimedia.org/wiki/File:Logo_ALH_Gruppe.svg
+fa-bausparkassemainz: BKM 2024 UZ 72DPI.svg, BKM Kommunikation
+  https://commons.wikimedia.org/wiki/File:BKM_2024_UZ_72DPI.svg
+fa-dela: DELA Logo sRGB.jpg, DELA Lebensversicherungen
+  https://commons.wikimedia.org/wiki/File:DELA_Logo_sRGB.jpg
+fa-dialog: Dialog Versicherungen Logo.jpg, FH-Dialog
+  https://commons.wikimedia.org/wiki/File:Dialog_Versicherungen_Logo.jpg
+fa-fondsdepotbank: Fondsdepot Bank Logo.svg, Fondsdepot Bank
+  https://commons.wikimedia.org/wiki/File:Fondsdepot_Bank_Logo.svg
+fa-lv1871: LV 1871 logo.svg, JoPfeifff
+  https://commons.wikimedia.org/wiki/File:LV_1871_logo.svg
+fa-nuernberger: Logo Nürnberger.png, NV1884
+  https://commons.wikimedia.org/wiki/File:Logo_N%C3%BCrnberger.png
+fa-stuttgarter: Logo Stuttgarter Lebensversicherung 2021.png, Stuttgarter Lebensversicherung a.G.
+  https://commons.wikimedia.org/wiki/File:Logo_Stuttgarter_Lebensversicherung_2021.png
+fa-swkbank: SWK Bank 2020 logo.svg, Swk 35
+  https://commons.wikimedia.org/wiki/File:SWK_Bank_2020_logo.svg
 
 ========================================================================
 @thesvg/icons 4.1.8

@@ -405,10 +405,12 @@ class FestTest(unittest.TestCase):
         date.fromisoformat(self.f["stand"])
 
     def test_anbieter(self):
+        tabelle = re.search(r"const TABELLE = `\n(.*?)`;", (REPO / "firmen.js").read_text(encoding="utf-8"), re.S)[1]
+        firmen = {n.strip() for z in tabelle.splitlines() if z and not z.startswith("#") for n in z.split("|")[2].split(",")}
         for name, x in self.f["anbieter"].items():
             self.assertLessEqual(set(x), {"name", "logo", "vers", "partner", "quelle", "url"}, name)
             if "logo" in x:
-                self.assertTrue((REPO / "logos" / (x["logo"] + ".webp")).is_file(), x["logo"])
+                self.assertTrue(x["logo"][3:] in firmen if x["logo"].startswith("fa:") else (REPO / "logos" / (x["logo"] + ".webp")).is_file(), x["logo"])
             if x.get("vers"):
                 self.quelle(x["quelle"], name)
             else:
@@ -419,8 +421,8 @@ class FestTest(unittest.TestCase):
     def test_logos_auch_bei_eigenen_angeboten(self):
         # ERGO, Stuttgarter und Zurich kommen nur in den eigenen Angeboten vor; ihr Logo hängt trotzdem am Anbieter
         logo = {x["anbieter"]: uv.mit_logo(x, self.f).get("logo") for x in self.f["dazu"]}
-        self.assertEqual({k: logo[k] for k in ("Allianz", "ERGO", "R+V", "Zurich", "Württembergische", "Volkswohl Bund", "Union Investment")},
-                         {"Allianz": "avd-allianz", "ERGO": "avd-ergo", "R+V": "avd-ruv", "Zurich": "avd-zurich", "Württembergische": "avd-wuerttembergische",
+        self.assertEqual({k: logo[k] for k in ("Allianz", "ERGO", "R+V", "Zurich", "Württembergische", "Volkswohl Bund", "Union Investment", "Stuttgarter")},
+                         {"Stuttgarter": "fa:Stuttgarter Versicherung", "Allianz": "avd-allianz", "ERGO": "avd-ergo", "R+V": "avd-ruv", "Zurich": "avd-zurich", "Württembergische": "avd-wuerttembergische",
                           "Volkswohl Bund": "avd-volkswohl-bund", "Union Investment": "kvg-union-investment"})
 
     def quelle(self, q, wo):

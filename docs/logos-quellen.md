@@ -4,8 +4,9 @@ Die Logos von Unternehmen stehen neben ihrem Namen (Top Movers, Anleihen, Aktien
 
 - Die Bilder stehen zu je sechs in den Paketen `logos/firmen-1.css`, `logos/firmen-2.css` und so weiter, denn eine Fassung des Artifacts darf höchstens 512 Dateien haben. Die Seite holt ein Paket erst, wenn sie ein Logo daraus zeigt. In einem Paket steht pro Logo eine Zeile: `.fa-kürzel{background-image:url(data:image/webp;base64,…)}`.
 - Neues Logo: als WebP (höchstens 320 × 128 Pixel, weißer Grund, ohne Rand) in ein neues Paket schreiben oder in eines mit weniger als sechs Logos, in `firmen.js` unter dieser Paketnummer eintragen und hier eine Zeile ergänzen. Was zusammen gezeigt wird, gehört in dasselbe Paket.
-- Aufgenommen ist nur, was Wikimedia Commons als gemeinfrei oder CC0 führt, meist weil das Logo nur aus Schrift und einfachen Formen besteht. Geprüft am 22.12.2026.
-- Einzige Ausnahme ist das Logo von Nvidia, es steht dort unter der Apache-Lizenz 2.0.
+- Aufgenommen ist, was Wikimedia Commons als gemeinfrei oder CC0 führt, meist weil das Logo nur aus Schrift und einfachen Formen besteht. Geprüft am 22.12.2026, die Versicherer am 30.12.2026.
+- Das Logo von Nvidia steht dort unter der Apache-Lizenz 2.0.
+- Seit dem 30.12.2026 kommen auch Logos unter CC BY-SA 4.0 dazu, wenn das Unternehmen sie erkennbar selbst hochgeladen hat oder sie nur aus Schrift und einfachen Formen bestehen. Dafür müssen Datei, Urheber, Lizenz und die Änderung (zugeschnitten und verkleinert) genannt sein: im Fuß der Seite unter „Firmenlogos“, in `logos/LIZENZEN.txt` und hier in der letzten Spalte (`CC BY-SA 4.0, Urheber`). `tests/web/test_bauen.py` prüft das.
 - Quelle „Commons“: Das Vorschaubild von Wikimedia Commons wurde geladen, auf weißen Grund gesetzt, ohne Rand zugeschnitten und verkleinert. Ein gleichmäßig hellgrauer Hintergrund (CATL, Compass Group) wurde dabei weiß.
 - Quelle „Paket“: Die Zeichnung stammt aus einem der npm-Pakete `@thesvg/icons` 4.1.8 (MIT), `brands-logo` 1.0.3 (MIT) oder `@iconify-json/logos` 1.2.21 (CC0). Sie wurde von Hand mit dem Bild bei Wikimedia Commons verglichen: Es ist dasselbe Logo, die Farben können abweichen.
 - „Teil oder andere Anordnung“ heißt: Gezeigt ist nur das Zeichen oder ein Teil des Schriftzugs, oder Zeichen und Schrift stehen anders zueinander. Geprüft wurde das am Seitenverhältnis gegenüber dem Bild bei Wikimedia Commons.
@@ -1189,7 +1190,8 @@ Die Logos der Bausparkassen sind einzelne Dateien, `logos/bsv-*.webp` (höchsten
 
 - LBS: Ein Logo für alle fünf Landesbausparkassen, ohne die Zeile „Bausparkasse der Sparkassen“, so wie heute auf lbs.de.
 - Schwäbisch Hall: nur das Zeichen (rote Steine auf Gelb). Der ganze Schriftzug ist fast zehnmal so breit wie hoch und wäre in den Listen nicht lesbar.
-- Ohne Logo: Badenia (kein freies Logo gefunden), Alte Leipziger (frei ist nur das frühere Logo) und Bausparkasse Mainz (das heutige Logo steht unter CC BY-SA 4.0). Dort steht der Name oder das Kürzel in der Kachel.
+- Alte Leipziger und Bausparkasse Mainz: Ihre Logos stehen in den Paketen mit den Firmenlogos (`fa-alteleipziger`, `fa-bausparkassemainz`, siehe „Versicherer“).
+- Ohne Logo: Badenia (kein freies Logo gefunden). Dort steht der Name in der Kachel.
 
 | Datei | Bausparkasse | Gezeigt | Quelle | Eintrag bei Wikimedia Commons | Lizenz dort |
 | --- | --- | --- | --- | --- | --- |
@@ -1208,9 +1210,10 @@ Banken mit einem Tagesgeld-Angebot haben ihr Logo schon länger. Für Festgeld, 
 - Volks- und Raiffeisenbanken: nur das gemeinsame Zeichen, ohne den Namen der einzelnen Bank.
 - GarantiBank International nutzt seit Juni 2019 die Marke der Gruppe, Garanti BBVA.
 - Bitvavo: nur das Zeichen. Kraken: Zeichen der Marke, Lizenzangabe auf der Seite „public domain“.
-- Ohne Logo, weil es bei Wikimedia Commons nur unter CC BY-SA steht: SWK Bank, Yapı Kredi, abcbank, VietinBank, Fondsdepot Bank, Bausparkasse Mainz.
-- Ohne Logo, weil dort nur eine frühere Fassung frei ist: Kommunalkredit, Bitpanda, Alte Leipziger.
-- Ohne Logo, weil dort bisher keines gefunden wurde oder nur das Logo der Konzernmutter: CA Auto Bank, HoistSpar, KT Bank, OYAK ANKER Bank, Steyler Ethik Bank, Allgemeine Beamtenbank, Ascory Bank, Bankhaus Rautenschlein, Cronbank, Deutsche Skatbank, Evenord-Bank, MEINE BANK, mediserv Bank, MMV Bank, Myntro, Schrobenhausener Bank, Finst.
+- SWK Bank, Fondsdepot Bank, Bausparkasse Mainz und Alte Leipziger: Ihre Logos stehen in den Paketen mit den Firmenlogos (siehe „Versicherer“).
+- Ohne Logo: Yapı Kredi (hochgeladen von jemand anderem, Quelle ist eine fremde Website), VietinBank (gemeinfrei, das Bild kam noch nicht an).
+- Ohne Logo, weil dort nur eine frühere Fassung frei ist: Kommunalkredit, Bitpanda.
+- Ohne Logo, weil dort bisher keines gefunden wurde oder nur das Logo der Konzernmutter: CA Auto Bank, HoistSpar, KT Bank, OYAK ANKER Bank, abcbank, Steyler Ethik Bank, Allgemeine Beamtenbank, Ascory Bank, Bankhaus Rautenschlein, Cronbank, Deutsche Skatbank, Evenord-Bank, MEINE BANK, mediserv Bank, MMV Bank, Myntro, Schrobenhausener Bank, Finst.
 
 Wo ein Logo fehlt, stehen Buchstaben oder der Name in der Kachel.
 
@@ -1237,11 +1240,11 @@ Banken, Broker und Fondsgesellschaften behalten das Logo, das sie schon in den a
 
 - flatex: der linke Teil des Logos von flatexDEGIRO. Das eigene Logo bei Wikimedia Commons trägt noch den alten Zusatz „Online Broker“.
 - Württembergische: ohne die Zeile „Partner von Wüstenrot“, so wie heute.
-- Ohne Logo, weil bei Wikimedia Commons nur eine frühere Fassung frei ist: Bitpanda, Alte Leipziger, BarmeniaGothaer (dort steht noch das Logo der Barmenia).
-- Ohne Logo, weil es dort nur unter CC BY-SA steht: DEVK, Hannoversche, LV 1871, Helvetia.
-- Ohne Logo, weil dort bisher keines gefunden wurde: Trading 212, Finanzen invest, Sunrise, UnitPlus, Oskar, Evergreen, bevestor, justTRADE, S Broker, Stuttgarter.
+- Alte Leipziger, BarmeniaGothaer, DEVK, Hannoversche, LV 1871 und Stuttgarter: Ihre Logos stehen in den Paketen mit den Firmenlogos (siehe „Versicherer“), in `vorsorge-fest.json` als `fa:Name`.
+- Ohne Logo, weil bei Wikimedia Commons nur eine frühere Fassung frei ist: Bitpanda.
+- Ohne Logo, weil dort bisher keines gefunden wurde: Trading 212, Finanzen invest, Sunrise, UnitPlus, Oskar, Evergreen, bevestor, justTRADE, S Broker, Helvetia.
 
-Wo ein Logo fehlt, steht der Name oder das Kürzel in der Kachel.
+Wo ein Logo fehlt, steht der Name in der Kachel.
 
 | Datei | Anbieter | Gezeigt | Quelle | Eintrag bei Wikimedia Commons | Lizenz dort |
 | --- | --- | --- | --- | --- | --- |
@@ -1256,3 +1259,45 @@ Wo ein Logo fehlt, steht der Name oder das Kürzel in der Kachel.
 | avd-volkswohl-bund | Volkswohl Bund | ganzes Logo | Commons | Volkswohl Bund-Lebensversicherung logo.svg | gemeinfrei |
 | avd-wuerttembergische | Württembergische | ohne Zusatzzeile | Commons | Wuerttembergische.svg | gemeinfrei |
 | avd-zurich | Zurich | ganzes Logo | Commons | Zurich Insurance Group Logo Horizontal.svg | gemeinfrei |
+
+## Versicherer
+
+Die Logos der Versicherer stehen in den Paketen `logos/firmen-196.css` bis `logos/firmen-199.css`, drei Logos von Banken und Bausparkassen daneben in `logos/firmen-200.css`. Welcher Versicherer welches Logo bekommt, steht in `versicherung-fest.json` (`logos`) und `vorsorge-fest.json` (`logo`): `fa:Name` meint den Namen aus der Tabelle in `firmen.js`. Geprüft am 30.12.2026: Lizenz bei Wikimedia Commons, Aussehen im Vergleich mit den Logos, die heute genutzt werden.
+
+- Alte Leipziger: nur das Zeichen der Gruppe. Münchener Verein, Stuttgarter, DELA, Bausparkasse Mainz und Fondsdepot Bank: ohne die Zeile darunter. Swiss Life: ohne „Asset Managers“.
+- Canada Life: ohne das kleine ™. Continentale: schwarz, die Zeichnung ist dieselbe wie heute.
+- DEVK: dort als gemeinfrei geführt und zugleich unter CC BY 3.0, Urheber DEVK.
+- Stuttgarter: dort als gemeinfrei und unter CC BY-SA 4.0 geführt, hier vorsichtshalber mit Namensnennung.
+- Ohne Logo, weil bei Wikimedia Commons keines steht: die Bayerische, Condor, myLife, PrismaLife, uniVersa.
+- Ohne Logo, weil dort nur ein früheres steht: INTER (von 2010, neues Design seit 2024), Standard Life (neue Marke seit 2026), Deutsche Ärzteversicherung (von 2011, heutiger Stand unklar).
+
+Wo ein Logo fehlt, steht der Name in der Kachel.
+
+| Kürzel | Unternehmen | Gezeigt | Quelle | Eintrag bei Wikimedia Commons | Lizenz dort |
+| --- | --- | --- | --- | --- | --- |
+| fa-alteleipziger | Alte Leipziger | Teil oder andere Anordnung | Commons | Logo ALH Gruppe.svg | CC BY-SA 4.0, Vu-alt-ah |
+| fa-baloise | Baloise | ganzes Logo | Commons | Baloise Logo 2022.svg | gemeinfrei |
+| fa-barmeniagothaer | BarmeniaGothaer | ganzes Logo | Commons | BarmeniaGothaer Logo.svg | gemeinfrei |
+| fa-bausparkassemainz | Bausparkasse Mainz | Teil oder andere Anordnung | Commons | BKM 2024 UZ 72DPI.svg | CC BY-SA 4.0, BKM Kommunikation |
+| fa-canadalife | Canada Life | ganzes Logo | Commons | CanadaLife E TM cmyk.svg | gemeinfrei |
+| fa-continentale | Continentale | ganzes Logo | Commons | Continentale logo.svg | gemeinfrei |
+| fa-dela | DELA | Teil oder andere Anordnung | Commons | DELA Logo sRGB.jpg | CC BY-SA 4.0, DELA Lebensversicherungen |
+| fa-devk | DEVK | ganzes Logo | Commons | DEVK logo.svg | gemeinfrei |
+| fa-dialog | Dialog | ganzes Logo | Commons | Dialog Versicherungen Logo.jpg | CC BY-SA 4.0, FH-Dialog |
+| fa-europa | Europa | ganzes Logo | Commons | Europa Versicherung logo.svg | gemeinfrei |
+| fa-fondsdepotbank | Fondsdepot Bank | Teil oder andere Anordnung | Commons | Fondsdepot Bank Logo.svg | CC BY-SA 4.0, Fondsdepot Bank |
+| fa-hannoversche | Hannoversche | ganzes Logo | Commons | Logo der Hannoversche ab Juni 2018.png | gemeinfrei |
+| fa-hdi | HDI | ganzes Logo | Commons | HDI-Logo.svg | gemeinfrei |
+| fa-huk24 | HUK24 | ganzes Logo | Commons | HUK24 Logo 2026.svg | gemeinfrei |
+| fa-ideal | IDEAL | ganzes Logo | Commons | Ideal-versicherung.svg | gemeinfrei |
+| fa-interrisk | InterRisk | ganzes Logo | Commons | InterRisk-Logo.jpg | gemeinfrei |
+| fa-liechtensteinlife | Liechtenstein Life | ganzes Logo | Commons | Logo LLA berry black RGB.png | CC0 |
+| fa-lv1871 | LV 1871 | ganzes Logo | Commons | LV 1871 logo.svg | CC BY-SA 4.0, JoPfeifff |
+| fa-muenchenerverein | Münchener Verein | Teil oder andere Anordnung | Commons | Logo muenchener-verein.svg | gemeinfrei |
+| fa-nuernberger | Nürnberger | ganzes Logo | Commons | Logo Nürnberger.png | CC BY-SA 4.0, NV1884 |
+| fa-stuttgarter | Stuttgarter | Teil oder andere Anordnung | Commons | Logo Stuttgarter Lebensversicherung 2021.png | CC BY-SA 4.0, Stuttgarter Lebensversicherung a.G. |
+| fa-svsparkassen | SV SparkassenVersicherung | ganzes Logo | Commons | SV SparkassenVersicherung logo.svg | gemeinfrei |
+| fa-swisslife | Swiss Life | Teil oder andere Anordnung | Commons | Swiss Life Asset Managers logo.svg | gemeinfrei |
+| fa-swkbank | SWK Bank | ganzes Logo | Commons | SWK Bank 2020 logo.svg | CC BY-SA 4.0, Swk 35 |
+| fa-versicherungskammer | Versicherungskammer Bayern | ganzes Logo | Commons | Logo Konzern Versicherungskammer Bayern.svg | gemeinfrei |
+| fa-wgv | WGV | ganzes Logo | Commons | WGV Logo 2022.svg | gemeinfrei |

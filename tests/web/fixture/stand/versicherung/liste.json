@@ -6,6 +6,7 @@
    "art": "etf",
    "anbieter": "Alte Leipziger",
    "name": "HFR10",
+   "logo": "fa:Alte Leipziger",
    "zahlung": "monat",
    "min": 25,
    "zuz": [
@@ -44,6 +45,7 @@
    "art": "etf",
    "anbieter": "LV 1871",
    "name": "MeinPlan",
+   "logo": "fa:LV 1871",
    "zahlung": "monat",
    "min": 25,
    "zuz": [
@@ -82,6 +84,7 @@
    "art": "etf",
    "anbieter": "Liechtenstein Life",
    "name": "Invest",
+   "logo": "fa:Liechtenstein Life",
    "zahlung": "monat",
    "min": 100,
    "zuz": [
@@ -271,6 +274,7 @@
    "art": "etf",
    "anbieter": "InterRisk",
    "name": "myIndex next",
+   "logo": "fa:InterRisk",
    "zahlung": "monat",
    "min": 25,
    "zuz": [
@@ -307,6 +311,7 @@
    "art": "etf",
    "anbieter": "Continentale",
    "name": "Rente Invest",
+   "logo": "fa:Continentale Versicherung",
    "zahlung": "monat",
    "min": 10,
    "zuz": [
@@ -342,6 +347,7 @@
    "art": "etf",
    "anbieter": "Stuttgarter",
    "name": "performance+ (73 oG)",
+   "logo": "fa:Stuttgarter Versicherung",
    "zahlung": "monat",
    "min": 20,
    "zuz": [
@@ -487,6 +493,7 @@
    "art": "etf",
    "anbieter": "Münchener Verein",
    "name": "Privatinvest (Tarif 89)",
+   "logo": "fa:Münchener Verein",
    "zahlung": "monat",
    "min": 25,
    "zuz": [
@@ -520,6 +527,7 @@
    "art": "etf",
    "anbieter": "Continentale",
    "name": "EasyRente Invest",
+   "logo": "fa:Continentale Versicherung",
    "zahlung": "monat",
    "min": 25,
    "zuz": [
@@ -739,7 +747,8 @@
      "url": "https://www.biallo.de/altersvorsorge/news/wie-lebensversicherer-2026-die-verzinsung-erhoehen/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Europa Versicherung"
   },
   {
    "id": "rv-hannoversche-r4",
@@ -801,7 +810,8 @@
      "url": "https://www.biallo.de/altersvorsorge/news/wie-lebensversicherer-2026-die-verzinsung-erhoehen/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Hannoversche"
   },
   {
    "id": "rv-bayerische-klassik",
@@ -966,7 +976,8 @@
      "url": "https://www.biallo.de/altersvorsorge/news/wie-lebensversicherer-2026-die-verzinsung-erhoehen/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Continentale Versicherung"
   },
   {
    "id": "rv-huk-premium",
@@ -1100,7 +1111,8 @@
      "url": "https://www.transparent-beraten.de/lebensversicherung/fondsgebunden/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Europa Versicherung"
   },
   {
    "id": "rv-hannoversche-fr3",
@@ -1134,7 +1146,8 @@
      "url": "https://www.transparent-beraten.de/lebensversicherung/fondsgebunden/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Hannoversche"
   },
   {
    "id": "rv-allianz-investflex",
@@ -1212,7 +1225,8 @@
      "url": "https://www.nuernberger.de/beruf-vorsorge/rentenversicherung/fondsgebundene-rentenversicherung/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Nürnberger Versicherung"
   },
   {
    "id": "rv-canada-kapitalplan",
@@ -1233,7 +1247,8 @@
      "url": "https://www.canadalife.de/flexibler-kapitalplan/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Canada Life"
   },
   {
    "id": "rv-ideal-universallife",
@@ -1262,7 +1277,8 @@
      "url": "https://www.test.de/Rentenversicherung-der-Ideal-Irrefuehrende-Werbung-kein-Tagesgeldersatz-5477885-0/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:IDEAL Versicherung"
   },
   {
    "id": "rv-sofort-wuerttembergische",
@@ -1334,7 +1350,8 @@
      "url": "https://www.transparent-beraten.de/sofortrente/test/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Europa Versicherung"
   },
   {
    "id": "rv-sofort-lv1871",
@@ -1362,7 +1379,8 @@
      "url": "https://www.transparent-beraten.de/sofortrente/test/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:LV 1871"
   },
   {
    "id": "rv-sofort-allianz",
@@ -1431,7 +1449,8 @@
      "url": "https://www.transparent-beraten.de/sofortrente/test/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Hannoversche"
   },
   {
    "id": "rv-sofort-inter",
@@ -1544,7 +1563,8 @@
      "url": "https://www.transparent-beraten.de/sofortrente/test/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:InterRisk"
   },
   {
    "id": "rv-sofort-ruv",
@@ -1597,7 +1617,8 @@
      "url": "https://www.transparent-beraten.de/ruerup-rente/test/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Europa Versicherung"
   },
   {
    "id": "rv-ruerup-hannoversche",
@@ -1628,7 +1649,8 @@
      "url": "https://www.transparent-beraten.de/ruerup-rente/test/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Hannoversche"
   },
   {
    "id": "rv-ruerup-europa-fonds",
@@ -1674,7 +1696,8 @@
      "url": "https://www.finanztip.de/ruerup-rente-basisrente/test-ruerup-rentenversicherung/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Europa Versicherung"
   },
   {
    "id": "rv-ruerup-lv1871",
@@ -1704,7 +1727,8 @@
      "url": "https://www.transparent-beraten.de/ruerup-rente/test/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:LV 1871"
   },
   {
    "id": "rv-ruerup-raisin",
@@ -1892,7 +1916,8 @@
      "url": "https://www.vkb.de/content/versicherungen/geldanlage/generationen-depot/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Versicherungskammer Bayern"
   },
   {
    "id": "lv-sv-generationenplan",
@@ -1922,7 +1947,8 @@
      "url": "https://www.sparkassenversicherung.de/content/privatkunden/presse/detailseite/GenerationenPlan-Invest-Neues-Produkt-fuer-Vermoegensuebertragungen/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:SV SparkassenVersicherung"
   },
   {
    "id": "lv-standardlife-weitblick",
@@ -1984,7 +2010,8 @@
      "url": "https://www.cash-online.de/a/neue-wealth-police-von-liechtenstein-life-ermoeglicht-vermoegensplanung-ueber-generationen-726945/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Liechtenstein Life"
   },
   {
    "id": "rlv-huk24",
@@ -2076,7 +2103,8 @@
      "url": "https://www.huk24.de/risikolebensversicherung/ratgeber-lebensversicherung/konstanter-schutz-oder-fallende-summe"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:HUK24"
   },
   {
    "id": "rlv-wgv",
@@ -2138,7 +2166,8 @@
      "url": "https://www.wgv.de/gesundheit-vorsorge/vorsorge/risiko-lebensversicherung/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:WGV"
   },
   {
    "id": "rlv-cosmos",
@@ -2252,7 +2281,8 @@
      "url": "https://www.hannoversche.de/risikolebensversicherung/vergleich"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Hannoversche"
   },
   {
    "id": "rlv-ruv",
@@ -2477,7 +2507,8 @@
      "url": "https://www.europa.de/versicherungen/risikolebensversicherung/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Europa Versicherung"
   },
   {
    "id": "rlv-huk",
@@ -2543,7 +2574,8 @@
      "url": "https://vertriebspartner.dela.de/fileadmin/user_upload/09_Partnerbereich/downloadcenter/dela-highlightblatt-kunde-rlv-0326.pdf"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:DELA Lebensversicherungen"
   },
   {
    "id": "rlv-lv1871",
@@ -2574,7 +2606,8 @@
      "url": "https://www.lv1871.de/news/lv-1871-stellt-neue-risikolebensversicherung-vor/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:LV 1871"
   },
   {
    "id": "rlv-nuernberger",
@@ -2592,7 +2625,8 @@
      "url": "https://www.nuernberger.de/lebensversicherung/risikolebensversicherung/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Nürnberger Versicherung"
   },
   {
    "id": "bu-hdi",
@@ -2634,7 +2668,8 @@
      "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:HDI"
   },
   {
    "id": "bu-hannoversche",
@@ -2681,7 +2716,8 @@
      "url": "https://versicherungsjournal.de/markt-und-politik/diese-berufsunfaehigkeitsversicherer-bieten-eine-hervorragende-schadenregulierung-157273"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Hannoversche"
   },
   {
    "id": "bu-baloise",
@@ -2706,7 +2742,8 @@
      "url": "https://versicherungsmakler-leistenschneider.de/berufsunfaehigkeitsversicherung/test-berufsunfaehigkeitsversicherung/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Baloise"
   },
   {
    "id": "bu-cosmos",
@@ -2892,7 +2929,8 @@
      "url": "https://www.europa.de/versicherungen/berufsunfaehigkeitsversicherung/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Europa Versicherung"
   },
   {
    "id": "bu-nuernberger",
@@ -2934,7 +2972,8 @@
      "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Nürnberger Versicherung"
   },
   {
    "id": "bu-ergo",
@@ -3034,7 +3073,8 @@
      "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Alte Leipziger"
   },
   {
    "id": "bu-barmenia",
@@ -3062,7 +3102,8 @@
      "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:BarmeniaGothaer"
   },
   {
    "id": "bu-dialog",
@@ -3089,7 +3130,8 @@
      "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Dialog Versicherung"
   },
   {
    "id": "bu-generali",
@@ -3145,7 +3187,8 @@
      "url": "https://www.versicherungsbote.de/id/4953273/Berufsunfaehigkeitsversicherung-Diese-fuenf-Versicherer-regulieren-besonders-gut/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Stuttgarter Versicherung"
   },
   {
    "id": "bu-zurich",
@@ -3221,7 +3264,8 @@
      "url": "https://www.swisslife.de/ueber-swiss-life/ihre-vorteile/ratings-und-auszeichnungen/bu-mundm-krbu.html"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Swiss Life"
   },
   {
    "id": "bu-aerzte",
@@ -3284,10 +3328,11 @@
      "url": "https://www.verivox.de/berufsunfaehigkeitsversicherung/kosten/"
     }
    ],
-   "stand": "2026-12-29"
+   "stand": "2026-12-29",
+   "logo": "fa:Continentale Versicherung"
   }
  ],
- "stand": "2026-12-29T21:45:47+01:00",
- "h": "a30b50f1c8ae",
- "aktualisiert": "2026-12-29T21:45:47+01:00"
+ "stand": "2026-12-30T13:40:07+01:00",
+ "h": "96deecd8ef5a",
+ "aktualisiert": "2026-12-30T13:40:07+01:00"
 }

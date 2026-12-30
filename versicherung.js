@@ -21,7 +21,6 @@ const pz = v => ok(v) ? nf(2).format(v) + NB + '%' : '–';                     
 const pz0 = v => ok(v) ? nf(2, 0).format(v).replace('-', '−') + NB + '%' : '–';       // 6 %
 const weich = s => window.anlageVergleich.weich(s);  // lange Wörter lassen sich am Handy an der Wortfuge trennen
 const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9&]+/g, ' ').trim();
-const hue = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) % 360; return h; };
 const und = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' und ' + L[L.length - 1];
 const fest = s => String(s).replace(/(\d) (€|%)/g, '$1' + NB + '$2');
 const tag = (iso, lang) => { const t = typeof iso === 'string' ? Date.parse(iso.length === 10 ? iso + 'T12:00:00Z' : iso) : NaN; return t > 0 ? new Intl.DateTimeFormat('de-DE', {timeZone: 'Europe/Berlin', day: lang ? 'numeric' : '2-digit', month: lang ? 'long' : '2-digit', year: 'numeric'}).format(t) : ''; };
@@ -118,7 +117,7 @@ const satz = v => typeof v === 'string' && !!v.trim(), zahl = v => ok(v) && v >=
 const listeAus = f => v => { const L = Array.isArray(v) ? v.filter(f) : []; return L.length ? L : undefined; }, alle = (o, F) => !!o && typeof o === 'object' && F.every(([k, f]) => f(o[k]));
 const FELDER = [
   [zahl, 'min minEinmal maxAlter bp bpAb gp gpAb gpMin fix fixAb fixBis zp entn rp rpEin rfg rfa etf bis ff platz von einmalig rente100 ab todBis'], [an, 'depot sonder plan teil pause nurGz online ort jung'],
-  [satz, 'text tod gesund stand'], [adresse, 'url pib'], [v => typeof v === 'string' && /^(fa:[\p{L} +-]{1,40}|[a-z0-9-]{1,40})$/u.test(v), 'logo'], [v => ['monat', 'einmal', 'beides'].includes(v), 'zahlung'],
+  [satz, 'text tod gesund stand'], [adresse, 'url pib'], [v => typeof v === 'string' && /^(fa:[\p{L}\d +-]{1,40}|[a-z0-9-]{1,40})$/u.test(v), 'logo'], [v => ['monat', 'einmal', 'beides'].includes(v), 'zahlung'],
   [v => alle(v, [['kosten', zahl], ['rente', zahl]]), 'tip'], [v => alle(v, [['jahr', zahl]]) && (zahl(v.l) || zahl(v.g)), 'zins'], [v => alle(v, [['wort', satz], ['heft', satz]]), 'test'],
 ];
 const LISTEN = {
@@ -136,15 +135,9 @@ function gueltig(x) {
   a.quellen ||= [];
   return a;
 }
-const NAME_KURZ = {'Alte Leipziger': 'AL', 'BarmeniaGothaer': 'Barmenia', 'Canada Life': 'Canada', 'Deutsche Ärzteversicherung': 'Ärzte', 'Die Bayerische': 'Bayer.', 'Hannoversche': 'Hannov.', 'Continentale': 'Contin.', 'Liechtenstein Life': 'Liecht.',
-  'Münchener Verein': 'MV', 'Nürnberger': 'Nürnb.', 'SV SparkassenVersicherung': 'SV', 'Standard Life': 'Standard', 'Stuttgarter': 'Stuttg.', 'Swiss Life': 'Swiss', 'Versicherungskammer Bayern': 'VKB', 'Volkswohl Bund': 'Volkswohl', 'Württembergische': 'Württ.'};
-function logo(a, cls) {
-  const firma = /^fa:(.+)/.exec(a.logo || '')?.[1], z = firma && D().firma?.({name: firma}, cls);
-  if (z) return z;
-  if (a.logo && !firma) return `<span class="logo ${cls}"><img src="logos/${esc(a.logo)}.webp" alt="" loading="lazy" decoding="async"></span>`;
-  const t = NAME_KURZ[a.anbieter] || (a.anbieter.length > 10 ? a.anbieter.split(' ')[0] : a.anbieter);
-  return `<span class="logo mono kvg ${cls}${t.length > 7 ? ' lang' : ''}" style="--h:${hue(a.anbieter)}" aria-hidden="true">${esc(t)}</span>`;
-}
+// Anbieter ohne freies Logo: ihr Name, so wie sie ihn selbst schreiben
+const SCHILD = {'Deutsche Ärzteversicherung': 'Deutsche Ärzte', 'Die Bayerische': 'die Bayerische', 'Inter': 'INTER', 'MyLife': 'myLife'};
+const logo = (a, cls) => D().anbieterLogo(a.logo, cls) || D().namensschild(a.anbieter, cls, SCHILD[a.anbieter]);
 
 /* ---------- Seiten aufbauen ---------- */
 const TEIL = {vs: [['finder', 'Was passt zu dir?'], ['alle', 'Alle vier'], ['wissen', 'Gut zu wissen']]};

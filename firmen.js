@@ -1,4 +1,4 @@
-/* Anlage-Vergleich: Firmenlogos. Eine Tabelle für Top Movers, Aktienanleihen, Anleihen und Fonds-Positionen.
+/* Anlage-Vergleich: Firmenlogos. Eine Tabelle für Top Movers, Aktienanleihen, Anleihen, Fonds-Positionen und Versicherer.
    Aufgenommen sind nur geprüfte, frei nutzbare Logos (Quellen: docs/logos-quellen.md) und die Bank-Logos, die es auf der Seite schon gibt.
    Wer hier fehlt, bekommt weiter seine Buchstaben. */
 (() => {
@@ -1387,6 +1387,37 @@ weltbank||Weltbank, IDA (Weltbankgruppe), International Bank for Reconstruction 
 boersestuttgart||Boerse Stuttgart, Boerse Stuttgart Commodities
 werderbremen||Werder Bremen
 zf||ZF, ZF Friedrichshafen, ZF Europe
+# 196
+europa||Europa Versicherung
+hannoversche||Hannoversche
+lv1871||LV 1871
+nuernberger||Nürnberger Versicherung
+stuttgarter||Stuttgarter Versicherung
+continentale||Continentale Versicherung
+# 197
+alteleipziger||Alte Leipziger
+liechtensteinlife||Liechtenstein Life
+interrisk||InterRisk
+muenchenerverein||Münchener Verein
+canadalife||Canada Life
+ideal||IDEAL Versicherung
+# 198
+hdi||HDI
+baloise||Baloise
+barmeniagothaer||BarmeniaGothaer
+dialog||Dialog Versicherung
+swisslife||Swiss Life
+devk||DEVK
+# 199
+huk24||HUK24
+wgv||WGV
+dela||DELA Lebensversicherungen
+versicherungskammer||Versicherungskammer Bayern
+svsparkassen||SV SparkassenVersicherung
+# 200
+swkbank||SWK Bank
+fondsdepotbank||Fondsdepot Bank
+bausparkassemainz||Bausparkasse Mainz, BKM
 `;
 
 /* ---------- Namen vergleichen ---------- */
@@ -1462,5 +1493,10 @@ function firma(o, cls) {
 // Logo oder Buchstaben, für Listen ohne eigene Buchstaben
 const firmaZeichen = (o, cls) => firma(o, cls) || `<span class="logo mono ${esc(cls)}" style="--h:${farbe(o?.name)}" aria-hidden="true">${esc(buchstaben(o?.name))}</span>`;
 
-Object.assign(D(), {firma, firmaZeichen});
+// Logo eines Anbieters, wie es in seinen Angaben steht: „fa:Name“ meint einen Namen aus der Tabelle, alles andere eine Datei in logos/
+const anbieterLogo = (logo, cls) => { const name = /^fa:(.+)/.exec(logo || '')?.[1]; return name ? firma({name}, cls) : logo ? `<span class="logo ${esc(cls)}"><img src="logos/${esc(logo)}.webp" alt="" loading="lazy" decoding="async"></span>` : ''; };
+// Ohne Logo steht der Name in der Kachel, wenn nötig in zwei Zeilen
+const namensschild = (name, cls, text = name) => `<span class="logo mono kvg schild ${esc(cls)}${text.length > 7 ? ' lang' : ''}" style="--h:${farbe(name)}" aria-hidden="true">${esc(text)}</span>`;
+
+Object.assign(D(), {firma, firmaZeichen, anbieterLogo, namensschild});
 })();

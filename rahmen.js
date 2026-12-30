@@ -439,9 +439,6 @@ const GELD = {
   rbetrag: {max: 1e6, chips: [1e3, 1e4, 25e3, 5e4, 1e5]},
   srate: {max: 5000, chips: [25, 50, 100, 250, 500]},
   vbetrag: {max: 1e6, chips: [1e3, 1e4, 25e3, 5e4, 1e5]},
-  bsum: {min: 1e4, max: 5e5, chips: [2e4, 5e4, 1e5, 2e5]},
-  brate: {max: 2000, chips: [50, 100, 200, 500]},
-  bein: {max: 1e5, chips: [1e3, 5e3, 1e4, 2e4]},
 };
 Object.assign(GELD, window.anlageGeld || {});
 window.anlageGeld = GELD;  // andere Bereiche tragen ihre Felder hier ein

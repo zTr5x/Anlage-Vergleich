@@ -14,7 +14,7 @@ const text = (p, id) => p.evaluate(id => {
   const li = document.getElementById('bsr-' + id), b = li?.querySelector('button.bsk');
   if (b && b.getAttribute('aria-expanded') !== 'true') b.click();
   const d = document.getElementById('bsd-' + id);
-  return d ? {text: d.innerText, links: [...d.querySelectorAll('.bsn a')].map(a => a.href), steuer: !!d.querySelector('[id^=stx-bs-]')} : null;
+  return d ? {text: d.innerText, links: [...d.querySelectorAll('.bsn a')].map(a => a.href), rechner: d.querySelectorAll('.stx, .inf').length} : null;
 }, id);
 // Tarife der Landesbausparkassen mit Riester-Variante (neu nur bis 31.12.2026)
 const LBS_R = ['lbs-ht-home-l', 'lbs-ht-home-m', 'lbs-ht-home-xl', 'lbs-nw-fin-10v1', 'lbs-nw-fin-10v2', 'lbs-nw-fin-15v1', 'lbs-nw-fin-15v2', 'lbs-nw-fin-spezial',
@@ -40,11 +40,13 @@ const summe = async (p, v) => { await p.fill('#bsum', String(v)); await p.waitFo
     await summe(p, 50000);
     const xp = await text(p, 'sh-xp'), wr = await text(p, 'bhw-wr1');
     ok('wahlzuteilung_sichtbar', /schon ab 25 % Guthaben/.test(xp.text) && /6,66 ‰/.test(xp.text), xp.text.slice(0, 900));
-    ok('riester_variante_mit_frist', /Auch als Wohn-Riester \(WP\), neu nur noch bis 23\.12\.2026/.test(xp.text) && xp.steuer, xp.text.slice(0, 900));
+    ok('riester_variante_mit_frist', /Auch als Wohn-Riester \(WP\), neu nur noch bis 23\.12\.2026/.test(xp.text), xp.text.slice(0, 900));
+    // Steuer- und Inflationsrechner stehen nur oben im Rechner, nicht in jeder Zeile
+    ok('keine_rechner_in_den_zeilen', xp.rechner === 0 && wr.rechner === 0, JSON.stringify([xp.rechner, wr.rechner]));
     ok('riester_tarif_frist', /Neue Verträge gibt es nur noch bis 31\.12\.2026/.test(wr.text), wr.text.slice(0, 900));
     ok('riester_kontogebuehr', /Kontogebühr\s*12\s€ im Jahr/.test(wr.text), wr.text.slice(0, 900));
-    // Riester wird erst im Ruhestand besteuert: kein Abgeltungsteuer-Rechner, dafür ein Satz mit Quelle
-    ok('riester_steuer', !wr.steuer && /erst im Ruhestand/.test(wr.text) && wr.links.some(l => /finanztip\.de/.test(l)), JSON.stringify([wr.steuer, wr.links, wr.text.slice(-500)]));
+    // Riester wird erst im Ruhestand besteuert: ein Satz mit Quelle (dass der Abgeltungsteuer-Rechner fehlt, prüft bausparrechner.test.js)
+    ok('riester_steuer', /erst im Ruhestand/.test(wr.text) && wr.links.some(l => /finanztip\.de/.test(l)), JSON.stringify([wr.links, wr.text.slice(-500)]));
     const f = await p.evaluate(() => { const b = document.querySelector('.bsfoerd'); return {t: b.innerText, l: [...b.querySelectorAll('a')].map(a => a.href)}; });
     ok('foerderung_reform', /31\. Dezember 2026/.test(f.t) && /Eigenheimrente/.test(f.t) && f.l.some(l => /bundesfinanzministerium\.de|deutsche-rentenversicherung\.de/.test(l)), JSON.stringify(f).slice(0, 900));
     await p.click('label[for=bz-riester]');

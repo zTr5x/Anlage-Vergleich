@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path');
 const QUELLE = path.join(__dirname, '..', '..');
 const ZIEL = '/tmp/claude-0/s/621507983099/scratchpad/site7';
-const DATEIEN = ['index.html', 'aa.js', 'aktien.js', 'anleihen.js', 'bauspar.js', 'darlehen.js', 'edelmetall.js',
+const DATEIEN = ['index.html', 'aa.js', 'aktien.js', 'anleihen.js', 'bauspar.js', 'bauspar-rechnen.js', 'darlehen.js', 'edelmetall.js',
   'festgeld.js', 'firmen.js', 'flug.js', 'fonds.js', 'inflation.js', 'krypto.js', 'rahmen.js', 'rente-rechnen.js', 'rente.js', 'start.js', 'steuer.js', 'vergleich.js',
   'versicherung-rechnen.js', 'versicherung-teile.js', 'versicherung.js', 'vorsorge-rechnen.js', 'vorsorge.js', 'wahlfeld.js'];
 for (const f of DATEIEN) fs.copyFileSync(path.join(QUELLE, f), path.join(ZIEL, f));

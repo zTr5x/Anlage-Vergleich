@@ -1,8 +1,12 @@
 // Bausparen, Landesbausparkassen: Rechnung gegen die amtlichen Beispiele, Bundesland, Bonus, Gebühren, Finder, Suche.
 process.env.EXPORT = process.env.EXPORT_ANL || 'live-export-anl';
 const {seite, datei, ok, ende} = require('./hilfe');
-const setze = async (p, bs, rate, ein) => {  // rate '' heißt: Regelsparbeitrag
-  for (const [id, v] of [['#bsum', bs], ['#brate', rate], ['#bein', ein]]) await p.fill(id, String(v));
+const setze = async (p, bs, rate, ein) => {  // im Rechner, danach richtet sich die Liste; rate '' heißt: laut Anbieter
+  for (const [id, v] of [['#bsum', bs], ['#bein', ein]]) await p.fill(id, String(v));
+  await p.evaluate(rate => {
+    if (rate === '') { document.querySelector('label[for=bsm-tarif]').click(); return; }
+    const e = document.getElementById('brate'); e.value = rate; e.dispatchEvent(new Event('input', {bubbles: true}));
+  }, rate);
   await p.waitForTimeout(450);
 };
 // Zeilen der Details als {Name: Wert}; dazu Hinweise und Links
@@ -122,6 +126,9 @@ const LBS = i => i.startsWith('lbs-');
     const fuss = await p.evaluate(() => { const L = [...document.querySelectorAll('footer [data-fuer~=bauspar]')]; return {t: L.map(e => e.textContent).join(' '), l: L.flatMap(e => [...e.querySelectorAll('a')].map(a => a.href))}; });
     ok('fusstext', !/sind nicht dabei/.test(fuss.t) && !/Kontogebühren, Förderung und Steuern sind nicht/.test(fuss.t) && /Kontogebühr/.test(fuss.t)
       && ['lbs-sued/tarife', 'lbs-nordwest/tarife', 'lbs-nordost/tarife', 'lbs-ht/tarife', 'lbs-saar/tarife-saar'].every(u => fuss.l.includes('https://www.lbs.de/unternehmen/bausparkassen/' + u)), JSON.stringify(fuss).slice(0, 900));
+    // … und der Rechner ist erklärt: was „schnellstmöglich“ heißt, womit bei BHW gerechnet wird, woher Sondertilgung und Bewertungszahl stammen
+    ok('fusstext_rechner', /[Ss]chnellstmöglich/.test(fuss.t) && /40\s%/.test(fuss.t) && /BHW/.test(fuss.t) && /50\s%/.test(fuss.t)
+      && ['https://www.bausparkassen.de/bausparen/bauspar-lexikon/', 'https://www.finanztip.de/bausparvertrag/bewertungszahl-bausparvertrag/'].every(u => fuss.l.includes(u)), JSON.stringify(fuss).slice(0, 2200));
     // Suche: Kasse und Bundesland; der Treffer öffnet den Tarif, auch wenn gerade ein anderes Land gewählt ist
     const S = await p.evaluate(() => window.anlage.bsvSuche(['lbs', 'bayern']).map(x => { const d = document.createElement('div'); d.innerHTML = x.html; return d.textContent; }));
     ok('suche_lbs_bayern', S.length === 5 && S.slice(0, 4).every(t => /LBS Süd/.test(t)) && /Alle 6 Bauspartarife von LBS Süd/.test(S[4]), JSON.stringify(S));

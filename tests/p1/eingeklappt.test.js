@@ -24,6 +24,7 @@ const BEREICHE = [
   ['edelmetalle', 'em', p => p.evaluate(() => document.getElementById('emaus').hidden), async p => /^Vor Steuern gerechnet\. Klapp unten den Steuerrechner auf/.test(await text(p, '#emaus'))],
   ['krypto', 'kr', p => p.evaluate(() => document.getElementById('kraus').hidden), async p => /^Vor Steuern gerechnet\. Klapp unten den Steuerrechner auf/.test(await text(p, '#kraus'))],
   ['aktien', 'ak', p => p.evaluate(() => document.getElementById('akaus').hidden), async p => /^Vor Steuern gerechnet\. Klapp unten den Steuerrechner auf/.test(await text(p, '#akaus'))],
+  ['bausparen', 'bs', async () => true, async () => true],  // rechnet oben immer vor Steuern
 ];
 
 const LAEUFE = {
@@ -141,7 +142,7 @@ const LAEUFE = {
   },
 };
 
-// In den Zeilen der Listen (Anleihen und Festgeld haben die Rechner nur oben): bleibt beim Sortieren offen, nach dem Zuklappen der Zeile ist der Rechner wieder zu
+// In den Zeilen der Listen (Anleihen, Festgeld und Bausparen haben die Rechner nur oben): bleibt beim Sortieren offen, nach dem Zuklappen der Zeile ist der Rechner wieder zu
 async function zeilen(hash, liste, k, sort) {
   const s = await seite({hash: '#' + hash, w: 1280, h: 900, warte: 2600}, RUHIG), p = s.page;
   // die erste Zeile mit beiden Rechnern
@@ -178,7 +179,7 @@ async function zeilen(hash, liste, k, sort) {
   ok(k + '_zeile_neu_auf_zu', z.da.includes(da[0]) && !z.offen.length && !z.uneins.length, kurz([da, z]));
   await s.zu(k);
 }
-for (const [hash, liste, k, sort] of [['bausparen', '#bsl', 'bs', 'bssort'], ['aktienanleihen', '#aal', 'aa', 'aasort']])
+for (const [hash, liste, k, sort] of [['aktienanleihen', '#aal', 'aa', 'aasort']])
   LAEUFE['zeilen_' + k] = () => zeilen(hash, liste, k, sort);
 
 (async () => {

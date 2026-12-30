@@ -140,8 +140,10 @@ const LAEUFE = {
 
   async bausparen() {
     const s = await seite({hash: '#bausparen', w: 1280, h: 900, warte: 1900}, RUHIG), p = s.page;
-    const li = await zeileAuf(p, '#v-bauspar li[id^=bsr-]'), id = await p.evaluate(li => document.querySelector(`#${li} .inf`)?.id || '', li);
-    if (id && await oeffnen(p, 'bausparen', id, id.replace(/^inf-/, 'stx-'))) {
+    // Der Kasten gehört zum Vertrag im Rechner; dieselben Zahlen stehen in der Zeile dieses Vertrags
+    const li = await p.evaluate(() => 'bsr-' + document.getElementById('bsbest').dataset.id), id = 'inf-bs';
+    await zeileAuf(p, '#' + li);
+    if (await oeffnen(p, 'bausparen', id, 'stx-bs')) {
       const d = await zeilen(p, `#${li} .bsd`), x = await lies(p, id), ein = zahl(d['Eingezahlt bis dahin']), bis = /nach (.*)$/.exec(d['Zuteilung'])[1];
       ok('bausparen_ende', x.anlage.konto === 'Auf dem Bausparkonto: ' + d['Guthaben bei Zuteilung'] && x.anlage.name === 'Bausparvertrag', kurz([d['Guthaben bei Zuteilung'], x.anlage]));
       ok('bausparen_dauer', x.kopf === `Nach ${bis}, in heutiger Kaufkraft`, kurz([d['Zuteilung'], x.kopf]));
@@ -149,18 +151,20 @@ const LAEUFE = {
       ok('bausparen_hinweis', /Abschlussgebühr/.test(x.hin) && /Darlehen/.test(x.hin) && !SCHLIMM.test(x.alles), x.hin);
       const g = await grafik(p, id);
       ok('bausparen_grafik', g?.linien.length === 3, kurz(g));
-    } else if (!id) ok('bausparen_kasten_da', false, 'kein Kasten in ' + li);
-    // jeder Tarif: Der Verlauf endet beim Guthaben, das in der Zeile steht (auch mit Bonus, Riester, langer Sparzeit)
+    }
+    // jeder Tarif, im Rechner gewählt: Der Verlauf endet beim Guthaben, das in seiner Zeile steht (auch mit Bonus, Riester, langer Sparzeit)
     const alle = await p.evaluate(async () => {
       const g = s => String(s ?? '').replace(/[\u00a0\s]+/g, ' ').trim(), n = s => Number((/([\d.]+)/.exec(s) || [])[1]?.replace(/\./g, '')), falsch = [];
       let da = 0;
+      const k = document.getElementById('inf-bs'), h = document.getElementById('bsang');
       for (const li of document.querySelectorAll('#v-bauspar li[id^=bsr-]')) {
         const b = li.querySelector('button.bsk'); if (b.getAttribute('aria-expanded') !== 'true') b.click();
+        h.value = li.id.slice(4); h.dispatchEvent(new Event('change', {bubbles: true}));
         await new Promise(r => setTimeout(r, 60));
-        const d = Object.fromEntries([...li.querySelectorAll('.bsd dt')].map(x => [g(x.textContent), g(x.nextElementSibling?.textContent)])), k = li.querySelector('.inf'), v = d['Guthaben bei Zuteilung'];
-        if (!v) { if (k) falsch.push(li.id + ' Kasten ohne Zuteilung'); continue; }
+        const d = Object.fromEntries([...li.querySelectorAll('.bsd dt')].map(x => [g(x.textContent), g(x.nextElementSibling?.textContent)])), v = d['Guthaben bei Zuteilung'];
+        if (!v) continue;  // BHW: Dort rechnet der Rechner mit einer Annahme
         da++;
-        if (k && !k.classList.contains('auf')) { k.querySelector('.infk').click(); await new Promise(r => setTimeout(r, 30)); }
+        if (!k.classList.contains('auf')) { k.querySelector('.infk').click(); await new Promise(r => setTimeout(r, 30)); }
         const x = g(k?.querySelector('.infs[data-s=anlage] small')?.textContent), extra = n(d['Bonus dazu'] || d['Bonus'] || '') || 0;
         const w = n(x.replace(/^.*: /, ''));
         if (!(Math.abs(w - n(v)) <= 1.01 || Math.abs(w - n(v) - extra) <= 1.01)) falsch.push(`${li.id}: ${x} statt ${v} ${JSON.stringify(d).slice(0, 200)}`);

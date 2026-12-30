@@ -3159,9 +3159,14 @@ window.anlageStaende.push({stand: () => 0, setzen() { for (const k in pos) delet
       if (neu) h.dispatchEvent(new Event('change', {bubbles: true}));
     }
     q.addEventListener('focus', () => q.select());
-    q.addEventListener('click', () => { if (!offen()) { auf(false); q.select(); requestAnimationFrame(() => { if (document.activeElement === q) q.select(); }); } });
+    // Chrome hebt beim Loslassen der Maus eine Markierung wieder auf. Darum wird nach dem Klick genau einmal nachmarkiert: beim nächsten
+    // Bild oder beim ersten Tastendruck. Kommt der Druck auf einem langsamen Gerät zuerst, geht so kein Buchstabe verloren
+    let frisch = false;
+    const markieren = () => { if (frisch && document.activeElement === q) q.select(); frisch = false; };
+    q.addEventListener('click', () => { if (!offen()) { auf(false); q.select(); frisch = true; requestAnimationFrame(markieren); } });
     q.addEventListener('input', () => { if (document.activeElement === q) { act = 0; auf(true); } });
     q.addEventListener('keydown', e => {
+      markieren();
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         if (!offen()) { auf(false); return; }

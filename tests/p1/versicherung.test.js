@@ -326,6 +326,18 @@ const LAEUFE = {
     // Zurück zum Sparen passt die Sofortrente nicht mehr
     await stell(p, 'rv', {wie: 'monat'});
     ok('andere_art_loest', (await feld()).wert === '', kurz(await feld()));
+    // Auf einem langsamen Rechner wird schon getippt, bevor die Seite das nächste Bild zeichnet: Kein Buchstabe geht verloren
+    await p.evaluate(() => { const bild = window.requestAnimationFrame; window.requestAnimationFrame = f => setTimeout(() => bild(f), 200); });
+    for (const wo of ['von_woanders', 'schon_im_feld']) {
+      await p.click('#rv-angq'); await p.keyboard.type('al'); await p.waitForTimeout(450); await p.keyboard.type('te');
+      f = await feld();
+      ok('getipptes_bleibt_' + wo, f.text === 'alte' && /^Alte Leipziger/.test(f.zeilen[0]?.t), kurz([f.text, f.zeilen.slice(0, 3)]));
+      await p.keyboard.press('Escape');
+    }
+    // Ein zweiter Klick ins offene Feld setzt nur die Schreibmarke: Der Text bleibt zum Verbessern stehen
+    await p.click('#rv-angq'); await p.waitForTimeout(450); await p.keyboard.type('alte leipzig'); await p.waitForTimeout(100);
+    await p.click('#rv-angq'); await p.waitForTimeout(450); await p.keyboard.press('End'); await p.keyboard.type('er');
+    ok('zweiter_klick_behaelt_text', (await feld()).text === 'alte leipziger', kurz(await feld()));
     await s.zu('auswahl');
   },
   async rechner_lv() {

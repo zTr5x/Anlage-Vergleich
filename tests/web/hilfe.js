@@ -60,6 +60,8 @@ async function oeffnen(opts = {}) {
     const schlimm = log.filter(l => /^(PAGEERROR|CSP|DIALOG)/.test(l));
     if (schlimm.length) melde(name + '_ohne_fehler', false, schlimm.join(' | '));
     if (fremd.length) melde(name + '_nur_eigene_anfragen', false, [...new Set(fremd)].join(' '));
+    // Anfragen, die ein Test umleitet, können noch unterwegs sein: Sie dürfen beim Schließen nichts mehr melden
+    await page.unrouteAll({behavior: 'ignoreErrors'});
     await ctx.close();
   };
   return s;

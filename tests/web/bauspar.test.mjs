@@ -230,12 +230,17 @@ test('Finder: höchste Rate später', () => {
 });
 
 test('schnellstmöglich ist auch schnell gerechnet', () => {
-  // gemessen wird die Rechenzeit, nicht die Uhr: Neben den anderen Tests ist der Rechner sonst nur scheinbar langsam
-  let n = 0;
-  const t0 = process.cpuUsage().user;
-  for (let i = 0; i < 20; i++) for (const t of alle) { B.schnell(t, passt(t) + 1000 * i, 0); n++; }
-  const je = (process.cpuUsage().user - t0) / 1000 / n;
-  assert.ok(je < 3, je.toFixed(1) + ' ms je Tarif');
+  // Gezählt werden die durchgerechneten Monate (jeder liest einmal den Guthabenzins), nicht die Zeit: Die hängt von der Maschine ab
+  const je = [];
+  for (const t of alle) for (const i of [0, 7, 40]) {
+    const z = {...t}; let n = 0;
+    Object.defineProperty(z, 'gz', {enumerable: true, get() { n++; return t.gz; }});
+    B.schnell(z, passt(t) + 1000 * i, 0);
+    je.push(n);
+  }
+  const mittel = Math.round(je.reduce((s, n) => s + n, 0) / je.length);
+  assert.ok(mittel > 100 && mittel < 6000, mittel + ' Monate je Tarif');
+  assert.ok(Math.max(...je) < 15000, 'höchstens ' + Math.max(...je));
 });
 
 test('Finder: so viel im Monat wie gewählt', () => {

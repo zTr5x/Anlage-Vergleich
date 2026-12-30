@@ -115,15 +115,15 @@ function tilge(r, wunsch) {
 const rund = v => v > 100 ? Math.ceil(v / 5) * 5 : v;  // krumme Beträge spart niemand
 const kurz = (t, bs, rate, ein, bis = LANGE) => { const r = kopf(t, bs, rate, ein); if (!r.weg && r.mgEur != null) sparen(r, bis, true); return r; };
 // Kleinste Rate in vollen Euro, mit der der Vertrag nach höchstens „monate“ Monaten zugeteilt wird. Das Guthaben darf dabei nicht über die Bausparsumme wachsen
-function mindest(t, bs, ein, monate) {
+// nahe: ungefähr diese Rate wird es sein, von dort aus wird in größer werdenden Schritten gesucht (spart die meisten Rechnungen)
+function mindest(t, bs, ein, monate, nahe = 1) {
   const lauf = R => kurz(t, bs, R, ein, monate), da = R => lauf(R).zut <= monate;
   const voll = Math.ceil(bs / Math.max(1, Math.min(monate, LANGE) - (t.warte || 0)) * 1.2) + 1;
-  if (da(0)) return 0;
-  let a = 0, b = 1;
-  while (b < voll && !da(b)) { a = b; b *= 2; }
-  if (!da(b)) return null;
+  let b = Math.max(1, Math.min(voll, Math.round(nahe))), a = -1, schritt = Math.max(1, b >> 4);
+  if (da(b)) { while (a < 0 && b > 0) { const m = Math.max(0, b - schritt); if (da(m)) b = m; else a = m; schritt *= 2; } }
+  else { do { if (b >= voll) return null; a = b; b = Math.min(voll, b + schritt); schritt *= 2; } while (!da(b)); }
   while (b - a > 1) { const m = (a + b) >> 1; if (da(m)) b = m; else a = m; }
-  return lauf(b).guthaben < bs ? b : null;
+  return b === 0 || lauf(b).guthaben < bs ? b : null;
 }
 const noetig = (t, bs, ein, monate) => { const r = ok(t.mg) ? mindest(t, bs, ein, monate) : null; return r === null ? null : rund(r); };
 // So viel im Monat, dass der Vertrag so früh wie möglich zugeteilt wird und trotzdem noch REST Prozent als Darlehen bleiben. Nie langsamer als laut Anbieter
@@ -136,8 +136,8 @@ function schnell(t, bs, ein) {
   let v = null;
   if (!reg.weg) {
     const grenze = Math.max((100 - REST) / 100 * bs, reg.guthaben || 0, kurz(t, bs, 0, ein).guthaben || 0);
-    const passt = T => { const R = mindest(t, bs, ein, T); return R !== null && kurz(t, bs, R, ein, T).guthaben <= grenze ? R : null; };
-    let a = r0(t), b = reg.zut || LANGE;
+    let a = r0(t), b = reg.zut || LANGE, da = [b, reg.rate];  // da: letzter Treffer, je früher, desto höher die Rate
+    const passt = T => { const R = mindest(t, bs, ein, T, da[1] * Math.pow(da[0] / T, 1.4)); if (R !== null) da = [T, R]; return R !== null && kurz(t, bs, R, ein, T).guthaben <= grenze ? R : null; };
     if (passt(b) !== null) {
       while (b - a > 1) { const m = (a + b) >> 1; if (passt(m) !== null) b = m; else a = m; }
       for (let x = b - 1; x >= Math.max(1, b - 3); x--) if (passt(x) !== null) b = x;  // die Grenze springt mit den vollen Monaten

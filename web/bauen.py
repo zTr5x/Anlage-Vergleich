@@ -11,6 +11,8 @@
   und je Dokument <sammlung>/<id>.json; Kursverläufe (kurse, fondsinfo, emkurse, krkurse) nur einzeln
 - schreibt version.json: wann gebaut wurde (daran merkt eine offene Seite, dass es Neues gibt) und wann die Daten
   zuletzt geholt wurden (steht unten auf der Seite)
+- hängt an die Adressen der Skripte und CSS-Dateien eine Version (?v=…): Cloudflare lässt Browser sie bis zu vier Stunden
+  behalten, die Seite selbst nicht, und nach einem Update passte sonst beides nicht zusammen
 - schreibt _headers mit den Prüfsummen der eingebetteten Skripte (Content-Security-Policy ohne 'unsafe-inline')
 
 Nur Standardbibliothek.
@@ -43,6 +45,7 @@ SAMMLUNGEN = ("angebote", "meta", "news", "log", "fonds", "fondsinfo", "kurse", 
 NUR_EINZELN = {"kurse", "fondsinfo", "emkurse", "krkurse"}
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$")
 INLINE = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S)
+ADRESSE = re.compile(r'(<(?:script|link)\b[^>]*\b(?:src|href)=")([^"?#:]+\.(?:js|css))(?=")')
 TZ = ZoneInfo("Europe/Berlin")
 
 
@@ -73,6 +76,27 @@ def umbauen(html: str) -> str:
 def skript_hashes(html: str) -> list:
     return ["'sha256-" + base64.b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode() + "'"
             for s in INLINE.findall(html)]
+
+
+def _kurz(*dateien: Path) -> str:
+    summe = hashlib.sha256()
+    for p in dateien:
+        summe.update(p.read_bytes())
+    return summe.hexdigest()[:10]
+
+
+def versionieren(aus: Path) -> None:
+    """Version an jede Adresse eines Skripts oder einer CSS-Datei; die der nachgeladenen Logo-Pakete (firmen.js) ans <html>."""
+    for seite in aus.rglob("*.html"):
+        def mit(m):
+            datei = aus / m[2].lstrip("/") if m[2].startswith("/") else seite.parent / m[2]
+            if not datei.is_file():
+                raise BauFehler(f"{seite.name}: {m[2]} fehlt")
+            return f"{m[1]}{m[2]}?v={_kurz(datei)}"
+        html = ADRESSE.sub(mit, seite.read_text(encoding="utf-8"))
+        if seite == aus / "index.html":
+            html = html.replace(' data-ort="web">', f' data-ort="web" data-logos="{_kurz(*sorted((aus / "logos").glob("*.css")))}">', 1)
+        seite.write_text(html, encoding="utf-8")
 
 
 def _json(pfad: Path, daten) -> None:
@@ -137,6 +161,7 @@ def baue(stand: Path, aus: Path, quelle: Path = REPO) -> dict:
     for von, nach in WEB:
         (aus / nach).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(quelle / "web" / von, aus / nach)
+    versionieren(aus)
     anzahl = daten_schreiben(stand, aus)
     bericht, geholt = Path(stand) / "bericht.json", None
     if bericht.is_file():

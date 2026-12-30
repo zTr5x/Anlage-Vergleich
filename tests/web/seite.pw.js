@@ -82,6 +82,12 @@ const ANSICHTEN = {start: '#start', tagesgeld: '#tagesgeld', festgeld: '#festgel
       return (da && r > 40) || `Logo nicht da (Breite ${r})`;
     });
 
+    // Skripte und CSS nur mit Version in der Adresse: Sonst nimmt der Browser nach einem Update noch Stunden die alten
+    await pruefe('adressen_mit_version', async () => {
+      const L = await p.evaluate(() => performance.getEntriesByType('resource').map(e => new URL(e.name)).filter(u => u.origin === location.origin && /\.(js|css)$/.test(u.pathname)).map(u => u.pathname + u.search));
+      const ohne = L.filter(x => !/\?v=[0-9a-f]{10}$/.test(x));
+      return L.length < 25 || !L.some(x => x.startsWith('/logos/firmen-')) ? 'nur ' + L.length + ' Dateien gesehen' : ohne.length ? ohne.slice(0, 5).join(' ') : true;
+    });
     await pruefe('claude_teile_versteckt', async () => {
       const r = await p.evaluate(() => ['section[aria-labelledby=ekh]', '#pruefbox', '#pruefen', 'section.snews', 'section[aria-labelledby=mnh]']
         .map(sel => { const l = document.querySelectorAll(sel); return [sel, l.length, l.length ? getComputedStyle(l[0]).display : '-']; }));

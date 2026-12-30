@@ -6,13 +6,14 @@
    (tg, fg, bs, fd, ak, an, aa, em, kr), f ist die Farbe 0 bis 4 und bleibt, wenn andere Einträge gehen.
 
    Teil 2: Die Seite #vergleich mit Suche, Karten, „Was bringt es?“ in Euro, Fragen und Eckdaten. Was sie zeigt, liefert jeder
-   Bereich selbst: window.anlage.tgVgl, fgVgl, bsvVgl, fdVgl, akVgl, anVgl, aaVgl, emVgl, krVgl, je (Kennung ohne Kürzel, {A: Betrag, J: Jahre}).
+   Bereich selbst: window.anlage.tgVgl, fgVgl, bsvVgl, fdVgl, akVgl, anVgl, aaVgl, emVgl, krVgl, je (Kennung ohne Kürzel, {A: Betrag, J: Jahre,
+   p: angenommene Wertentwicklung in % im Jahr, sie gilt ab mehr als 10 Jahren für alles mit Kurs: So weit reicht kein Rückblick}).
    Antwort: undefined, solange Daten laden; null, wenn es das Produkt nicht mehr gibt; sonst
      name, kurz, art          Texte für Karte und Zeilen
      logo(cls), zeig()        HTML des Logos; öffnet das Produkt in seinem Bereich
      zahl {v, t}              die wichtigste Zahl und was sie bedeutet
      ertrag {summe, jahre, art, wie, steuer} oder null, dann steht in warum der Grund
-                              art: 'fest' zugesagt, 'offen' veränderlich, 'max' höchstens, 'rueck' Rückblick; steuer: Angaben für steuer.js
+                              art: 'fest' zugesagt, 'offen' veränderlich, 'max' höchstens, 'rueck' Rückblick, 'annahme' mit p gerechnet; steuer: Angaben für steuer.js
      warn [Text, …]           worauf man achten muss
      fragen {zusage, sicher, frei, kosten, steuer}   je [kurz, Erklärung, Quelle? [Name, Adresse]]
      daten [[Name, Wert], …]  Eckdaten
@@ -192,12 +193,13 @@ const ARTEN = {
   offen: ['kann sich ändern', 'gerechnet mit dem Zins von heute'],
   max: ['höchstens', 'nur wenn es gut ausgeht, sonst weniger oder ein Verlust'],
   rueck: ['Rückblick', 'so war es bisher'],
+  annahme: ['Annahme', 'gerechnet mit der Wertentwicklung, die du oben einstellst'],
 };
 
 // Betrag, Dauer und ob nach Steuern; feld ist der getippte Betrag, 0 heißt leer
-const RKEY = 'anlageVergleichRechnung', DAUERN = [1, 3, 5, 10];
+const RKEY = 'anlageVergleichRechnung', DAUERN = [1, 3, 5, 10, 20, 30, 40], PMAX = 12;
 const WARTEN = 10000;  // so lange „Wird geladen …“, danach der Hinweis, dass etwas fehlt
-const ANFANG = Object.freeze({A: 10000, J: 5, netto: false});
+const ANFANG = Object.freeze({A: 10000, J: 5, netto: false, p: 6});
 const S = {...ANFANG, feld: 0, beispiel: false, seit: new Map(), auf: new Set()};  // seit: Kennung → lädt seit; auf: aufgeklappte Fragen
 {
   let r = null;
@@ -205,14 +207,15 @@ const S = {...ANFANG, feld: 0, beispiel: false, seit: new Map(), auf: new Set()}
   if (ok(r?.A) && r.A > 0) S.A = Math.min(r.A, 1e9);
   if (DAUERN.includes(r?.J)) S.J = r.J;
   S.netto = r?.netto === true;
+  if (ok(r?.p) && r.p >= 0 && r.p <= PMAX) S.p = r.p;
   S.feld = S.A;
 }
-const merken = () => { try { localStorage.setItem(RKEY, JSON.stringify({A: S.A, J: S.J, netto: S.netto})); } catch {} };
+const merken = () => { try { localStorage.setItem(RKEY, JSON.stringify({A: S.A, J: S.J, netto: S.netto, p: S.p})); } catch {} };
 const sichtbar = () => window.anlageZiel?.v === 'vergleich';
 
 function fakten(key) {
   const f = D()[bereich(key)[0]];
-  try { return f ? f(key.slice(key.indexOf(':') + 1), {A: S.A, J: S.J}) : undefined; }
+  try { return f ? f(key.slice(key.indexOf(':') + 1), {A: S.A, J: S.J, p: S.p}) : undefined; }
   catch (e) { console.error('Vergleich', key, e); return undefined; }  // ein einzelner Fehler soll nicht die ganze Seite anhalten
 }
 // „5 Jahre“, „1,8 Jahre“, „11 Monate“, „20 Tage“; dativ für „in …“
@@ -285,7 +288,7 @@ function bringt(R) {
       : `<span class="vdw ohne">${esc(r.f.warum)}</span>`)})));
   const da = Object.keys(ARTEN).filter(a => Z.some(z => z.e?.art === a));
   $('vleg').innerHTML = da.map(a => `<li><i data-art="${a}"></i><span><b>${ARTEN[a][0]}:</b> ${ARTEN[a][1]}</span></li>`).join('');
-  $('vbnote').textContent = [da.includes('rueck') ? 'Vergangene Wertentwicklung sagt nichts Sicheres über die Zukunft: Es kann mehr, weniger oder ein Verlust werden.' : '',
+  $('vbnote').textContent = [da.includes('annahme') ? 'Die Annahme ist keine Vorhersage: Es kann mehr, weniger oder ein Verlust werden.' : '', da.includes('rueck') ? 'Vergangene Wertentwicklung sagt nichts Sicheres über die Zukunft: Es kann mehr, weniger oder ein Verlust werden.' : '',
     Z.some(z => /^(fd|an|aa|(em|kr):[A-Z])/.test(z.r.e.key) && z.e) ? 'Ordergebühren und Depotkosten deiner Bank sind nicht eingerechnet.' : ''].filter(Boolean).join(' ');
   $('vsteuer').hidden = !an;
   $('vsttext').textContent = `Nach Steuern heißt: mit Abgeltungsteuer und Soli${st.kirche ? `, ${st.satz}${NB}% Kirchensteuer` : ''} und ${euro(st.frei)} Freibetrag im Jahr`
@@ -326,6 +329,7 @@ function seite() {
   $('vplatz').textContent = !n ? '' : n >= MAX ? 'Mehr als fünf passen nicht nebeneinander. Entferne eine, wenn du eine andere dazunehmen willst.' : n === MAX - 1 ? 'Noch ein Platz frei.' : `Noch ${['', '', 'zwei', 'drei', 'vier'][MAX - n]} Plätze frei.`;
   $('vhin').hidden = !S.beispiel;
   $('vnetto').checked = S.netto;
+  $('vann').hidden = !(S.J > 10 && L.some(e => /^(fd|em|kr):/.test(e.key)));
   const R = L.map(e => ({e, c: farbe(e.key), f: fakten(e.key)}));
   for (const r of R) {
     if (r.f !== undefined) { S.seit.delete(r.e.key); continue; }
@@ -342,7 +346,7 @@ function seite() {
   bringt(G);
   achtung(G);
   fragen(G);
-  D().fondsTeil?.(S.A, S.J);
+  D().fondsTeil?.(S.A, S.J, S.p);
   clearTimeout(warteT);
   if (R.some(r => r.f === undefined && !r.lang)) warteT = setTimeout(seite, WARTEN);
 }
@@ -375,6 +379,7 @@ $('vbetrag').addEventListener('input', () => {
 });
 $('vbetrag').addEventListener('blur', () => { if (S.feld > 0) $('vbetrag').value = NF[0].format(Math.round(S.A)); });
 $('vjahre').addEventListener('change', e => { S.J = Number(e.target.value); merken(); bald(); });
+$('vann').addEventListener('input', e => { if (e.target.id === 'vannahme') { S.p = Number(e.target.value); merken(); bald(); } });
 $('vnetto').addEventListener('change', e => { S.netto = e.target.checked; merken(); bald(); });
 $('vstein').addEventListener('click', () => window.anlageRahmen?.einstellungen('esteuer'));
 $('vkarten').addEventListener('click', e => {
@@ -408,17 +413,19 @@ document.addEventListener('anlage-daten', bald);
 document.addEventListener('anlage-steuer', bald);
 // Alles zurücksetzen (Rädchen in der Seitenleiste): die Liste, der Balken unten und was auf der Seite eingestellt ist
 (window.anlageStaende ||= []).push({
-  stand: () => ({L, A: S.A, J: S.J, netto: S.netto, auf: [...S.auf], beispiel: S.beispiel, frisch}),
+  stand: () => ({L, A: S.A, J: S.J, netto: S.netto, p: S.p, auf: [...S.auf], beispiel: S.beispiel, frisch}),
   setzen(x) {
     x ||= {L: [], ...ANFANG, auf: [], beispiel: false, frisch: false};
     L = sauber(x.L); frisch = x.frisch;
-    Object.assign(S, {A: x.A, J: x.J, netto: x.netto, feld: x.A, auf: new Set(x.auf), beispiel: x.beispiel});
+    Object.assign(S, {A: x.A, J: x.J, netto: x.netto, p: x.p, feld: x.A, auf: new Set(x.auf), beispiel: x.beispiel});
     felder(); merken(); schreiben(); zeigen();
   },
 });
 window.anlageVergleich = {hinweis, knopf, hat, setzen, liste: () => L.map(e => ({...e})), farbe, kuerze, satz, schutz, weich};
-const felder = () => { $('vbetrag').value = NF[0].format(Math.round(S.A)); $('vj-' + S.J).checked = true; };
+const felder = () => { $('vbetrag').value = NF[0].format(Math.round(S.A)); $('vj-' + S.J).checked = true; window.anlageRegler.setzen('vannahme', S.p); };
 function start() {
+  $('vann').innerHTML = window.anlageRegler.html({id: 'vannahme', name: 'Angenommene Wertentwicklung im Jahr', min: 0, max: PMAX, step: .5, wert: S.p, text: v => NF[v % 1 ? 1 : 0].format(v) + NB + '%',
+    marken: [0, 3, 6, 9, 12].map(v => [v, v + NB + '%']), unten: '<p class="cnote">Der Rückblick reicht nur zehn Jahre. Darüber rechnen wir Fonds, Edelmetalle und Krypto mit deiner Annahme, vor Kosten. Für Anleihen- und Geldmarktfonds nimmst du besser weniger.</p>'});
   felder();
   D().suchfeld?.({inp: 'vsuche', box: 'vsbox', ul: 'vsliste', note: 'vsnote', wrap: 'vs', pre: 'vso-', vgl: {dauer: () => S.J, waehle: dazu}});
   schreiben(); ausLink(window.anlageZiel); zeigen();

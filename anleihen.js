@@ -251,7 +251,7 @@ const logo = (a, cls) => {
 
 /* ---------- Zustand ---------- */
 // gr '' heißt alle Herausgeber; zeig: so viele Zeilen der Liste R sind zu sehen; vorn: gezielt geöffnete Anleihe, sie steht dann ganz oben
-const S = {doc: null, gr: 'bund', lz: '3', art: '', rt: 'mit', ra: '', fb: '', pf: '', bl: '', em: '', land: '', sort: 'rendite', betrag: 10000, offen: new Set(), zeig: TOP, vorn: '', R: [],
+const S = {doc: null, gr: '', lz: '', art: '', rt: 'mit', ra: '', fb: '', pf: '', bl: '', em: '', land: '', sort: 'rendite', betrag: 10000, offen: new Set(), zeig: TOP, vorn: '', R: [],
   gebaut: false, fehler: '', da: false, fertig: new Set(), ziel: null, held: null};
 window.anlageAnfang(S, ['gr', 'lz', 'art', 'rt', 'ra', 'fb', 'pf', 'bl', 'em', 'land', 'sort', 'betrag', 'offen', 'zeig', 'vorn'], wieder => {
   if (!wieder && istDa()) ausAdresse(window.anlageZiel);
@@ -261,8 +261,11 @@ window.anlageAnfang(S, ['gr', 'lz', 'art', 'rt', 'ra', 'fb', 'pf', 'bl', 'em', '
 try {
   const x = JSON.parse(localStorage.getItem(SKEY) || 'null');
   if (x && typeof x === 'object') {
-    if (WAHL.some(g => g[0] === x.gr)) S.gr = x.gr;
-    if (LZ.some(l => l[0] === x.lz)) S.lz = x.lz;
+    // ohne „v“ stammt der Eintrag aus der Zeit, als die Seite mit „Bund“ und „1 bis 3 Jahre“ anfing: das hat niemand gewählt
+    if (x.v >= 2) {
+      if (WAHL.some(g => g[0] === x.gr)) S.gr = x.gr;
+      if (LZ.some(l => l[0] === x.lz)) S.lz = x.lz;
+    }
     if (ARTEN.some(z => z[0] === x.art)) S.art = x.art;
     if (RTF.some(z => z[0] === x.rt)) S.rt = x.rt;
     if (RAF.some(z => z[0] === x.ra)) S.ra = x.ra;
@@ -275,7 +278,7 @@ try {
     if (ok(x.betrag) && x.betrag > 0 && x.betrag <= 1e9) S.betrag = x.betrag;
   }
 } catch {}
-const speichern = () => { try { localStorage.setItem(SKEY, JSON.stringify({gr: S.gr, lz: S.lz, art: S.art, rt: S.rt, ra: S.ra, fb: S.fb, pf: S.pf, bl: S.bl, em: S.em, land: S.land, sort: S.sort, betrag: S.betrag})); } catch {} };
+const speichern = () => { try { localStorage.setItem(SKEY, JSON.stringify({v: 2, gr: S.gr, lz: S.lz, art: S.art, rt: S.rt, ra: S.ra, fb: S.fb, pf: S.pf, bl: S.bl, em: S.em, land: S.land, sort: S.sort, betrag: S.betrag})); } catch {} };
 (window.anlageGeld ||= {}).anbetrag = {max: 1e6, chips: [1e3, 5e3, 1e4, 25e3, 5e4]};
 const geld = el => { const s = String(el?.value || '').replace(/[^\d,]/g, '').replace(',', '.'); return s === '' ? null : Math.max(0, Number(s) || 0); };
 const fmt = v => v == null ? '' : nf(0).format(Math.round(v));
@@ -730,7 +733,8 @@ function zeile(a) {
     + (mitAuf ? fk('k4', esc(pkt(a.auf)), 'Aufschlag zum Bund') : fk('k4', esc(rt ? rt.kurz : '–'), 'Rating'))
     + `</span>${CHEV}</button><div class="bsd" id="${did(a.isin)}"${auf ? '' : ' hidden'}>${auf ? details(a) : ''}</div></li>`;
 }
-const dl = rows => rows.filter(z => z && z[1] != null && z[1] !== '').map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+// jede Zeile teilt sich den Platz selbst auf: So passt „Bundesschatzanweisung“ neben „Art“
+const dl = rows => rows.filter(z => z && z[1] != null && z[1] !== '').map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
 function details(a) {
   const r = rechne(a, S.betrag), P = r.P, rt = a.rt;
   const fuer = [['Nennwert', geldText(r.N)], [`Kaufpreis (Kurs ${kurs(a.kurs)})`, eur2(r.kosten)], r.stzB > 0 ? ['Stückzinsen', eur2(r.stzB)] : null,
@@ -753,7 +757,7 @@ function details(a) {
     : '<p class="anrp">Keine Einlage: Gerät eine Bank in Schieflage, kann die Aufsicht ihre ungesicherten Anleihen herabsetzen oder in Eigenkapital umwandeln (Bail-in).</p>';
   const ri = risiko(a.auf);
   if (a.gruppe !== 'bund' && ri) risk += `<p class="anrp anauf">${meter(ri)}<span>Risikoaufschlag <b>${esc(pkt(a.auf))}</b> (${esc(ri.t)}) gegenüber Bundeswertpapieren mit gleicher Restlaufzeit.</span></p>`;
-  if (ok(a.mdur) && a.mdur > 0.05) risk += `<p class="anrp">Steigen die Marktzinsen um einen Prozentpunkt, fällt der Kurs um etwa ${esc(nf(1).format(a.mdur))} %.</p>`;
+  if (ok(a.mdur) && a.mdur > 0.05) risk += `<p class="anrp">Steigen die Marktzinsen um einen Prozentpunkt, fällt der Kurs um etwa ${esc(nf(1).format(a.mdur))}${NB}%.</p>`;
   const qu = [...(rt ? rt.quellen.map(q => [q.u, q.t]) : []), ...(a.gruppe === 'bank' ? [BAIL, ...(a.pfand && a.land === 'DE' ? [PFGES] : [])] : [])];
   if (qu.length) risk += `<p class="anrq">${qu.map(quelle).join('')}</p>`;
   const pfadBox = `<div class="bsb anpb"><h4>Kurs bis zur Rückzahlung</h4><div class="chart anpfad" id="anp-${esc(a.isin)}"></div>`
@@ -769,10 +773,8 @@ function details(a) {
     ja: 'Pfandbrief: abgesichert durch Kredite der Bank, die dafür getrennt geführt werden, meist auf Immobilien oder an den Staat.'}[a.pfand]);
   if (a.gruen) hin.push('Grünes Bundeswertpapier: Der Bund setzt das Geld für klimafreundliche Ausgaben ein. Zu jedem gibt es ein herkömmliches mit gleichem Kupon und gleicher Fälligkeit.');
   if (a.gruppe !== 'bund' && ri && ri.i >= 3) hin.push('Hoher Risikoaufschlag: Der Markt sieht ein deutlich höheres Ausfallrisiko als bei sicheren Emittenten. Hohe Rendite heißt hier hohes Risiko.');
-  const stx = ST() ? ST().markup('stx-an-' + a.isin, steuerOpt(r)) : '';
-  const inf = IN() ? IN().markup('inf-an-' + a.isin, inflOpt(r)) : '';
   return `<div class="bsg"><div class="bsb anfuer"><h4>Für ${esc(eur0(S.betrag))}</h4><dl>${dl(fuer)}</dl></div><div class="bsb"><h4>Anleihe</h4><dl>${dl(anl)}</dl></div>`
-    + `<div class="bsb anrisk"><h4>Risiko</h4>${risk}</div>${pfadBox}</div>${stx}${inf}`
+    + `<div class="bsb anrisk"><h4>Risiko</h4>${risk}</div>${pfadBox}</div>`
     + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : '')
     + `<p class="fglinks">${vglKnopf(a)}<a href="https://www.comdirect.de/inf/anleihen/${esc(a.isin)}" target="_blank" rel="noopener">Kurs und Chart bei comdirect ›</a></p>`;
 }

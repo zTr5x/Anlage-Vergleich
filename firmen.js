@@ -1447,7 +1447,8 @@ function hole(n) {
   geholt.add(n);
   const l = document.createElement('link');
   l.rel = 'stylesheet';
-  l.href = `logos/firmen-${n}.css`;
+  const v = document.documentElement.dataset.logos;  // nur auf der öffentlichen Seite (web/bauen.py): sonst bliebe nach einem Update das alte Paket im Browser
+  l.href = `logos/firmen-${n}.css${v ? '?v=' + v : ''}`;
   l.onerror = () => { geholt.delete(n); l.remove(); };
   document.head.append(l);
 }

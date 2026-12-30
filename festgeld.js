@@ -51,13 +51,13 @@ function web(a) {
 }
 const testLink = a => typeof a.testLink === 'string' && /^https:\/\/www\.biallo\.de\/[^\s"'<>]*$/.test(a.testLink) ? a.testLink : null;
 function logo(a, cls) {
-  if (D().tgLogo) return D().tgLogo({id: tgId(a), bank: a.bank}, cls);
+  if (D().tgLogo) return D().tgLogo({id: tgId(a), bank: a.bank, land: a.land}, cls);
   return `<span class="logo mono ${cls}" aria-hidden="true">${esc(String(a.bank).slice(0, 2).toUpperCase())}</span>`;
 }
 
 const S = {doc: null, orte: new Map(), da: false, fehler: '', betrag: 10000, lz: 12, ort: '', art: '', sort: 'zins', sicher: '', ohneNeu: false, abzug: false,
-  hb: '', offen: new Set(), alle: false, gebaut: false};
-window.anlageAnfang(S, ['betrag', 'lz', 'ort', 'art', 'sort', 'sicher', 'ohneNeu', 'abzug', 'hb', 'offen', 'alle'], () => {
+  hb: '', wahl: '', offen: new Set(), alle: false, gebaut: false};  // wahl: Angebot im Rechner, '' = automatisch das beste
+window.anlageAnfang(S, ['betrag', 'lz', 'ort', 'art', 'sort', 'sicher', 'ohneNeu', 'abzug', 'hb', 'wahl', 'offen', 'alle'], () => {
   speichern(); S.gebaut = false;  // baut sich beim nächsten Zeigen neu auf
   if (window.anlageZiel?.v === 'festgeld') liste();
 });
@@ -72,9 +72,10 @@ try {
     if (SICHER.some(z => z[0] === x.sicher)) S.sicher = x.sicher;
     S.ohneNeu = x.ohneNeu === true; S.abzug = x.abzug === true;
     if (typeof x.hb === 'string' && x.hb.length < 120) S.hb = x.hb;
+    if (typeof x.wahl === 'string' && x.wahl.length < 80) S.wahl = x.wahl;
   }
 } catch {}
-const speichern = () => { try { localStorage.setItem(SKEY, JSON.stringify({betrag: S.betrag, lz: S.lz, ort: S.ort, art: S.art, sort: S.sort, sicher: S.sicher, ohneNeu: S.ohneNeu, abzug: S.abzug, hb: S.hb})); } catch {} };
+const speichern = () => { try { localStorage.setItem(SKEY, JSON.stringify({betrag: S.betrag, lz: S.lz, ort: S.ort, art: S.art, sort: S.sort, sicher: S.sicher, ohneNeu: S.ohneNeu, abzug: S.abzug, hb: S.hb, wahl: S.wahl})); } catch {} };
 (window.anlageGeld ||= {}).fgbetrag = {max: 1e6, chips: [5e3, 1e4, 25e3, 5e4, 1e5]};
 // Für den Inflationsrechner: Nach der Laufzeit wird das Geld zum gleichen Zins wieder angelegt
 function inflOpt(r) {
@@ -159,6 +160,8 @@ function ortOptionen() {
   for (const o of S.orte.values()) { if (!bez.has(o.bezirk)) bez.set(o.bezirk, []); bez.get(o.bezirk).push(o); }
   return `<option value="">Ganz Bayern</option>` + [...bez].map(([b, L]) => `<optgroup label="${esc(b)}">${L.map(o => `<option value="${esc(o.id)}"${o.id === S.ort ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</optgroup>`).join('');
 }
+// Feld mit Suche und Logos (window.anlageAuswahl)
+const suchfeld = (id, text) => `<div class="combo" id="${id}box"><span class="cbl" id="${id}Logo" aria-hidden="true"></span><input type="text" id="${id}q" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}list" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${text}"><input type="hidden" id="${id}"><ul class="lb" id="${id}list" role="listbox" aria-labelledby="${id}l" hidden></ul></div>`;
 function bauen() {
   const el = $('fg-inhalt');
   if (!el || S.gebaut) return;
@@ -168,14 +171,15 @@ function bauen() {
     <div class="card">
       <form class="controls" id="fgform" autocomplete="off" novalidate>
         <div class="ctl"><label for="fgbetrag">Betrag</label><div class="unit"><input type="text" id="fgbetrag" inputmode="numeric" autocomplete="off" value="${fmt(S.betrag)}"><span>€</span></div></div>
-        <div class="ctl"><label for="fgort">Deine Region für die Hausbanken</label><select id="fgort"><option value="">Ganz Bayern</option></select></div>
+        <div class="ctl"><label for="fgangq" id="fgangl">Welches Festgeld möchtest du?</label>
+          ${suchfeld('fgang', 'Bank, Ort oder Produkt suchen')}</div>
         <fieldset class="ctl fglzctl"><legend>Anlagedauer, Zins fest für die ganze Zeit</legend>
           <div class="seg fglz">${LZ.map(([m, t, k]) => `<input type="radio" name="fglz" id="fglz-${m}" value="${m}"${m === S.lz ? ' checked' : ''}><label for="fglz-${m}"><span class="fgl">${esc(t)}</span><span class="fgk" aria-hidden="true">${esc(k)}</span></label>`).join('')}</div>
         </fieldset>
       </form>
       <div class="result" id="fgres" aria-live="polite">
         <div class="rlogo" id="fglogo"></div>
-        <div class="kick"><span class="badge" id="fgbadge" hidden></span></div>
+        <div class="kick"><span class="badge" id="fgbadge" hidden></span><button type="button" class="linkbtn" id="fgauto" hidden>Bestes Angebot zeigen</button></div>
         <h2 id="fgbank" tabindex="-1">Festgeld-Angebote werden geladen …</h2>
         <p class="num" id="fgnum">–</p>
         <p class="sub" id="fgsub"></p>
@@ -189,9 +193,9 @@ function bauen() {
   <section class="wrap sec" aria-labelledby="fghh">
     <h2 id="fghh">Hausbank, Online-Bank oder Broker?</h2>
     <p class="lead2">Das beste Festgeld jeder Art für deinen Betrag, deine Laufzeit und deine Region.</p>
-    <div class="hbsel">
-      <label for="fghb">Deine Hausbank</label>
-      <select id="fghb"><option value="">Hausbanken im Schnitt</option></select>
+    <div class="fghbs">
+      <div class="hbsel"><label for="fgort">Deine Region</label><select id="fgort"><option value="">Ganz Bayern</option></select></div>
+      <div class="hbsel"><label for="fghbq" id="fghbl">Deine Hausbank</label>${suchfeld('fghb', 'Bank suchen')}</div>
       <p class="hint" id="fghbh"></p>
     </div>
     <div id="fgcmp"></div>
@@ -236,8 +240,20 @@ function bauen() {
   });
   form.addEventListener('change', e => {
     if (e.target.name === 'fglz') { S.lz = +e.target.value; speichern(); liste(); }
-    else if (e.target.id === 'fgort') { S.ort = e.target.value; speichern(); hbOptionen(); liste(); }
+    else if (e.target.id === 'fgang') waehle(e.target.value);
   });
+  const zeichen = (x, cls) => x.a ? logo(x.a, cls) : `<span class="logo mono ${cls}" style="--h:211">${x.v || x.z || '★'}</span>`;
+  wahlFeld = window.anlageAuswahl('fgang', wahlItems, {chip: zeichen, leer: 'Kein Festgeld gefunden.'});
+  hbFeld = window.anlageAuswahl('fghb', hbItems, {chip: zeichen, leer: 'Keine Hausbank gefunden.'});
+  $('fgres').addEventListener('click', e => {
+    const b = e.target.closest('[data-lz]');
+    if (b) laufzeit(+b.dataset.lz);
+    else if (e.target.id === 'fgauto') waehle('');
+    else return;
+    speichern(); liste();
+    $('fgbank').focus({preventScroll: true});
+  });
+  $('fgort').addEventListener('change', e => { S.ort = e.target.value; speichern(); liste(); });
   form.addEventListener('focusout', e => { if (e.target.id === 'fgbetrag') e.target.value = fmt(S.betrag); });
   $('fghb').addEventListener('change', e => { S.hb = e.target.value; speichern(); liste(); });
   $('fgart').addEventListener('change', e => { S.art = e.target.value; S.alle = false; speichern(); liste(); });
@@ -247,6 +263,8 @@ function bauen() {
   $('fgabzug').addEventListener('change', e => { S.abzug = e.target.checked; speichern(); liste(); });
   $('fgalle').addEventListener('click', () => { S.alle = true; liste(); });
   $('fgl').addEventListener('click', e => {
+    const w = e.target.closest('[data-rechner]');
+    if (w) { waehle(w.dataset.rechner); window.anlageRolle($('fgres')); $('fgbank').focus({preventScroll: true}); return; }
     const b = e.target.closest('button.bsk');
     if (!b) return;
     const id = b.dataset.id, auf = !S.offen.has(id);
@@ -263,26 +281,34 @@ function bauen() {
     const b = e.target.closest('[data-zeige]');
     if (b) zeigeAngebot(b.dataset.zeige);
   });
-  hbOptionen();
+}
+// Angebot für den Rechner oben: alle zur Wahl, die Zinsen gelten für die eingestellte Laufzeit
+let wahlFeld = null, hbFeld = null;
+const wahlItems = () => [{v: '', t: 'Bestes Angebot (automatisch)', immer: true, sub: letzte?.top ? 'zurzeit ' + letzte.top.a.bank : ''},
+  ...angebote().map(a => ({v: a.id, t: `${a.bank} – ${a.produkt}`, a, r: rechne(a, S.betrag, S.lz) ? pz(a.z[S.lz][0]) : '',
+    sub: [ART_NAME[a.art], ortText(a, true), a.neu ? gross(a.neu) : ''].filter(Boolean).join(' · '), such: 'Festgeld Sparbrief Termingeld ' + ortText(a, false)})).sort((x, y) => x.t.localeCompare(y.t, 'de'))];
+const laufzeiten = a => LZ.map(l => l[0]).filter(m => a.z?.[m]);
+function laufzeit(m) { S.lz = m; const r = $('fglz-' + m); if (r) r.checked = true; }
+function waehle(id) {
+  const a = angebote().find(x => x.id === id), hat = a ? laufzeiten(a) : [];
+  S.wahl = a ? id : '';
+  if (hat.length && !hat.includes(S.lz)) laufzeit(hat.sort((x, y) => Math.abs(x - S.lz) - Math.abs(y - S.lz))[0]);
+  speichern(); liste();
 }
 let planT = 0;
 const planen = () => { clearTimeout(planT); planT = setTimeout(liste, 120); };
 
-function hbOptionen() {
-  const sel = $('fghb');
-  if (!sel) return;
-  const banken = new Map();
+// Hausbanken der Region mit ihrem besten Zins für die eingestellte Laufzeit; die gewählte bleibt immer dabei
+function hbItems() {
+  const M = new Map();
   for (const a of angebote()) {
-    if (a.art !== 'bayern') continue;
-    if (S.ort && Array.isArray(a.orte) && !a.orte.includes(S.ort)) continue;
-    banken.set(a.bank, (banken.get(a.bank) || 0) + 1);
+    if (a.bank !== S.hb && (a.art !== 'bayern' || (S.ort && Array.isArray(a.orte) && !a.orte.includes(S.ort)))) continue;
+    const x = M.get(a.bank) || {v: a.bank, t: a.bank, a, p: 0, sub: ortText(a, true)};
+    x.p = Math.max(x.p, rechne(a, S.betrag, S.lz)?.p || 0); x.r = x.p ? pz(x.p) : '';
+    M.set(a.bank, x);
   }
-  const L = [...banken.keys()].sort((x, y) => x.localeCompare(y, 'de'));
-  if (S.hb && !banken.has(S.hb)) L.unshift(S.hb);
-  const ort = S.orte.get(S.ort)?.name;
-  sel.innerHTML = `<option value="">Hausbanken ${ort ? 'in ' + esc(ort) : 'in Bayern'} im Schnitt</option>`
-    + L.map(b => `<option${b === S.hb ? ' selected' : ''}>${esc(b)}</option>`).join('');
-  sel.value = S.hb;
+  if (S.hb && !M.has(S.hb)) M.set(S.hb, {v: S.hb, t: S.hb, a: {bank: S.hb}});
+  return [{v: '', t: `Hausbanken in ${S.orte.get(S.ort)?.name || 'Bayern'} im Schnitt`, z: 'Ø', immer: true}, ...[...M.values()].sort((x, y) => x.t.localeCompare(y.t, 'de'))];
 }
 
 // Zahl zählt sanft zum neuen Wert
@@ -297,8 +323,10 @@ function zaehle(n, v, f) {
   n._r = requestAnimationFrame(schritt);
 }
 
-function held(r, n) {
+// r: gewähltes oder bestes Angebot, platz: sein Rang unter n passenden Angeboten
+function held(r, n, platz) {
   const st = ST();
+  $('fgauto').hidden = !S.wahl || platz === 1;
   if (!r) {
     $('fgbank').textContent = !(S.betrag > 0) ? 'Bitte gib einen Betrag ein.' : S.doc ? 'Kein Angebot passt zu deiner Auswahl.' : (S.fehler || 'Festgeld-Angebote werden geladen …');
     $('fgbadge').hidden = true; $('fglogo').innerHTML = ''; $('fgnum').textContent = '–'; $('fgsub').textContent = ''; $('fgstats').innerHTML = ''; $('fginfo').innerHTML = '';
@@ -310,15 +338,23 @@ function held(r, n) {
   $('fglogo').innerHTML = logo(a, 'lg-hero');
   $('fgbank').innerHTML = `${esc(a.bank)} <span>${esc(a.produkt)}</span>`;
   const b = $('fgbadge');
-  b.textContent = n > 1 ? `Bestes von ${nf(0).format(n)} Angeboten` : 'Einziges passendes Angebot';
-  b.hidden = false;
-  const num = $('fgnum');
+  b.textContent = platz > 1 ? `Platz ${nf(0).format(platz)} von ${nf(0).format(n)}` : n > 1 ? `Bestes von ${nf(0).format(n)} Angeboten` : 'Einziges passendes Angebot';
+  b.hidden = !platz;
+  const num = $('fgnum'), box = $('fgstats');
+  info(r);
+  if (!ok(r.p) || r.weg) { st?.zeige('stx-fg', null); IN()?.zeige('inf-fg', null); }
+  if (!ok(r.p)) {
+    num.textContent = '–';
+    $('fgsub').textContent = `Für ${dauer(r.m)} gibt es dieses Festgeld nicht.`;
+    box.innerHTML = `<div class="fgandere">${laufzeiten(a).map(m => `<button type="button" class="pill ghost" data-lz="${m}">${esc(dauer(m))}</button>`).join('')}</div>`;
+    return;
+  }
   if (!num.querySelector('.fgv')) num.innerHTML = '<span class="sr">Zins im Jahr: </span><span class="fgv"></span><small>%</small>';
   zaehle(num.querySelector('.fgv'), r.p, v => nf(2).format(v));
   $('fgsub').textContent = `im Jahr, fest für ${dauer(r.m)}` + (a.neu ? ` · ${gross(a.neu)}` : '') + '.';
+  if (r.weg) { box.innerHTML = `<p class="sub">Dieses Festgeld gibt es ${r.weg === 'min' ? 'erst ab ' + esc(eur0(a.min)) : 'nur bis ' + esc(eur0(a.max))}.</p>`; return; }
   const opt = steuerOpt(r), an = !!st?.offen('stx-fg'), netto = an ? st.rechne(opt).netto : r.zins;
   const stats = [[netto, `Zinsen ${an ? 'nach' : 'vor'} Steuern in ${dauer(r.m, true)}`, eur2], [r.A + netto, 'Guthaben am Ende', eur2]];
-  const box = $('fgstats');
   if (box.children.length !== stats.length + 1) {
     box.innerHTML = stats.map(() => '<div class="stat"><b></b><span></span></div>').join('') + '<div class="stat"><b></b><span></span></div>';
   }
@@ -328,6 +364,9 @@ function held(r, n) {
   last.querySelector('span').textContent = 'Einlagensicherung ' + (a.land || '');
   st?.zeige('stx-fg', opt);
   IN()?.zeige('inf-fg', inflOpt(r));
+}
+function info(r) {
+  const a = r.a;
   const fakten = [ART_NAME[a.art], `Zinszahlung ${zahlungKurz(a, r.m)}`, a.ident ? `Kontoeröffnung per ${a.ident}-Ident` : '',
     a.abzug === true ? 'Steuer wird abgeführt' : a.abzug === false ? 'Steuer nicht automatisch' : '', ok(a.min) && a.min > 1 ? 'ab ' + eur0(a.min) : ''].filter(Boolean);
   const w = web(a), t = testLink(a);
@@ -344,7 +383,7 @@ function vergleich(R) {
   const box = $('fgcmp');
   if (!box) return;
   const ort = S.orte.get(S.ort)?.name;
-  $('fghbh').textContent = ort ? `Sparkassen, Volks- und Raiffeisenbanken mit Angeboten für ${ort} und Filialbanken.` : 'Sparkassen, Volks- und Raiffeisenbanken aus ganz Bayern und Filialbanken. Wähle oben deine Region.';
+  $('fghbh').textContent = ort ? `Sparkassen, Volks- und Raiffeisenbanken mit Angeboten für ${ort} und Filialbanken.` : 'Sparkassen, Volks- und Raiffeisenbanken aus ganz Bayern und Filialbanken. Mit deiner Region zählen nur die Angebote, die es dort gibt.';
   const gut = R.filter(r => !r.weg);
   if (!gut.length) { box.innerHTML = '<p class="leer">Für diese Auswahl gibt es gerade kein Angebot.</p>'; return; }
   const best = art => gut.filter(r => r.a.art === art).sort(SORTF.eur)[0] || null;
@@ -404,13 +443,11 @@ function details(r) {
     ['Abgeltungsteuer', a.abzug === true ? 'zieht die Bank ab' : a.abzug === false ? 'zieht die Bank nicht ab' : null],
     ['Kontoeröffnung', a.ident ? a.ident + '-Ident' : null], ['Einlagensicherung', [a.land, a.rating ? 'Rating ' + a.rating : ''].filter(Boolean).join(', ') || null],
     ['Angeboten', ortText(a, false)]];
-  const st = ST() && !r.weg ? ST().markup('stx-' + did(a.id), steuerOpt(r)) : '';
-  const inf = IN() && !r.weg ? IN().markup('inf-' + did(a.id), inflOpt(r)) : '';
   const hin = [a.sicherung, a.info, ...(Array.isArray(a.hinweise) ? a.hinweise : [])].filter(x => typeof x === 'string' && x);
   const w = web(a), t = testLink(a);
-  const links = [vglKnopf(r), bankLink(a, w), t && `<a href="${esc(t)}" target="_blank" rel="noopener">Test und Bedingungen bei biallo.de ›</a>`].filter(Boolean);
+  const links = [vglKnopf(r), `<button type="button" class="linkbtn" data-rechner="${esc(a.id)}">Oben im Rechner zeigen</button>`, bankLink(a, w), t && `<a href="${esc(t)}" target="_blank" rel="noopener">Test und Bedingungen bei biallo.de ›</a>`].filter(Boolean);
   return `<div class="bsg"><div class="bsb"><h4>Für dich</h4><dl>${dl(fuer)}</dl></div><div class="bsb"><h4>Bedingungen</h4><dl>${dl(bed)}</dl></div>${zinsen}</div>`
-    + st + inf + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : '')
+    + (hin.length ? `<ul class="bsn">${hin.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : '')
     + (links.length ? `<p class="fglinks">${links.join('')}</p>` : '');
 }
 
@@ -444,8 +481,14 @@ function liste() {
   }
   const L = R.filter(r => passt(r.a)), gut = L.filter(r => !r.weg).sort(SORTF[S.sort] || SORTF.zins), weg = L.filter(r => r.weg).sort(SORTF.zins);
   const top = S.sort === 'zins' || S.sort === 'eur' ? gut[0] : [...gut].sort(SORTF.eur)[0];
-  letzte = {A, m, gut};
-  held(top || null, gut.length);
+  letzte = {A, m, gut, top};
+  if (S.wahl && !angebote().some(a => a.id === S.wahl)) { S.wahl = ''; speichern(); }
+  $('fgang').value = S.wahl;
+  const eigen = S.wahl ? R.find(r => r.a.id === S.wahl) || {a: angebote().find(a => a.id === S.wahl), A, m} : null;
+  const reihenfolge = S.sort === 'zins' || S.sort === 'eur' ? gut : [...gut].sort(SORTF.eur);
+  held(A > 0 ? eigen || top || null : null, gut.length, eigen ? reihenfolge.indexOf(eigen) + 1 : top ? 1 : 0);
+  $('fghb').value = S.hb;
+  wahlFeld?.show(); hbFeld?.show();
   vergleich(R.filter(r => passt(r.a, 'art')));
   zaehler(R);
   // Vorgaben aus dem Admin (nur öffentliche Seite): Angeheftete zuerst; Bestwert oben und Vergleich bleiben objektiv
@@ -455,7 +498,7 @@ function liste() {
   $('fgalle').hidden = gut.length <= zeig.length;
   $('fgalle').textContent = `Alle ${nf(0).format(gut.length)} Angebote anzeigen`;
   const banken = new Set(gut.map(r => r.a.bank)).size;
-  $('fgcount').textContent = gut.length ? `${nf(0).format(gut.length)} ${gut.length === 1 ? 'Angebot' : 'Angebote'} von ${nf(0).format(banken)} ${banken === 1 ? 'Bank' : 'Banken'} · Zinsen vor Steuern für ${eur0(A)} in ${dauer(m, true)}` : '';
+  $('fgcount').textContent = gut.length ? `${nf(0).format(gut.length)} ${gut.length === 1 ? 'Angebot' : 'Angebote'} von ${nf(0).format(banken)} ${banken === 1 ? 'Bank' : 'Banken'}${S.ort ? ' · Hausbanken nur für ' + S.orte.get(S.ort)?.name : ''} · Zinsen vor Steuern für ${eur0(A)} in ${dauer(m, true)}` : '';
   const t = [];
   if (weg.length) t.push(`${weg.length} ${weg.length === 1 ? 'weiteres Angebot passt' : 'weitere Angebote passen'} nicht zu ${eur0(A)} (Mindest- oder Höchstbetrag).`);
   if (ohneLz) t.push(`${ohneLz} ${ohneLz === 1 ? 'Angebot gibt' : 'Angebote gibt'} es nicht für ${dauer(m)}.`);
@@ -501,7 +544,7 @@ function zeigeAngebot(id, p) {
   const a = angebote().find(x => x.id === id);
   if (a) {
     if (S.art && a.art !== S.art) { S.art = ''; const r = $('fga-alle'); if (r) r.checked = true; }
-    if (S.ort && Array.isArray(a.orte) && !a.orte.includes(S.ort)) { S.ort = ''; $('fgort').value = ''; hbOptionen(); }
+    if (S.ort && Array.isArray(a.orte) && !a.orte.includes(S.ort)) { S.ort = ''; $('fgort').value = ''; }
     if (!passt(a)) { S.sicher = ''; S.ohneNeu = false; S.abzug = false; $('fgsicher').value = ''; $('fgneu').checked = false; $('fgabzug').checked = false; }
     if (ok(a.min) && S.betrag < a.min) { S.betrag = a.min; $('fgbetrag').value = fmt(S.betrag); }
     if (ok(a.max) && a.max > 0 && S.betrag > a.max) { S.betrag = a.max; $('fgbetrag').value = fmt(S.betrag); }
@@ -611,7 +654,7 @@ async function verbinde() {
       if (S.ort && !S.orte.has(S.ort)) S.ort = '';
       if (S.gebaut) { $('fgort').innerHTML = ortOptionen(); $('fgort').value = S.ort; }
     } else if (S.da) { S.doc = null; S.fehler = 'Gerade sind keine Festgeld-Angebote gespeichert.'; }
-    hbOptionen(); liste(); kachel();
+    liste(); kachel();
     document.dispatchEvent(new CustomEvent('anlage-daten', {detail: 'fg'}));
   }, () => { clearTimeout(timer); S.fehler = 'Die Festgeld-Angebote konnten nicht geladen werden.'; liste(); });
 }

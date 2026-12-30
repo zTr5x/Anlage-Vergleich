@@ -61,13 +61,13 @@ const SCHLIMM = /undefined|\bNaN\b|\bnull\b|\[object|Infinity|\$\{|–\s*€/;
 // Fakten für den Vergleich: prüft in der Seite jedes Produkt eines Bereichs (alle = {tg: [ids], fd: [isins] …}) auf Vollständigkeit und saubere Texte
 const faktenPruefen = (p, alle) => p.evaluate(({alle, schlimm}) => {
   const S = new RegExp(schlimm), NAME = {tg: 'tgVgl', fg: 'fgVgl', bs: 'bsvVgl', fd: 'fdVgl', aa: 'aaVgl', em: 'emVgl', an: 'anVgl', ak: 'akVgl', kr: 'krVgl', av: 'avVgl', vs: 'vsVgl'};
-  const FRAGEN = ['zusage', 'sicher', 'frei', 'kosten', 'steuer'], ARTEN = ['fest', 'offen', 'max', 'rueck'], out = {};
+  const FRAGEN = ['zusage', 'sicher', 'frei', 'kosten', 'steuer'], ARTEN = ['fest', 'offen', 'max', 'rueck', 'annahme'], out = {};
   const text = (v, n) => typeof v === 'string' && v.trim() === v && v.length > 0 && v.length <= n && !S.test(v) && !/ {2}|\.\.(?!\.)| [.,;:!?](?!\d)|,,/.test(v);
   for (const [a, L] of Object.entries(alle)) {
     const f = window.anlage[NAME[a]], o = out[a] = {n: L.length, da: 0, fehlt: 0, laedt: 0, fehler: []};
     const nein = (id, w, x) => { if (o.fehler.length < 6) o.fehler.push(`${id}: ${w} ${JSON.stringify(x) ?? ''}`.slice(0, 260)); else o.mehr = (o.mehr || 0) + 1; };
     if (typeof f !== 'function') { o.fehler.push('Funktion fehlt'); continue; }
-    for (const id of L) for (const [A, J] of [[10000, 5], [500, 1], [250000, 10], [10000, 3]]) {
+    for (const id of L) for (const [A, J] of [[10000, 5], [500, 1], [250000, 10], [10000, 3], [10000, 40]]) {
       let x; try { x = f(id, {A, J}); } catch (e) { nein(id, 'wirft', String(e)); break; }
       if (x === undefined) { o.laedt++; break; }
       if (x === null) { o.fehlt++; break; }

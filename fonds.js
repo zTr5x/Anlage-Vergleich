@@ -1143,7 +1143,7 @@ const VOR = {1: ['vor einem Jahr', 'der letzten 12 Monate'], 3: ['vor 3 Jahren',
 const vFarbe = f => VGL().farbe(vglKey(f.isin));
 const vFonds = () => VGL().liste().filter(e => e.key.startsWith('fd:')).map(e => S.fonds.get(e.key.slice(3))).filter(Boolean);
 const chk = '<svg class="vchk" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l2.9 2.9 6.1-6.6"/></svg>';
-function fondsTeil(A, J) {
+function fondsTeil(A, J, p) {
   const box = $('vfonds'), fs = vFonds();
   if (!box) return;
   const key = fs.length < 2 ? '' : fs.map(f => f.isin + (f.h || '') + vFarbe(f)).join();
@@ -1159,11 +1159,12 @@ function fondsTeil(A, J) {
     if (key) vChart(fs);
   }
   if (!key) return;
-  vUnterschied(fs, A, J);
+  vUnterschied(fs, A, J, p);
   vTabelle(fs, A);
 }
 // der Abstand zwischen dem besten und dem schwächsten Fonds im Rückblick und die Kosten für die Zukunft
-function vUnterschied(fs, A, J) {
+function vUnterschied(fs, A, J, p) {
+  if (J > 10) { vLang(fs, A, J, p); return; }
   const [vor, letzte] = VOR[J];
   const mit = fs.map(f => ({f, end: ok(perfVon(f, 'y' + J)) ? A * (1 + perfVon(f, 'y' + J) / 100) : null})).filter(r => r.end != null).sort((a, b) => b.end - a.end);
   const hi = mit[0], lo = mit[mit.length - 1];
@@ -1171,18 +1172,29 @@ function vUnterschied(fs, A, J) {
     : hi.end - lo.end < 1 ? `Mit <b>${esc(eur0(A))}</b> ${vor} hättest du heute bei allen Fonds fast gleich viel.`
     : `Mit <b>${esc(eur0(A))}</b> ${vor} angelegt hättest du heute im <a href="${href(hi.f.isin)}">${esc(kn(hi.f))}</a> <b class="vdplus">${esc(eur0(hi.end - lo.end))} mehr</b> als im <a href="${href(lo.f.isin)}">${esc(kn(lo.f))}</a>.`;
   // Kosten für die Zukunft: 10 Jahre, 5 % Rendite, mit Ausgabeaufschlag
-  const ko = fs.map(f => ({f, k: ok(f.ter) ? kosten(f, A, 10, .05, true).weniger : null})).filter(r => r.k != null);
-  let kText = '';
-  if (ko.length >= 2) {
-    const ks = ko.slice().sort((a, b) => a.k - b.k), g = ks[0], t = ks[ks.length - 1];
-    const km = Math.max(...ko.map(r => r.k), 1);
-    kText = `<h4 class="vdh3">Was dich die Kosten in den nächsten 10 Jahren kosten</h4>
-      <p class="rtext">${t.k - g.k >= 1 ? `Beim <a href="${href(g.f.isin)}">${esc(kn(g.f))}</a> gehen dir rund <b>${esc(eur0(g.k))}</b> an Kosten verloren, beim <a href="${href(t.f.isin)}">${esc(kn(t.f))}</a> rund <b>${esc(eur0(t.k))}</b>. Das sind <b class="vdplus">${esc(eur0(t.k - g.k))}</b> Unterschied.` : 'Die Kosten sind bei allen Fonds fast gleich.'}</p>
-      <ol class="vdbars vdk">${ko.map(({f, k}) => `<li class="${vFarbe(f)}"><span class="vdn"><i class="key ${vFarbe(f)}"></i>${esc(kn(f))}</span><span class="vdt" role="img" aria-label="${esc(`${kn(f)}: ${eur0(k)} Kosten in 10 Jahren`)}"><i class="vdc" style="width:${Math.max(0.8, k / km * 100).toFixed(2)}%"></i></span><span class="vdv"><b>${esc(eur0(k))}</b><small>${esc(pz(f.ter))} pro Jahr${f.aa > 0 ? ' + ' + esc(pz(f.aa, f.aa % 1 ? 2 : 0)) + ' Aufschlag' : ''}</small></span></li>`).join('')}</ol>`;
-  }
+  const kText = vKosten(fs, A, 10, .05);
   $('vderg').innerHTML = `<p class="vdkopf">${kopf}</p>
     ${kText}
     <p class="cnote">Gerechnet mit der tatsächlichen Wertentwicklung ${letzte}, vor Steuern, Ausschüttungen wieder angelegt. Die laufenden Kosten sind darin schon abgezogen, ein Ausgabeaufschlag nicht. Die Kosten für die nächsten 10 Jahre sind mit 5 % Rendite pro Jahr geschätzt. Vergangene Wertentwicklung sagt nichts über die Zukunft.</p>`;
+}
+// Kosten je Fonds als Balken: der Rest an Geld, der ohne sie da wäre
+function vKosten(fs, A, J, r) {
+  const ko = fs.map(f => ({f, k: ok(f.ter) ? kosten(f, A, J, r, true).weniger : null})).filter(x => x.k != null);
+  if (ko.length < 2) return '';
+  const ks = ko.slice().sort((a, b) => a.k - b.k), g = ks[0], t = ks[ks.length - 1], km = Math.max(...ko.map(x => x.k), 1);
+  return `<h4 class="vdh3">Was dich die Kosten in ${J > 10 ? J : `den nächsten ${J}`} Jahren kosten</h4>
+      <p class="rtext">${t.k - g.k >= 1 ? `Beim <a href="${href(g.f.isin)}">${esc(kn(g.f))}</a> gehen dir rund <b>${esc(eur0(g.k))}</b> an Kosten verloren, beim <a href="${href(t.f.isin)}">${esc(kn(t.f))}</a> rund <b>${esc(eur0(t.k))}</b>. Das sind <b class="vdplus">${esc(eur0(t.k - g.k))}</b> Unterschied.` : 'Die Kosten sind bei allen Fonds fast gleich.'}</p>
+      <ol class="vdbars vdk">${ko.map(({f, k}) => `<li class="${vFarbe(f)}"><span class="vdn"><i class="key ${vFarbe(f)}"></i>${esc(kn(f))}</span><span class="vdt" role="img" aria-label="${esc(`${kn(f)}: ${eur0(k)} Kosten in ${J} Jahren`)}"><i class="vdc" style="width:${Math.max(0.8, k / km * 100).toFixed(2)}%"></i></span><span class="vdv"><b>${esc(eur0(k))}</b><small>${esc(pz(f.ter))} pro Jahr${f.aa > 0 ? ' + ' + esc(pz(f.aa, f.aa % 1 ? 2 : 0)) + ' Aufschlag' : ''}</small></span></li>`).join('')}</ol>`;
+}
+// 20 Jahre und mehr: Alle Fonds entwickeln sich in der Rechnung gleich, der Unterschied kommt nur von den Kosten
+function vLang(fs, A, J, p) {
+  const mit = fs.filter(f => ok(f.ter)).map(f => ({f, end: kosten(f, A, J, p / 100, true).mit})).sort((a, b) => b.end - a.end), hi = mit[0], lo = mit[mit.length - 1];
+  const kopf = mit.length < 2 ? 'Für diesen Vergleich fehlen die Kosten der Fonds.'
+    : hi.end - lo.end < 1 ? `Aus <b>${esc(eur0(A))}</b> wird nach ${J} Jahren bei allen Fonds fast gleich viel.`
+    : `Aus <b>${esc(eur0(A))}</b> wird nach ${J} Jahren im <a href="${href(hi.f.isin)}">${esc(kn(hi.f))}</a> <b class="vdplus">${esc(eur0(hi.end - lo.end))} mehr</b> als im <a href="${href(lo.f.isin)}">${esc(kn(lo.f))}</a>, nur wegen der Kosten.`;
+  $('vderg').innerHTML = `<p class="vdkopf">${kopf}</p>
+    ${vKosten(fs, A, J, p / 100)}
+    <p class="cnote">Gerechnet mit ${esc(pz(p, p % 1 ? 1 : 0))} Wertentwicklung im Jahr für alle Fonds, vor Steuern. Davon gehen die laufenden Kosten und am Anfang der volle Ausgabeaufschlag ab. Das ist eine Annahme, keine Vorhersage.</p>`;
 }
 function vTabelle(fs, A) {
   const box = $('vtab');
@@ -1370,7 +1382,7 @@ const BEWEGT = {aktien: 'Der Kurs schwankt mit der Börse. Am Ende kannst du meh
   rohstoffe: 'Der Kurs folgt den Rohstoffpreisen und kann stark steigen und fallen.', offen: 'Der Preis hängt an den Mieten und am Wert der Gebäude. Werden sie niedriger bewertet, fällt er.',
   sonst: 'Der Preis hängt am Wert der Immobilien und Fonds, in die er anlegt.'};
 // undefined: lädt noch, null: gibt es nicht mehr
-function vglFakten(isin, {A, J}) {
+function vglFakten(isin, {A, J, p: ann = 6}) {
   const V = VGL(), f = S.fonds.get(isin);
   if (!f) return S.da ? null : undefined;
   const a = immoArt(f), stopp = rueckgabe(f), alt = zuAlt(f.stand), tf = teilfrei(f), v = Math.round(tf * 100), etf = f.typ === 'ETF';
@@ -1385,8 +1397,9 @@ function vglFakten(isin, {A, J}) {
     name: f.kurz2 || f.kurz || f.name, kurz: V.kuerze(kn(f), 60), art: [typText(f), artKurz(f), ['offen', 'sonst'].includes(a) ? '' : REGION[f.region]].filter(Boolean).join(' · '), logo: cls => logo(f, cls),
     zeig: () => { location.hash = href(isin); },
     zahl: lang ? {v: pct(f.pa['y' + lang]), t: lang === 1 ? 'im letzten Jahr' : `im Jahr, letzte ${lang} Jahre`} : {v: pz(f.ter), t: 'laufende Kosten im Jahr'},
-    ertrag: ok(p) ? {summe: A * p / 100, jahre: J, art: 'rueck', wie: `${pct(p)} ${zeit(J)}${fremd ? `, gerechnet in ${fremd}` : ''}${agio ? `. Der Ausgabeaufschlag von ${agio} beim Kauf ist nicht abgezogen` : ''}`, steuer: {teilfrei: tf}} : null,
-    warum: alt ? `Die Zahlen dieses Fonds sind vom ${dmy(f.stand)} und damit zu alt für einen Vergleich.`
+    ertrag: J > 10 ? (ok(f.ter) ? {summe: kosten(f, A, J, ann / 100, true).mit - A, jahre: J, art: 'annahme', wie: `${pz(ann, ann % 1 ? 1 : 0)} im Jahr, davon gehen ${pz(f.ter)} laufende Kosten ab${agio ? ` und beim Kauf der Ausgabeaufschlag von ${agio}` : ''}`, steuer: {teilfrei: tf}} : null)
+      : ok(p) ? {summe: A * p / 100, jahre: J, art: 'rueck', wie: `${pct(p)} ${zeit(J)}${fremd ? `, gerechnet in ${fremd}` : ''}${agio ? `. Der Ausgabeaufschlag von ${agio} beim Kauf ist nicht abgezogen` : ''}`, steuer: {teilfrei: tf}} : null,
+    warum: J > 10 ? 'Zu diesem Fonds fehlen die laufenden Kosten.' : alt ? `Die Zahlen dieses Fonds sind vom ${dmy(f.stand)} und damit zu alt für einen Vergleich.`
       : `Es gibt noch keine Zahlen für ${J === 1 ? 'ein Jahr' : J + ' Jahre'}${jung ? `: Der Fonds ist erst seit dem ${dmy(f.auflage)} am Markt` : ''}.`,
     warn: [stopp ? `${stopp.text.replace(/\.$/, '')} (Stand ${stopp.stand}).` : '', fremd && ok(p) ? `Die Wertentwicklung ist in ${fremd} gerechnet. In Euro kann sie anders ausfallen.` : ''].filter(Boolean),
     fragen: {

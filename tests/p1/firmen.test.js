@@ -41,7 +41,7 @@ const ungenutzt = [...inPaketen.filter(x => !inTabelle.includes(x)), ...alle.fil
 ok('tabelle_dateien', inTabelle.length > 0 && inTabelle.length === inPaketen.length && !fehlt.length && !ungenutzt.length, `fehlt=${fehlt.slice(0, 8)} ungenutzt=${ungenutzt.slice(0, 8)}`);
 // Klein genug, dass eine Liste mit zehn Logos schnell da ist. Eine Fassung des Artifacts darf höchstens 512 Dateien haben, gut 150 davon sind keine Logos.
 const zuGross = [...pakete].flatMap(([n, L]) => [...L.filter(x => x.bild.length > 24e3).map(x => x.id), ...(L.length > 6 || L.reduce((a, x) => a + x.bild.length, 0) > 60e3 ? ['Paket ' + n] : [])]);
-ok('dateien_klein', !zuGross.length && alle.length <= 350, `${alle.length} Dateien in logos/ ` + zuGross.join(' '));
+ok('dateien_klein', !zuGross.length && alle.length <= 380, `${alle.length} Dateien in logos/ ` + zuGross.join(' '));
 
 const nachIsin = new Map(T.flatMap(z => (z[1] || '').split(' ').filter(Boolean).map(i => [i, dateiVon(z[0])])));
 

@@ -102,10 +102,6 @@ const LAEUFE = {
       ok('festgeld_sagt_annahme', /Nach 3 Jahren wird das Geld in der Rechnung zum gleichen Zins neu angelegt\./.test(l.hin), l.hin);
       await wahl(p, 'fglz-12');
       ok('festgeld_neue_laufzeit_gilt', (await lies(p, 'inf-fg')).kopf.startsWith('Nach 1 Jahr,'), (await lies(p, 'inf-fg')).kopf);
-      // In einer aufgeklappten Zeile, mit dem Zins dieser Bank
-      const li = await zeileAuf(p, '#fgl > li:nth-child(3)'), id = await p.evaluate(li => document.querySelector(`#${li} .inf`)?.id || '', li), d = await zeilen(p, `#${li} .bsd`);
-      ok('festgeld_zeile_kasten', id && await davor(p, id) === id.replace(/^inf-/, 'stx-'), kurz([li, id]));
-      if (id) { await klapp(p, id); await stimmt(p, 'festgeld_zeile', id, {kopf: 'Nach 1 Jahr', name: 'Festgeld', konto: zahl(d['Guthaben am Ende']), jahre: 1}); }
       await betrag(p, 'fgbetrag', 100);
       ok('festgeld_ohne_angebot_kein_kasten', !(await lies(p, 'inf-fg')).da || /Prüf|\d/.test((await lies(p, 'inf-fg')).anlage.konto), 'steht noch da');
     }
@@ -124,9 +120,6 @@ const LAEUFE = {
       const b = await lage(), y = await lies(p, 'inf-an');
       ok('anleihe_nach_steuern', y.anlage.konto === 'Im Depot: ' + ganz(b.kauf + b.ertrag) && /nach Steuern/.test(y.hin), kurz([b, y.anlage]));
       await steuern(p, false);
-      const li = await zeileAuf(p, 'li[id^=anr-]:nth-child(2)'), id = await p.evaluate(li => document.querySelector(`#${li} .inf`)?.id || '', li), d = await zeilen(p, `#${li} .bsd`);
-      ok('anleihe_zeile_kasten', id && await davor(p, id) === id.replace(/^inf-/, 'stx-'), kurz([li, id]));
-      if (id) { await klapp(p, id); const z = await lies(p, id); ok('anleihe_zeile', z.offen && z.anlage.konto === 'Im Depot: ' + ganz(zahl(d['Du zahlst']) + zahl(d['Ertrag vor Steuern'])), kurz([z.anlage, d['Du zahlst'], d['Ertrag vor Steuern']])); }
     }
     await s.zu('anleihen');
   },

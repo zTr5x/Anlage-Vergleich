@@ -174,4 +174,19 @@ async function spaeter() {
   ok('laedt_nach', kurz(gr) === kurz(['angr-alle', 'anra-alle']) && v.zeilen.length === 15 && zahl(n.zahl) > zahl(v.zahl) + 100 && n.gr === 'angr-alle', kurz([gr, v.zahl, n.zahl]));
   await s.zu('spaeter');
 }
-Promise.all([computer(), handy(390), handy(320), spaeter()]).then(ende, e => { console.log('FAIL abbruch: ' + e.message.slice(0, 400)); process.exit(1); });
+// Beim ersten Besuch steht alles auf „Alle“. Wer schon da war, hat die alte Vorgabe (Bund, 1 bis 3 Jahre) gespeichert: Sie zählt nicht mehr, der Betrag schon.
+async function start() {
+  const wahl = p => p.evaluate(() => [document.querySelector('#anform input[name=angr]:checked')?.id, document.querySelector('#anform input[name=anlz]:checked')?.id, document.getElementById('anbetrag').value]);
+  const s = await seite({hash: '#anleihen', warte: 2400}), p = s.page;
+  const a = await wahl(p), l = await lage(p);
+  ok('start_mit_alle', kurz(a) === kurz(['angr-alle', 'anlz-alle', '10.000']) && l.titel === 'Alle Anleihen' && zahl(l.zahl) > 1500, kurz([a, l.titel, l.zahl]));
+  await p.evaluate(() => localStorage.setItem('anleihenRechner', JSON.stringify({gr: 'bund', lz: '3', art: '', rt: 'mit', ra: '', fb: '', pf: '', bl: '', em: '', land: '', sort: 'rendite', betrag: 25000})));
+  await p.reload(); await p.waitForTimeout(2400);
+  ok('alte_vorgabe_zaehlt_nicht', kurz(await wahl(p)) === kurz(['angr-alle', 'anlz-alle', '25.000']), kurz(await wahl(p)));
+  // selbst gewählt bleibt gemerkt
+  await waehle(p, 'angr', 'bund'); await waehle(p, 'anlz', '5');
+  await p.reload(); await p.waitForTimeout(2400);
+  ok('eigene_wahl_bleibt', kurz(await wahl(p)) === kurz(['angr-bund', 'anlz-5', '25.000']), kurz(await wahl(p)));
+  await s.zu('start');
+}
+Promise.all([computer(), handy(390), handy(320), spaeter(), start()]).then(ende, e => { console.log('FAIL abbruch: ' + e.message.slice(0, 400)); process.exit(1); });

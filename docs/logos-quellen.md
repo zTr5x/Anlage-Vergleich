@@ -1185,7 +1185,7 @@ Die Logos von Unternehmen stehen neben ihrem Namen (Top Movers, Anleihen, Aktien
 
 ## Bausparkassen
 
-Die Logos der Bausparkassen sind einzelne Dateien, `logos/bsv-*.webp` (höchstens 320 × 128 Pixel, weißer Grund, ohne Rand). Welche Bausparkasse welche Datei bekommt, steht in `bauspar.js` (`LOGO`) und für ihre Festgelder und Baufinanzierungen in `index.html` (`LOGO_BSV`). Geprüft am 23.12.2026: Lizenz bei Wikimedia Commons, Aussehen im Vergleich mit den Logos auf bausparkassen.de und lbs.de.
+Die Logos der Bausparkassen sind einzelne Dateien, `logos/bsv-*.webp` (höchstens 320 × 128 Pixel, weißer Grund, ohne Rand). Welche Bausparkasse welche Datei bekommt, steht in `bauspar.js` (`LOGO`) und für ihre Festgelder und Baufinanzierungen in `index.html` (`LOGO_NAME`). Geprüft am 23.12.2026: Lizenz bei Wikimedia Commons, Aussehen im Vergleich mit den Logos auf bausparkassen.de und lbs.de.
 
 - LBS: Ein Logo für alle fünf Landesbausparkassen, ohne die Zeile „Bausparkasse der Sparkassen“, so wie heute auf lbs.de.
 - Schwäbisch Hall: nur das Zeichen (rote Steine auf Gelb). Der ganze Schriftzug ist fast zehnmal so breit wie hoch und wäre in den Listen nicht lesbar.
@@ -1199,6 +1199,37 @@ Die Logos der Bausparkassen sind einzelne Dateien, `logos/bsv-*.webp` (höchsten
 | bsv-schwaebisch-hall | Schwäbisch Hall | nur das Zeichen | Commons | Bausparkasse Schwäbisch Hall Logo 07.2021.svg | gemeinfrei |
 | bsv-signal-iduna | Signal Iduna | ganzes Logo | Commons | Signal Iduna logo.svg | gemeinfrei |
 | bsv-wuestenrot | Wüstenrot | ganzes Logo | Commons | Logo Wüstenrot Bausparkasse AG.svg | gemeinfrei |
+
+## Weitere Banken
+
+Banken mit einem Tagesgeld-Angebot haben ihr Logo schon länger. Für Festgeld, Darlehen, Hausbank und Krypto kamen einzelne Dateien dazu, `logos/bank-*.webp` (höchstens 320 × 128 Pixel, weißer Grund, ohne Rand). Welche Bank welche Datei bekommt, steht in `index.html` (`LOGO_NAME` nach Namen, `LOGO_GRUPPE` für Banken einer Gruppe). Geprüft am 30.12.2026:
+
+- Sparkassen, Volks- und Raiffeisenbanken, Sparda-Banken und PSD-Banken tragen das Zeichen ihrer Gruppe. Die Südtiroler Sparkasse und die Volksbank Vorarlberg gehören nicht dazu.
+- Volks- und Raiffeisenbanken: nur das gemeinsame Zeichen, ohne den Namen der einzelnen Bank.
+- GarantiBank International nutzt seit Juni 2019 die Marke der Gruppe, Garanti BBVA.
+- Bitvavo: nur das Zeichen. Kraken: Zeichen der Marke, Lizenzangabe auf der Seite „public domain“.
+- Ohne Logo, weil es bei Wikimedia Commons nur unter CC BY-SA steht: SWK Bank, Yapı Kredi, abcbank, VietinBank, Fondsdepot Bank, Bausparkasse Mainz.
+- Ohne Logo, weil dort nur eine frühere Fassung frei ist: Kommunalkredit, Bitpanda, Alte Leipziger.
+- Ohne Logo, weil dort bisher keines gefunden wurde oder nur das Logo der Konzernmutter: CA Auto Bank, HoistSpar, KT Bank, OYAK ANKER Bank, Steyler Ethik Bank, Allgemeine Beamtenbank, Ascory Bank, Bankhaus Rautenschlein, Cronbank, Deutsche Skatbank, Evenord-Bank, MEINE BANK, mediserv Bank, MMV Bank, Myntro, Schrobenhausener Bank, Finst.
+
+Wo ein Logo fehlt, stehen Buchstaben oder der Name in der Kachel.
+
+| Datei | Bank | Gezeigt | Quelle | Eintrag bei Wikimedia Commons | Lizenz dort |
+| --- | --- | --- | --- | --- | --- |
+| bank-bitvavo | Bitvavo | nur das Zeichen | Commons | Bitvavo-mark-black.svg | gemeinfrei |
+| bank-castell | Fürstlich Castell'sche Bank | ganzes Logo | Commons | Logo Fuerstlich Castellsche Bank.svg | gemeinfrei |
+| bank-creditplus | Creditplus Bank | ganzes Logo | Commons | Creditplus Bank logo.svg | gemeinfrei |
+| bank-dr-klein | Dr. Klein | ohne Zusatzzeile | Commons | Dr.klein-logo 2022.svg | gemeinfrei |
+| bank-garanti | GarantiBank International | ganzes Logo | Commons | Garanti BBVA 2019.svg | gemeinfrei |
+| bank-isbank | Isbank | ganzes Logo | Commons | Isbank logo.svg | gemeinfrei |
+| bank-kraken | Kraken | ganzes Logo | Commons | K-logo-wikipedia.svg | gemeinfrei |
+| bank-oberbank | Oberbank | ganzes Logo | Commons | Oberbank Logo.svg | gemeinfrei |
+| bank-psd | PSD-Banken | ganzes Logo | Commons | PSD Bank logo.svg | gemeinfrei |
+| bank-sparda | Sparda-Banken | ganzes Logo | Commons | Sparda Bank 2003 logo.svg | gemeinfrei |
+| bank-sparkasse | Sparkassen | ganzes Logo | Commons | Sparkasse.svg | gemeinfrei |
+| bank-vakifbank | VakifBank International | ganzes Logo | Commons | Vakıfbank logo.svg | gemeinfrei |
+| bank-vr | Volks- und Raiffeisenbanken | nur das Zeichen | Commons | Volksbank Raiffeisenbank Rosenheim-Chiemsee eG Logo 2015.svg | gemeinfrei |
+| bank-ziraat | Ziraat Bank | ganzes Logo | Commons | Ziraat Bankası 2025 Logo.svg | gemeinfrei |
 
 ## Anbieter von Altersvorsorgedepots
 

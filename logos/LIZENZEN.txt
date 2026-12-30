@@ -1,4 +1,4 @@
-Lizenzen der Firmenlogos (Dateien firmen-*.css, bsv-*.webp und avd-*.webp)
+Lizenzen der Firmenlogos (Dateien firmen-*.css, bank-*.webp, bsv-*.webp und avd-*.webp)
 
 Die Logos werden bei Wikimedia Commons als gemeinfrei oder CC0 geführt. Ausnahme: fa-nvidia (Apache License 2.0, Text unten).
 Manche Dateien zeigen nur das Zeichen oder eine andere Anordnung des Logos.

@@ -653,7 +653,7 @@ function suche(tok, _, v) {
 }
 /* ---------- Fakten für den Vergleich über alle Anlagearten (vergleich.js) ---------- */
 // id: ISIN oder phys-METALL. undefined: lädt noch, null: gibt es nicht mehr
-function vglFakten(id, {A, J}) {
+function vglFakten(id, {A, J, p: ann = 6}) {
   if (!S.doc) return S.da ? null : undefined;
   const phys = id.startsWith('phys-'), p = phys ? null : produkt(id), m = phys ? id.slice(5) : p?.metall;
   if (!MNAME[m] || (!phys && !p)) return null;
@@ -666,7 +666,9 @@ function vglFakten(id, {A, J}) {
     name: w.name, kurz: V.kuerze(w.name, 60), art: phys ? `${n} zum Anfassen` : `${n} · ${ART[w.art]}`, logo: cls => logo(w, cls),
     zeig: () => zeige(phys ? {metall: m, phys: true} : {isin: id}),
     zahl: phys && ok(je) ? {v: eur2(je), t: 'Materialwert je Gramm'} : lang ? {v: spz(q.pa['y' + lang]), t: lang === 1 ? 'im letzten Jahr' : `im Jahr, letzte ${lang} Jahre`} : {v: ok(p?.kurs?.wert) ? eur2(p.kurs.wert) : 'kein Kurs', t: 'Kurs'},
-    ertrag: ok(v) ? {summe: A / (1 + ust / 100) * (1 + v / 100) - A, jahre: J, art: 'rueck', wie: ust ? `${n} ${spz(v)} ${zeit}, abzüglich ${ust}${NB}% Umsatzsteuer beim Kauf` : `${spz(v)} ${zeit}`,
+    ertrag: J > 10 ? {summe: A / (1 + ust / 100) * ((1 + ann / 100) * (1 - (w.kosten > 0 ? w.kosten : 0) / 100)) ** J - A, jahre: J, art: 'annahme',
+        wie: `${pz(ann, ann % 1 ? 1 : 0)} im Jahr${ust ? `, abzüglich ${ust}${NB}% Umsatzsteuer beim Kauf` : w.kosten > 0 ? `, davon gehen ${pz(w.kosten)} laufende Kosten ab` : ''}`, steuer: frei ? {steuerfrei: true} : {}}
+      : ok(v) ? {summe: A / (1 + ust / 100) * (1 + v / 100) - A, jahre: J, art: 'rueck', wie: ust ? `${n} ${spz(v)} ${zeit}, abzüglich ${ust}${NB}% Umsatzsteuer beim Kauf` : `${spz(v)} ${zeit}`,
       steuer: frei ? (J > 1 ? {steuerfrei: true} : {privat: true}) : {}} : null,
     warum: `Es gibt noch keine Zahlen für ${J === 1 ? 'ein Jahr' : J + ' Jahre'}${p?.seit ? `: Das Wertpapier ist erst seit dem ${dmy(p.seit)} am Markt` : ''}.`,
     warn: ust ? [`Beim Kauf zahlst du ${ust}${NB}% Umsatzsteuer. Erst wenn der Preis so weit gestiegen ist, dass er sie ausgleicht, machst du Gewinn.`] : [],

@@ -221,6 +221,10 @@ input:focus-visible,select:focus-visible{outline:none;border-color:var(--blue);b
 .lhead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 20px}
 .lctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .lctl select{width:auto;min-width:220px;min-height:44px;padding-top:8px;padding-bottom:8px;font-size:15px}
+.lsu{position:relative;flex:0 1 230px}
+.lsu .gsic{left:14px;width:17px;height:17px}
+.lsu input[type=search]{min-height:44px;padding:8px 12px 8px 40px;font-size:15px}
+@media(max-width:600px){.lsu{flex:1 0 100%}}
 #count{font-size:15px;color:var(--mut);margin-top:10px}
 .filter{margin-top:18px;background:var(--card);border-radius:22px;padding:22px;display:grid;gap:18px}
 .filter .ctl>label,.filter .ctl>legend{margin-bottom:10px}
@@ -890,6 +894,7 @@ body:has(.cmpbar:not([hidden])) .foot .wrap{padding-bottom:110px}
 .vctl>.ctl:first-child{flex:1 1 180px;max-width:240px}
 .vctl>fieldset{flex:2 1 320px;max-width:420px}
 .vctl>.grp{flex:1 1 200px;max-width:250px}
+.vann{max-width:560px;margin-top:20px}
 .n1{--n:1}.n2{--n:2}.n3{--n:3}.n4{--n:4}.n5{--n:5}
 /* Die Karten teilen sich ihre Zeilen (subgrid): Zahlen und Antworten stehen nebeneinander auf einer Linie */
 .vkarten{list-style:none;margin:22px 0 -12px;padding:0;display:grid;gap:0 12px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
@@ -946,6 +951,7 @@ button.vkn:hover>span{text-decoration:underline}
 [data-art=fest]{background:var(--c)}
 [data-art=offen]{background:linear-gradient(90deg,var(--c) 25%,color-mix(in srgb,var(--c) 30%,transparent))}
 [data-art=max]{background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:inset 0 0 0 2px var(--c)}
+[data-art=annahme]{background:repeating-linear-gradient(90deg,var(--c) 0 7px,transparent 7px 10px);box-shadow:inset 0 0 0 1.5px var(--c)}
 [data-art=rueck]{background:repeating-linear-gradient(135deg,var(--c) 0 3px,transparent 3px 7px);box-shadow:inset 0 0 0 1.5px var(--c)}
 .vzei{--c:var(--mut);list-style:none;margin:0;padding:16px 0 0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px 24px;font-size:14px;line-height:1.4;color:var(--mut)}
 .vzei li{display:flex;align-items:baseline;gap:10px}
@@ -1052,6 +1058,8 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .bsb h4{font-size:15px;font-weight:600;margin:0 0 8px}
 .bsb dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:7px 16px;margin:0;font-size:15px}
 .bsb dt{color:var(--mut)}
+.bsb dl>div{grid-column:1/-1;display:flex;justify-content:space-between;gap:16px}
+.bsb dl>div>*{min-width:min-content}
 .bsb dd{margin:0;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
 .bsn{margin:12px 0 0;padding-left:20px;font-size:14px;color:var(--mut);max-width:52em}
 .bsn li+li{margin-top:4px}
@@ -1075,6 +1083,10 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 }
 /* Festgeld */
 .fglzctl{grid-column:1/-1}
+.fghbs{display:grid;gap:0 24px;max-width:904px}
+@media(min-width:700px){.fghbs{grid-template-columns:repeat(2,minmax(0,1fr))}.fghbs .hint{grid-column:1/-1}}
+.fghbs .hbsel{max-width:none}
+.fgandere{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .fglz .fgk{display:none}
 @media(max-width:600px){.fglz .fgl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.fglz .fgk{display:inline}}
 .fgl .bsz{grid-template-columns:6em 8.6em 7.4em 7.8em}
@@ -2394,6 +2406,8 @@ a.eila:hover #eilkopf{text-decoration:underline}
     <div class="lhead">
       <h2 id="lh">Alle Angebote</h2>
       <div class="lctl">
+        <label class="lsu"><svg class="gsic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13.2 13.2 4.6 4.6"/></svg><span class="sr">Bank suchen</span>
+          <input type="search" id="suche" placeholder="Bank suchen" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
         <button type="button" class="pill ghost" id="fbtn" aria-expanded="false" aria-controls="filter">Filter</button>
         <select id="sort" aria-label="Sortieren">
           <option value="zins">Höchster Zinssatz zuerst</option>
@@ -2423,10 +2437,6 @@ a.eila:hover #eilkopf{text-decoration:underline}
             <option value="de">Nur deutsche Banken</option>
             <option value="aa">Länder mit Rating AA oder besser</option>
           </select>
-        </div>
-        <div class="ctl">
-          <label for="suche">Bank suchen</label>
-          <input type="search" id="suche" placeholder="z. B. ING oder Sparkasse">
         </div>
       </div>
       <div class="checks">
@@ -2714,9 +2724,10 @@ a.eila:hover #eilkopf{text-decoration:underline}
       <p class="note" id="vhin" role="status" hidden>Das ist ein Beispiel, keine Empfehlung: Tagesgeld und Festgeld mit den meisten Zinsen für diesen Betrag und diese Dauer, eine Bundesanleihe mit ähnlicher Laufzeit, ein günstiger Welt-ETF und Gold zum Anfassen. Entferne, was du nicht brauchst, und nimm deine eigenen dazu.</p>
       <div class="vctl">
         <div class="ctl"><label for="vbetrag">Betrag</label><div class="unit"><input type="text" inputmode="numeric" id="vbetrag" autocomplete="off" maxlength="14"><span>€</span></div></div>
-        <fieldset class="ctl" id="vjahre"><legend>Dauer</legend><div class="seg"><input type="radio" name="vjahre" id="vj-1" value="1"><label for="vj-1">1 Jahr</label><input type="radio" name="vjahre" id="vj-3" value="3"><label for="vj-3">3 Jahre</label><input type="radio" name="vjahre" id="vj-5" value="5"><label for="vj-5">5 Jahre</label><input type="radio" name="vjahre" id="vj-10" value="10"><label for="vj-10">10 Jahre</label></div></fieldset>
+        <fieldset class="ctl" id="vjahre"><legend>Dauer in Jahren</legend><div class="seg"><input type="radio" name="vjahre" id="vj-1" value="1"><label for="vj-1">1<span class="sr"> Jahr</span></label><input type="radio" name="vjahre" id="vj-3" value="3"><label for="vj-3">3<span class="sr"> Jahre</span></label><input type="radio" name="vjahre" id="vj-5" value="5"><label for="vj-5">5<span class="sr"> Jahre</span></label><input type="radio" name="vjahre" id="vj-10" value="10"><label for="vj-10">10<span class="sr"> Jahre</span></label><input type="radio" name="vjahre" id="vj-20" value="20"><label for="vj-20">20<span class="sr"> Jahre</span></label><input type="radio" name="vjahre" id="vj-30" value="30"><label for="vj-30">30<span class="sr"> Jahre</span></label><input type="radio" name="vjahre" id="vj-40" value="40"><label for="vj-40">40<span class="sr"> Jahre</span></label></div></fieldset>
         <div class="grp"><label class="trow sw" for="vnetto"><span>Nach Steuern</span><input type="checkbox" role="switch" id="vnetto"><span class="tr" aria-hidden="true"></span></label></div>
       </div>
+      <div class="vann" id="vann" hidden></div>
       <ul class="vkarten" id="vkarten" aria-label="Ausgewählte Anlagen"></ul>
       <section class="box vbringt" id="vbringt" aria-labelledby="vbh">
         <h2 class="vh2" id="vbh">Was bringt es?</h2>
@@ -3134,6 +3145,8 @@ window.anlageStaende.push({stand: () => 0, setzen() { for (const k in pos) delet
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
+  // Suche in einer Liste: Treffer, wenn alle getippten Wörter vorkommen; Großschreibung, Umlaute und ß sind egal
+  window.anlageTreffer = (text, suche) => { const t = fold(text); return fold(suche).split(/\s+/).every(w => t.includes(w)); };
   window.anlageAuswahl = (name, items, {chip, leer: nichts}) => {
     const q = $(name + 'q'), h = $(name), L = $(name + 'list'), lg = $(name + 'Logo'), box = $(name + 'box');
     let list = [], act = -1, filtert = false;
@@ -3260,10 +3273,18 @@ function kuerzel(s) {
 }
 const monoHtml = (t, h, cls, grau) => `<span class="logo mono ${cls}${grau ? ' grau' : ''}" style="--h:${h | 0}" aria-hidden="true">${esc(t)}</span>`;
 let logoBank = new Map();
-const LOGO_BSV = new Map([['debekabausparkasse', 'bsv-debeka'], ['wüstenrot', 'bsv-wuestenrot']]);  // Bausparkassen mit Festgeld oder Baufinanzierung (bauspar.js)
+// Banken ohne Tagesgeld-Angebot: Name (wie in normB) → Datei in logos/. „fa-…“ steht in firmen.js. Quellen und Lizenzen: docs/logos-quellen.md
+const LOGO_NAME = new Map([['debekabausparkasse', 'bsv-debeka'], ['wüstenrot', 'bsv-wuestenrot'], ['isbank', 'bank-isbank'], ['creditplusbank', 'bank-creditplus'], ['creditplus', 'bank-creditplus'],
+  ['oberbank', 'bank-oberbank'], ['vakifbankinternational', 'bank-vakifbank'], ['ziraatbank', 'bank-ziraat'], ['fürstlichcastellschebank', 'bank-castell'], ['drklein', 'bank-dr-klein'],
+  ['garantibankinternational', 'bank-garanti'], ['oldenburgischelandesbank', 'avd-olb'], ['finvestofnzbank', 'avd-fnz'], ['krakenpro', 'bank-kraken'], ['bitvavo', 'bank-bitvavo'],
+  ['münchnerbank', 'bank-vr'], ['mbsdirekt', 'bank-sparkasse'], ['bnpparibassa', 'fa:BNP Paribas'], ['mlpfinanzdienstleistungen', 'fa:MLP']]);
+// Banken einer Gruppe tragen das Zeichen der Gruppe. Bausparkassen und Banken aus dem Ausland mit ähnlichem Namen gehören nicht dazu
+const LOGO_GRUPPE = [[/(?:^|[^u])sparkasse/i, /südtirol/i, 'bank-sparkasse'], [/volksbank|raiffeisen|\bvr[ -]|genossenschaftsbank/i, /vorarlberg/i, 'bank-vr'], [/^sparda-bank/i, null, 'bank-sparda'], [/^psd bank/i, null, 'bank-psd']];
+const logoGruppe = o => o.land && o.land !== 'Deutschland' ? '' : LOGO_GRUPPE.find(([ja, nein]) => ja.test(o.bank || '') && !nein?.test(o.bank))?.[2] || '';
 function logoHtml(o, cls) {
-  const f = LOGO[o.id] || logoBank.get(normB(o.bank)) || LOGO_BSV.get(normB(o.bank));
-  return f ? `<span class="logo ${cls}"><img src="logos/${esc(f)}.webp" alt="" loading="lazy" decoding="async"></span>` : monoHtml(kuerzel(o.bank), hue(o.bank), cls);
+  const f = LOGO[o.id] || logoBank.get(normB(o.bank)) || LOGO_NAME.get(normB(o.bank)) || logoGruppe(o);
+  const firma = f.startsWith('fa:') ? window.anlage.firma?.({name: f.slice(3)}, cls) : '';
+  return firma || (f && !f.startsWith('fa:') ? `<span class="logo ${cls}"><img src="logos/${esc(f)}.webp" alt="" loading="lazy" decoding="async"></span>` : monoHtml(kuerzel(o.bank), hue(o.bank), cls));
 }
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -3289,7 +3310,19 @@ function yearBase(o, x) {
   return sum;
 }
 const baseSlice = (o, lo, x) => x <= lo ? 0 : o.stufenart === 'gesamt' ? yearBase(o, x) / x * (x - lo) : yearBase(o, x) - yearBase(o, lo);
-const fuerBestand = a => /bestand|alle\b|^neugeld/i.test(a.fuer || '');
+// Als Bestandskunde zählt nur der dauerhafte Zins. Angebote ohne ihn und die Fassung „+ neues Girokonto“ sind nur etwas für Neukunden
+const fuerKunden = o => !!o.stufen?.length && !/neues girokonto/i.test(o.produkt || '');
+// Sätze aus den Bedingungen (Feld neukunde oder bedingungen), die nicht von Neukunden, neuem Geld oder der Aktion handeln. „Danach 2,50 %, mit Gehaltseingang 3,00 %“
+// gilt auch für Bestandskunden; ein anderer Satz mit mehr Zinsen, als es dauerhaft gibt, meint die Aktion
+const NURNEU = /neukund|neugeld|neue[mnrs]? (?:geld|\S*girokonto)|aktion|zinsgarantie|danach|kein kunde|für das erste|bestandskunden erhalten/i;
+function bestandstext(o, feld) {
+  const max = o.aktion ? Math.max(0, ...(o.stufen || []).map(s => s[1])) : Infinity;
+  const satzende = (m, a, p, i, t) => /\b(?:bzw|ca|inkl|max|mind?|ggf|evtl|nr)$/i.test(t.slice(0, i + a.length)) ? m : a + p + '\n';
+  return String(o[feld] || '').replace(/(\d{4}|[a-zäöüß]{2}|[^\da-zäöüß\s])([.!])\s+(?=[A-ZÄÖÜ0-9])/g, satzende).split('\n').map(s => {
+    const t = s.replace(/^Danach (?=[\d,]+\s%(?:,| \((?!laut)))/, '');
+    return NURNEU.test(t) || (t === s && [...s.matchAll(/([\d,]+)\s%/g)].some(m => num(m[1]) > max)) ? '' : t;
+  }).filter(Boolean).join(' ').trim();
+}
 
 // Ergebnis für Betrag A0 über M Monate. rate = Zinssatz, den man jetzt bekommt (Aktion, sonst Dauerzins), avg = Durchschnitt über M Monate.
 function calc(o, A0, M, neu) {
@@ -3301,9 +3334,8 @@ function calc(o, A0, M, neu) {
   r.A = A;
   const yb = yearBase(o, A);
   r.base = A > 0 ? yb / A * 100 : (Array.isArray(o.stufen) && o.stufen[0] ? o.stufen[0][1] : 0);
-  let a = o.aktion && zahl(o.aktion.zins, 0, 50) ? o.aktion : null;
+  let a = neu && o.aktion && zahl(o.aktion.zins, 0, 50) ? o.aktion : null;
   if (a && ((isDate(a.frist) && pd(a.frist) < T0) || (isDate(a.bis) && pd(a.bis) <= T0))) { a = null; r.abgelaufen = true; }
-  if (a && !neu && !fuerBestand(a)) a = null;
   if (a && zahl(a.min, 0, 1e9) && A < a.min) { r.warn.push('Den Aktionszins gibt es erst ab ' + eur0(a.min) + '.'); a = null; }
   const ph = [];
   r.bis = 0;  // nach so vielen Monaten gilt der Dauerzins
@@ -3352,7 +3384,7 @@ function aktText(a) {
   return t;
 }
 // Kurzer Satz zum Zins, den man bekommt
-function zinsText(o, r, neu) {
+function zinsText(o, r) {
   const a = r.akt;
   if (a) {
     let t = r.rest != null ? `${pct(a.zins)} bis ${eur0(a.max)}, darüber ${pct(r.rest)}, ` : 'Aktionszins ';
@@ -3361,10 +3393,7 @@ function zinsText(o, r, neu) {
     return t + ', danach ' + (o.stufen?.length ? pct(r.base) : 'unbekannt');
   }
   if (!o.stufen?.length) return 'Zins nicht bekannt';
-  const t = 'Dauerhafter Zins' + (o.stufen.length > 1 ? ', gestaffelt nach Betrag' : '');
-  if (r.abgelaufen) return t + ', die Aktion ist abgelaufen';
-  if (o.aktion && zahl(o.aktion.zins, 0, 50) && !neu) return t + ', die Aktion gilt nur für Neukunden';
-  return t;
+  return 'Dauerhafter Zins' + (o.stufen.some(s => s[1] !== o.stufen[0][1]) ? ', gestaffelt nach Betrag' : '') + (r.abgelaufen ? ', die Aktion ist abgelaufen' : '');
 }
 function stufenText(o) {
   const st = Array.isArray(o.stufen) ? o.stufen : [];
@@ -3420,7 +3449,7 @@ function stepM(d) {
 function inputs() {
   return {A: num($('betrag').value), M: dauerM(), neu: radio('kunde') !== 'best', bank: $('bank').value, hb: $('hausbank').value,
     typ: radio('typ'), sicher: $('sicher').value, giro: $('f-giro').checked, depot: $('f-depot').checked, akt: $('f-akt').checked,
-    steuer: $('f-steuer').checked, monat: $('f-monat').checked, q: $('suche').value.trim().toLowerCase(), sort: $('sort').value,
+    steuer: $('f-steuer').checked, monat: $('f-monat').checked, q: $('suche').value.trim(), sort: $('sort').value,
     tax: {an: ST.offen('stx-tg')}};
 }
 function pass(o, f) {
@@ -3433,10 +3462,9 @@ function pass(o, f) {
   if (f.akt && (tg.includes('abo') || tg.includes('aktivitaet'))) return false;
   if (f.steuer && o.steuer !== true) return false;
   if (f.monat && !/monatlich|täglich/.test(o.gutschrift || '')) return false;
-  if (f.q && !(String(o.bank) + ' ' + String(o.produkt)).toLowerCase().includes(f.q)) return false;
   return true;
 }
-const nFilter = f => [f.typ, f.sicher, f.giro, f.depot, f.akt, f.steuer, f.monat, f.q].filter(Boolean).length;
+const nFilter = f => [f.typ, f.sicher, f.giro, f.depot, f.akt, f.steuer, f.monat].filter(Boolean).length;
 const byName = (a, b) => (a.o.bank + ' ' + a.o.produkt).localeCompare(b.o.bank + ' ' + b.o.produkt, 'de');
 const byEur = (a, b) => b.r.eur - a.r.eur || byName(a, b);
 const cent = v => Math.round((v || 0) * 100);
@@ -3448,9 +3476,12 @@ const KRIT = {zins: 'Höchster Zinssatz', ertrag: 'Meiste Zinsen', dauer: 'Höch
 /* ---------- Anzeige ---------- */
 function render() {
   const f = inputs(), A = f.A > 0 ? f.A : 0;
+  // Gewähltes Angebot gibt es als Bestandskunde nicht: das normale Tagesgeld derselben Bank nehmen, sonst das beste
+  const w = f.neu ? null : offers.get(f.bank);
+  if (w && !fuerKunden(w)) { cBank.set(offerList.find(o => fuerKunden(o) && normB(o.bank) === normB(w.bank))?.id || ''); f.bank = $('bank').value; save(); }
   const res = [];
   for (const o of offers.values()) {
-    if (!o || o.aktiv === false || typeof o.bank !== 'string') continue;
+    if (!o || o.aktiv === false || typeof o.bank !== 'string' || (!f.neu && !fuerKunden(o))) continue;
     try { res.push({o, r: calc(o, A, f.M, f.neu)}); } catch {}
   }
   const shown = res.filter(x => pass(x.o, f));
@@ -3466,12 +3497,16 @@ function render() {
   document.dispatchEvent(new CustomEvent('tg-top', {detail: window.tgTop}));
   const n = nFilter(f);
   $('fbtn').textContent = n ? `Filter (${n})` : 'Filter';
-  $('count').textContent = res.length ? (n ? `${ok.length} von ${res.length} Angeboten passen zu deinen Filtern` : `${ok.length} Angebote`) + ` · Zinsen ${f.tax.an ? 'nach' : 'vor'} Steuern für ${eur0(A)} in ${dauerText(f.M)}` + (off.length ? ` · ${off.length} weitere erst ab höherem Betrag` : '') : '';
+  // die Suche über der Liste ändert nur die Liste, nicht den Rechner
+  const da = L => f.q ? L.filter(x => window.anlageTreffer(x.o.bank + ' ' + x.o.produkt, f.q)) : L, okL = da(ok), offL = da(off);
+  const wozu = [n ? 'deinen Filtern' : '', f.q ? 'deiner Suche' : ''].filter(Boolean).join(' und ');
+  $('count').textContent = res.length ? (wozu ? `${okL.length} von ${res.length} Angeboten ${okL.length === 1 ? 'passt' : 'passen'} zu ${wozu}` : `${ok.length} Angebote`)
+    + ` · ${f.neu ? 'Zinsen' : 'Nur dauerhafte Zinsen,'} ${f.tax.an ? 'nach' : 'vor'} Steuern für ${eur0(A)} in ${dauerText(f.M)}` + (offL.length ? ` · ${offL.length} weitere erst ab höherem Betrag` : '') : '';
   renderCalc(f, A, sel, !pick, sel ? best.indexOf(sel) + 1 : 0, best.length);
   renderHB(f, A, sel);
   // Vorgaben aus dem Admin (nur öffentliche Seite): Angeheftete zuerst, die Ränge bleiben die echten
   const St = window.anlageSteuerung, rang = new Map(ok.map((x, i) => [x, i + 1]));
-  renderList(f, St ? St.vorn('tagesgeld', ok, x => x.o.id) : ok, off, sel?.o.id, rang);
+  renderList(f, St ? St.vorn('tagesgeld', okL, x => x.o.id) : okL, offL, sel?.o.id, rang, n);
   eigenUI();
   cBank.show(); cHaus.show();
 }
@@ -3491,7 +3526,7 @@ function renderCalc(f, A, x, auto, rank, n) {
   badge.hidden = !badge.textContent;
   $('rAuto').hidden = auto || rank === 1;
   $('rRate').innerHTML = zahl(r.rate, -50, 100) ? '<span class="sr">Dein Zinssatz: </span>' + esc(nf2.format(r.rate)) + '<small>%</small>' : '–';
-  $('rSub').textContent = zinsText(o, r, f.neu) + '.';
+  $('rSub').textContent = zinsText(o, r) + (f.neu || !o.stufen?.length ? '.' : '. Er gilt, bis die Bank ihn ändert.');
   const st = [];
   if (r.ok) {
     const s = steuer(r.eur, f);
@@ -3506,22 +3541,22 @@ function renderCalc(f, A, x, auto, rank, n) {
     ST.zeige('stx-tg', null);
     IN.zeige('inf-tg', null);
   }
-  renderInfo(o, r);
+  renderInfo(o, r, f.neu);
 }
 
-function renderInfo(o, r) {
-  const tg = Array.isArray(o.tags) ? o.tags : [], mind = zahl(o.min, 2, 1e9) ? 'Mindestanlage ' + eur0(o.min) : '';
+const tagTexte = (o, neu) => (Array.isArray(o.tags) ? o.tags : []).filter(t => TAG[t] && (neu || t !== 'neugeld')).map(t => TAG[t]);
+function renderInfo(o, r, neu) {
+  const mind = zahl(o.min, 2, 1e9) ? 'Mindestanlage ' + eur0(o.min) : '';
   const facts = [r.akt?.fuer ? 'Aktion für ' + r.akt.fuer : '',
     o.land ? 'Einlagensicherung ' + o.land + (o.rating ? ' (Rating ' + o.rating + ')' : '') : '',
-    o.gutschrift ? 'Zinsgutschrift ' + o.gutschrift : '', mind,
-    ...tg.filter(t => TAG[t]).map(t => TAG[t])].filter(Boolean);
+    o.gutschrift ? 'Zinsgutschrift ' + o.gutschrift : '', mind, ...tagTexte(o, neu)].filter(Boolean);
   // die Mindestanlage steht schon in der Zeile darüber
-  const text = String(o.neukunde || o.bedingungen || '').replace(/Mindestanlage ([\d.]+)\s€\.\s*/, (s, b) => mind === `Mindestanlage ${b}\u00a0€` ? '' : s).trim();
+  const text = String(neu ? o.neukunde || o.bedingungen || '' : bestandstext(o, 'bedingungen') || bestandstext(o, 'neukunde')).replace(/Mindestanlage ([\d.]+)\s€\.\s*/, (s, b) => mind === `Mindestanlage ${b}\u00a0€` ? '' : s).trim();
   const kurz = text.length > 220 ? text.slice(0, 218).replace(/\s+\S*$/, '') + ' …' : text;
   $('info').innerHTML = (r.warn.length ? `<p class="warn">${esc(r.warn.join(' '))}</p>` : '')
     + `<p>${esc(facts.join(' · '))}</p>` + (kurz && !infoOpen ? `<p>${esc(kurz)}</p>` : '')
     + `<div class="links">${tgLinks(o, r)}<button type="button" class="linkbtn" id="infobtn" aria-expanded="${infoOpen}">${infoOpen ? 'Weniger anzeigen' : 'Alle Bedingungen ›'}</button></div>`
-    + (infoOpen ? `<div class="det">${detHtml(o, r)}</div>` : '');
+    + (infoOpen ? `<div class="det">${detHtml(o, r, neu)}</div>` : '');
 }
 
 // „Vergleichen“ und der Link zur Bank
@@ -3553,13 +3588,13 @@ function renderHB(f, A, x) {
     <div class="gain">${Math.abs(d) < 0.005 ? '<p class="gnum">Gleich viel</p>' : `<p class="gnum">${d > 0 ? '+' : '−'}${esc(eur2(Math.abs(d)))}</p><p>${d > 0 ? 'mehr' : 'weniger'} Zinsen${nach} in ${esc(dauerText(f.M))} mit ${esc(x.o.bank)}</p>`}</div>`;
 }
 
-function detHtml(o, r) {
-  const a = o.aktion && zahl(o.aktion.zins, 0, 50) ? o.aktion : null, rows = [];
+function detHtml(o, r, neu) {
+  const a = neu && o.aktion && zahl(o.aktion.zins, 0, 50) ? o.aktion : null, rows = [], fuer = feld => neu ? o[feld] : bestandstext(o, feld);
   if (a) rows.push(['Neukunden-Aktion', aktText(a) + (zahl(a.rest, 0, 50) ? '; Betrag darüber: ' + pct(a.rest) : '') + (zahl(a.min, 1, 1e9) ? '; ab ' + eur0(a.min) : '') + (isDate(a.frist) ? '; Frist: ' + dmy(a.frist) : '') + (r.abgelaufen ? ' (abgelaufen)' : '')]);
   if (a?.fuer) rows.push(['Für wen', a.fuer]);
   rows.push(['Dauerhafter Zins', stufenText(o)]);
-  if (o.neukunde) rows.push(['Bedingungen', o.neukunde]);
-  if (o.bedingungen) rows.push(['Hinweis', o.bedingungen]);
+  if (fuer('neukunde')) rows.push(['Bedingungen', fuer('neukunde')]);
+  if (fuer('bedingungen')) rows.push(['Hinweis', fuer('bedingungen')]);
   rows.push(['Anlage', 'ab ' + (zahl(o.min, 1, 1e9) ? eur0(o.min) : '0 €') + (zahl(o.max, 1, 1e12) ? ', höchstens ' + eur0(o.max) : ', ohne Höchstbetrag')]);
   if (o.gutschrift) rows.push(['Zinsgutschrift', o.gutschrift]);
   rows.push(['Einlagensicherung', [o.land ? o.land + (o.rating ? ' (Rating ' + o.rating + ')' : '') : '', o.sicherung].filter(Boolean).join(': ') || 'unbekannt']);
@@ -3573,29 +3608,29 @@ function detHtml(o, r) {
 function rowHtml(x, i, top, f, selId, rang) {
   const {o, r} = x, id = esc(o.id || ''), isOpen = open.has(o.id), isSel = o.id === selId, St = window.anlageSteuerung;
   const w = r.ok && top > 0 ? Math.max(0.6, Math.max(0, MASS[f.sort](x)) / top * 100).toFixed(1) : 0;
-  const facts = [o.land ? o.land + (o.rating ? ' (' + o.rating + ')' : '') : '', o.typ || '', ...(Array.isArray(o.tags) ? o.tags : []).filter(t => TAG[t]).map(t => TAG[t])].filter(Boolean).join(' · ');
+  const facts = [o.land ? o.land + (o.rating ? ' (' + o.rating + ')' : '') : '', o.typ || '', ...tagTexte(o, f.neu)].filter(Boolean).join(' · ');
   return `<li class="row${isSel ? ' sel' : ''}${r.ok ? '' : ' off'}${St?.hoch('tagesgeld', o.id) ? ' hoch' : ''}" data-id="${id}">
     <span class="rk">${r.ok ? rang?.get(x) ?? i + 1 : ''}</span>
     ${logoHtml(o, 'lg-row')}
     <div>
       <div class="rt"><h3><button type="button" class="pick"${isSel ? ' aria-current="true"' : ''}>${esc(o.bank)} <span>${esc(o.produkt)}</span></button>${St?.marken('tagesgeld', o.id) || ''}</h3><p class="rv"><b>${esc(pct(r.rate))}</b><span>${r.ok ? esc(eur2(steuer(r.eur, f).netto)) : 'ab ' + esc(eur0(r.min))}</span></p></div>
       ${r.ok ? `<i class="rb" style="width:${w}%"></i>` : ''}
-      <p class="rs">${esc(zinsText(o, r, f.neu))}</p>
+      <p class="rs">${esc(zinsText(o, r))}</p>
       ${r.ok && r.warn.length ? `<p class="rf">${esc(r.warn.join(' '))}</p>` : ''}
       <p class="rf">${esc(facts)}</p>
       <div class="ra"><button type="button" class="more" aria-expanded="${isOpen}" aria-controls="det-${id}">${isOpen ? 'Weniger' : 'Details'}</button>${isSel ? '<span class="imr">✓ Im Rechner</span>' : ''}</div>
-      <div class="det" id="det-${id}"${isOpen ? '' : ' hidden'}>${isOpen ? detHtml(o, r) : ''}</div>
+      <div class="det" id="det-${id}"${isOpen ? '' : ' hidden'}>${isOpen ? detHtml(o, r, f.neu) : ''}</div>
     </div></li>`;
 }
 
-function renderList(f, ok, off, selId, rang) {
+function renderList(f, ok, off, selId, rang, n) {
   const L = $('liste');
   if (!offers.size) return;
   const ae = document.activeElement, fid = ae?.closest?.('#liste li')?.dataset.id, fcls = ae?.classList?.contains('pick') ? 'pick' : 'more';
-  const top = ok.reduce((m, x) => Math.max(m, MASS[f.sort](x)), 0);
+  const top = cur.ok.reduce((m, x) => Math.max(m, MASS[f.sort](x)), 0);
   const okShown = showAll ? ok : ok.slice(0, TOP), offShown = showAll || !ok.length ? off : [];
   L.innerHTML = okShown.map((x, i) => rowHtml(x, i, top, f, selId, rang)).join('') + offShown.map(x => rowHtml(x, 0, top, f, selId)).join('')
-    || '<li class="row"><span class="empty">Kein Angebot passt. <button type="button" class="linkbtn" data-reset>Filter zurücksetzen</button></span></li>';
+    || `<li class="row"><span class="empty">Kein Angebot passt. <button type="button" class="linkbtn" data-reset>${[f.q ? 'Suche' : '', n ? 'Filter' : ''].filter(Boolean).join(' und ') || 'Filter'} zurücksetzen</button></span></li>`;
   const rest = ok.length + off.length - okShown.length - offShown.length;
   $('alle').hidden = rest <= 0;
   $('alle').textContent = `Alle ${ok.length + off.length} Angebote anzeigen`;
@@ -3606,14 +3641,14 @@ function renderList(f, ok, off, selId, rang) {
 function bankItems() {
   const rr = new Map((cur?.res || []).map(x => [x.o.id, x.r]));
   return [{v: '', t: 'Bestes Angebot (automatisch)', m: {t: '★', h: 211}, immer: true, sub: cur?.best0 ? 'zurzeit ' + cur.best0.o.bank : ''},
-    ...offerList.map(o => { const r = rr.get(o.id); return {v: o.id, t: o.bank + ' – ' + o.produkt, o, r: r ? pct(r.rate) : ''}; })];
+    ...offerList.filter(o => cur?.f.neu !== false || fuerKunden(o)).map(o => { const r = rr.get(o.id); return {v: o.id, t: o.bank + ' – ' + o.produkt, o, r: r ? pct(r.rate) : ''}; })];
 }
 function hbItems() {
   const s = meta?.schnitt || {};
-  return [{v: 'spk', t: `Sparkasse (Durchschnitt ${pct(zahl(s.sparkasse, 0, 20) ? s.sparkasse : 0.51)})`, m: {t: 'S', h: 2}},
-    {v: 'vr', t: `Volks- oder Raiffeisenbank (Durchschnitt ${pct(zahl(s.vr, 0, 20) ? s.vr : 0.58)})`, m: {t: 'VR', h: 214}},
+  return [{v: 'spk', t: `Sparkasse (Durchschnitt ${pct(zahl(s.sparkasse, 0, 20) ? s.sparkasse : 0.51)})`, o: {bank: 'Sparkasse'}},
+    {v: 'vr', t: `Volks- oder Raiffeisenbank (Durchschnitt ${pct(zahl(s.vr, 0, 20) ? s.vr : 0.58)})`, o: {bank: 'Volksbank'}},
     {v: '0', t: 'Konto ohne Zinsen (0 %)', m: {t: '0 %', h: 0, grau: true}},
-    ...offerList.map(o => ({v: 'id:' + o.id, t: o.bank + ' – ' + o.produkt, o}))];
+    ...offerList.filter(fuerKunden).map(o => ({v: 'id:' + o.id, t: o.bank + ' – ' + o.produkt, o}))];
 }
 function buildSelects() {
   offerList = [...offers.values()].filter(o => o && o.aktiv !== false && typeof o.bank === 'string' && typeof o.id === 'string')
@@ -3623,7 +3658,7 @@ function buildSelects() {
   const ids = new Set(offerList.map(o => o.id)), b = $('bank'), hb = $('hausbank');
   const bv = want.bank ?? b.value, hv = want.hausbank ?? hb.value;
   b.value = ids.has(bv) ? bv : '';
-  hb.value = ['spk', 'vr', '0'].includes(hv) || (hv.startsWith('id:') && ids.has(hv.slice(3))) ? hv : 'spk';
+  hb.value = ['spk', 'vr', '0'].includes(hv) || (hv.startsWith('id:') && ids.has(hv.slice(3)) && fuerKunden(offers.get(hv.slice(3)))) ? hv : 'spk';
   if (offerList.length) { delete want.bank; delete want.hausbank; }
   const sc = meta?.schnitt;
   if (sc && isDate(sc.datum)) $('hbq').textContent = `Durchschnittszins für Bestandskunden laut ${sc.quelle_name || 'biallo.de'}, Stand ${dmy(sc.datum)}.`;
@@ -3741,7 +3776,7 @@ function load() {
     if (!p) { p = JSON.parse(localStorage.getItem(KEY_ALT) || 'null'); if (p) delete p.sort; }
     if (!p) return;
     for (const id of IDS) {
-      if (!(id in p)) continue;
+      if (!(id in p) || id === 'suche') continue;  // die Liste beginnt bei jedem Besuch wieder ganz
       const e = $(id);
       if (id === 'bank' || id === 'hausbank') { if (typeof p[id] === 'string') want[id] = p[id]; }
       else if (e.type === 'checkbox') e.checked = !!p[id];
@@ -3770,8 +3805,8 @@ window.anlageStaende.push({
     save();
   },
 });
-function resetFilter() {
-  $('t-alle').checked = true; $('sicher').value = ''; $('suche').value = '';
+function resetFilter(auchSuche) {
+  $('t-alle').checked = true; $('sicher').value = ''; if (auchSuche) $('suche').value = '';
   for (const id of ['f-giro', 'f-depot', 'f-akt', 'f-steuer', 'f-monat']) $(id).checked = false;
   $('sicher').dispatchEvent(new Event('change', {bubbles: true}));
 }
@@ -3784,29 +3819,36 @@ function waehle(id) {
 }
 
 /* ---------- Fakten für den Vergleich über alle Anlagearten (vergleich.js) ---------- */
-// undefined: lädt noch, null: gibt es nicht mehr. Gerechnet wird wie im Rechner oben, als Neukunde.
+// Jahr für Jahr, die Zinsen bleiben auf dem Konto: Über Jahrzehnte macht das viel aus
+function mitZinseszins(o, A, J, neu) {
+  let B = A;
+  for (let j = 0; j < J; j++) B += calc(o, B, 12, neu && !j).eur;
+  return B - A;
+}
+// undefined: lädt noch, null: gibt es nicht mehr. Gerechnet wird wie im Rechner oben: als Neukunde, außer dort steht „schon Kunde“.
 function fakten(id, {A, J}) {
   const o = offers.get(id), V = window.anlageVergleich;
   if (!o || o.aktiv === false || typeof o.bank !== 'string') return loaded ? null : undefined;
-  const r = calc(o, A, J * 12, true), a = r.akt, tg = Array.isArray(o.tags) ? o.tags : [], bed = String(o.bedingungen || '').trim();
+  const neu = radio('kunde') !== 'best', fuer = feld => neu ? String(o[feld] || '').trim() : bestandstext(o, feld), kunde = fuer('neukunde');
+  const r = calc(o, A, J * 12, neu), a = r.akt, tg = Array.isArray(o.tags) ? o.tags : [], bed = fuer('bedingungen'), lang = J > 10;
   const saetze = re => bed.replace(/([.!])\s+(?=[A-ZÄÖÜ0-9])/g, '$1\n').split('\n').filter(t => re.test(t)).map(V.satz).join(' ');
-  const S = V.schutz(o.sicherung, o.land, o.rating, A), quartal = /Quartal festgelegt/.test(bed + ' ' + o.neukunde);
+  const S = V.schutz(o.sicherung, o.land, o.rating, A), quartal = /Quartal festgelegt/.test(bed + ' ' + kunde);
   const abrufen = saetze(/Auszahlung|automatischer Wechsel/i), giro = tg.includes('girokonto'), depot = tg.includes('depot'), abo = tg.includes('abo');
   let warum = '';
   if (!r.ok) warum = `Dieses Angebot gibt es erst ab ${eur0(r.min)}.`;
   else if (r.A < A) warum = `Diese Bank nimmt höchstens ${eur0(o.max)}.`;
-  else if (!o.stufen?.length) warum = 'Der Zins nach der Aktion steht noch nicht fest. Darum gibt es hier keine Zahl für die ganze Zeit.';
+  else if (!o.stufen?.length) warum = neu ? 'Der Zins nach der Aktion steht noch nicht fest. Darum gibt es hier keine Zahl für die ganze Zeit.' : 'Dieses Angebot gibt es nur für Neukunden.';
   return {
     name: `${o.bank} ${o.produkt || ''}`.trim(), kurz: o.bank, art: 'Tagesgeld', logo: cls => logoHtml(o, cls),
     zeig: () => window.anlage.tgZeige(id, Math.max(A, r.min), J * 12),
-    zahl: {v: pct(r.rate), t: a ? 'Aktionszins im Jahr' : 'Zins im Jahr'},
-    ertrag: warum ? null : {summe: r.eur, jahre: J, art: 'offen', steuer: {freiJahre: J},
+    zahl: {v: a || o.stufen?.length ? pct(r.rate) : '–', t: a ? 'Aktionszins im Jahr' : 'Zins im Jahr'},
+    ertrag: warum ? null : {summe: lang ? mitZinseszins(o, A, J, neu) : r.eur, jahre: J, art: 'offen', steuer: {freiJahre: J},
       wie: (!a ? `${pct(r.rate)} wie heute` : !zahl(a.monate, 0, 120) && !isDate(a.bis) ? `${pct(r.rate)} Aktionszins, ein Ende ist nicht genannt`
-        : `${pct(r.rate)} ${aktDauer(a)}${a.folge && zahl(a.folge.zins, 0, 50) ? ', dann ' + pct(a.folge.zins) : ''}, danach ${pct(r.base)}`) + ', ohne Zinseszins'},
+        : `${pct(r.rate)} ${aktDauer(a)}${a.folge && zahl(a.folge.zins, 0, 50) ? ', dann ' + pct(a.folge.zins) : ''}, danach ${pct(r.base)}`) + (lang ? ', mit Zinseszins' : ', ohne Zinseszins')},
     warum,
     warn: [S.warn, tg.includes('aktivitaet') && bed ? V.kuerze('Bedingung für den Zins: ' + V.satz(bed), 290) : ''].filter(Boolean),
     fragen: {
-      zusage: [a ? 'Aktionszins, danach veränderlich' : 'Der Zins kann sich ändern', `${zinsText(o, r, true)}.${a?.fuer ? ` Die Aktion gilt für: ${a.fuer}.` : ''} `
+      zusage: [a ? 'Aktionszins, danach veränderlich' : 'Der Zins kann sich ändern', `${zinsText(o, r)}.${a?.fuer ? ` Die Aktion gilt für: ${a.fuer}.` : ''} `
         + (quartal ? 'Der Zins wird jeweils für ein Quartal festgelegt.' : a ? 'Der Zins danach ist variabel und kann sich jederzeit ändern.' : 'Tagesgeldzinsen sind variabel und können sich jederzeit ändern.')],
       sicher: [S.kurz, S.text],
       frei: abrufen ? ['Mit Einschränkung', abrufen] : ['Jederzeit', 'Tagesgeld ist täglich verfügbar: Du kannst das Geld ohne Kündigungsfrist wieder abheben.'],
@@ -3820,7 +3862,7 @@ function fakten(id, {A, J}) {
     },
     daten: [a ? ['Aktion', aktText(a) + (r.rest != null ? '; Betrag darüber: ' + pct(r.rest) : '')] : null, ['Dauerhafter Zins', stufenText(o)],
       ['Anlage', 'ab ' + (zahl(o.min, 1, 1e9) ? eur0(o.min) : '0\u00a0€') + (zahl(o.max, 1, 1e12) ? ', höchstens ' + eur0(o.max) : ', ohne Höchstbetrag')],
-      ['Zinsgutschrift', o.gutschrift], ['Kundenkreis', o.neukunde], ['Art der Bank', o.typ], ['Stand', dmy(o.stand)]].filter(z => z && z[1]).map(([k, v]) => [k, V.kuerze(v, 200)]),
+      ['Zinsgutschrift', o.gutschrift], ['Gerechnet als', neu ? 'Neukunde' : 'Bestandskunde'], ['Kundenkreis', kunde], ['Art der Bank', o.typ], ['Stand', dmy(o.stand)]].filter(z => z && z[1]).map(([k, v]) => [k, V.kuerze(v, 200)]),
   };
 }
 
@@ -4035,20 +4077,20 @@ $('form').addEventListener('submit', e => e.preventDefault());
 $('betrag').addEventListener('blur', () => { const v = num($('betrag').value); if (v > 0) $('betrag').value = nf0.format(v); });
 document.addEventListener('anlage-steuer', schedule);
 $('fbtn').addEventListener('click', () => { const f = $('filter'), o = f.hidden; f.hidden = !o; $('fbtn').setAttribute('aria-expanded', String(o)); });
-$('reset').addEventListener('click', resetFilter);
+$('reset').addEventListener('click', () => resetFilter());
 $('rAuto').addEventListener('click', () => { cBank.set(''); $('bank').dispatchEvent(new Event('change', {bubbles: true})); $('rBank').focus({preventScroll: true}); });
 $('mminus').addEventListener('click', () => stepM(-1));
 $('mplus').addEventListener('click', () => stepM(1));
 $('monate').addEventListener('blur', () => { if (!ganz(num($('monate').value))) $('monate').value = String(lastM); eigenUI(); save(); });
 $('info').addEventListener('click', e => { if (e.target.closest('#infobtn')) { infoOpen = !infoOpen; render(); $('infobtn')?.focus({preventScroll: true}); } });
 $('liste').addEventListener('click', e => {
-  if (e.target.closest('[data-reset]')) { resetFilter(); return; }
+  if (e.target.closest('[data-reset]')) { resetFilter(true); return; }
   const li = e.target.closest('li[data-id]');
   if (!li) return;
   const b = e.target.closest('.more');
   if (!b) { if (!e.target.closest('.det, a')) waehle(li.dataset.id); return; }
   const id = li.dataset.id, det = li.querySelector('.det'), x = cur?.res.find(y => y.o.id === id), nowOpen = det.hidden;
-  if (nowOpen && x) det.innerHTML = detHtml(x.o, x.r);
+  if (nowOpen && x) det.innerHTML = detHtml(x.o, x.r, cur.f.neu);
   det.hidden = !nowOpen;
   b.setAttribute('aria-expanded', String(nowOpen));
   b.textContent = nowOpen ? 'Weniger' : 'Details';

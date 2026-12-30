@@ -48,7 +48,7 @@ class BauenTest(unittest.TestCase):
         self.assertIn("<title>", (self.aus / "404.html").read_text(encoding="utf-8"))
         # Impressum und Datenschutz holen die Angaben des Betreibers mit recht.js
         for seite in ("impressum.html", "datenschutz.html"):
-            self.assertIn('<script src="/recht.js"></script>', (self.aus / seite).read_text(encoding="utf-8"), seite)
+            self.assertRegex((self.aus / seite).read_text(encoding="utf-8"), r'<script src="/recht\.js\?v=[0-9a-f]{10}"></script>', seite)
         self.assertIn("/api/einstellungen", (self.aus / "recht.js").read_text(encoding="utf-8"))
         for weg in ("update_tvn.py", "tests", "docs", "build_data.py", "stand"):
             self.assertFalse((self.aus / weg).exists(), weg)
@@ -89,6 +89,16 @@ class BauenTest(unittest.TestCase):
         self.assertEqual(sorted(re.findall(r"^\| (bsv-[a-z-]+) \| [^|]+ \| (?:ganzes Logo|ohne Zusatzzeile|nur das Zeichen) \| Commons \| [^|]+ \| gemeinfrei \|$", quellen, re.M)), kassen)
         self.assertEqual(kassen, ["bsv-bhw", "bsv-debeka", "bsv-lbs", "bsv-schwaebisch-hall", "bsv-signal-iduna", "bsv-wuestenrot"])
         self.assertIn("bsv-*.webp", text)
+        # Logos der Banken ohne Tagesgeld-Angebot: ebenso, und jede Datei wird in index.html gebraucht (LOGO_NAME, LOGO_GRUPPE)
+        banken = sorted(p.stem for p in (self.aus / "logos").glob("bank-*") if p.stem != "bank-im-bistum-essen")
+        self.assertEqual(sorted(re.findall(r"^\| (bank-[a-z-]+) \| [^|]+ \| (?:ganzes Logo|ohne Zusatzzeile|nur das Zeichen) \| Commons \| [^|]+ \| gemeinfrei \|$", quellen, re.M)), banken)
+        self.assertEqual(len(banken), 14)
+        self.assertEqual(sorted(set(re.findall(r"'(bank-[a-z-]+)'", re.search(r"const LOGO_NAME.*?function logoHtml", self.index, re.S)[0]))), banken)
+        self.assertIn("bank-*.webp", text)
+        for d in banken:
+            b = (REPO / "logos" / (d + ".webp")).read_bytes()
+            self.assertEqual((b[:4], b[8:12]), (b"RIFF", b"WEBP"), d)
+            self.assertLess(len(b), 16000, d)
         # Logos der Anbieter von Altersvorsorgedepots: ebenso, und jede Datei steht bei einem Anbieter in vorsorge-fest.json
         avd = sorted(p.stem for p in (self.aus / "logos").glob("avd-*"))
         self.assertEqual(sorted(re.findall(r"^\| (avd-[a-z-]+) \| [^|]+ \| (?:ganzes Logo|ohne Zusatzzeile|nur der Schriftzug von flatex) \| Commons \| [^|]+ \| gemeinfrei \|$", quellen, re.M)), avd)
@@ -108,12 +118,30 @@ class BauenTest(unittest.TestCase):
                 self.assertIn(src, bauen.SEITE)
 
     def test_index_umgebaut(self):
-        self.assertIn('<html lang="de" data-ort="web">', self.index)
+        self.assertIn('<html lang="de" data-ort="web" data-logos="', self.index)
         kopf = self.index[:self.index.index("</head>")]
-        self.assertIn('<script src="/daten.js"></script>', kopf)
+        self.assertRegex(kopf, r'<script src="/daten\.js\?v=[0-9a-f]{10}"></script>')
         self.assertIn("/schrift/inter.css", kopf)
         self.assertNotIn("fonts.googleapis", self.index)
         self.assertNotIn("fonts.gstatic", self.index)
+
+    def test_adressen_mit_version(self):
+        # Cloudflare lässt Browser Skripte und CSS bis zu vier Stunden behalten, die Seite selbst nicht. Ohne Version in der
+        # Adresse läuft nach einem Update die neue Seite mit alten Skripten (so fehlten der Rente Bild und Übergang).
+        gesehen = 0
+        for seite in sorted(self.aus.rglob("*.html")):
+            html = seite.read_text(encoding="utf-8")
+            for adresse in re.findall(r'<(?:script|link)[^>]*\b(?:src|href)="([^"]+\.(?:js|css)(?:\?[^"]*)?)"', html):
+                pfad, _, version = adresse.partition("?v=")
+                datei = self.aus / pfad.lstrip("/") if pfad.startswith("/") else seite.parent / pfad
+                self.assertEqual(version, hashlib.sha256(datei.read_bytes()).hexdigest()[:10], f"{seite.name}: {adresse}")
+                gesehen += 1
+        self.assertGreater(gesehen, 30)
+        # Die Pakete mit den Firmenlogos holt firmen.js erst bei Bedarf: Ihre gemeinsame Version steht am <html>
+        summe = hashlib.sha256()
+        for p in sorted((self.aus / "logos").glob("*.css")):
+            summe.update(p.read_bytes())
+        self.assertIn(f'<html lang="de" data-ort="web" data-logos="{summe.hexdigest()[:10]}">', self.index)
 
     def test_wie_oft_neue_daten_kommen(self):
         # Der Takt steht an einer Stelle, im Fuß, und nur auf der öffentlichen Seite: Im Artifact gilt er nicht

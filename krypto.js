@@ -99,11 +99,11 @@ const quellen = keys => keys.map(k => `<li>${link(...Q[k])}</li>`).join('');
 /* ---------- Hausbanken und Börsen ---------- */
 // Was die Hausbanken anbieten (Stand 23.12.2026). coins: welche der zehn Währungen es dort gibt (Polygon der Sparkassen zeigen wir nicht)
 const BANKEN = [
-  {id: 'vr', name: 'Volksbanken und Raiffeisenbanken', coins: ['btc', 'eth', 'ltc', 'ada'], logo: cls => D().firma?.({name: 'DZ Bank'}, cls) || '', q: ['vr', 'vrDz', 'vrPreis'],
+  {id: 'vr', name: 'Volksbanken und Raiffeisenbanken', coins: ['btc', 'eth', 'ltc', 'ada'], logo: cls => D().tgLogo?.({id: '', bank: 'Volksbank'}, cls) || '', q: ['vr', 'vrDz', 'vrPreis'],
     zeilen: [['Angebot', '„meinKrypto“ in der VR Banking App, ab 10 €: Bitcoin, Ethereum, Litecoin und Cardano.'],
       ['Kosten', 'Provision und Kursaufschlag legt jede Bank selbst fest, zum Beispiel 0,78 % oder 1,5 % je Auftrag.'],
       ['Gut zu wissen', 'Jede Bank entscheidet selbst, ob sie mitmacht. Nur für alle, die ohne Beratung entscheiden.']]},
-  {id: 'spk', name: 'Sparkassen', coins: ['btc', 'eth', 'sol', 'xrp'], logo: cls => D().fondsLogo?.({kvg: 'Deka'}, cls) || '', q: ['spk', 'spkDeka'],
+  {id: 'spk', name: 'Sparkassen', coins: ['btc', 'eth', 'sol', 'xrp'], logo: cls => D().tgLogo?.({id: '', bank: 'Sparkasse'}, cls) || '', q: ['spk', 'spkDeka'],
     zeilen: [['Angebot', 'Krypto-Handel der Deka in der Sparkassen-App unter „Anlegen“, ohne Depot: Bitcoin, Ethereum, Solana, XRP und Polygon.'],
       ['Kosten', '0,99 € je Auftrag, dazu ein Kursaufschlag, den die Deka nicht nennt.'],
       ['Gut zu wissen', 'Jede Sparkasse entscheidet selbst, ob sie mitmacht. Übertragen geht nur zu bestimmten zugelassenen Anbietern, nicht direkt in eine eigene Wallet.']]},
@@ -126,8 +126,9 @@ const GEBUEHREN = {
 const BOERSEN_QUELLE = 'https://www.finanzfluss.de/vergleich/krypto-boersen/';
 // Börsen mit einem Logo, das die Seite schon hat; BSDEX und BISON gehören zur Boerse Stuttgart
 const FIRMA = {flatex: 'flatexDEGIRO', bsdex: 'Boerse Stuttgart', bison: 'Boerse Stuttgart', coinbase: 'Coinbase', 'coinbase-advanced': 'Coinbase'};
+const TGLOGO = new Set(['trade-republic', 'revolut', 'kraken-pro', 'bitvavo']);  // über index.html (LOGO, LOGO_NAME)
 function logoBoerse(a, cls) {
-  if (a.id === 'trade-republic' || a.id === 'revolut') return D().tgLogo?.({id: a.id, bank: a.name}, cls) || '';
+  if (TGLOGO.has(a.id)) return D().tgLogo?.({id: a.id, bank: a.name}, cls) || '';
   return (FIRMA[a.id] && D().firma?.({name: FIRMA[a.id]}, cls)) || D().fondsLogo?.({kvg: a.name.split(' ')[0]}, cls) || '';
 }
 
@@ -598,7 +599,7 @@ function suche(tok, _, v) {
 
 /* ---------- Fakten für den Vergleich über alle Anlagearten (vergleich.js) ---------- */
 // id: coin-KENNUNG. undefined: lädt noch, null: gibt es hier nicht (mehr), zum Beispiel die Wertpapiere von früher
-function vglFakten(id, {A, J}) {
+function vglFakten(id, {A, J, p: ann = 6}) {
   if (!S.doc) return S.da ? null : undefined;
   const V = window.anlageVergleich, c = id.startsWith('coin-') ? id.slice(5) : '', x = hatCoin(c) ? S.doc.coins[c] : null;
   if (!x) return null;
@@ -607,7 +608,8 @@ function vglFakten(id, {A, J}) {
   return {
     name: n, kurz: V.kuerze(n, 60), art: 'Kryptowährung', logo: cls => zeichen(c, cls), zeig: () => zeige({coin: c}),
     zahl: ok(x.eur) ? {v: kurs(x.eur), t: 'Kurs für 1 ' + EINHEIT[c]} : {v: 'kein Kurs', t: 'gerade keiner da'},
-    ertrag: ok(v) ? {summe: A * v / 100, jahre: J, art: 'rueck', wie: `${spz(v)} ${J === 1 ? 'im letzten Jahr' : `in den letzten ${J} Jahren zusammen`}`, steuer: J > 1 ? {steuerfrei: true} : {privat: true}} : null,
+    ertrag: J > 10 ? {summe: A * (1 + ann / 100) ** J - A, jahre: J, art: 'annahme', wie: `${pz(ann, ann % 1 ? 1 : 0)} im Jahr`, steuer: {steuerfrei: true}}
+      : ok(v) ? {summe: A * v / 100, jahre: J, art: 'rueck', wie: `${spz(v)} ${J === 1 ? 'im letzten Jahr' : `in den letzten ${J} Jahren zusammen`}`, steuer: J > 1 ? {steuerfrei: true} : {privat: true}} : null,
     warum: `Es gibt noch keine Zahlen für ${J === 1 ? 'ein Jahr' : J + ' Jahre'}${ab ? `: Kurse haben wir erst seit dem ${dmy(ab)}` : ''}.`,
     warn: ['Kryptowährungen schwanken extrem und können ganz wertlos werden. Nimm nur Geld, auf das du verzichten kannst.'],
     fragen: {

@@ -347,9 +347,9 @@ def teil_festgeld_darlehen(lauf: Lauf, t: Teil):
 def teil_maerkte(lauf: Lauf, t: Teil):
     roh = t.datei("roh.json")
     alt = ["--alt", lauf.s("maerkte")] if lauf.gibt("maerkte") else []
-    verlauf = ["--alt-verlauf", lauf.s("krkurse")] if lauf.gibt("krkurse") else []
+    verlauf = [x for option, s in (("--alt-metall", "emkurse"), ("--alt-verlauf", "krkurse")) if lauf.gibt(s) for x in (option, lauf.s(s))]
     listen = [x for x in ("movers", "anleihen") if lauf.handel_seit_stand("maerkte", x)]
-    j = lauf.befehl(t, "update_maerkte.js", "holen", "--aus", roh, "--teile", ",".join(["rohstoffe", "krypto", "kryptoverlauf", *listen]),
+    j = lauf.befehl(t, "update_maerkte.js", "holen", "--aus", roh, "--teile", ",".join(["rohstoffe", "metallverlauf", "krypto", "kryptoverlauf", *listen]),
                     *alt, *verlauf)
     lauf.roh_maerkte = roh
     if listen:
@@ -359,11 +359,11 @@ def teil_maerkte(lauf: Lauf, t: Teil):
     return None
 
 
-def mit_marktpreisen(lauf: Lauf, t: Teil, skript: str, sammlung: str, kurse: str, roh_holen=False):
+def mit_marktpreisen(lauf: Lauf, t: Teil, skript: str, sammlung: str, kurse: str):
     """Edelmetalle und Kryptowährungen: eigene Abrufe, dazu die Preise aus dem Teil Märkte desselben Laufs."""
     cache = t.unter("cache")
     roh = ["--roh", lauf.roh_maerkte] if lauf.roh_maerkte and Path(lauf.roh_maerkte).is_file() else []
-    lauf.befehl(t, skript, "holen", "--cache", cache, *(roh if roh_holen else []))
+    lauf.befehl(t, skript, "holen", "--cache", cache, *roh)
     args = ["plan", "--cache", cache, "--ops-dir", t.ops, *roh]
     if lauf.gibt(sammlung):
         args += ["--alt", lauf.s(sammlung)]
@@ -377,7 +377,7 @@ def teil_edelmetalle(lauf: Lauf, t: Teil):
 
 
 def teil_krypto(lauf: Lauf, t: Teil):
-    return mit_marktpreisen(lauf, t, "update_krypto.py", "krypto", "krkurse", roh_holen=True)
+    return mit_marktpreisen(lauf, t, "update_krypto.py", "krypto", "krkurse")
 
 
 def teil_aktienanleihen(lauf: Lauf, t: Teil):

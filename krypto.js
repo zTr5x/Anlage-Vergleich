@@ -31,7 +31,6 @@ const MON = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Se
 const dmy = s => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? `${+m[3]}.${+m[2]}.${m[1]}` : ''; };
 const ZEIT = new Intl.DateTimeFormat('de-DE', {timeZone: 'Europe/Berlin', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'});
 const zeitText = iso => { const t = Date.parse(iso); return isFinite(t) ? ZEIT.format(t) + ' Uhr' : ''; };
-const TAG = 864e5;
 
 /* ---------- Währungen ---------- */
 // Weiße Formen der Zeichen auf 32 × 32, aus dem Paket cryptocurrency-icons 0.18.1 (CC0 1.0)
@@ -339,32 +338,7 @@ function holeKurse(c) {
   if (!S.kurse.has(c)) S.kurse.set(c, S.db.doc('krkurse/' + c).get().then(s => (s.exists ? s.data() : null), () => { S.kurse.delete(c); return null; }));
   return S.kurse.get(c);
 }
-const tag = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
-function reihe(k) {
-  if (!k || !Array.isArray(k.p) || !/^\d{4}-\d\d-\d\d$/.test(k.t0 || '')) return null;
-  const t0 = tag(k.t0), out = [];
-  for (const e of k.p) if (Array.isArray(e) && ok(e[0]) && ok(e[1]) && e[1] > 0) out.push([t0 + e[0] * TAG, e[1]]);
-  out.sort((a, b) => a[0] - b[0]);
-  return out.length > 1 ? out : null;
-}
-// Tageskurse der Währung und am Ende der Kurs, der oben steht: Er zählt für seinen Tag, wie in update_krypto.py
-function verlauf(k, c) {
-  const pts = reihe(k), wert = S.doc.coins[c]?.eur, heute = S.doc.spotZeit ? tag(new Date(S.doc.spotZeit).toLocaleDateString('sv-SE', {timeZone: 'Europe/Berlin'})) : NaN;
-  return pts && ok(wert) && heute >= pts[pts.length - 1][0] ? [...pts.filter(p => p[0] < heute), [heute, wert]] : pts;
-}
-// n Monate vor dem Tag t; gibt es den Tag dort nicht (31. Februar), zählt der letzte des Monats
-function vor(t, n) {
-  const d = new Date(t), m = d.getUTCFullYear() * 12 + d.getUTCMonth() - n, j = Math.floor(m / 12), mo = m - j * 12;
-  return Date.UTC(j, mo, Math.min(d.getUTCDate(), new Date(Date.UTC(j, mo + 1, 0)).getUTCDate()));
-}
-// Kurse eines Zeitraums ab dem letzten Kurs am oder vor dem Stichtag, genau wie in update_krypto.py. null: so weit reichen die Kurse nicht zurück
-function ausschnitt(pts, per) {
-  if (per === 'max') return pts;
-  const z = vor(pts[pts.length - 1][0], MONATE[per]);
-  let i = pts.length - 1;
-  while (i >= 0 && pts[i][0] > z) i--;
-  return i >= 0 && i < pts.length - 1 && z - pts[i][0] <= 15 * TAG ? pts.slice(i) : null;
-}
+const ausschnitt = (pts, per) => per === 'max' ? pts : D().kurseSeit(pts, MONATE[per]);
 // Sperrt Zeiträume ohne Kurse. Der gewünschte bleibt gemerkt und gilt wieder, sobald es ihn gibt; solange zählt „Max“
 function zeitraeume(pts) {
   const da = k => !!pts && !!ausschnitt(pts, k), per = !pts || da(S.per) ? S.per : 'max';
@@ -378,20 +352,19 @@ async function chart() {
   if (!box || !S.doc) return;
   const nr = ++S.chartNr, c = S.coin;
   kennzahlen();
-  const pts = verlauf(await holeKurse(c), c);
+  const k = await holeKurse(c), pts = D().kursReihe?.(k, S.doc.coins[c]?.eur, S.doc.spotZeit) || null;
   if (nr === S.chartNr && box.isConnected) ruhig(() => zeichne(box, pts, NAME[c]));
 }
 function zeichne(box, pts, n) {
-  const linie = D().chartLinie;
-  if (!pts || !linie) {
+  if (!pts) {
     zeitraeume(null);
-    box.innerHTML = '<p class="leer">Der Kursverlauf folgt mit der nächsten Aktualisierung.</p>';
+    D().chartLinie?.(box, [], {leer: 'Der Kursverlauf folgt mit der nächsten Aktualisierung.'});
     $('krcnote').textContent = $('krtausend').textContent = '';
     return;
   }
   const per = zeitraeume(pts), s = ausschnitt(pts, per), v0 = s[0][1], v1 = s[s.length - 1][1], chg = (v1 / v0 - 1) * 100, satz = PERSATZ[per];
   const W = s.map(x => x[1]), tief = Math.min(...W), weite = Math.max(...W) - tief, d = weite >= 20 ? 0 : weite >= 2 ? 1 : weite >= .2 ? 2 : weite >= .02 ? 3 : 4;
-  linie(box, [{name: n, cls: 's1', pts: s}], {flaeche: true, fmt: v => kurs(v), tick: v => nf(d).format(v) + NB + '€', tl: datumLang, label: `${n}-Kurs ${klein(satz)}: ${spz(chg, 1)}`});
+  D().chartLinie(box, [{name: n, cls: 's1', pts: s}], {flaeche: true, fmt: v => kurs(v), tick: v => nf(d).format(v) + NB + '€', tl: datumLang, label: `${n}-Kurs ${klein(satz)}: ${spz(chg, 1)}`});
   const fx = S.doc.eurusd;
   $('krcnote').innerHTML = `${esc(satz)}: <b class="${klasse(chg)}">${esc(spz(chg))}</b> · Umgerechnet aus US-Dollar`
     + (fx ? `, zuletzt mit dem ${fx.quelle === 'EZB' ? 'Euro-Referenzkurs der EZB' : 'Devisenkurs'} vom ${esc(dmy(fx.datum))} (1${NB}€${NB}=${NB}${esc(nf(4).format(fx.wert))}${NB}US-$)` : '');

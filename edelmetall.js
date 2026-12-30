@@ -1,6 +1,7 @@
 /* Anlage-Vergleich: Edelmetalle (#edelmetalle).
-   Preise aus edelmetalle/liste (Spotpreise von comdirect.de, in Euro umgerechnet mit dem EZB-Referenzkurs; ETCs mit
-   Kursen und Kennzahlen von hippoverse.finanzfluss.de), Kursverläufe aus emkurse/ISIN.
+   Preise und Kennzahlen aus edelmetalle/liste (Spotpreise von comdirect.de, in Euro umgerechnet mit dem EZB-Referenzkurs; ETCs mit
+   Kursen und Kennzahlen von hippoverse.finanzfluss.de), Preise der letzten zwanzig Jahre aus emkurse/gold, emkurse/silber, …
+   Preis, Chart und Kennzahlen gelten für das Metall selbst, in Euro je Feinunze; Wertpapiere stehen nur bei den Kaufwegen.
    Zeigt Preis und Chart je Metall, vergleicht Barren und Münzen mit Wertpapieren (ist der Gewinn nach einem Jahr
    steuerfrei? mit Quellen) und rechnet, was nach Kosten und Steuern bleibt. */
 (() => {
@@ -32,10 +33,9 @@ const UNZE = 31.1034768;
 
 const METALLE = [['gold', 'Gold'], ['silber', 'Silber'], ['platin', 'Platin'], ['palladium', 'Palladium']];
 const MNAME = Object.fromEntries(METALLE);
-// Kurs, an dem der Chart je Metall gezeigt wird (längste Reihe)
-const REF = {gold: 'DE000A0S9GB0', silber: 'JE00B1VS3333', platin: 'JE00B1VS2W53', palladium: 'JE00B1VS3002'};
-const PER = [['m1', '1 Monat', '1 M.'], ['m6', '6 Monate', '6 M.'], ['y1', '1 Jahr', '1 J.'], ['y3', '3 Jahre', '3 J.'], ['y5', '5 Jahre', '5 J.'], ['y10', '10 Jahre', '10 J.'], ['max', 'Max', 'Max.']];
-const PERSATZ = {m1: 'In einem Monat', m6: 'In 6 Monaten', y1: 'In einem Jahr', y3: 'In 3 Jahren', y5: 'In 5 Jahren', y10: 'In 10 Jahren', max: 'Seit Beginn der Kursreihe'};
+// Zeiträume im Chart: [Schlüssel, Text, kurz, Monate, im Satz]
+const PER = [['m1', '1 Monat', '1 M.', 1, 'In einem Monat'], ['m6', '6 Monate', '6 M.', 6, 'In 6 Monaten'], ['y1', '1 Jahr', '1 J.', 12, 'In einem Jahr'], ['y3', '3 Jahre', '3 J.', 36, 'In 3 Jahren'],
+  ['y5', '5 Jahre', '5 J.', 60, 'In 5 Jahren'], ['y10', '10 Jahre', '10 J.', 120, 'In 10 Jahren'], ['y20', '20 Jahre', '20 J.', 240, 'In 20 Jahren']];
 // Haltedauer im Rechner: [Schlüssel, Text, kurz, Jahre]
 const DAUER = [['m6', '6 Monate', '6 M.', 0.5, '6 Monaten'], ['j1', '1 Jahr und 1 Tag', '1 J.+1 T.', 1 + 1 / 365, '1 Jahr und 1 Tag'], ['j3', '3 Jahre', '3 J.', 3, '3 Jahren'], ['j5', '5 Jahre', '5 J.', 5, '5 Jahren'], ['j10', '10 Jahre', '10 J.', 10, '10 Jahren']];
 const ENTW = [-10, 0, 5, 10];
@@ -76,12 +76,12 @@ const PHYS = {
   palladium: {name: 'Palladiumbarren', ust: 19, ustText: '19 % auf Barren. Die Befreiung gilt nur für Anlagegold.', q: ['p23', 'fg', 'ust']},
 };
 const FAKT = {
-  DE000A0S9GB0: {kurz: 'Xetra-Gold', art: 'mit', steuer: 'frei', kosten: 0.3, gramm: 1, firma: 'Deutsche Börse Commodities',
+  DE000A0S9GB0: {kurz: 'Xetra-Gold', art: 'mit', steuer: 'frei', kosten: 0.3, firma: 'Deutsche Börse Commodities',
     kostenText: 'Verwahrentgelt 0,025 % im Monat (0,3 % im Jahr), das deine Bank berechnet. Sehr enge Spanne an der Börse.',
     liefer: 'Möglich, aber mit Gebühren: für einen 1-kg-Barren rund 374 € laut Stiftung Warentest.',
     extra: 'Wie Banken die Steuerfreiheit umsetzen, ist laut Stiftung Warentest unterschiedlich: prüfe deine Abrechnung.',
     q: ['bfh15', 'bfh18', 'xvse', 'ausl', 'testBank']},
-  DE000EWG2LD7: {kurz: 'EUWAX Gold II', art: 'mit', steuer: 'frei', kosten: 0, gramm: 1, firma: 'Boerse Stuttgart Commodities',
+  DE000EWG2LD7: {kurz: 'EUWAX Gold II', art: 'mit', steuer: 'frei', kosten: 0, firma: 'Boerse Stuttgart Commodities',
     kostenText: 'Keine laufenden Kosten. Die Spanne beim Handel liegt bei etwa 0,4 bis 0,5 %.',
     liefer: 'Ab 100 g kostenlos.', q: ['euwaxSt', 'euwax', 'xvse']},
   GB00B00FHZ82: {kurz: 'Gold Bullion Securities', art: 'mit', steuer: 'frei', liefer: 'Mit Anspruch auf Lieferung von Gold.', q: ['bfh20', 'bmf21']},
@@ -99,9 +99,9 @@ const BARREN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18.5 6
 const badge = st => `<span class="embd ${st}">${st === 'frei' ? ICH : st === 'abg' ? IX : IQ}${esc(STEUER_TEXT[st])}</span>`;
 
 /* ---------- Zustand ---------- */
-const S = {doc: null, da: false, fehler: '', metall: 'gold', per: 'y1', ref: {}, betrag: 10000, dauer: 'j1', entw: 5, wahl: '', offen: new Set(), gebaut: false,
+const S = {doc: null, da: false, fehler: '', metall: 'gold', per: 'y1', betrag: 10000, dauer: 'j1', entw: 5, wahl: '', offen: new Set(), gebaut: false,
   kurse: new Map(), db: null, chartNr: 0};
-window.anlageAnfang(S, ['metall', 'per', 'ref', 'betrag', 'dauer', 'entw', 'wahl', 'offen'], wieder => {
+window.anlageAnfang(S, ['metall', 'per', 'betrag', 'dauer', 'entw', 'wahl', 'offen'], wieder => {
   if (!wieder && istDa() && MNAME[window.anlageZiel.metall]) S.metall = window.anlageZiel.metall;  // #silber
   speichern(); S.gebaut = false;  // baut sich beim nächsten Zeigen neu auf
   faerben();
@@ -166,7 +166,6 @@ function bauen() {
       </div>
       <div class="emchartkopf">
         <div class="seg fglz emper" role="radiogroup" aria-label="Zeitraum">${PER.map(([v, t, k]) => `<input type="radio" name="emper" id="emp-${v}" value="${v}"${v === S.per ? ' checked' : ''}><label for="emp-${v}"><span class="fgl">${esc(t)}</span><span class="fgk" aria-hidden="true">${esc(k)}</span></label>`).join('')}</div>
-        <div class="ctl emrefctl"><label for="emref">Kurs von</label><select id="emref"></select></div>
       </div>
       <div class="chart" id="emchart"><p class="leer">Der Chart wird geladen …</p></div>
       <p class="cnote" id="emcnote"></p>
@@ -221,7 +220,6 @@ function bauen() {
 
   el.querySelector('.emmet').addEventListener('change', e => { if (e.target.name === 'emmet') metallWahl(e.target.value); });
   el.querySelector('.emper').addEventListener('change', e => { if (e.target.name === 'emper') { S.per = e.target.value; speichern(); chart(); } });
-  $('emref').addEventListener('change', e => { S.ref[S.metall] = e.target.value; chart(); });
   const form = $('emform');
   form.addEventListener('submit', e => e.preventDefault());
   form.addEventListener('input', e => {
@@ -243,13 +241,6 @@ function bauen() {
     $('stx-em')?.querySelector('.stxk')?.focus({preventScroll: true});
   });
   const klickListe = e => {
-    const zeig = e.target.closest('button[data-chart]');
-    if (zeig) {
-      S.ref[S.metall] = zeig.dataset.chart;
-      chart();
-      $('emchart').closest('.card').scrollIntoView({block: 'start', behavior: bewegt() ? 'smooth' : 'auto'});
-      return;
-    }
     const b = e.target.closest('button.bsk');
     if (!b) return;
     const id = b.dataset.id, auf = !S.offen.has(id);
@@ -320,84 +311,49 @@ function zahl(n, v, anim) {
 }
 
 /* ---------- Chart ---------- */
-function refIsin() {
-  const m = S.metall, L = produkte().filter(p => p.metall === m);
-  const w = S.ref[m];
-  if (w && L.some(p => p.isin === w)) return w;
-  return L.some(p => p.isin === REF[m]) ? REF[m] : L[0]?.isin || '';
+function holeKurse(m) {
+  if (!S.db) return Promise.resolve(null);
+  if (!S.kurse.has(m)) S.kurse.set(m, S.db.doc('emkurse/' + m).get().then(s => (s.exists ? s.data() : null), () => { S.kurse.delete(m); return null; }));
+  return S.kurse.get(m);
 }
-function refOptionen() {
-  const sel = $('emref'), m = S.metall;
-  const L = produkte().filter(p => p.metall === m);
-  const ref = refIsin();
-  sel.innerHTML = L.map(p => `<option value="${esc(p.isin)}"${p.isin === ref ? ' selected' : ''}>${esc(kurzName(p))}</option>`).join('');
-  sel.disabled = L.length < 2;
-}
-function holeKurse(isin) {
-  if (!S.db || !isin) return Promise.resolve(null);
-  if (!S.kurse.has(isin)) S.kurse.set(isin, S.db.doc('emkurse/' + isin).get().then(s => (s.exists ? s.data() : null), () => { S.kurse.delete(isin); return null; }));
-  return S.kurse.get(isin);
-}
-const tag = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
-function reihe(k) {
-  if (!k || !Array.isArray(k.p) || !/^\d{4}-\d\d-\d\d$/.test(k.t0 || '')) return null;
-  const t0 = tag(k.t0), out = [];
-  for (const e of k.p) if (Array.isArray(e) && ok(e[0]) && ok(e[1]) && e[1] > 0) out.push([t0 + e[0] * 864e5, e[1]]);
-  out.sort((a, b) => a[0] - b[0]);
-  return out.length > 1 ? out : null;
-}
-function ausschnitt(pts, per) {
-  if (per === 'max') return pts;
-  const d = new Date(pts[pts.length - 1][0]);
-  const n = {m1: [0, 1], m6: [0, 6], y1: [1, 0], y3: [3, 0], y5: [5, 0], y10: [10, 0]}[per] || [1, 0];
-  d.setUTCFullYear(d.getUTCFullYear() - n[0]);
-  d.setUTCMonth(d.getUTCMonth() - n[1]);
-  const t = d.getTime();
-  let i = pts.findIndex(p => p[0] >= t);
-  if (i < 0) return null;
-  if (i > 0 && t - pts[i - 1][0] < pts[i][0] - t) i--;
-  const s = pts.slice(i);
-  return s.length > 1 ? s : null;
+// Sperrt Zeiträume ohne Preise. Der gewünschte bleibt gemerkt und gilt wieder, sobald es ihn gibt; solange zählt der längste. undefined: keiner
+function zeitraum(pts) {
+  const da = PER.filter(p => pts && D().kurseSeit(pts, p[3])), per = da.find(p => p[0] === S.per) || da[da.length - 1];
+  for (const p of PER) { const r = $('emp-' + p[0]); r.disabled = !da.includes(p); r.checked = p[0] === (per ? per[0] : S.per); }
+  return per;
 }
 const datumLang = t => { const d = new Date(t); return `${d.getUTCDate()}. ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 async function chart() {
   const box = $('emchart');
   if (!box || !S.doc) return;
-  const nr = ++S.chartNr;
-  refOptionen();
-  const isin = refIsin(), p = produkt(isin);
-  if (!p) { box.innerHTML = '<p class="leer">Für dieses Metall gibt es noch keinen Kursverlauf.</p>'; $('emcnote').textContent = ''; return; }
-  const k = await holeKurse(isin);
-  if (nr !== S.chartNr || !box.isConnected) return;
-  const pts = reihe(k);
-  if (!pts) { box.innerHTML = '<p class="leer">Der Kursverlauf folgt mit der nächsten Aktualisierung.</p>'; $('emcnote').textContent = ''; return; }
-  const s = ausschnitt(pts, S.per);
-  const linie = D().chartLinie;
-  if (!s || !linie) { box.innerHTML = '<p class="leer">Für diesen Zeitraum gibt es zu wenige Kurse.</p>'; $('emcnote').textContent = ''; return; }
-  const chg = (s[s.length - 1][1] / s[0][1] - 1) * 100;
-  const gramm = FAKT[isin]?.gramm, name = kurzName(p);
-  const per = PERSATZ[S.per];
-  if (gramm) {
-    linie(box, [{name, cls: 's1', pts: s}], {flaeche: true, fmt: v => `${nf(2).format(v)} € je Gramm`, tick: v => nf(v >= 100 ? 0 : 2).format(v) + ' €', tl: datumLang,
-      label: `${MNAME[S.metall]} ${per.toLowerCase()}: von ${eur2(s[0][1])} auf ${eur2(s[s.length - 1][1])} je Gramm, ${spz(chg, 1)}`});
-    $('emcnote').innerHTML = `${esc(per)}: <b class="${klasse(chg)}">${esc(spz(chg))}</b> · Börsenkurs von ${esc(name)} in Euro (1 Anteil = 1 g ${esc(MNAME[S.metall])})`;
-  } else {
-    const v0 = s[0][1], proz = s.map(([t, v]) => [t, (v / v0 - 1) * 100]);
-    linie(box, [{name, cls: 's1', pts: proz}], {flaeche: true, proz: true, fmt: v => spz(v, 1), tick: v => spz(v, 0), tl: datumLang,
-      label: `${name} ${per.toLowerCase()}: ${spz(chg, 1)}`});
-    $('emcnote').innerHTML = `${esc(per)}: <b class="${klasse(chg)}">${esc(spz(chg))}</b> · Wertentwicklung von ${esc(name)} in Euro, nach den laufenden Kosten des Wertpapiers`;
-  }
-  kennzahlen(p);
+  const nr = ++S.chartNr, m = S.metall, x = S.doc.metalle[m];
+  kennzahlen(x);
+  const k = await holeKurse(m);
+  if (nr === S.chartNr && box.isConnected) zeichne(box, m, D().kursReihe?.(k, x?.eur, x?.datum || S.doc.spotZeit) || null);
 }
-function kennzahlen(p) {
-  const st = [];
-  const z = (wert, text, cls = '') => st.push(`<div class="stat"><b class="${cls}">${esc(wert)}</b><span>${esc(text)}</span></div>`);
-  if (ok(p.perf?.y1)) z(spz(p.perf.y1, 1), 'in einem Jahr', klasse(p.perf.y1));
-  if (ok(p.pa?.y5)) z(spz(p.pa.y5, 1), 'pro Jahr in 5 Jahren', klasse(p.pa.y5));
-  if (ok(p.pa?.y10)) z(spz(p.pa.y10, 1), 'pro Jahr in 10 Jahren', klasse(p.pa.y10));
-  if (ok(p.risk?.dd1)) z(pz(p.risk.dd1, 1), 'größter Rückgang in einem Jahr', 'down');
+function zeichne(box, m, pts) {
+  const per = zeitraum(pts);
+  if (!per) {
+    D().chartLinie?.(box, [], {leer: 'Der Kursverlauf folgt mit der nächsten Aktualisierung.'});
+    $('emcnote').textContent = '';
+    return;
+  }
+  const s = D().kurseSeit(pts, per[3]), v0 = s[0][1], v1 = s[s.length - 1][1], chg = (v1 / v0 - 1) * 100;
+  const W = s.map(x => x[1]), weite = Math.max(...W) - Math.min(...W), d = weite >= 20 ? 0 : weite >= 2 ? 1 : 2;
+  D().chartLinie(box, [{name: MNAME[m], cls: 's1', pts: s}], {flaeche: true, fmt: v => eur2(v) + ' je Feinunze', tick: v => nf(d).format(v) + NB + '€', tl: datumLang,
+    label: `${MNAME[m]}preis ${per[4].replace('In', 'in')}: von ${eur2(v0)} auf ${eur2(v1)} je Feinunze, ${spz(chg, 1)}`});
+  $('emcnote').innerHTML = `${esc(per[4])}: <b class="${klasse(chg)}">${esc(spz(chg))}</b> · Preis je Feinunze in Euro`;
+}
+function kennzahlen(x) {
+  const st = [], z = (v, text, cls = klasse(v)) => { if (ok(v)) st.push(`<div class="stat"><b class="${cls}">${esc(spz(v, 1))}</b><span>${esc(text)}</span></div>`); };
+  z(x?.perf.y1, 'in einem Jahr');
+  z(x?.pa.y5, 'pro Jahr in 5 Jahren');
+  z(x?.pa.y10, 'pro Jahr in 10 Jahren');
+  if (x?.ab) z(x.dd, 'größter Rückgang seit ' + x.ab.slice(0, 4), 'down');
   $('emstats').innerHTML = st.join('');
 }
+// „seit 2006 zeitweise 36 % unter seinem Hoch“ oder ''
+const tiefer = x => ok(x?.dd) && rund(x.dd, 0) < 0 && x.ab ? `seit ${x.ab.slice(0, 4)} zeitweise ${pz(Math.abs(x.dd), 0)} unter seinem Hoch` : '';
 
 /* ---------- Kaufwege ---------- */
 function wegKarten() {
@@ -450,8 +406,7 @@ function zeile(w) {
   const auf = S.offen.has(w.id), id = w.id.replace(/[^A-Za-z0-9-]/g, '');
   const p = w.p;
   const kosten = w.phys ? '–' : ok(w.kosten) ? pz(w.kosten, 2).replace(',00', '') : '–';
-  // Barren: Wertentwicklung wie der Metallpreis, nur bei Gold genau bekannt (Xetra-Gold, 1 Anteil = 1 g)
-  const y1 = w.phys ? (w.metall === 'gold' ? produkt(REF.gold)?.perf?.y1 : null) : p?.perf?.y1;
+  const y1 = w.phys ? S.doc?.metalle?.[w.metall]?.perf.y1 : p?.perf?.y1;  // Barren: wie der Preis des Metalls
   const sub = w.phys ? `${ART.phys}${w.ust ? ' · 19 % Umsatzsteuer' : ' · ohne Umsatzsteuer'}` : `${ART[w.art]}${p.emittent ? ' · ' + (MARKE[p.emittent] || FAKT[w.id]?.firma || p.emittent) : ''}`;
   const kurs = w.phys ? (ok(S.doc?.metalle?.[w.metall]?.eurG) ? eur2(S.doc.metalle[w.metall].eurG) : '–') : ok(p?.kurs?.wert) ? eur2(p.kurs.wert) : '–';
   return `<li class="bsr${auf ? ' auf' : ''}" id="emr-${esc(id)}"><button type="button" class="bsk" data-id="${esc(w.id)}" aria-expanded="${auf}" aria-controls="emd-${esc(id)}">${logo(w, 'lg-row')}`
@@ -487,7 +442,7 @@ function details(w) {
     ['5 Jahre pro Jahr', ok(pa.y5) ? spz(pa.y5, 1) : null], ['10 Jahre pro Jahr', ok(pa.y10) ? spz(pa.y10, 1) : null], ['Schwankung 1 Jahr', ok(rk.v1) ? pz(rk.v1, 1) : null], ['Größter Rückgang 1 Jahr', ok(rk.dd1) ? pz(rk.dd1, 1) : null]])}</div>`;
   h += '</div>';
   const kid = okUrl(p.dok?.kid), fs = okUrl(p.dok?.factsheet);
-  h += `<div class="fglinks">${vglKnopf(w)}<button type="button" class="linkbtn" data-chart="${esc(p.isin)}">Im Chart zeigen</button>${kid ? `<a href="${esc(kid)}" target="_blank" rel="noopener">Basisinformationsblatt (PDF)</a>` : ''}${fs ? `<a href="${esc(fs)}" target="_blank" rel="noopener">Factsheet (PDF)</a>` : ''}</div>`;
+  h += `<div class="fglinks">${vglKnopf(w)}${kid ? `<a href="${esc(kid)}" target="_blank" rel="noopener">Basisinformationsblatt (PDF)</a>` : ''}${fs ? `<a href="${esc(fs)}" target="_blank" rel="noopener">Factsheet (PDF)</a>` : ''}</div>`;
   if (f.q) h += `<ul class="bsn emq">${quellen(f.q)}</ul>`;
   return h;
 }
@@ -521,11 +476,10 @@ function rechner() {
   R.sort((a, b) => wert(b) - wert(a));
   if (!R.some(r => r.w.id === S.wahl)) S.wahl = R[0]?.w.id || '';
   const max = Math.max(...R.map(wert), 1);
-  const ref = produkt(REF[m]);
-  const hist = [];
-  if (ok(ref?.pa?.y10)) hist.push(`in den letzten 10 Jahren ${spz(ref.pa.y10, 1)} pro Jahr`);
-  if (ok(ref?.perf?.y1)) hist.push(`im letzten Jahr ${spz(ref.perf.y1, 1)}`);
-  $('emhist').textContent = hist.length ? `Zum Vergleich ${kurzName(ref)}: ${hist.join(', ')}. Vergangene Preise sagen nichts über die Zukunft.` : '';
+  const x = S.doc.metalle[m], hist = [];
+  if (ok(x?.pa.y10)) hist.push(`in den letzten 10 Jahren ${spz(x.pa.y10, 1)} pro Jahr`);
+  if (ok(x?.perf.y1)) hist.push(`im letzten Jahr ${spz(x.perf.y1, 1)}`);
+  $('emhist').textContent = hist.length ? `Zum Vergleich der ${MNAME[m]}preis: ${hist.join(', ')}. Vergangene Preise sagen nichts über die Zukunft.` : '';
   const aus = $('emaus');
   aus.hidden = an;
   aus.innerHTML = an ? '' : 'Vor Steuern gerechnet. Klapp unten den <b>Steuerrechner</b> auf: Dann siehst du, was dir nach Steuern bleibt. Gerade hier ist der Unterschied groß.';
@@ -567,11 +521,11 @@ function rechner() {
 
 /* ---------- Gut zu wissen ---------- */
 function wissen() {
-  const ref = produkt(REF[S.metall]), dd = ref?.risk?.dd1, n = MNAME[S.metall];
+  const x = S.doc.metalle[S.metall], n = MNAME[S.metall];
   $('emwis').innerHTML = [
     ['Ein Jahr und ein Tag', `${n} zum Anfassen und Wertpapiere mit Lieferanspruch: Gewinne sind nach mehr als einem Jahr steuerfrei. Verkaufst du früher, zählt dein persönlicher Steuersatz, wenn alle privaten Verkaufsgewinne im Jahr zusammen 1.000 € erreichen.`],
     ['Umsatzsteuer', 'Anlagegold ist von der Umsatzsteuer befreit. Silber, Platin und Palladium kosten als Barren 19 % Umsatzsteuer, die du erst über Preisgewinne wieder hereinholst.'],
-    ['Keine Zinsen', `Edelmetalle zahlen weder Zinsen noch Dividenden. Du verdienst nur, wenn der Preis steigt, und er schwankt stark${ok(dd) ? `: ${kurzName(ref)} lag in den letzten zwölf Monaten zeitweise ${pz(Math.abs(dd), 0)} unter seinem Hoch` : ''}.`],
+    ['Keine Zinsen', `Edelmetalle zahlen weder Zinsen noch Dividenden. Du verdienst nur, wenn der Preis steigt, und er schwankt stark${tiefer(x) ? `: Der ${n}preis lag ${tiefer(x)}` : ''}.`],
   ].map(([t, x]) => `<li><b>${esc(t)}</b><p>${esc(x)}</p></li>`).join('');
 }
 
@@ -658,9 +612,9 @@ function vglFakten(id, {A, J, p: ann = 6}) {
   const phys = id.startsWith('phys-'), p = phys ? null : produkt(id), m = phys ? id.slice(5) : p?.metall;
   if (!MNAME[m] || (!phys && !p)) return null;
   const V = window.anlageVergleich, w = wege(m).find(x => x.id === id), n = MNAME[m], f = phys ? null : fakt(p), ust = w.ust || 0, frei = w.steuer === 'frei';
-  // Barren wie ein Wertpapier auf das Metall: bei Gold Xetra-Gold (1 Anteil = 1 g), sonst mit dessen kleinen laufenden Kosten
-  const q = phys ? produkt(REF[m]) : p, v = q?.perf?.['y' + J], lang = [J, 5, 3, 1].find(j => j <= J && ok(q?.pa?.['y' + j]));
-  const je = S.doc.metalle?.[m]?.eurG, dd = q?.risk?.dd1, extra = f && ok(f.kosten) && f.kosten > 0;
+  // Barren wie der Preis des Metalls
+  const q = phys ? S.doc.metalle[m] : p, v = q?.perf?.['y' + J], lang = [J, 5, 3, 1].find(j => j <= J && ok(q?.pa?.['y' + j]));
+  const je = S.doc.metalle?.[m]?.eurG, dd = p?.risk?.dd1, extra = f && ok(f.kosten) && f.kosten > 0;
   const zeit = J === 1 ? 'im letzten Jahr' : `in den letzten ${J} Jahren`;
   return {
     name: w.name, kurz: V.kuerze(w.name, 60), art: phys ? `${n} zum Anfassen` : `${n} · ${ART[w.art]}`, logo: cls => logo(w, cls),
@@ -673,7 +627,7 @@ function vglFakten(id, {A, J, p: ann = 6}) {
     warum: `Es gibt noch keine Zahlen für ${J === 1 ? 'ein Jahr' : J + ' Jahre'}${p?.seit ? `: Das Wertpapier ist erst seit dem ${dmy(p.seit)} am Markt` : ''}.`,
     warn: ust ? [`Beim Kauf zahlst du ${ust}${NB}% Umsatzsteuer. Erst wenn der Preis so weit gestiegen ist, dass er sie ausgleicht, machst du Gewinn.`] : [],
     fragen: {
-      zusage: ['Nichts', 'Edelmetalle zahlen keine Zinsen. Du verdienst nur, wenn der Preis steigt, und er schwankt stark.' + (ok(dd) && rund(dd, 1) < 0 ? ` In den letzten zwölf Monaten lag er zeitweise ${pz(Math.abs(dd), 0)} unter seinem Hoch.` : '')],
+      zusage: ['Nichts', 'Edelmetalle zahlen keine Zinsen. Du verdienst nur, wenn der Preis steigt, und er schwankt stark.' + (phys && tiefer(q) ? ` Er lag ${tiefer(q)}.` : ok(dd) && rund(dd, 1) < 0 ? ` In den letzten zwölf Monaten lag er zeitweise ${pz(Math.abs(dd), 0)} unter seinem Hoch.` : '')],
       sicher: phys ? ['Gehört dir, du musst es selbst schützen', 'Barren und Münzen gehören dir direkt, es kann kein Herausgeber pleitegehen. Vor Diebstahl musst du sie selbst schützen, zum Beispiel in einem Schließfach. Vor fallenden Preisen schützt das nicht.']
         : ['Kursrisiko und Risiko des Herausgebers', `Das Wertpapier ist eine Schuldverschreibung, kein Sondervermögen wie ein Fonds. Geht der Herausgeber pleite, kann Geld verloren gehen.${p.verwahrer ? ` Das ${n} dahinter verwahrt ${p.verwahrer}.` : ''}${ok(p.sri) ? ` Risikoklasse ${p.sri} von 7.` : ''}`],
       frei: phys ? ['Jederzeit, zum Ankaufspreis des Händlers', 'Du kannst jederzeit an einen Händler verkaufen. Er zahlt weniger, als er selbst verlangt. Je kleiner der Barren, desto größer ist meist der Abstand.']
@@ -695,18 +649,18 @@ Object.assign(D(), {emSuche: suche, emZeige: zeige, emVgl: vglFakten});
 /* ---------- Datenbank ---------- */
 function aufbereiten(doc) {
   if (!doc || typeof doc !== 'object') return null;
-  const metalle = {};
+  const metalle = {}, zahlen = o => { const out = {}; if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (ok(v)) out[k] = v; return out; };
   for (const [m] of METALLE) {
     const x = doc.metalle?.[m];
     if (!x || !ok(x.eur) || x.eur <= 0 || x.eur > 1e6) continue;
     metalle[m] = {eur: x.eur, eurG: ok(x.eurG) ? x.eurG : x.eur / UNZE, usd: ok(x.usd) ? x.usd : null, diffPz: ok(x.diffPz) && Math.abs(x.diffPz) < 50 ? x.diffPz : null,
-      quelle: x.quelle === 'Xetra-Gold' ? 'Xetra-Gold' : null, datum: typeof x.datum === 'string' ? x.datum : null};
+      quelle: x.quelle === 'Xetra-Gold' ? 'Xetra-Gold' : null, datum: typeof x.datum === 'string' ? x.datum : null,
+      perf: zahlen(x.perf), pa: zahlen(x.pa), dd: ok(x.dd) && x.dd <= 0 && x.dd >= -100 ? x.dd : null, ab: /^\d{4}-\d\d-\d\d$/.test(x.ab) ? x.ab : null};
   }
   const P = [];
   for (const p of Array.isArray(doc.produkte) ? doc.produkte : []) {
     if (!p || typeof p.isin !== 'string' || !/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(p.isin) || typeof p.name !== 'string' || !MNAME[p.metall]) continue;
     const t = (v, n = 90) => typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null;
-    const zahlen = o => { const out = {}; if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (ok(v)) out[k] = v; return out; };
     P.push({isin: p.isin, wkn: t(p.wkn, 8), name: t(p.name), metall: p.metall, emittent: t(p.emittent, 60), ter: ok(p.ter) && p.ter >= 0 && p.ter < 5 ? p.ter : null,
       seit: t(p.seit, 10), vol: ok(p.vol) ? p.vol : null, sri: Number.isInteger(p.sri) && p.sri >= 1 && p.sri <= 7 ? p.sri : null, verwahrer: t(p.verwahrer, 80),
       perf: zahlen(p.perf), pa: zahlen(p.pa), risk: zahlen(p.risk), dok: {kid: okUrl(p.dok?.kid), factsheet: okUrl(p.dok?.factsheet)},

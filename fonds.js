@@ -492,10 +492,15 @@ const naechster = (ts, t) => {
 };
 /* Linien-Diagramm mit Fadenkreuz. reihen: [{name, cls, pts: [[t, wert], ...]}], opt: {fmt, proz, label, flaeche, rot,
    xt: n => [[t, Text], ...] eigene Marken unten, y: [von, bis] mindestens zeigen, band: [oben, unten] färbt, wo die Reihe unten unter der Reihe oben liegt,
-   letzteOben: Im Kasten am Fadenkreuz steht die letzte Reihe zuerst} */
+   letzteOben: Im Kasten am Fadenkreuz steht die letzte Reihe zuerst, leer: Text, wenn es nichts zu zeichnen gibt} */
 function linie(box, reihen, opt) {
   reihen = reihen.filter(r => r.pts && r.pts.length > 1);
-  if (!reihen.length) { box.innerHTML = '<p class="leer">Für diesen Zeitraum gibt es zu wenige Kurse.</p>'; return; }
+  if (!reihen.length) {
+    box._alt?.abort();
+    for (const a of ['role', 'aria-label', 'tabindex']) box.removeAttribute(a);
+    box.innerHTML = `<p class="leer">${esc(opt.leer || 'Für diesen Zeitraum gibt es zu wenige Kurse.')}</p>`;
+    return;
+  }
   const W = Math.max(280, Math.round(box.clientWidth || 640)), H = opt.h || (W < 560 ? 220 : 290);
   const M = {t: 12, r: W < 560 ? 50 : 60, b: 28, l: 4};
   let t0 = Infinity, t1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -505,7 +510,9 @@ function linie(box, reihen, opt) {
   if (opt.y) { y0 = Math.min(y0, opt.y[0]); y1 = Math.max(y1, opt.y[1]); }
   if (y1 - y0 < 1e-9) { y1 += Math.abs(y1) * .01 || 1; y0 -= Math.abs(y0) * .01 || 1; }
   const pad = (y1 - y0) * .08; y0 -= pad; y1 += pad;
-  const yt = nice(y0, y1, W < 560 ? 3 : 4), yl = yt.map(v => opt.tick ? opt.tick(v) : opt.fmt(v));
+  let n = W < 560 ? 3 : 4, yt = nice(y0, y1, n);
+  while (yt.length < 3 && ++n < 12) yt = nice(y0, y1, n);  // zwei Linien sind zu wenig zum Ablesen
+  const yl = yt.map(v => opt.tick ? opt.tick(v) : opt.fmt(v));
   M.r = Math.max(M.r, 13 + Math.max(...yl.map(s => [...s].reduce((n, c) => n + (/[\s.,]/.test(c) ? 3.5 : 7), 0))));  // Platz für lange Beschriftungen wie „100.000 €“
   const pw = W - M.l - M.r, ph = H - M.t - M.b;
   const X = t => M.l + (t1 === t0 ? pw / 2 : (t - t0) / (t1 - t0) * pw);
@@ -1426,6 +1433,21 @@ Object.assign(window.anlage, {
   fondsLogo: (f, cls) => logo(f, cls),
   // Linien-Diagramm mit Fadenkreuz, auch für Edelmetalle und Anleihen
   chartLinie: (box, reihen, opt) => linie(box, reihen, opt),
+  // Kursreihe eines Metalls oder einer Kryptowährung ({t0, p}): ein Kurs je Tag, am Ende der Kurs von jetzt (zeit: von wann er ist).
+  // Er zählt für seinen Tag, wie in update_edelmetall.py und update_krypto.py. null: noch kein Verlauf
+  kursReihe(k, wert, zeit) {
+    const pts = reihe(k), t = Date.parse(zeit), heute = t ? tag(BTAG.format(t)) : NaN;
+    return pts && ok(wert) && heute >= pts[pts.length - 1][0] ? [...pts.filter(p => p[0] < heute), [heute, wert]] : pts;
+  },
+  // Kurse der letzten n Monate ab dem letzten Kurs am oder vor dem Stichtag (gibt es ihn im Monat nicht, zählt dessen letzter Tag).
+  // null: so weit reichen die Kurse nicht zurück
+  kurseSeit(pts, n) {
+    const d = new Date(pts[pts.length - 1][0]), m = d.getUTCFullYear() * 12 + d.getUTCMonth() - n, j = Math.floor(m / 12), mo = m - j * 12;
+    const z = Date.UTC(j, mo, Math.min(d.getUTCDate(), new Date(Date.UTC(j, mo + 1, 0)).getUTCDate()));
+    let i = pts.length - 1;
+    while (i >= 0 && pts[i][0] > z) i--;
+    return i >= 0 && i < pts.length - 1 && z - pts[i][0] <= 15 * 864e5 ? pts.slice(i) : null;
+  },
   // Fondsliste nur mit dieser Fondsart öffnen, auf Wunsch auch nur mit diesen Risikoklassen
   fondsKlasse(k, sri) {
     S.f = Object.assign({}, F0, {per: S.f.per, sort: S.f.sort, klasse: KLASSE[k] ? k : '', sri: sriWahl(sri)});

@@ -35,10 +35,10 @@ import sys
 from datetime import date, datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from update_edelmetall import TZ, dateien, ezb_kurs, get, heute, lade_export, r2, sha  # noqa: E402
+from update_edelmetall import (TZ, dateien, euro_kurse, ezb_datei, ezb_tage, get, heute, in_euro, kennzahlen, kurszahl,  # noqa: E402, F401
+                               lade_export, leistung, lies, rueckgang, sha, tag_von, verlauf, vor, ZEITRAEUME)
 
 SEITE_ANBIETER = "https://www.finanzfluss.de/vergleich/krypto-boersen/"
-EZB_VERLAUF = "https://www.ecb.europa.eu/stats/eurofxref/"  # die letzten 90 Tage oder alle Kurse seit 1999
 COINS = {"btc": "Bitcoin", "eth": "Ethereum", "sol": "Solana", "xrp": "XRP", "ada": "Cardano", "ltc": "Litecoin",
          "dot": "Polkadot", "trx": "TRON", "uni": "Uniswap", "algo": "Algorand"}
 # Börsen und Apps: Name auf der Vergleichsseite -> ID
@@ -46,103 +46,6 @@ ANBIETER = {"Finst": "finst", "Bitvavo": "bitvavo", "Bitpanda Fusion": "bitpanda
             "flatex": "flatex", "Trade Republic": "trade-republic", "Coinbase Advanced": "coinbase-advanced", "BISON": "bison",
             "Bitpanda": "bitpanda", "Coinbase": "coinbase", "Revolut": "revolut"}
 MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
-ZEITRAEUME = {"m1": (0, 1), "m6": (0, 6), "y1": (1, 0), "y3": (3, 0), "y5": (5, 0)}
-VERLAUF_JAHRE = 10  # so weit reicht der Verlauf einer Währung höchstens zurück (und einen Monat, für den Kurs von vor zehn Jahren)
-EZB_ALT = 7         # so viele Tage alt darf der Euro-Kurs zu einem Tag sein (Wochenenden, Feiertage)
-
-
-# ------------------------------------------------------------------ Kursreihen
-def kurszahl(v):
-    try:
-        v = float(v)
-    except (TypeError, ValueError):
-        return None
-    return float(f"{v:.6g}") if math.isfinite(v) and v > 0 else None
-
-
-def vor(d, jahre=0, monate=0):
-    """Derselbe Tag vor so vielen Jahren und Monaten (31. März minus ein Monat = letzter Tag im Februar)."""
-    m = d.year * 12 + d.month - 1 - jahre * 12 - monate
-    j, m = m // 12, m % 12 + 1
-    return date(j, m, min(d.day, calendar.monthrange(j, m)[1]))
-
-
-def am(p, stichtag, hoechstens=15):
-    """Letzter Kurs am oder vor dem Stichtag (höchstens so viele Tage davor) oder None."""
-    i = bisect.bisect_right([x[0] for x in p], stichtag) - 1
-    return p[i] if i >= 0 and (stichtag - p[i][0]).days <= hoechstens else None
-
-
-def leistung(p, zeitraeume=ZEITRAEUME):
-    """Wertentwicklung in Prozent je Zeitraum, dazu pro Jahr."""
-    ende, w = p[-1]
-    perf, pa = {}, {}
-    if len(p) > 1 and (ende - p[-2][0]).days <= 5:
-        perf["d1"] = r2((w / p[-2][1] - 1) * 100)
-    for k, (j, m) in zeitraeume.items():
-        x = am(p, vor(ende, j, m))
-        if not x:
-            continue
-        perf[k] = r2((w / x[1] - 1) * 100)
-        if j > 1:
-            pa[k] = r2(((w / x[1]) ** (1 / j) - 1) * 100)
-    return perf, pa
-
-
-def rueckgang(p):
-    """Größter Rückgang vom Hoch zum späteren Tief in Prozent."""
-    hoch, tief = 0.0, 0.0
-    for _, w in p:
-        hoch = max(hoch, w)
-        tief = min(tief, (w / hoch - 1) * 100)
-    return tief
-
-
-# ------------------------------------------------------------------ Verlauf der Währungen
-def ezb_tage(body):
-    """Alle Referenzkurse US-Dollar je Euro aus einer Datei der EZB: {Tag: Kurs}."""
-    aus = {}
-    for tag, teil in re.findall(r"<Cube\s+time=['\"](\d{4}-\d\d-\d\d)['\"]>(.*?)</Cube>", body or "", flags=re.S):
-        m = re.search(r"currency=['\"]USD['\"]\s+rate=['\"]([\d.]+)['\"]", teil)
-        if m and 0.5 < float(m.group(1)) < 2.5:
-            aus[tag] = float(m.group(1))
-    return aus
-
-
-def ezb_datei(roh_verlauf, heute_):
-    """Adresse der Datei, die alle Tage des geholten Verlaufs abdeckt, oder None ohne Verlauf."""
-    tage = [t[0][0] for t in (roh_verlauf or {}).values() if isinstance(t, list) and t]
-    if not tage:
-        return None
-    return EZB_VERLAUF + ("eurofxref-hist-90d.xml" if min(tage) >= (heute_ - timedelta(days=80)).isoformat() else "eurofxref-hist.xml")
-
-
-def in_euro(tage, kurse):
-    """[[Tag, US-Dollar], …] als [(Datum, Euro), …] mit dem letzten Kurs der EZB an diesem Tag oder davor."""
-    fx = sorted((date.fromisoformat(t), k) for t, k in kurse.items())
-    fx_tage, aus = [t for t, _ in fx], []
-    for tag, usd in tage or []:
-        try:
-            d = date.fromisoformat(str(tag))
-        except ValueError:
-            continue
-        i = bisect.bisect_right(fx_tage, d) - 1
-        if i >= 0 and (d - fx_tage[i]).days <= EZB_ALT and isinstance(usd, (int, float)) and kurszahl(usd / fx[i][1]):
-            aus.append((d, kurszahl(usd / fx[i][1])))
-    return aus
-
-
-def verlauf(gespeichert, neu):
-    """Der gespeicherte Verlauf einer Währung mit den neuen Tagen: Neue ersetzen gespeicherte, zu alte fallen weg."""
-    punkte = {}
-    try:
-        t0 = date.fromisoformat(gespeichert["t0"])
-        punkte = {t0 + timedelta(days=t): float(v) for t, v in gespeichert["p"]}
-    except (TypeError, ValueError, KeyError):
-        pass
-    punkte.update(neu)
-    p = sorted(punkte.items())
-    return [x for x in p if x[0] >= vor(p[-1][0], VERLAUF_JAHRE, 1)] if p else []
 
 
 # ------------------------------------------------------------------ Börsen und Apps
@@ -208,23 +111,7 @@ def holen(a):
     def ablegen(name, daten):
         with open(os.path.join(a.cache, name), "w", encoding="utf-8") as f:
             json.dump(daten, f, ensure_ascii=False)
-    try:
-        z = ezb_kurs()
-        if z:
-            ablegen("ezb.json", z)
-            res["ezb"] = z
-        adresse = ezb_datei((lies(a.roh) or {}).get("kryptoverlauf") if a.roh else None, heute())
-        if adresse:
-            tage = ezb_tage(get(adresse, accept="application/xml"))
-            res["ezbTage"] = len(tage)
-            if tage:
-                ablegen("ezb-verlauf.json", tage)
-            else:
-                res["fehler"].append({"ezb": "Verlauf nicht lesbar"})
-    except PermissionError:
-        res["gesperrt"].append("www.ecb.europa.eu")
-    except Exception as e:  # noqa: BLE001
-        res["fehler"].append({"ezb": str(e)[:200]})
+    euro_kurse(res, ablegen, (lies(a.roh) or {}).get("kryptoverlauf") if a.roh else None)
     try:
         x = anbieter(get(SEITE_ANBIETER) or "")
         res["anbieter"] = len(x["liste"]) if x else 0
@@ -261,14 +148,6 @@ def spot(roh, eurusd, alt):
     return aus, fehler
 
 
-def lies(pfad):
-    try:
-        with open(pfad, encoding="utf-8") as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return None
-
-
 def plan(a):
     alt_l, alt_k = lade_export(a.alt), lade_export(a.kurse)
     jetzt = datetime.now(TZ)
@@ -298,10 +177,7 @@ def plan(a):
     # Verlauf und Kennzahlen je Währung aus ihren eigenen Tageskursen; ohne neue Tage bleibt der gespeicherte
     kdocs, zahlen = {}, {}
     neue, kurse_ezb = (roh or {}).get("kryptoverlauf") or {}, lies(os.path.join(a.cache, "ezb-verlauf.json")) or {}
-    try:
-        spot_tag = datetime.fromisoformat(str(spot_zeit).replace("Z", "+00:00")).astimezone(TZ).date()
-    except ValueError:
-        spot_tag = None
+    spot_tag = tag_von(spot_zeit)
     for c in COINS:
         p = verlauf((alt_k.get(c) or {}).get("data"), in_euro(neue.get(c), kurse_ezb))
         if len(p) < 2:
@@ -309,12 +185,8 @@ def plan(a):
             zahlen[c] = {k: alt_c[k] for k in ("perf", "dd", "ab") if k in alt_c} if isinstance(alt_c, dict) else {}
             continue
         kdocs[c] = {"coin": c, "whg": "EUR", "t0": p[0][0].isoformat(), "p": [[(t - p[0][0]).days, v] for t, v in p]}
-        # alle Veränderungen gehen bis zum Preis von jetzt
-        if spot_tag and spot_tag >= p[-1][0] and (preise.get(c) or {}).get("eur"):
-            p = [x for x in p if x[0] < spot_tag] + [(spot_tag, preise[c]["eur"])]
-        perf = leistung(p, {**ZEITRAEUME, "y10": (10, 0)})[0]
-        perf.pop("d1", None)
-        zahlen[c] = {"perf": perf, "dd": r2(rueckgang(p)), "ab": p[0][0].isoformat()}
+        zahlen[c] = kennzahlen(p, (preise.get(c) or {}).get("eur"), spot_tag, {**ZEITRAEUME, "y10": (10, 0)})
+        zahlen[c].pop("pa")
     coins = {c: {**preise.get(c, {}), **zahlen[c]} for c in COINS if c in preise or zahlen[c]}
     if not coins:
         print(json.dumps({**res, "fehler": res["fehler"] + ["keine Daten"]}, ensure_ascii=False))

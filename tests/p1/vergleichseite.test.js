@@ -14,7 +14,7 @@ const FG = doc('festgeld', 'liste').angebote;
 const BS = roh('bauspar').map(x => x.d);
 const FD = roh('fonds').map(x => x.d);
 const AA = doc('aktienanleihen', 'liste').items;
-const EM = doc('edelmetalle', 'liste').produkte;
+const {produkte: EM, metalle: {gold: GOLD}} = doc('edelmetalle', 'liste');
 const KR = doc('krypto', 'liste');
 const MK = Object.fromEntries(roh('maerkte').map(x => [x.id, x.d]));
 const AN = [...MK.anleihen.bund.map(a => ({...a, gr: 'bund'})), ...MK.anleihen.firmen, ...MK.staaten.staaten, ...MK.laender.laender, ...MK.foerder.foerder, ...MK.banken.banken];
@@ -169,7 +169,7 @@ const abgelt = v => v / (4 + .09) * (1 + .055 + .09);  // Abgeltungsteuer, Soli 
     const p = s.page;
     const K = {tg: 'tg:' + tgEinfach.id, ta: 'tg:' + tgAktion.id, fg: `fg:${fgWahl.id}:24`, an: 'an:' + bund.isin, aa: 'aa:' + aaWahl.isin, fd: 'fd:' + WELT, xg: 'em:' + XGOLD, pg: 'em:phys-gold'};
     const soll = {[K.tg]: [tgSoll(tgEinfach, 10000, 5), 5, 'offen'], [K.ta]: [tgSoll(tgAktion, 10000, 5), 5, 'offen'], [K.fg]: [fgSoll(fgWahl, 10000, '24'), 2, 'fest'], [K.an]: [anSoll(bund, 10000), bund.j, 'fest'],
-      [K.aa]: [10000 * aaWahl.kup / 100 * aaTage / 365, aaTage / 365, 'max'], [K.fd]: [10000 * fonds(WELT).perf.y5 / 100, 5, 'rueck'], [K.xg]: [10000 * metall(XGOLD).perf.y5 / 100, 5, 'rueck'], [K.pg]: [10000 * metall(XGOLD).perf.y5 / 100, 5, 'rueck']};
+      [K.aa]: [10000 * aaWahl.kup / 100 * aaTage / 365, aaTage / 365, 'max'], [K.fd]: [10000 * fonds(WELT).perf.y5 / 100, 5, 'rueck'], [K.xg]: [10000 * metall(XGOLD).perf.y5 / 100, 5, 'rueck'], [K.pg]: [10000 * GOLD.perf.y5 / 100, 5, 'rueck']};
     const pruefe = (v, key) => { const b = zu(v, key), [sum, j, art] = soll[key], dez = /,/.test(b.pa) ? .02 : 1; return isFinite(zahl(b.pa)) && nah(zahl(b.pa), sum / j, dez + sum / j * .002) && nah(zahl(/zusammen\s+([+−]?[\d.,]+)/.exec(b.summe)?.[1]), sum, 1 + sum * .001) && b.art === art; };
     const v1 = await mit(p, [K.tg, K.fg, K.an, K.fd, K.xg]);
     for (const k of [K.tg, K.fg, K.an, K.fd, K.xg]) ok('rechnung_' + k.split(':')[0] + (k === K.xg ? '_wertpapier' : ''), pruefe(v1, k), `${kurz(zu(v1, k))} erwartet ${soll[k].map(x => typeof x === 'number' ? x.toFixed(2) : x)}`);
@@ -216,7 +216,7 @@ const abgelt = v => v / (4 + .09) * (1 + .055 + .09);  // Abgeltungsteuer, Soli 
     const gf = 50000 * fonds(WELT).perf.y5 / 100, gt = tgSoll(tgEinfach, 50000, 5), gz = fgSoll(fgWahl, 50000, '24');
     const nf = gf - abgelt(Math.max(0, gf * .7 - 1000)), nt = gt - abgelt(Math.max(0, gt - 5000));
     ok('steuer_etf', nah(zahl(zu(v7, K.fd).pa), nf / 5, 2), `${zu(v7, K.fd).pa} erwartet ${(nf / 5).toFixed(2)} (vor Steuern ${(gf / 5).toFixed(2)})`);
-    ok('steuer_gold_frei', nah(zahl(zu(v7, K.pg).pa), 50000 * metall(XGOLD).perf.y5 / 100 / 5, 1.5), zu(v7, K.pg).pa);
+    ok('steuer_gold_frei', nah(zahl(zu(v7, K.pg).pa), 50000 * GOLD.perf.y5 / 100 / 5, 1.5), zu(v7, K.pg).pa);
     ok('steuer_tagesgeld', nah(zahl(zu(v7, K.tg).pa), nt / 5, 2), `${zu(v7, K.tg).pa} erwartet ${(nt / 5).toFixed(2)}`);
     ok('steuer_festgeld', [1, 2].some(j => nah(zahl(zu(v7, K.fg).pa), (gz - abgelt(Math.max(0, gz - 1000 * j))) / 2, 2)), `${zu(v7, K.fg).pa} aus ${gz.toFixed(2)}`);
     const lage = () => p.evaluate(() => ({schalter: document.getElementById('vnetto')?.checked, gemerkt: JSON.parse(localStorage.getItem('anlageVergleichRechnung')).netto})), an1 = await lage();

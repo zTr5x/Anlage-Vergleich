@@ -211,28 +211,31 @@ class NachtHolenTest(unittest.TestCase):
             self.assertIn("--roh", em)
             self.assertTrue(Path(em[em.index("--roh") + 1]).exists())
         ma = next(a for a in self.aufrufe() if a[:2] == ["update_maerkte.js", "holen"])
-        self.assertEqual(ma[ma.index("--teile") + 1], "rohstoffe,krypto,kryptoverlauf,movers,anleihen")
+        self.assertEqual(ma[ma.index("--teile") + 1], "rohstoffe,metallverlauf,krypto,kryptoverlauf,movers,anleihen")
         tvn = next(a for a in self.aufrufe() if a[:2] == ["update_tvn.py", "plan"])
         self.assertEqual(tvn[tvn.index("--angebote") + 1], str(self.stand / "angebote"))
         self.assertIn("### Aktualisierung vom 20.12.2026, 12:41", r.stdout)
         self.assertIn("Tagesgeld", r.stdout)
         self.assertIn("in Ordnung", r.stdout)
 
-    def test_krypto_kennt_den_gespeicherten_stand(self):
+    def test_preise_kennen_den_gespeicherten_stand(self):
+        arten = {"update_krypto.py": ("krypto", "krkurse", "btc", "--alt-verlauf"), "update_edelmetall.py": ("edelmetalle", "emkurse", "gold", "--alt-metall")}
         self.holen()   # erster Lauf: noch nichts gespeichert
         aufruf = lambda skript, was: next(a for a in self.aufrufe() if a[:2] == [skript, was])  # noqa: E731
-        self.assertNotIn("--alt", aufruf("update_krypto.py", "plan"))
-        self.assertNotIn("--alt-verlauf", aufruf("update_maerkte.js", "holen"))
-        schreibe(self.stand / "krkurse" / "btc.json", {"coin": "btc"})
+        for skript, (_, _, _, option) in arten.items():
+            self.assertNotIn("--alt", aufruf(skript, "plan"))
+            self.assertNotIn(option, aufruf("update_maerkte.js", "holen"))
+        for _, kurse, doc, _ in arten.values():
+            schreibe(self.stand / kurse / f"{doc}.json", {"t0": "2026-12-01"})
         self.holen()
-        plan, markt = aufruf("update_krypto.py", "plan"), aufruf("update_maerkte.js", "holen")
-        self.assertEqual(plan[plan.index("--alt") + 1], str(self.stand / "krypto"))
-        self.assertEqual(plan[plan.index("--kurse") + 1], str(self.stand / "krkurse"))
-        # Tageskurse: nur die Tage nach dem gespeicherten Verlauf, dazu die passenden Euro-Kurse
-        self.assertEqual(markt[markt.index("--alt-verlauf") + 1], str(self.stand / "krkurse"))
-        hol = aufruf("update_krypto.py", "holen")
-        self.assertEqual(hol[hol.index("--roh") + 1], markt[markt.index("--aus") + 1])
-        self.assertNotIn("--roh", aufruf("update_edelmetall.py", "holen"))
+        markt = aufruf("update_maerkte.js", "holen")
+        for skript, (sammlung, kurse, _, option) in arten.items():
+            plan, hol = aufruf(skript, "plan"), aufruf(skript, "holen")
+            self.assertEqual(plan[plan.index("--alt") + 1], str(self.stand / sammlung))
+            self.assertEqual(plan[plan.index("--kurse") + 1], str(self.stand / kurse))
+            # Tagespreise: nur die Tage nach dem gespeicherten Verlauf, dazu die passenden Euro-Kurse
+            self.assertEqual(markt[markt.index(option) + 1], str(self.stand / kurse))
+            self.assertEqual(hol[hol.index("--roh") + 1], markt[markt.index("--aus") + 1])
 
     # ---------- alle zwei Stunden: geholt wird nur, was seit dem letzten Lauf neu sein kann ----------
 
@@ -248,7 +251,7 @@ class NachtHolenTest(unittest.TestCase):
                "letzterErfolg": "2026-12-18T22:45:00+01:00"}
         schreibe(self.stand / "bericht.json", {"lauf": "2026-12-18T22:41:00+01:00", "teile": {"aktienanleihen": alt}, "hinweise": {}})
         r, b = self.holen(heute="2026-12-19", uhr="10:41")
-        self.assertEqual(self.wert("update_maerkte.js", "holen", "--teile"), "rohstoffe,krypto,kryptoverlauf")
+        self.assertEqual(self.wert("update_maerkte.js", "holen", "--teile"), "rohstoffe,metallverlauf,krypto,kryptoverlauf")
         self.assertFalse(self.aufgerufen("update_maerkte.js", "plan"))
         self.assertFalse(any(a[0] == "update_aa.js" for a in self.aufrufe()))
         for skript in ("update_edelmetall.py", "update_krypto.py"):
@@ -258,7 +261,7 @@ class NachtHolenTest(unittest.TestCase):
         self.assertIn("| Aktienanleihen | nicht gelaufen (kein Börsenhandel seit dem letzten Abruf) |", r.stdout)
         # Montag nach Handelsbeginn wieder alles
         self.holen(heute=MONTAG, uhr="08:41")
-        self.assertEqual(self.wert("update_maerkte.js", "holen", "--teile"), "rohstoffe,krypto,kryptoverlauf,movers,anleihen")
+        self.assertEqual(self.wert("update_maerkte.js", "holen", "--teile"), "rohstoffe,metallverlauf,krypto,kryptoverlauf,movers,anleihen")
         self.assertTrue(self.aufgerufen("update_maerkte.js", "plan"))
         self.assertTrue(self.aufgerufen("update_aa.js", "plan"))
 
@@ -267,7 +270,7 @@ class NachtHolenTest(unittest.TestCase):
         self.boerse("2026-12-18T22:41:00+01:00")
         schreibe(self.stand / "maerkte" / "anleihen.json", {"stand": "2026-12-18T12:41:00+01:00"})
         self.holen(heute="2026-12-19")
-        self.assertEqual(self.wert("update_maerkte.js", "holen", "--teile"), "rohstoffe,krypto,kryptoverlauf,anleihen")
+        self.assertEqual(self.wert("update_maerkte.js", "holen", "--teile"), "rohstoffe,metallverlauf,krypto,kryptoverlauf,anleihen")
         self.assertTrue(self.aufgerufen("update_maerkte.js", "plan"))
 
     def test_ohne_handel_und_ohne_preise_ein_fehler(self):

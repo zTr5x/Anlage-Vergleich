@@ -2,27 +2,32 @@
 """Edelmetalle für den "Anlage-Vergleich" (Datenbank des Artifacts).
 
 Quellen:
-  - Stammdaten und Kursverläufe der Edelmetall-ETCs (Xetra-Gold, EUWAX Gold II, iShares, Xtrackers, WisdomTree ...)
-    von hippoverse.finanzfluss.de (Kurse in Euro an der Börse),
-  - Euro-Referenzkurs der Europäischen Zentralbank (www.ecb.europa.eu),
-  - Spotpreise in US-Dollar je Feinunze aus update_maerkte.js (comdirect.de), umgerechnet in Euro.
+  - Preise der Metalle in US-Dollar je Feinunze aus update_maerkte.js (comdirect.de): der Preis von jetzt und der letzte
+    Preis jedes Werktags, umgerechnet in Euro mit dem Referenzkurs der Europäischen Zentralbank vom selben Tag,
+  - Stammdaten und Kurse der Edelmetall-ETCs (Xetra-Gold, EUWAX Gold II, iShares, Xtrackers, WisdomTree ...)
+    von hippoverse.finanzfluss.de (Kurse in Euro an der Börse).
+
+Chart und Kennzahlen eines Metalls kommen aus seinem eigenen Preis der letzten zwanzig Jahre (emkurse/gold, emkurse/silber, …).
+Jeder Lauf hängt nur die neuen Tage an den gespeicherten Verlauf an.
 
 Aufrufe:
-  python3 -I update_edelmetall.py holen --cache DIR
-        je ETC DIR/ISIN.json (Stammdaten) und DIR/ISIN.kurse.json (Kursverlauf: die letzten 2 Jahre täglich,
-        bis 5 Jahre wöchentlich, davor monatlich), dazu DIR/ezb.json. Ist ein Host gesperrt, bricht der
-        jeweilige Teil ohne Fehler ab ("gesperrt" in der Ausgabe).
+  python3 -I update_edelmetall.py holen --cache DIR [--roh MAERKTE.json]
+        je ETC DIR/ISIN.json (Stammdaten) und DIR/ISIN.kurse.json (letzter Kurs und Kurs vom Vortag), dazu DIR/ezb.json
+        (Euro-Kurs von jetzt). Mit --roh auch DIR/ezb-verlauf.json: die Euro-Kurse zu den Tagen in "metallverlauf".
+        Ist ein Host gesperrt, bricht der jeweilige Teil ohne Fehler ab ("gesperrt" in der Ausgabe).
   python3 -I update_edelmetall.py plan --cache DIR --ops-dir OPS [--roh MAERKTE.json] [--alt EXPORT] [--kurse EXPORT]
-        baut edelmetalle/liste (Preise, Produkte) und emkurse/ISIN (Kursverläufe) und schreibt nur, was sich
-        geändert hat. EXPORT: Sammlung als Datei von db_list/db_get (as_file, JSONL mit id, data, version)
-        oder Ordner mit einer JSON-Datei je Dokument. Fehlen Spotpreise (comdirect nicht erreichbar), bleiben
-        die gespeicherten Preise stehen, wenn sie höchstens 7 Tage alt sind; sonst kommt der Goldpreis aus dem
-        Kurs von Xetra-Gold (1 Anteil = 1 Gramm Gold).
+        baut edelmetalle/liste (Preise und Kennzahlen der Metalle, Produkte) und emkurse/gold, emkurse/silber, … (Verläufe) und
+        schreibt nur, was sich geändert hat. Verläufe, die zu keinem Metall gehören, werden gelöscht. EXPORT: Sammlung als
+        Datei von db_list/db_get (as_file, JSONL mit id, data, version) oder Ordner mit einer JSON-Datei je Dokument. Fehlen
+        Spotpreise (comdirect nicht erreichbar), bleiben die gespeicherten Preise stehen, wenn sie höchstens 7 Tage alt sind;
+        sonst kommt der Goldpreis aus dem Kurs von Xetra-Gold (1 Anteil = 1 Gramm Gold).
         Ausgabe: JSON mit "dateien" (Listen zu je höchstens 50 Operationen für db_write_files).
 
 Nur Standardbibliothek; Abrufe laufen über curl.
 """
 import argparse
+import bisect
+import calendar
 import hashlib
 import json
 import math
@@ -39,6 +44,8 @@ TZ = ZoneInfo("Europe/Berlin")
 API = "https://hippoverse.finanzfluss.de/api"
 ASSETS = "https://assets.finanzfluss.de"
 EZB = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
+EZB_VERLAUF = "https://www.ecb.europa.eu/stats/eurofxref/"  # die letzten 90 Tage oder alle Kurse seit 1999
+EZB_ALT = 7  # so viele Tage alt darf der Euro-Kurs zu einem Tag sein (Wochenenden, Feiertage)
 UNZE = 31.1034768  # Gramm je Feinunze
 ISIN = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")
 
@@ -61,6 +68,8 @@ PRODUKTE = [
     ("JE00B1VS3002", "palladium"),  # WisdomTree Physical Palladium
 ]
 METALLE = ("gold", "silber", "platin", "palladium")
+ZEITRAEUME = {"m1": (0, 1), "m6": (0, 6), "y1": (1, 0), "y3": (3, 0), "y5": (5, 0)}
+JAHRE = 20  # so weit reicht der Verlauf eines Metalls höchstens zurück (und einen Monat, für den Preis von vor zwanzig Jahren)
 
 
 # ------------------------------------------------------------------ Abruf
@@ -119,27 +128,6 @@ def r2(x, n=2):
     return round(x, n) if math.isfinite(x) else None
 
 
-def verduennen(punkte):
-    """Die letzten 2 Jahre täglich, bis 5 Jahre der letzte Kurs je Woche, davor der letzte je Monat."""
-    if not punkte:
-        return []
-    ende = punkte[-1][0]
-    g2, g5 = ende - timedelta(days=731), ende - timedelta(days=1827)
-    gruppen = {}
-    for d, v in punkte:
-        if d >= g2:
-            k = ("d", d)
-        elif d >= g5:
-            k = ("w",) + tuple(d.isocalendar()[:2])
-        else:
-            k = ("m", d.year, d.month)
-        gruppen[k] = (d, v)
-    out = list(gruppen.values())
-    if out[0][0] != punkte[0][0]:
-        out.insert(0, punkte[0])
-    return out
-
-
 def ezb_kurs():
     body = get(EZB, accept="application/xml")
     if not body:
@@ -154,26 +142,177 @@ def ezb_kurs():
     return {"datum": m_t.group(1), "usd": v}
 
 
+# ------------------------------------------------------------------ Kursreihen (auch für update_krypto.py)
+def kurszahl(v):
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    return float(f"{v:.6g}") if math.isfinite(v) and v > 0 else None
+
+
+def vor(d, jahre=0, monate=0):
+    """Derselbe Tag vor so vielen Jahren und Monaten (31. März minus ein Monat = letzter Tag im Februar)."""
+    m = d.year * 12 + d.month - 1 - jahre * 12 - monate
+    j, m = m // 12, m % 12 + 1
+    return date(j, m, min(d.day, calendar.monthrange(j, m)[1]))
+
+
+def am(p, stichtag, hoechstens=15):
+    """Letzter Kurs am oder vor dem Stichtag (höchstens so viele Tage davor) oder None."""
+    i = bisect.bisect_right([x[0] for x in p], stichtag) - 1
+    return p[i] if i >= 0 and (stichtag - p[i][0]).days <= hoechstens else None
+
+
+def leistung(p, zeitraeume=ZEITRAEUME):
+    """Wertentwicklung in Prozent je Zeitraum, dazu pro Jahr."""
+    ende, w = p[-1]
+    perf, pa = {}, {}
+    if len(p) > 1 and (ende - p[-2][0]).days <= 5:
+        perf["d1"] = r2((w / p[-2][1] - 1) * 100)
+    for k, (j, m) in zeitraeume.items():
+        x = am(p, vor(ende, j, m))
+        if not x:
+            continue
+        perf[k] = r2((w / x[1] - 1) * 100)
+        if j > 1:
+            pa[k] = r2(((w / x[1]) ** (1 / j) - 1) * 100)
+    return perf, pa
+
+
+def rueckgang(p):
+    """Größter Rückgang vom Hoch zum späteren Tief in Prozent."""
+    hoch, tief = 0.0, 0.0
+    for _, w in p:
+        hoch = max(hoch, w)
+        tief = min(tief, (w / hoch - 1) * 100)
+    return tief
+
+
+def verduennen(p):
+    """Zehn Jahre (und ein Monat) jeder Tag, davor der letzte Preis jeder Woche. Älter als JAHRE fällt weg."""
+    if not p:
+        return []
+    g, ab = vor(p[-1][0], 10, 1), vor(p[-1][0], JAHRE, 1)
+    wochen = {tuple(d.isocalendar()[:2]): (d, v) for d, v in p if ab <= d < g}
+    return list(wochen.values()) + [x for x in p if x[0] >= g]
+
+
+def kennzahlen(p, preis, tag, zeitraeume):
+    """Veränderungen bis zum Preis von jetzt (tag: von diesem Tag ist er), pro Jahr, größter Rückgang, erster Tag."""
+    if tag and preis and tag >= p[-1][0]:
+        p = [x for x in p if x[0] < tag] + [(tag, preis)]
+    perf, pa = leistung(p, zeitraeume)
+    perf.pop("d1", None)
+    return {"perf": perf, "pa": pa, "dd": r2(rueckgang(p)), "ab": p[0][0].isoformat()}
+
+
+def tag_von(zeit):
+    """Tag in Berlin zu einem Zeitpunkt oder None."""
+    try:
+        return datetime.fromisoformat(str(zeit).replace("Z", "+00:00")).astimezone(TZ).date()
+    except ValueError:
+        return None
+
+
+# ------------------------------------------------------------------ US-Dollar in Euro, Verläufe fortschreiben
+def ezb_tage(body):
+    """Alle Referenzkurse US-Dollar je Euro aus einer Datei der EZB: {Tag: Kurs}."""
+    aus = {}
+    for tag, teil in re.findall(r"<Cube\s+time=['\"](\d{4}-\d\d-\d\d)['\"]>(.*?)</Cube>", body or "", flags=re.S):
+        m = re.search(r"currency=['\"]USD['\"]\s+rate=['\"]([\d.]+)['\"]", teil)
+        if m and 0.5 < float(m.group(1)) < 2.5:
+            aus[tag] = float(m.group(1))
+    return aus
+
+
+def ezb_datei(roh_verlauf, heute_):
+    """Adresse der Datei, die alle Tage des geholten Verlaufs abdeckt, oder None ohne Verlauf."""
+    tage = [t[0][0] for t in (roh_verlauf or {}).values() if isinstance(t, list) and t]
+    if not tage:
+        return None
+    return EZB_VERLAUF + ("eurofxref-hist-90d.xml" if min(tage) >= (heute_ - timedelta(days=80)).isoformat() else "eurofxref-hist.xml")
+
+
+def in_euro(tage, kurse):
+    """[[Tag, US-Dollar], …] als [(Datum, Euro), …] mit dem letzten Kurs der EZB an diesem Tag oder davor."""
+    fx = sorted((date.fromisoformat(t), k) for t, k in kurse.items())
+    fx_tage, aus = [t for t, _ in fx], []
+    for tag, usd in tage or []:
+        try:
+            d = date.fromisoformat(str(tag))
+        except ValueError:
+            continue
+        i = bisect.bisect_right(fx_tage, d) - 1
+        if i >= 0 and (d - fx_tage[i]).days <= EZB_ALT and isinstance(usd, (int, float)) and kurszahl(usd / fx[i][1]):
+            aus.append((d, kurszahl(usd / fx[i][1])))
+    return aus
+
+
+def verlauf(gespeichert, neu, jahre=10):
+    """Der gespeicherte Verlauf mit den neuen Tagen: Neue ersetzen gespeicherte, zu alte fallen weg."""
+    punkte = {}
+    try:
+        t0 = date.fromisoformat(gespeichert["t0"])
+        punkte = {t0 + timedelta(days=t): float(v) for t, v in gespeichert["p"]}
+    except (TypeError, ValueError, KeyError):
+        pass
+    punkte.update(neu)
+    p = sorted(punkte.items())
+    return [x for x in p if x[0] >= vor(p[-1][0], jahre, 1)] if p else []
+
+
+def lies(pfad):
+    try:
+        with open(pfad, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def euro_kurse(res, ablegen, roh_verlauf):
+    """ezb.json (Euro-Kurs von jetzt) und, wenn es neue Tage gibt, ezb-verlauf.json mit den Kursen dazu."""
+    try:
+        z = ezb_kurs()
+        if z:
+            ablegen("ezb.json", z)
+            res["ezb"] = z
+        adresse = ezb_datei(roh_verlauf, heute())
+        if adresse:
+            tage = ezb_tage(get(adresse, accept="application/xml"))
+            res["ezbTage"] = len(tage)
+            if tage:
+                ablegen("ezb-verlauf.json", tage)
+            else:
+                res["fehler"].append({"ezb": "Verlauf nicht lesbar"})
+    except PermissionError:
+        res["gesperrt"].append("www.ecb.europa.eu")
+    except Exception as e:  # noqa: BLE001
+        res["fehler"].append({"ezb": str(e)[:200]})
+
+
+# ------------------------------------------------------------------ Abruf der Wertpapiere
 def holen(a):
     os.makedirs(a.cache, exist_ok=True)
     res = {"ok": [], "fehler": [], "gesperrt": [], "ezb": None}
-    bis = heute().isoformat()
+    von, bis = (heute() - timedelta(days=30)).isoformat(), heute().isoformat()
+
+    def ablegen(name, daten):
+        with open(os.path.join(a.cache, name), "w", encoding="utf-8") as f:
+            json.dump(daten, f, ensure_ascii=False)
     for isin, metall in PRODUKTE:
         try:
             p = hv(f"/v1/funds/{isin}")
             if not p or p.get("isin") != isin:
                 res["fehler"].append({"isin": isin, "fehler": "keine Stammdaten"})
                 continue
-            with open(os.path.join(a.cache, isin + ".json"), "w", encoding="utf-8") as f:
-                json.dump({"metall": metall, "produkt": p}, f, ensure_ascii=False)
+            ablegen(isin + ".json", {"metall": metall, "produkt": p})
             reihe = p.get("preferredPriceSeries") or {}
             sid = reihe.get("id")
             if not sid:
                 res["fehler"].append({"isin": isin, "fehler": "keine Kursreihe"})
                 continue
-            mm = p.get("reinvestedMarketPricesMinMax") or {}
-            start = mm.get("firstDate") or p.get("releaseDate") or "2000-01-01"
-            d = hv(f"/v1/funds/{isin}/prices?startDate={start}&endDate={bis}&priceSeriesId={sid}&includeReinvested=false")
+            d = hv(f"/v1/funds/{isin}/prices?startDate={von}&endDate={bis}&priceSeriesId={sid}&includeReinvested=false")
             punkte = []
             for e in (d or {}).get("prices") or []:
                 try:
@@ -187,30 +326,16 @@ def holen(a):
             if len(punkte) < 2:
                 res["fehler"].append({"isin": isin, "fehler": "keine Kurse"})
                 continue
-            duenn = verduennen(punkte)
-            t0 = duenn[0][0]
-            k = {"whg": ((reihe.get("currency") or {}).get("isoCode")) or "EUR", "t0": t0.isoformat(),
-                 "p": [[(t - t0).days, v] for t, v in duenn],
-                 "kurs": {"wert": punkte[-1][1], "datum": punkte[-1][0].isoformat(), "vortag": punkte[-2][1]},
-                 "boerse": (reihe.get("stockExchange") or {}).get("name")}
-            with open(os.path.join(a.cache, isin + ".kurse.json"), "w", encoding="utf-8") as f:
-                json.dump(k, f, ensure_ascii=False)
+            ablegen(isin + ".kurse.json", {"whg": ((reihe.get("currency") or {}).get("isoCode")) or "EUR",
+                                           "kurs": {"wert": punkte[-1][1], "datum": punkte[-1][0].isoformat(), "vortag": punkte[-2][1]},
+                                           "boerse": (reihe.get("stockExchange") or {}).get("name")})
             res["ok"].append(isin)
         except PermissionError:
             res["gesperrt"].append("hippoverse.finanzfluss.de")
             break
         except Exception as ex:  # noqa: BLE001
             res["fehler"].append({"isin": isin, "fehler": str(ex)[:200]})
-    try:
-        z = ezb_kurs()
-        if z:
-            with open(os.path.join(a.cache, "ezb.json"), "w", encoding="utf-8") as f:
-                json.dump(z, f)
-            res["ezb"] = z
-    except PermissionError:
-        res["gesperrt"].append("www.ecb.europa.eu")
-    except Exception as ex:  # noqa: BLE001
-        res["fehler"].append({"ezb": str(ex)[:200]})
+    euro_kurse(res, ablegen, (lies(a.roh) or {}).get("metallverlauf") if a.roh else None)
     print(json.dumps(res, ensure_ascii=False))
 
 
@@ -358,19 +483,8 @@ def plan(a):
     alt_l = lade_export(a.alt)
     alt_k = lade_export(a.kurse)
     jetzt = datetime.now(TZ)
-    roh = None
-    if a.roh and os.path.exists(a.roh):
-        try:
-            roh = json.load(open(a.roh, encoding="utf-8"))
-        except ValueError:
-            roh = None
-    ezb = None
-    ep = os.path.join(a.cache, "ezb.json")
-    if os.path.exists(ep):
-        try:
-            ezb = json.load(open(ep, encoding="utf-8"))
-        except ValueError:
-            ezb = None
+    roh = lies(a.roh) if a.roh else None
+    ezb = lies(os.path.join(a.cache, "ezb.json"))
     alt_doc = (alt_l.get("liste") or {}).get("data") or {}
     eurusd, fx = None, None
     if ezb and isinstance(ezb.get("usd"), (int, float)):
@@ -379,7 +493,7 @@ def plan(a):
         eurusd = roh["rohstoffe"]["eurusd"]
         fx = {"wert": eurusd, "datum": (roh.get("zeit") or "")[:10], "quelle": "comdirect"}
 
-    produkte, kdocs, res = [], {}, {"produkte": 0, "fehler": [], "unveraendert": 0, "dateien": []}
+    produkte, res = [], {"produkte": 0, "fehler": [], "unveraendert": 0, "dateien": []}
     for isin, _m in PRODUKTE:
         pf = os.path.join(a.cache, isin + ".json")
         if not os.path.exists(pf):
@@ -396,8 +510,6 @@ def plan(a):
             res["fehler"].append({"isin": isin, "fehler": str(ex)[:200]})
             continue
         produkte.append(produkt(isin, e, k))
-        if k and k.get("p"):
-            kdocs[isin] = {"isin": isin, "whg": k.get("whg") or "EUR", "t0": k["t0"], "p": k["p"]}
     res["produkte"] = len(produkte)
 
     metalle = spot(roh, eurusd)
@@ -407,7 +519,8 @@ def plan(a):
         try:
             az = datetime.fromisoformat(str(alt_doc.get("spotZeit")).replace("Z", "+00:00"))
             if jetzt - az <= timedelta(days=7) and isinstance(alt_doc.get("metalle"), dict):
-                metalle, spot_zeit = alt_doc["metalle"], alt_doc["spotZeit"]
+                metalle, spot_zeit = {m: {k: x[k] for k in ("usd", "eur", "eurG", "diffPz", "quelle", "datum") if k in x}
+                                      for m, x in alt_doc["metalle"].items() if m in METALLE and isinstance(x, dict)}, alt_doc["spotZeit"]
         except (TypeError, ValueError):
             pass
     if "gold" not in metalle:
@@ -420,6 +533,17 @@ def plan(a):
                 metalle["gold"]["usd"] = round(g * UNZE * eurusd, 2)
             if isinstance((xg.get("perf") or {}).get("d1"), (int, float)):
                 metalle["gold"]["diffPz"] = xg["perf"]["d1"]
+
+    # Verlauf und Kennzahlen je Metall aus seinem eigenen Preis; ohne neue Tage bleibt der gespeicherte
+    kdocs = {}
+    neue, kurse_ezb = (roh or {}).get("metallverlauf") or {}, lies(os.path.join(a.cache, "ezb-verlauf.json")) or {}
+    for m in METALLE:
+        p = verduennen(verlauf((alt_k.get(m) or {}).get("data"), in_euro(neue.get(m), kurse_ezb), JAHRE))
+        if len(p) < 2:
+            continue
+        kdocs[m] = {"metall": m, "whg": "EUR", "t0": p[0][0].isoformat(), "p": [[(t - p[0][0]).days, v] for t, v in p]}
+        if m in metalle:
+            metalle[m].update(kennzahlen(p, metalle[m].get("eur"), tag_von(metalle[m].get("datum") or spot_zeit), {**ZEITRAEUME, "y10": (10, 0), "y20": (20, 0)}))
 
     liste = {"stand": jetzt.isoformat(timespec="seconds"), "metalle": metalle, "produkte": produkte}
     if spot_zeit:
@@ -446,19 +570,24 @@ def plan(a):
         ops.append(op)
 
     vormerken("edelmetalle", "liste", liste, alt_l.get("liste"))
-    for isin, kd in kdocs.items():
-        vormerken("emkurse", isin, kd, alt_k.get(isin))
+    for m, kd in kdocs.items():
+        vormerken("emkurse", m, kd, alt_k.get(m))
     res["ops"] = len(ops)
     res["metalle"] = {m: v.get("eur") for m, v in metalle.items()}
     if a.ops_dir:
         res["dateien"] = dateien(ops, a.ops_dir)
+        weg = [{"op": "delete", "path": f"emkurse/{i}", "collection": "emkurse", "doc_id": i} for i in sorted(alt_k) if i not in METALLE]
+        if weg:
+            res["dateien"].append(weg)
     print(json.dumps(res, ensure_ascii=False, indent=1))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("holen").add_argument("--cache", required=True)
+    h = sub.add_parser("holen")
+    h.add_argument("--cache", required=True)
+    h.add_argument("--roh")
     p = sub.add_parser("plan")
     p.add_argument("--cache", required=True)
     p.add_argument("--ops-dir")

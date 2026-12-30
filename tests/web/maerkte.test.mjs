@@ -364,10 +364,10 @@ test('Kryptowährungen: eine leere Seite ist ein Fehler, kein leeres Ergebnis', 
   await assert.rejects(() => holeKrypto(page), /keine Kurse/);
 });
 
-const {holeKryptoVerlauf} = createRequire(import.meta.url)(path.join(REPO, 'update_maerkte.js'));
+const {holeKryptoVerlauf, holeMetallVerlauf} = createRequire(import.meta.url)(path.join(REPO, 'update_maerkte.js'));
 // Seite, die auf jeden Abruf der historischen Kurse antwortet wie comdirect: 100 Tage je Seite, neueste zuerst, Zahlen deutsch.
 // reihen: {ID_NOTATION: [[ISO-Tag, Schlusskurs], …] aufsteigend}, sonst Fehlermeldung statt Datei
-const verlaufSeite = (reihen, ort = 'https://www.comdirect.de/inf/maerkte/kryptowaehrungen.html') => {
+const verlaufSeite = (reihen, ort = 'https://www.comdirect.de/inf/maerkte/kryptowaehrungen.html', titel = () => 'Bitcoin (BTC/USD)(WKN: A2YY63 Börse: Bitstamp Currencies)') => {
   const log = [], de = v => v.toLocaleString('de-DE', {maximumFractionDigits: 4});
   return {log, page: {url: () => ort, goto: async u => { log.push(u); return {status: () => 200}; }, waitForSelector: async () => {}, waitForTimeout: async () => {},
     evaluate: async (_, url) => {
@@ -375,7 +375,7 @@ const verlaufSeite = (reihen, ort = 'https://www.comdirect.de/inf/maerkte/krypto
       log.push(`${id}/${o}`);
       if (!reihen[id]) return '<html>Fehler</html>';
       const z = [...reihen[id]].reverse().slice(o * 100, o * 100 + 100);
-      return ['"Bitcoin (BTC/USD)(WKN: A2YY63 Börse: Bitstamp Currencies)"', '', '"Datum";"Eröffnung";"Hoch";"Tief";"Schluss";"Volumen"',
+      return [`"${titel(id)}"`, '', '"Datum";"Eröffnung";"Hoch";"Tief";"Schluss";"Volumen"',
         ...z.map(([t, v]) => `"${t.split('-').reverse().join('.')}";"1,00";"9,00";"0,50";"${de(v)}";"45.213,00"`), ''].join('\r\n');
     }}};
 };
@@ -432,4 +432,64 @@ test('Tageskurse der Kryptowährungen: jede der zehn Währungen hat eine Kennung
   const v = await holeKryptoVerlauf(page, {heute: '2026-12-23'});
   assert.deepEqual(Object.keys(v).filter(k => k !== 'fehler').sort(), ['ada', 'algo', 'btc', 'dot', 'eth', 'ltc', 'sol', 'trx', 'uni', 'xrp']);
   assert.equal(new Set(log).size, 10);
+});
+
+// Edelmetalle: dieselben Dateien, aber „je Feinunze“ statt „USD“ in der ersten Zeile, und auch Zeilen für Samstag und Sonntag
+const METALL = {gold: 1326189, silber: 1288094, platin: 1031430, palladium: 1031431};
+const metallSeite = (reihen, titel = id => `${{1326189: 'Gold', 1288094: 'Silber', 1031430: 'Platin', 1031431: 'Palladium'}[id]} (Feinunze)(WKN: 965515 Börse: FactSet Forex Rates)`) =>
+  verlaufSeite(reihen, 'https://www.comdirect.de/inf/maerkte/rohstoffe.html', titel);
+const wochentag = t => new Date(t).getUTCDay();
+
+test('Tagespreise der Edelmetalle: ohne gespeicherten Verlauf 20 Jahre, nur Werktage', async () => {
+  const gold = tageBis('2026-12-29', 7600), silber = tageBis('2026-12-29', 260, i => 20 + i / 100);
+  const {page, log} = metallSeite({1326189: gold, 1288094: silber});
+  const v = await holeMetallVerlauf(page, {heute: '2026-12-30', nur: ['gold', 'silber']});
+  assert.deepEqual(v.fehler, []);
+  // zwanzig Jahre und ein Monat; ältere Seiten werden nicht geladen
+  assert.equal(v.gold[0][0], '2006-11-30');
+  assert.deepEqual(v.gold.at(-1), ['2026-12-29', 8599]);
+  assert.equal(log.filter(x => x.startsWith('1326189/')).length, 74);
+  assert.ok([...v.gold, ...v.silber].every(([t]) => ![0, 6].includes(wochentag(t))));
+  assert.equal(v.gold.length, gold.filter(([t]) => t >= '2006-11-30' && ![0, 6].includes(wochentag(t))).length);
+  assert.equal(v.silber.length, silber.filter(([t]) => ![0, 6].includes(wochentag(t))).length);
+});
+
+test('Tagespreise der Edelmetalle: mit gespeichertem Verlauf nur die letzten Tage', async () => {
+  const gold = tageBis('2026-12-29', 900);
+  const {page, log} = metallSeite({1326189: gold});
+  const alt = {gold: {data: {metall: 'gold', t0: '2006-12-01', p: [[0, 480], [7328, 3300]]}}};  // letzter Tag: 24.12.2026
+  const v = await holeMetallVerlauf(page, {heute: '2026-12-30', nur: ['gold'], alt});
+  assert.deepEqual(log, ['1326189/0']);
+  assert.deepEqual([v.gold[0][0], v.gold.at(-1)[0]], ['2026-12-14', '2026-12-29']);
+  // von gestern ist alles da: kein Abruf, kein Fehler
+  const {page: p2, log: l2} = metallSeite({1326189: gold});
+  assert.deepEqual(await holeMetallVerlauf(p2, {heute: '2026-12-30', nur: ['gold'], alt: {gold: {data: {t0: '2026-12-28', p: [[0, 3000], [1, 3300]]}}}}), {fehler: []});
+  assert.deepEqual(l2, []);
+});
+
+test('Tagespreise der Edelmetalle: am Wochenende fehlt nichts', async () => {
+  // Sonntag: Der letzte Preis ist der vom Freitag. Danach zu fragen, bringt bis Montag nichts Neues
+  const alt = {gold: {data: {t0: '2026-12-24', p: [[0, 3300], [1, 3310]]}}};  // Freitag, 25.12.2026
+  for (const [heute, abrufe] of [['2026-12-26', 0], ['2026-12-27', 0], ['2026-12-28', 0], ['2026-12-29', 1]]) {
+    const {page, log} = metallSeite({1326189: tageBis('2026-12-28', 60)});
+    await holeMetallVerlauf(page, {heute, nur: ['gold'], alt});
+    assert.equal(log.length, abrufe, heute);
+  }
+});
+
+test('Tagespreise der Edelmetalle: ein anderes Papier unter der Kennung zählt nicht', async () => {
+  const reihen = {1326189: tageBis('2026-12-29', 50), 1288094: tageBis('2026-12-29', 50)};
+  const {page} = metallSeite(reihen, id => id === '1326189' ? 'Gold (Feinunze)(WKN: 965515)' : 'Irgendeine Aktie (WKN: 123456 Börse: Xetra)');
+  const v = await holeMetallVerlauf(page, {heute: '2026-12-30', nur: ['gold', 'silber']});
+  assert.ok(v.gold.length > 30);
+  assert.equal(v.silber, undefined);
+  assert.match(v.fehler[0], /^silber: /);
+  await assert.rejects(() => holeMetallVerlauf(metallSeite({}).page, {heute: '2026-12-30'}), /gold: .*palladium: /s);
+});
+
+test('Tagespreise der Edelmetalle: jedes der vier Metalle hat seine Kennung', async () => {
+  const {page, log} = metallSeite(new Proxy({}, {get: () => tageBis('2026-12-29', 5)}));
+  const v = await holeMetallVerlauf(page, {heute: '2026-12-30'});
+  assert.deepEqual(Object.keys(v).filter(k => k !== 'fehler'), Object.keys(METALL));
+  assert.deepEqual(log, Object.values(METALL).map(id => id + '/0'));
 });

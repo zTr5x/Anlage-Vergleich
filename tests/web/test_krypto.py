@@ -394,7 +394,8 @@ class HolenTest(unittest.TestCase):
             cache, aus = Path(tmp) / "cache", io.StringIO()
             if roh is not None:
                 (Path(tmp) / "roh.json").write_text(json.dumps(roh), encoding="utf-8")
-            with mock.patch.object(uk, "get", get), mock.patch.object(uk, "ezb_kurs", lambda: {"datum": "2026-12-22", "usd": 1.069}), contextlib.redirect_stdout(aus):
+            em = sys.modules["update_edelmetall"]  # dort stehen die gemeinsamen Abrufe
+            with mock.patch.object(uk, "get", get), mock.patch.object(em, "get", get), mock.patch.object(em, "ezb_kurs", lambda: {"datum": "2026-12-22", "usd": 1.069}), contextlib.redirect_stdout(aus):
                 uk.holen(SimpleNamespace(cache=str(cache), roh=str(Path(tmp) / "roh.json") if roh is not None else None))
             return json.loads(aus.getvalue()), log, sorted(p.name for p in cache.iterdir())
 

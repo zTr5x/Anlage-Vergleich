@@ -106,5 +106,10 @@ Kachel neben der Altersvorsorge. `#versicherungen` ist die Übersicht, darunter 
 - `versicherung-fest.json` muss einmal im Jahr von Hand geprüft werden (Tests, Preise, Verzinsung).
 
 Dateien: `versicherung-rechnen.js` (Rechenwerk, `window.anlageVers`), `versicherung-teile.js` (was die vier Seiten unterscheidet),
-`versicherung.js` (Aufbau, Eingaben, Listen, Suche, Vergleich). Tests in `tests/web/versicherung.test.mjs`, `tests/web/test_versicherung.py` und
-`tests/p1/versicherung.test.js`.
+`versicherung-steuer.js` (was im Steuerkasten steht), `versicherung.js` (Aufbau, Eingaben, Listen, Suche, Vergleich). Tests in
+`tests/web/versicherung.test.mjs`, `tests/web/versicherung-steuer.test.mjs`, `tests/web/test_versicherung.py` und `tests/p1/versicherung.test.js`.
+
+Steuern (30. Dezember 2026): In allen vier Bereichen steht unter dem Rechner der Steuerkasten aus `steuer.js`, in seiner zweiten Betriebsart
+(`eigen`): Die Aufstellung kommt fertig aus `versicherung-steuer.js`. Rente vom Privatvertrag mit Ertragsanteil, Rürup mit Anteil nach Rentenbeginn,
+Auszahlung auf einmal mit halbem Gewinn ab 62 und zwölf Jahren, Todesfall mit Erbschaftsteuer, BU-Rente nach § 55 EStDV und Steuertarif.
+Jedes Angebot lässt sich oben auswählen („Damit rechnen“). Was der Anbieter nicht veröffentlicht, steht im Kasten als Annahme.

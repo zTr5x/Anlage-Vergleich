@@ -2,13 +2,18 @@
    Berufsunfähigkeit (bu). Aufbau, Eingaben, Speichern, Listen und Suche macht versicherung.js und gibt seine Helfer hier herein (H). Jeder Bereich hat:
    fragen    für „Dein Angebot“. art 'haken' ist freiwillig, wenn(q): nur dann fragen. Auch eine einzelne Antwort kann ein wenn(q) haben
    suche     (q, r) → {hart, B, ordnung, gruende}: welche Angebote infrage kommen, worauf es ankommt (das Unwichtigste zuerst) und warum
-   r         die Felder des Rechners: typ, Grenzen, Anfangswert. oben: die Felder ganz oben, schritte: [Überschrift, Felder]
+   r         die Felder des Rechners: typ, Grenzen, Anfangswert. oben: die Felder ganz oben, schritte: [Überschrift, Felder, HTML unter dem Ergebnis,
+             HTML unter den Feldern], steuerfelder: die Felder im Steuerrechner
    sicht     (r, a) → welche Felder gerade nicht zu sehen sind, stufen(r) → [zu sehen?, Überschrift] je Schritt, grenzen(r) → bewegliche Grenzen
-   nach      (name, r, a) passt nach einer Eingabe andere Felder an, rechnen(r, a) schreibt die Ergebnisse
-   arten, sortieren, spalten, zahlen, rechenbar, nimm: für Liste und Vorschlag. fakten: für den Vergleich. wissen: [Überschrift, Text mit Quellen] */
+   nach      (name, r, a) nach einer Eingabe: Passt das gewählte Angebot (r.ang) nicht mehr dazu, ist es gelöst
+   rechnen   (r, a) schreibt die Ergebnisse, auch in Steuer- und Inflationsrechner
+   zurWahl   (a, r) → steht das Angebot gerade im Auswahlfeld? (fehlt: immer), inListe(a) → [kleine Zeile, Zahl rechts], angaben(a, r) → {zahlen, text} dazu
+   nimm      (a, r, q) stellt den Rechner auf das Angebot ein, q: Antworten aus „Dein Angebot“. passt(a, r): Gehört es noch zu den Angaben?
+             frisch(a, r): Was beim Anbieter neu ist, gilt auch für ein schon gewähltes Angebot
+   arten, sortieren, spalten, zahlen: für Liste und Vorschlag. fakten: für den Vergleich. wissen: [Überschrift, Text mit Quellen] */
 window.anlageVersTeile = H => {
 'use strict';
-const {esc, ok, NB, nf, eur0, eurG, eurR, rund, pz, pz0, und, link, hin, reihe, balken, vergleich, zeig, S, VS, R, real, abgelt, heute} = H;
+const {esc, ok, NB, nf, eur0, eurG, eurR, rund, pz, pz0, und, link, hin, reihe, balken, vergleich, zeig, S, VS, R, real, steuern, heute} = H, VT = window.anlageVersSteuer;
 
 /* ---------- Quellen ---------- */
 const FT = 'https://www.finanztip.de/', Q = {
@@ -17,7 +22,9 @@ const FT = 'https://www.finanztip.de/', Q = {
   fonds: ['Finanztip, Rentenversicherung mit Fonds', FT + 'private-rentenversicherung/fondsgebundene-rentenversicherung/'],
   sofort: ['Finanztip, Sofortrente', FT + 'altersvorsorge/sofortrente/'],
   test: ['Stiftung Warentest, Sofortrente', 'https://www.test.de/Vergleich-Sofortrente-5250384-0/'],
-  ruerup: ['Finanztip, Rürup-Rente', FT + 'ruerup-rente-basisrente/test-ruerup-rentenversicherung/'],
+  ruerup: ['Finanztip, Rürup-Rente', FT + 'ruerup-rente-basisrente/'],
+  rueruptest: ['Finanztip, Rürup-Test', FT + 'ruerup-rente-basisrente/test-ruerup-rentenversicherung/'],
+  ruerupab: ['LV 1871, Auszahlung der Rürup-Rente', 'https://www.lv1871.de/basisrente/fragen/auszahlung/'],
   kosten: ['Finanztip mit Zahlen der BaFin', FT + 'daily/wenn-eine-versicherung-als-altersvorsorge-mehrere-10000eur-kostet/'],
   gegen: ['Finanztip, Versicherung gegen ETF-Sparplan', FT + 'daily/das-hartnaeckigste-argument-der-versicherungsbranche-und-was-wirklich-dran-ist/'],
   steuer: ['Finanztip, Lebensversicherung versteuern', FT + 'lebensversicherung-versteuern/'],
@@ -25,7 +32,7 @@ const FT = 'https://www.finanztip.de/', Q = {
   lv: ['Finanztip, Lebensversicherung', FT + 'lebensversicherung/'],
   klv: ['Finanztip, Kapitallebensversicherung', FT + 'kapitallebensversicherung/'],
   zins: ['Versicherungsbote, Verzinsung 2026', 'https://www.versicherungsbote.de/id/4948971/Lebensversicherung-2026-Verzinsung-Garantien-und-Markttrends-im-Ueberblick/'],
-  erben: ['Allianz, Freibeträge', 'https://www.allianz.de/vorsorge/vermoegenspolice/'],
+  erben: ['Finanztip, Erbschaftssteuer', FT + 'erbschaftssteuer/'],
   rlv: ['Finanztip, Risikolebensversicherung', FT + 'risikolebensversicherung/'],
   preise: ['Finanztip, Preisunterschiede', FT + 'presse/schutz-fuer-die-familie-bis-zu-3500-euro-preisunterschied-bei-risikolebensversicherungen/'],
   bu: ['Finanztip, Berufsunfähigkeit', FT + 'berufsunfaehigkeitsversicherung/'],
@@ -33,6 +40,7 @@ const FT = 'https://www.finanztip.de/', Q = {
   bualter: ['Allianz, Beiträge nach Alter', 'https://www.allianz.de/vorsorge/berufsunfaehigkeitsversicherung/beitrag/'],
   bualt: ['Finanztip, Alternativen zur BU', FT + 'berufsunfaehigkeitsversicherung/bu-alternativen/'],
   busteuer: ['Finanztip, Steuern auf die BU-Rente', FT + 'berufsunfaehigkeitsversicherung/steuer/'],
+  bukasse: ['LV 1871, BU-Rente und Krankenkasse', 'https://www.lv1871.de/berufsunfaehigkeitsversicherung/fragen/krankenversicherung/'],
   em: ['Finanztip, Erwerbsminderungsrente', FT + 'berufsunfaehigkeitsversicherung/erwerbsminderungsrente/'],
   schueler: ['Finanztip, BU für Schüler', FT + 'berufsunfaehigkeitsversicherung/schueler/'],
   azubi: ['Finanztip, BU für Azubis', FT + 'berufsunfaehigkeitsversicherung/auszubildende/'],
@@ -47,6 +55,8 @@ const euroM = v => nf(0).format(v) + NB + '€';
 const RENDITE = {typ: 'regler', name: 'Rendite der Fonds im Jahr', min: 0, max: 10, step: .1, wert: 6, text: prozent, marken: marken([0, 3, 6, 10], v => v + ' %'), unten: 'Vor Kosten. Finanztip rechnet bei Aktien mit 6 % im Jahr.'};
 const ETF = {...RENDITE, name: 'Rendite des ETF im Jahr'};
 const KOSTEN = {typ: 'regler', name: 'Kosten der Versicherung im Jahr', min: 0, max: 4, step: .05, wert: 1.9, text: prozent, marken: [[0, '0 %'], [1.9, 'Schnitt'], [4, '4 %']], unten: 'Die Effektivkosten stehen im Produktblatt. Im Schnitt sind es 1,9 %.'};
+// Felder zurück auf den Anfangswert: Was der Anbieter nicht nennt, bleibt nicht vom Angebot davor stehen
+const vorn = (T, r, ...F) => { for (const f of F) r[f] = T.r[f].wert; };
 const gerundet = z => nf(1).format(z);
 const teil = (a, name) => a.test?.teile?.find(t => t[0] === name)?.[1] ?? null;  // Teilnote aus dem Test
 const zins = a => a.zins ? a.zins.l ?? a.zins.g ?? null : null;
@@ -82,14 +92,19 @@ function mass(prio, r) {
 const zahlt = (a, wie) => a.zahlung === 'beides' || a.zahlung === wie;
 const garantie = a => Array.isArray(a.garantie) ? `${a.garantie[0]} bis ${a.garantie[a.garantie.length - 1]}${NB}%` : ok(a.garantie) ? a.garantie + NB + '%' : '';
 const RV_ART = {etf: 'ETF-Police', fonds: 'Mit Fonds', misch: 'Gemischt', klassisch: 'Klassisch', sofort: 'Sofortrente', ruerup: 'Rürup-Rente'};
-// Der Rechner: erst sparen, dann Rente oder alles auf einmal, daneben ein ETF-Sparplan mit demselben Geld
+// Rürup gibt es nur, wenn man jeden Monat spart
+const rvArt = r => r.wie === 'sofort' ? 'sofort' : r.wie === 'monat' && r.vertrag === 'ruerup' ? 'ruerup' : 'privat';
+const GELD = ['fonds', 'misch', 'klassisch'], legtAn = (a, geld) => { const L = arten(a).filter(x => GELD.includes(x)); return !L.length || L.includes(geld); };
+/* Der Rechner: erst sparen, dann Rente oder alles auf einmal, daneben ein ETF-Sparplan, der dasselbe kostet.
+   q: so viel vom Geld steckt in Fonds (0 bis 1), fonds: so viel vom Gewinn kommt daher. foerder: was es bei Rürup vom Finanzamt zurückgibt */
 function rvWerte(r, a) {
-  const satz = r.satz;
-  if (r.wie === 'sofort') { const brutto = VS.rente(r.kapital, r.faktors), netto = VS.nachSteuern(brutto, r.alters, satz); return {brutto, netto, bis: r.alters + VS.reicht(r.kapital, netto, r.zinsr), zurueck: VS.zurueck(r.kapital, brutto, r.alters)}; }
-  const t = r.ab - r.alter, fonds = r.geld === 'fonds', p = r.wie === 'einmal' ? {einmal: r.einmal, rate: 0} : {einmal: 0, rate: r.rate}, police = a?.art === 'etf' ? a : null;
-  const s = VS.sparen({...p, jahre: t, rendite: fonds ? r.rendite : r.zins, k: police || {eff: fonds ? r.kosten : r.kostenk}}), brutto = VS.rente(s.wert, r.faktor), netto = VS.nachSteuern(brutto, r.ab, satz);
-  const aus = VS.auszahlung({wert: s.wert, ein: s.ein, jahre: t, alter: r.ab, fonds, satz, abgelt: abgelt()}), depot = R.vermoegen({heute: p.einmal, rate: p.rate, jahre: t, rendite: fonds ? r.rendite : r.etf, abgelt: abgelt()});
-  return {...s, t, fonds, p, brutto, netto, aus, depot, bis: r.ab + VS.reicht(depot, netto, r.zinsr), zurueck: VS.zurueck(s.wert, brutto, r.ab)};
+  const {k, frei, abgelt} = steuern(), art = rvArt(r), satz = r.satz * (1 + k), t = art === 'sofort' ? 0 : r.ab - r.alter, alt = art === 'sofort' ? r.alters : r.ab, jahr = +heute().slice(0, 4) + t;
+  const anteil = art === 'ruerup' ? R.anteil(jahr) : R.ertragsanteil(alt), nach = brutto => VS.rentensteuer(brutto, anteil, satz).netto;
+  if (art === 'sofort') { const brutto = VS.rente(r.kapital, r.faktors), netto = nach(brutto); return {art, alt, anteil, brutto, netto, bis: alt + VS.reicht(r.kapital, netto, r.zinsr), zurueck: VS.zurueck(r.kapital, brutto, alt)}; }
+  const q = {fonds: 1, misch: r.anteil / 100, klassisch: 0}[r.geld], rendite = q * r.rendite + (1 - q) * r.zins, fonds = rendite > 0 ? q * r.rendite / rendite : 0, p = r.wie === 'einmal' ? {einmal: r.einmal, rate: 0} : {einmal: 0, rate: r.rate};
+  const s = VS.sparen({...p, jahre: t, rendite, k: a?.art === 'etf' ? a : {eff: q ? r.kosten : r.kostenk}}), brutto = VS.rente(s.wert, r.faktor), netto = nach(brutto), foerder = art === 'ruerup' ? VS.absetzen(r.rate, r.heute * (1 + k)) : null;
+  const aus = VS.auszahlung({wert: s.wert, ein: s.ein, jahre: t, alter: alt, fonds, satz, abgelt, frei}), depot = R.vermoegen({heute: p.einmal, rate: foerder ? foerder.kostet : p.rate, jahre: t, rendite: q ? r.rendite : r.etf, abgelt, frei});
+  return {...s, art, t, alt, jahr, anteil, q, fonds, p, foerder, brutto, netto, aus, depot, bis: alt + VS.reicht(depot, netto, r.zinsr), zurueck: VS.zurueck(s.wert, brutto, alt)};
 }
 const rv = {
   hash: 'rentenversicherung', name: 'Rentenversicherung', satz: 'Jeden Monat Geld, solange du lebst', titel: 'Was bringt es dir?',
@@ -129,14 +144,17 @@ const rv = {
   },
   r: {
     wie: {typ: 'chips', name: 'Wie zahlst du ein?', wert: 'monat', wahl: [['monat', 'Jeden Monat'], ['einmal', 'Einmal'], ['sofort', 'Sofort eine Rente']]},
+    vertrag: {typ: 'seg', name: 'Welcher Vertrag?', wert: 'privat', wahl: [['privat', 'Private Rente'], ['ruerup', 'Rürup-Rente']]},
     rate: {typ: 'regler', name: 'Im Monat', min: 25, max: 1000, step: 25, wert: 150, text: eur0, marken: marken([25, 250, 500, 1000], euroM)},
     einmal: {typ: 'geld', name: 'Einmalige Einzahlung', max: 5e6, wert: 25000, chips: [1e4, 25e3, 5e4, 1e5]},
     alter: {typ: 'regler', name: 'Dein Alter', min: 16, max: 70, step: 1, wert: 35, text: jahreAlt, marken: marken([16, 30, 50, 70])},
     ab: {typ: 'regler', name: 'Rente ab', min: 60, max: 75, step: 1, wert: 67, text: jahreAlt, marken: marken([60, 67, 75])},
-    geld: {typ: 'seg', name: 'Wie ist das Geld angelegt?', wert: 'fonds', wahl: [['fonds', 'In Fonds'], ['klassisch', 'Sicher verzinst']]},
-    rendite: RENDITE, kosten: KOSTEN,
-    zins: {typ: 'regler', name: 'Verzinsung im Jahr', min: 0, max: 5, step: .1, wert: 2.6, text: prozent, marken: [[0, '0 %'], [2.6, 'Schnitt'], [5, '5 %']], unten: '2026 im Schnitt 2,62 %. Garantiert sind bei neuen Verträgen höchstens 1 %.'},
+    geld: {typ: 'seg', name: 'Wie ist das Geld angelegt?', wert: 'fonds', wahl: [['fonds', 'In Fonds'], ['misch', 'Gemischt'], ['klassisch', 'Sicher']]},
+    anteil: {typ: 'regler', name: 'Davon in Fonds', min: 10, max: 90, step: 10, wert: 50, text: prozent, marken: marken([10, 50, 90], v => v + ' %')},
+    rendite: RENDITE, kosten: {...KOSTEN, unten: true},
+    zins: {typ: 'regler', name: 'Verzinsung im Jahr', min: 0, max: 5, step: .05, wert: 2.6, text: prozent, marken: [[0, '0 %'], [2.6, 'Schnitt'], [5, '5 %']], unten: '2026 im Schnitt 2,62 %. Garantiert sind bei neuen Verträgen höchstens 1 %.'},
     kostenk: {...KOSTEN, wert: 1.1, marken: [[0, '0 %'], [1.1, 'Schnitt'], [4, '4 %']], unten: 'Kosten drückten die Rendite ähnlicher Verträge 2024 im Schnitt um 1,09 Punkte.'},
+    heute: {typ: 'regler', name: 'Dein Steuersatz heute', min: 0, max: 45, step: 1, wert: 30, text: prozent, marken: marken([0, 30, 45], v => v + ' %'), unten: `Damit rechnet sich, was du vom Finanzamt zurückbekommst. Absetzen lassen sich 2026 bis zu ${eur0(VS.RUERUP)} im Jahr.`},
     kapital: {typ: 'geld', name: 'Einmalige Einzahlung', max: 5e6, wert: 100000, chips: [5e4, 1e5, 2e5, 3e5]},
     alters: {typ: 'regler', name: 'Dein Alter', min: 55, max: 85, step: 1, wert: 66, text: jahreAlt, marken: marken([55, 66, 75, 85])},
     faktors: {typ: 'regler', name: 'Rente im Monat je 10.000 €', min: 20, max: 80, step: .01, wert: 32, text: eurG, marken: marken([20, 40, 60, 80], euroM), unten: 'Mit 66 Jahren zahlten die Anbieter im Test 31,29 bis 33,45 €.'},
@@ -144,62 +162,82 @@ const rv = {
     satz: {typ: 'regler', name: 'Dein Steuersatz in der Rente', min: 0, max: 45, step: 1, wert: 20, text: prozent, marken: marken([0, 20, 45], v => v + ' %'), unten: true},
     zinsr: {typ: 'regler', name: 'Zinsen, während du entnimmst', min: 0, max: 6, step: .1, wert: 3, text: prozent, marken: marken([0, 3, 6], v => v + ' %')},
     etf: ETF,
+    nehmen: {typ: 'seg', name: 'Wie willst du dein Geld bekommen?', wert: 'rente', wahl: [['rente', 'Jeden Monat Rente'], ['einmal', 'Alles auf einmal']]},
   },
-  oben: ['wie'], auswahl: true,
-  schritte: [['Was wird daraus?', ['rate', 'einmal', 'alter', 'ab', 'geld', 'rendite', 'kosten', 'zins', 'kostenk']], ['Was bekommst du im Monat?', ['kapital', 'alters', 'faktors', 'faktor', 'satz'], `<p class="avmit"><button type="button" class="pill ghost" id="rv-dazu">In den Rentenrechner übernehmen</button></p>`], ['Oder doch ein ETF-Sparplan?', ['zinsr', 'etf']]],
+  oben: ['wie', 'vertrag'], steuerfelder: ['nehmen'],
+  schritte: [['Was wird daraus?', ['rate', 'einmal', 'alter', 'ab', 'geld', 'anteil', 'rendite', 'kosten', 'zins', 'kostenk', 'heute']], ['Was bekommst du im Monat?', ['kapital', 'alters', 'faktors', 'faktor', 'satz'], `<p class="avmit"><button type="button" class="pill ghost" id="rv-dazu">In den Rentenrechner übernehmen</button></p>`], ['Oder doch ein ETF-Sparplan?', ['zinsr', 'etf']]],
   stufen: r => r.wie === 'sofort' ? [[false], [true, 'Was bekommst du im Monat?'], [true, 'Oder selbst jeden Monat etwas entnehmen?']] : [[true], [true, 'Was bekommst du im Monat?'], [true, r.wie === 'einmal' ? 'Oder doch ein ETF-Depot?' : 'Oder doch ein ETF-Sparplan?']],
   sicht(r, a) {
-    const so = r.wie === 'sofort', f = r.geld === 'fonds';
-    return {rate: r.wie === 'monat', einmal: r.wie === 'einmal', alter: !so, ab: !so, geld: !so, rendite: !so && f, kosten: !so && f && a?.art !== 'etf', zins: !so && !f, kostenk: !so && !f, kapital: so, alters: so, faktors: so, faktor: !so, etf: !so && !f};
+    const art = rvArt(r), so = art === 'sofort', f = r.geld !== 'klassisch';
+    return {vertrag: r.wie === 'monat', rate: r.wie === 'monat', einmal: r.wie === 'einmal', alter: !so, ab: !so, geld: !so, anteil: !so && r.geld === 'misch', rendite: !so && f, kosten: !so && f && a?.art !== 'etf', zins: !so && r.geld !== 'fonds', kostenk: !so && !f, heute: art === 'ruerup',
+      kapital: so, alters: so, faktors: so, faktor: !so, etf: !so && !f, nehmen: art === 'privat'};
   },
-  grenzen: r => { const min = Math.max(60, r.alter + 1); return {ab: {min, marken: marken([min, ...[67, 75].filter(v => v > min + 2)])}}; },
-  nach(name, r, a) {
-    if (name === 'alter') r.ab = Math.min(75, Math.max(r.ab, r.alter + 1));
-    // Zinsen oder Rente selbst verstellt: Dann ist es nicht mehr dieses Angebot
-    if (a && (!rv.passt(a, r) || (name === 'zins' && a.art === 'klassisch') || name === 'faktors' || name === 'alters')) r.ang = '';
-  },
-  passt: (a, r) => r.wie === 'sofort' ? a.art === 'sofort' : a.art !== 'sofort' && zahlt(a, r.wie) && r.geld === (a.art === 'etf' ? 'fonds' : 'klassisch'),
-  nimm(a, r) {
-    if (a.art === 'sofort') { r.wie = 'sofort'; r.alters = 66; }
-    else { if (!zahlt(a, r.wie)) r.wie = a.zahlung === 'einmal' ? 'einmal' : 'monat'; r.geld = a.art === 'etf' ? 'fonds' : 'klassisch'; if (a.art === 'etf' && a.rfg) r.faktor = a.rfg; }
+  // Eine Rürup-Rente beginnt frühestens mit 62, und die Rente nie vor dem heutigen Alter
+  grenzen: r => { const min = Math.max(rvArt(r) === 'ruerup' ? 62 : 60, r.alter + 1); return {ab: {min, marken: marken([min, ...[67, 75].filter(v => v > min + 2)])}}; },
+  // Zinsen oder Rente des Angebots selbst verstellt: Dann ist es nicht mehr dieses Angebot
+  nach(name, r, a) { if (a && (!rv.passt(a, r) || (name === 'zins' && zins(a) !== null) || (a.rente100 && /^(faktors|alters)$/.test(name)))) r.ang = ''; },
+  zurWahl(a, r) { const art = rvArt(r); return art === 'sofort' ? a.art === 'sofort' : a.art !== 'sofort' && zahlt(a, r.wie) && (a.art === 'ruerup') === (art === 'ruerup'); },
+  passt: (a, r) => rv.zurWahl(a, r) && (a.art === 'sofort' || legtAn(a, r.geld)),
+  nimm(a, r, q = {}) {
+    if (a.art === 'sofort') { r.wie = 'sofort'; vorn(rv, r, 'alters', 'faktors'); }
+    else {
+      r.wie = [q.was, r.wie, 'einmal'].find(w => w !== 'sofort' && zahlt(a, w)) || 'monat';
+      r.vertrag = a.art === 'ruerup' ? 'ruerup' : 'privat';
+      r.geld = [q.geld, r.geld, ...arten(a), 'fonds'].find(g => GELD.includes(g) && legtAn(a, g));
+      vorn(rv, r, 'faktor', ...(a.art === 'etf' ? [] : ['kosten', 'kostenk', 'zins']));
+      if (a.rfg) r.faktor = a.rfg;
+    }
     rv.frisch(a, r);
   },
-  // Was beim Anbieter neu ist, gilt auch für ein schon gewähltes Angebot
-  frisch(a, r) { if (a.art === 'sofort') r.faktors = a.rente100 / 10; else if (a.art === 'klassisch') r.zins = zins(a); },
-  rechenbar: a => a.art === 'etf' ? VS.hatKosten(a) : a.art === 'sofort' ? a.rente100 > 0 : a.art === 'klassisch' && zins(a) !== null,
-  wahlliste: r => H.liste('rv').filter(a => rv.rechenbar(a) && (r.wie === 'sofort' ? a.art === 'sofort' : a.art !== 'sofort' && zahlt(a, r.wie))).sort(nachName)
-    .map(a => ({a, sub: a.art === 'etf' ? 'ETF-Police, Kosten im Jahr' : a.art === 'sofort' ? 'Sofortrente im Monat für 100.000 €' : `Klassisch, ${zinsArt(a)} ${a.zins.jahr}`, r: a.art === 'etf' ? pz(H.eff(a)) : a.art === 'sofort' ? eur0(a.rente100) : pz0(zins(a))})),
+  frisch(a, r) { if (a.rente100) Object.assign(r, {alters: 66, faktors: a.rente100 / 10}); else if (zins(a) !== null) r.zins = zins(a); },
+  inListe(a) {
+    const art = rv.artName(a), z = zins(a);
+    return a.art === 'etf' ? ['ETF-Police, Kosten im Jahr', pz(H.eff(a))] : a.rente100 ? ['Sofortrente im Monat für 100.000 €', eur0(a.rente100)] : z !== null ? [`${art}, ${zinsArt(a)} ${a.zins.jahr}`, pz0(z)]
+      : ok(a.test?.note) ? [`${art}, Testnote`, gerundet(a.test.note)] : [art, ''];
+  },
   wahltext: 'Mit üblichen Kosten rechnen',
   angaben(a, r) {
-    const min = r.wie === 'monat' ? [a.min, r.rate, ' im Monat'] : [a.minEinmal, r.wie === 'einmal' ? r.einmal : r.kapital, ''], T = [];
+    const min = r.wie === 'monat' ? [a.min, r.rate, ' im Monat'] : [a.minEinmal, r.wie === 'einmal' ? r.einmal : r.kapital, ''], T = [], f = r.geld !== 'klassisch', feld = f ? 'kosten' : 'kostenk';
     if (min[0] > min[1]) T.push(`${a.art === 'etf' ? 'Diese Police' : 'Diesen Vertrag'} gibt es erst ab ${eur0(min[0])}${min[2]}.`);
     if (a.art === 'etf') T.push(a.rfa ? `Garantiert sind ${eurG(a.rfg)} Rente je 10.000 €, heute wären es ${eurG(a.rfa)}.` : '', `Dazu kommen einmalig ${eur0(a.einmalig || 299)} für den Honorarberater.`);
-    else if (a.art === 'klassisch') T.push('Die Verzinsung ist nicht garantiert und ändert sich jedes Jahr. Die Kosten nennt der Anbieter nicht, gerechnet wird mit dem Schnitt.');
-    else T.push('Der Betrag gilt für 66-Jährige mit zehn Jahren Rentengarantiezeit.');
+    else if (a.art === 'sofort') T.push(a.rente100 ? 'Der Betrag gilt für 66-Jährige mit zehn Jahren Rentengarantiezeit.' : 'Wie viel Rente es gibt, nennt der Anbieter hier nicht. Gerechnet wird mit einem üblichen Wert für 66-Jährige.');
+    else {
+      if (r.geld !== 'fonds') T.push(zins(a) !== null ? 'Die Verzinsung ist nicht garantiert und ändert sich jedes Jahr.' : `Die Verzinsung nennt der Anbieter hier nicht, gerechnet wird mit ${prozent(r.zins)}.`);
+      T.push(`Was der Vertrag kostet, nennt der Anbieter hier nicht. Gerechnet wird mit ${prozent(r[feld])} im Jahr${r[feld] === rv.r[feld].wert ? `, dem Schnitt ${f ? 'bei Verträgen mit Fonds' : 'ähnlicher Verträge'}` : ''}.`, a.art === 'ruerup' ? 'Nicht kündbar: Das Geld kommt nur als Rente zurück.' : '');
+    }
     return {zahlen: rv.zahlen(a), text: T.filter(Boolean)};
   },
   rechnen(r, a) {
-    const x = rvWerte(r, a), bis = x.bis > 130 ? 0 : Math.floor(x.bis + 1e-6), wann = Math.ceil(x.zurueck - 1e-6);
-    H.hinweis('rv', 'satz', `Von der Rente zählt nur ein kleiner Teil: mit ${r.wie === 'sofort' ? r.alters : r.ab} sind es ${R.ertragsanteil(r.wie === 'sofort' ? r.alters : r.ab)} %.`);
-    if (r.wie === 'sofort') {
+    const x = rvWerte(r, a), {st} = steuern(), F = x.foerder, bis = x.bis > 130 ? 0 : Math.floor(x.bis + 1e-6), wann = Math.ceil(x.zurueck - 1e-6);
+    H.hinweis('rv', 'satz', F ? `Beginnt die Rente ${x.jahr}, zählen ${pz0(x.anteil)} davon.` : `Von der Rente zählt nur ein kleiner Teil: mit ${x.alt} sind es ${pz0(x.anteil)}.`);
+    H.steuer('rv', x.art === 'privat' && r.nehmen === 'einmal' ? VT.einmal({wert: x.wert, ein: x.ein, jahre: x.t, alter: x.alt, fonds: x.fonds, satz: r.satz}, st)
+      : VT.rente({brutto: x.brutto, anteil: x.anteil, satz: r.satz, ab: x.alt, ...(F && {jahr: x.jahr, foerder: F, rate: r.rate, jahre: x.t})}, st));
+    if (x.art === 'sofort') {
       zeig('rv', 2, 'Nach Steuern bekommst du', eur0(x.netto), 'Im Monat, solange du lebst', reihe([['Vor Steuern', eur0(x.brutto)], ['Steuern', eur0(x.brutto - x.netto)]]) + hin(`Mit ${wann} hast du so viel zurück, wie du eingezahlt hast.`));
-      zeig('rv', 3, 'Entnimmst du dir dasselbe selbst, reicht es bis', bis ? String(bis) : 'immer', `Bei ${prozent(r.zinsr)} Zinsen im Jahr`, hin(bis ? 'Danach zahlt nur noch die Versicherung. Bis dahin kannst du über den Rest frei verfügen oder ihn vererben.' : 'Dein Geld wird nicht weniger. Du kannst frei darüber verfügen oder es vererben.'));
+      zeig('rv', 3, 'Entnimmst du dir dasselbe selbst, reicht es ' + (bis ? 'bis' : 'für'), bis ? String(bis) : 'immer', `Bei ${prozent(r.zinsr)} Zinsen im Jahr`, hin(bis ? 'Danach zahlt nur noch die Versicherung. Bis dahin kannst du über den Rest frei verfügen oder ihn vererben.' : 'Dein Geld wird nicht weniger. Du kannst frei darüber verfügen oder es vererben.'));
       H.inflation('rv', null);
       return;
     }
-    const F = H.liste('rv').filter(b => b.art === 'etf' && b.rfg).map(b => b.rfg);
-    H.hinweis('rv', 'faktor', F.length > 2 ? `Bei ETF-Policen sind ${eurG(Math.min(...F))} bis ${eurG(Math.max(...F))} garantiert.` : 'Das ist der Rentenfaktor. Er steht im Vertrag.');
+    const L = H.liste('rv').filter(b => b.art === 'etf' && b.rfg).map(b => b.rfg);
+    H.hinweis('rv', 'faktor', L.length > 2 ? `Bei ETF-Policen sind ${eurG(Math.min(...L))} bis ${eurG(Math.max(...L))} garantiert.` : 'Das ist der Rentenfaktor. Er steht im Vertrag.');
+    H.hinweis('rv', 'kosten', `Die Effektivkosten stehen im Produktblatt. ${r.geld === 'misch' ? 'Für gemischte Verträge gibt es keinen eigenen Schnitt, bei Verträgen mit Fonds sind es 1,9 %.' : 'Im Schnitt sind es 1,9 %.'}`);
     zeig('rv', 1, `Mit ${r.ab} hast du etwa`, eurR(x.wert), `In heutigem Geld ${eurR(real(x.wert, x.t))}`, balken([['Selbst eingezahlt', x.ein, 's2'], ['Gewinn', x.ertrag, 's1']])
-      + reihe([['Selbst eingezahlt', eur0(x.ein), 's2'], [x.ertrag < 0 ? 'Verlust' : 'Gewinn', eurR(Math.abs(x.ertrag)), x.ertrag < 0 ? '' : 's1']]) + hin(`Die Kosten nehmen dir ${eurR(x.kosten)}. Ohne sie wären es ${eurR(x.ohne)}.`));
+      + reihe([['Selbst eingezahlt', eur0(x.ein), 's2'], [x.ertrag < 0 ? 'Verlust' : 'Gewinn', eurR(Math.abs(x.ertrag)), x.ertrag < 0 ? '' : 's1']])
+      + (F ? hin(F.zurueck >= 1 ? `Vom Finanzamt bekommst du ${eur0(F.zurueck)} im Jahr zurück. Der Vertrag kostet dich damit nur ${eur0(F.kostet)} im Monat.` : 'Ohne Steuern heute bekommst du vom Finanzamt nichts zurück.') : '')
+      + hin(`Die Kosten nehmen dir ${eurR(x.kosten)}. Ohne sie wären es ${eurR(x.ohne)}.`));
     zeig('rv', 2, 'Nach Steuern bekommst du', eur0(x.netto), `Im Monat, solange du lebst. In heutigem Geld ${eur0(real(x.netto, x.t))}`, reihe([['Vor Steuern', eur0(x.brutto)], ['Steuern', eur0(x.brutto - x.netto)]])
-      + hin(`Mit ${wann} hast du so viel zurück, wie mit ${r.ab} im Vertrag war.`) + hin(`Oder alles auf einmal: ${eurR(x.aus.netto)} nach Steuern.`));
+      + hin(`Mit ${wann} hast du so viel zurück, wie mit ${r.ab} im Vertrag war.`) + hin(F ? 'Alles auf einmal auszahlen lassen geht nicht: Eine Rürup-Rente gibt es nur jeden Monat.' : `Oder alles auf einmal: ${eurR(x.aus.netto)} nach Steuern.`));
     const etf = r.wie === 'einmal' ? 'ETF-Depot' : 'ETF-Sparplan', mehr = rund(x.depot) >= rund(x.aus.netto);
-    zeig('rv', 3, `Ein ${etf} bringt`, eurR(Math.abs(rund(x.depot) - rund(x.aus.netto))) + (mehr ? ' mehr' : ' weniger'), `Mit ${r.ab}, nach Kosten und Steuern`, vergleich([['Rentenversicherung', x.aus.netto, 's2'], [etf, x.depot, 's1']], eurR)
+    // Bei Rürup gibt es keine Auszahlung zum Vergleichen: Hier zählt, wie lange dasselbe Geld im Depot dieselbe Rente zahlt
+    if (F) zeig('rv', 3, 'Dieselbe Rente aus einem ETF-Sparplan reicht ' + (bis ? 'bis' : 'für'), bis ? String(bis) : 'immer', `Mit ${eur0(F.kostet)} im Monat, so viel kostet dich Rürup nach dem Steuervorteil`, reihe([[`Im Sparplan mit ${r.ab}`, eurR(x.depot)], ['Daraus im Monat', eur0(x.netto)]])
+      + hin(bis ? 'Danach zahlt nur noch die Rürup-Rente. Dafür kommst du an das Geld im Sparplan jederzeit heran und kannst es vererben.' : 'Das Geld geht nie aus. Du kommst jederzeit heran und kannst es vererben.'));
+    else zeig('rv', 3, `Ein ${etf} bringt`, eurR(Math.abs(rund(x.depot) - rund(x.aus.netto))) + (mehr ? ' mehr' : ' weniger'), `Mit ${r.ab}, nach Kosten und Steuern`, vergleich([['Rentenversicherung', x.aus.netto, 's2'], [etf, x.depot, 's1']], eurR)
       + hin(bis ? `Nimmst du daraus dieselbe Rente, reicht das Geld bis ${bis}. Danach zahlt nur noch die Versicherung.` : 'Nimmst du daraus dieselbe Rente, geht das Geld nie aus.'));
-    H.inflation('rv', {name: 'Rentenversicherung', mit: 'der Rentenversicherung', wo: 'Im Vertrag', wann: `Mit ${r.ab}`, jahre: x.t, ein: t => x.p.einmal + x.p.rate * Math.round(t * 12), wert: t => x.pfad[Math.round(t * 12)], hinweis: 'Auf die Rente oder die Auszahlung zahlst du später noch Steuern.'});
+    H.inflation('rv', {name: F ? 'Rürup-Rente' : 'Rentenversicherung', mit: F ? 'der Rürup-Rente' : 'der Rentenversicherung', wo: 'Im Vertrag', wann: `Mit ${r.ab}`, jahre: x.t, ein: t => x.p.einmal + x.p.rate * Math.round(t * 12), wert: t => x.pfad[Math.round(t * 12)],
+      ...(!F && r.nehmen === 'einmal' ? {steuer: () => ({summe: x.aus.steuer})} : {hinweis: F ? 'Was du vom Finanzamt zurückbekommst, ist nicht dabei. Auf die Rente zahlst du später Steuern.' : 'Auf die Rente oder die Auszahlung zahlst du später noch Steuern.'})});
   },
   // Der Knopf „In den Rentenrechner übernehmen“
-  dazu: (r, a) => ({art: a?.art === 'ruerup' ? 'ruerup' : 'rv', betrag: Math.round(rvWerte(r, a).brutto)}),
+  dazu: (r, a) => ({art: rvArt(r) === 'ruerup' ? 'ruerup' : 'rv', betrag: Math.round(rvWerte(r, a).brutto)}),
   arten: Object.entries({etf: 'ETF-Policen', fonds: 'Mit Fonds', misch: 'Gemischt', klassisch: 'Klassisch', sofort: 'Sofortrente', ruerup: 'Rürup'}), artPasst, artName: a => RV_ART[a.art] + (a.art === 'ruerup' && a.anlage ? (a.anlage.includes('fonds') ? ' mit Fonds' : ', sicher verzinst') : ''),
   sortieren: [['kosten', 'Niedrigste Kosten'], ['rente', 'Höchste garantierte Rente'], ['note', 'Beste Testnote'], ['name', 'Anbieter (A–Z)']],
   ordnung(wie, r) {
@@ -246,20 +284,22 @@ const rv = {
     ['Was ist der Rentenfaktor?', P('Er sagt, wie viel Rente du im Monat je 10.000 € im Vertrag bekommst. Bei 100.000 € und einem Faktor von 30 sind das 300 €.', 'Entscheidend ist der garantierte Faktor, nicht der heutige. Beim Faktor 30 und Rente ab 67 musst du fast 95 werden, bis das Geld zurück ist.', 'Manche Verträge erlauben, den Faktor später zu senken. Eine solche Klausel der Allianz hat der Bundesgerichtshof im Dezember 2025 für unwirksam erklärt.') + quellen('faktor')],
     ['Was kostet das?', P('Policen mit Fonds kosten bei 30 Jahren Laufzeit im Schnitt 1,9 % im Jahr, jede vierte mehr als 2,35 %. Aus 100 € im Monat werden bei 6 % Rendite dann etwa 70.000 € statt 98.000 €.', 'Ein ETF-Sparplan kostet 0,2 bis 0,3 % im Jahr, eine ETF-Police ohne Provision etwa 0,3 % und das Honorar.', 'Frag immer nach den Effektivkosten. Darin steckt alles.') + quellen('kosten', 'gegen')],
     ['Was ist, wenn du früh stirbst?', P('<b>Vor der Rente:</b> Was deine Familie bekommt, muss im Vertrag stehen.', '<b>In der Rente:</b> Mit einer Rentengarantiezeit von zum Beispiel zehn Jahren zahlt der Versicherer bis dahin an deine Familie weiter. Dafür ist die Rente etwas kleiner. Ohne sie ist das Geld weg.') + quellen('sofort', 'etf')],
-    ['Welche Steuern fallen an?', P(`<b>Jeden Monat Rente:</b> Versteuert wird nur ein kleiner Teil. Beginnt sie mit 67, sind es ${R.ertragsanteil(67)} %.`, '<b>Alles auf einmal:</b> Lief der Vertrag mindestens zwölf Jahre und bist du mindestens 62, zählt nur der halbe Gewinn. Sonst fällt Abgeltungsteuer an.', 'Bei Policen mit Fonds bleiben vorher 15 % vom Gewinn steuerfrei.') + quellen('steuer')],
+    ['Welche Steuern fallen an?', P(`<b>Jeden Monat Rente:</b> Versteuert wird nur ein kleiner Teil. Beginnt sie mit 67, sind es ${R.ertragsanteil(67)} %.`, '<b>Alles auf einmal:</b> Lief der Vertrag mindestens zwölf Jahre und bist du mindestens 62, zählt nur der halbe Gewinn. Sonst fällt Abgeltungsteuer an. Was aus Fonds kommt, ist vorher zu 15 % steuerfrei.', '<b>Rürup:</b> Die Beiträge kannst du absetzen. Dafür zählt später fast die ganze Rente: 84 %, wenn sie 2026 beginnt, ab 2058 alles.', 'Was dir bleibt, zeigt der Steuerrechner unter dem Rechner.') + quellen('steuer', 'ruerup')],
     ['Kannst du kündigen?', P('Ja, aber meist mit Verlust: Du bekommst nur, was nach den Kosten übrig ist. Kurz vor der Rente ist es meist besser, nichts mehr einzuzahlen und den Vertrag liegen zu lassen (beitragsfrei).', 'Eine Rürup-Rente lässt sich nicht kündigen.') + quellen('rv', 'ruerup')],
-    ['Für wen ist die Rürup-Rente?', P('Vor allem für Selbstständige, die gut verdienen. 2026 kannst du bis zu 30.826 € im Jahr von der Steuer absetzen, Paare das Doppelte.', 'Der Haken: Kündigen geht nicht, das Geld kommt nur als Rente zurück.') + quellen('ruerup')],
+    ['Für wen ist die Rürup-Rente?', P('Vor allem für Selbstständige, die gut verdienen. 2026 kannst du bis zu 30.826 € im Jahr von der Steuer absetzen, Paare das Doppelte.', 'Der Haken: Kündigen geht nicht, das Geld kommt nur als Rente zurück, frühestens ab 62.') + quellen('ruerup', 'rueruptest', 'ruerupab')],
     ['Wann passt eine Sofortrente?', P('Du zahlst einmal ein und bekommst sofort jeden Monat Geld, solange du lebst. Für 100.000 € zahlten die Anbieter im Test mit 66 Jahren 313 bis 334 € im Monat.', 'Erst mit etwa 93 ist das Geld wieder da. Sie passt nur, wenn du gesund bist und unbedingt eine sichere Rente willst.') + quellen('sofort', 'test')],
   ],
 };
 
 /* ====================================================== Lebensversicherung mit Kapital */
 const LV_ART = {klassisch: 'Klassisch', fonds: 'Mit Fonds'}, ZWECK = {sparen: 'Sparen', erben: 'Vererben'};
-const lvEinmal = r => { const f = r.geld === 'fonds', p = {einmal: r.einmal, jahre: r.jahre, tod: r.tod, abgelt: abgelt()}; return VS.erben(f ? {...p, rendite: r.rendite, kosten: r.kosten} : {...p, rendite: r.etf, kosten: r.etf - r.rendk}); };
+const lvEinmal = r => { const {frei, abgelt} = steuern(), f = r.geld === 'fonds', p = {einmal: r.einmal, jahre: r.jahre, tod: r.tod, abgelt, frei}; return VS.erben(f ? {...p, rendite: r.rendite, kosten: r.kosten} : {...p, rendite: r.etf, kosten: r.etf - r.rendk}); };
 function lvMonat(r) {
-  const t = r.ab - r.alter, fonds = r.geld === 'fonds', s = VS.sparen({rate: r.rate, jahre: t, rendite: fonds ? r.rendite : r.rendk, k: fonds ? {eff: r.kosten} : {}});
-  return {...s, t, fonds, aus: VS.auszahlung({wert: s.wert, ein: s.ein, jahre: t, alter: r.ab, fonds, satz: r.satz, abgelt: abgelt()}), depot: R.vermoegen({heute: 0, rate: Math.max(0, r.rate - r.risiko), jahre: t, rendite: fonds ? r.rendite : r.etf, abgelt: abgelt()})};
+  const {k, frei, abgelt} = steuern(), t = r.ab - r.alter, f = r.geld === 'fonds', fonds = f ? 1 : 0, s = VS.sparen({rate: r.rate, jahre: t, rendite: f ? r.rendite : r.rendk, k: f ? {eff: r.kosten} : {}});
+  return {...s, t, fonds, aus: VS.auszahlung({wert: s.wert, ein: s.ein, jahre: t, alter: r.ab, fonds, satz: r.satz * (1 + k), abgelt, frei}), depot: R.vermoegen({heute: 0, rate: Math.max(0, r.rate - r.risiko), jahre: t, rendite: f ? r.rendite : r.etf, abgelt, frei})};
 }
+// Einmal anlegen ist hier zum Vererben, jeden Monat zum Sparen
+const lvKann = (a, wie) => zahlt(a, wie) && (!a.zweck || a.zweck.includes(wie === 'einmal' ? 'erben' : 'sparen'));
 const lv = {
   hash: 'lebensversicherung', name: 'Lebensversicherung', satz: 'Sparen und Schutz in einem, mit Zinsen oder Fonds', titel: 'Was kommt dabei heraus?',
   lead: {rechner: 'Am Ende gibt es Geld für dich, im Todesfall für deine Familie.', angebote: 'Nur noch wenige Versicherer bieten neue Verträge mit Kapital an.'},
@@ -292,28 +332,47 @@ const lv = {
     satz: {typ: 'regler', name: 'Dein Steuersatz bei der Auszahlung', min: 0, max: 45, step: 1, wert: 30, text: prozent, marken: marken([0, 30, 45], v => v + ' %')},
     risiko: {typ: 'regler', name: 'Davon für eine Risikolebensversicherung', min: 0, max: 50, step: 1, wert: 8, text: eur0, marken: marken([0, 25, 50], euroM), unten: `Beispiel: HUK24 verlangt 7,28 € im Monat für 200.000 €, mit 35 Jahren und 20 Jahren Laufzeit.`},
     etf: ETF,
+    wer: {typ: 'chips', name: 'Wer bekommt das Geld?', wert: 'ehe', wahl: Object.entries(VT.WER)},
   },
-  oben: ['geld', 'wie'],
+  oben: ['geld', 'wie'], steuerfelder: ['wer'],
   schritte: [['Was kommt am Ende heraus?', ['rate', 'einmal', 'alter', 'ab', 'jahre', 'rendk', 'rendite', 'kosten', 'tod', 'satz'], `<p class="avmit"><button type="button" class="pill ghost" id="lv-dazu">In den Rentenrechner übernehmen</button></p>`], ['Oder Risikoleben und ETF-Sparplan getrennt?', ['risiko', 'etf']]],
   davor: `<section class="card avs" id="lv-ohne" hidden><h3 class="avh">Ohne Kapital: die Risikolebensversicherung</h3><p class="lead2">Sie zahlt nur, wenn du stirbst. Dafür kostet sie wenig. Was du brauchst und was es kostet, rechnet der eigene Bereich aus.</p><p class="avmit"><a class="pill" href="#risikoleben-rechner">Zum Rechner für Risikoleben</a></p></section>`,
   stufen: r => r.geld === 'ohne' ? [[false], [false]] : r.wie === 'einmal' ? [[true, 'Was bekommt deine Familie?'], [false]] : [[true, 'Was kommt am Ende heraus?'], [true]],
   sicht(r) {
     const e = r.wie === 'einmal', f = r.geld === 'fonds', o = r.geld === 'ohne', halb = r.ab - r.alter >= 12 && r.ab >= 62;
-    return {wie: !o, rate: !e, einmal: e, alter: !e, ab: !e, jahre: e, rendk: !f, rendite: f, kosten: f, tod: e, satz: !e && halb, risiko: !e, etf: !f};
+    return {wie: !o, rate: !e, einmal: e, alter: !e, ab: !e, jahre: e, rendk: !f, rendite: f, kosten: f, tod: e, satz: !e && halb, risiko: !e, etf: !f, wer: e && !o};
   },
   // Beim Vererben gibt es nur einen Schritt, der Regler für den ETF gehört dann dorthin
   umbau(r) { const E = document.getElementById('lv-etf-box'), ziel = document.querySelector(`#lv-s${r.wie === 'einmal' ? 1 : 2} .avin`); if (E && ziel && E.parentNode !== ziel) ziel.append(E); document.getElementById('lv-ohne').hidden = r.geld !== 'ohne'; document.getElementById('lv-dazu').parentNode.hidden = r.wie === 'einmal'; },
   grenzen: r => { const min = Math.max(60, r.alter + 1); return {ab: {min, marken: marken([min, ...[67, 75].filter(v => v > min + 2)])}}; },
-  nach(name, r) { if (name === 'alter') r.ab = Math.min(75, Math.max(r.ab, r.alter + 1)); },
-  nimm(a, r) { r.wie = 'einmal'; r.geld = 'fonds'; r.tod = Math.min(110, Math.max(100, a.todBis)); },
-  rechenbar: a => a.todBis > 0,
+  nach(name, r, a) { if (a && (!lv.passt(a, r) || (name === 'tod' && a.todBis))) r.ang = ''; },
+  passt: (a, r) => arten(a).includes(r.geld) && lvKann(a, r.wie),
+  nimm(a, r, q = {}) {
+    r.wie = [{erben: 'einmal', sparen: 'monat'}[q.ziel], r.wie, 'monat', 'einmal'].find(w => w && lvKann(a, w)) || (a.zahlung === 'einmal' ? 'einmal' : 'monat');
+    r.geld = [q.geld, r.geld, ...arten(a)].find(g => arten(a).includes(g));
+    vorn(lv, r, 'rendk', 'kosten');
+    r.tod = 100;
+    lv.frisch(a, r);
+  },
+  frisch(a, r) { if (a.todBis) r.tod = Math.min(110, Math.max(100, a.todBis)); },
+  inListe: a => [lv.artName(a), a.min || a.minEinmal ? 'ab' + NB + eur0(a.min || a.minEinmal) : ''],
+  wahltext: 'Mit eigenen Annahmen rechnen',
+  angaben(a, r) {
+    const e = r.wie === 'einmal', min = e ? a.minEinmal : a.min, f = r.geld === 'fonds', T = [];
+    if (min > (e ? r.einmal : r.rate)) T.push(`Diesen Vertrag gibt es erst ab ${eur0(min)}${e ? '' : ' im Monat'}.`);
+    T.push(f ? `Was er kostet, nennt der Anbieter hier nicht. Gerechnet wird mit ${prozent(r.kosten)} im Jahr${r.kosten === lv.r.kosten.wert ? ', dem Schnitt bei Verträgen mit Fonds' : ''}.`
+      : `Was er nach Kosten bringt, nennt der Anbieter hier nicht. Gerechnet wird mit ${prozent(r.rendk)} im Jahr${r.rendk === lv.r.rendk.wert ? ', einer Musterrechnung für 2026' : ''}.`);
+    if (e && !a.todBis) T.push(`Wie viel es im Todesfall über den Vertragswert hinaus gibt, nennt er auch nicht. Gerechnet wird mit ${prozent(r.tod)}.`);
+    return {zahlen: lv.zahlen(a), text: T};
+  },
   rechnen(r) {
-    if (r.geld === 'ohne') { H.inflation('lv', null); return; }
+    if (r.geld === 'ohne') { H.steuer('lv', null); H.inflation('lv', null); return; }
     const fonds = r.geld === 'fonds';
     if (r.wie === 'einmal') {
       const v = lvEinmal(r), g = fonds ? v.grenze : r.etf - v.grenze, satz = !r.jahre || !r.einmal ? '' : fonds ? `Gleich viel wäre es erst, wenn die Versicherung höchstens ${gerundet(g)} % im Jahr kostet.` : `Gleich viel wäre es erst, wenn die Versicherung nach Kosten ${gerundet(g)} % im Jahr bringt.`;
       zeig('lv', 1, 'Deine Familie bekommt etwa', eurR(v.police), `Nach ${r.jahre} ${r.jahre === 1 ? 'Jahr' : 'Jahren'}, ohne Einkommensteuer. In heutigem Geld ${eurR(real(v.police, r.jahre))}`, vergleich([['Lebensversicherung', v.police, 's2'], ['ETF-Depot, nach Steuern', v.depot, 's1']], eurR)
-        + hin(satz) + hin('Erbschaftsteuer kann bei beiden anfallen. Frei sind 500.000 € für Ehepartner und 400.000 € für jedes Kind.'));
+        + hin(satz) + hin('Erbschaftsteuer fällt bei beiden gleich an. Ob es so weit kommt, zeigt der Steuerrechner darunter.'));
+      H.steuer('lv', r.einmal ? VT.erbe({betrag: v.police, wer: r.wer, depot: v.steuer}) : null);
       const je = (fonds ? r.rendite - r.kosten : r.rendk) / 100;
       H.inflation('lv', {name: 'Lebensversicherung', mit: 'der Lebensversicherung', wo: 'Im Vertrag', wann: `Nach ${r.jahre} Jahren`, jahre: r.jahre, ein: () => r.einmal, wert: t => r.einmal * (1 + je) ** t, hinweis: 'Im Todesfall kommt je nach Vertrag noch etwas dazu.'});
       return;
@@ -322,9 +381,10 @@ const lv = {
     zeig('lv', 1, `Mit ${r.ab} bekommst du etwa`, eurR(x.aus.netto), `Auf einmal, nach Steuern. In heutigem Geld ${eurR(real(x.aus.netto, x.t))}`, balken([['Selbst eingezahlt', x.ein, 's2'], ['Gewinn', x.ertrag, 's1']])
       + reihe([['Selbst eingezahlt', eur0(x.ein), 's2'], [x.ertrag < 0 ? 'Verlust' : 'Gewinn', eurR(Math.abs(x.ertrag)), x.ertrag < 0 ? '' : 's1'], ['Steuern darauf', eurR(x.aus.steuer)]])
       + hin(x.aus.halb ? 'Nach zwölf Jahren und ab 62 zählt nur der halbe Gewinn.' : 'Vor 62 oder vor zwölf Jahren Laufzeit fällt Abgeltungsteuer auf den ganzen Gewinn an.'));
+    H.steuer('lv', VT.einmal({wert: x.wert, ein: x.ein, jahre: x.t, alter: r.ab, fonds: x.fonds, satz: r.satz}, steuern().st));
     zeig('lv', 2, 'Getrennt bringt es', eurR(Math.abs(rund(x.depot) - rund(x.aus.netto))) + (mehr ? ' mehr' : ' weniger'), `Mit ${r.ab}, nach Kosten und Steuern`, vergleich([['Lebensversicherung', x.aus.netto, 's2'], ['ETF-Sparplan', x.depot, 's1']], eurR)
       + hin(`${eur0(Math.min(r.rate, r.risiko))} im Monat gehen in den Schutz für die Familie, ${eur0(rest)} in den Sparplan.`));
-    H.inflation('lv', {name: 'Lebensversicherung', mit: 'der Lebensversicherung', wo: 'Im Vertrag', wann: `Mit ${r.ab}`, jahre: x.t, ein: t => r.rate * Math.round(t * 12), wert: t => x.pfad[Math.round(t * 12)], hinweis: 'Auf die Auszahlung zahlst du später noch Steuern.'});
+    H.inflation('lv', {name: 'Lebensversicherung', mit: 'der Lebensversicherung', wo: 'Im Vertrag', wann: `Mit ${r.ab}`, jahre: x.t, ein: t => r.rate * Math.round(t * 12), wert: t => x.pfad[Math.round(t * 12)], steuer: () => ({summe: x.aus.steuer})});
   },
   dazu: r => ({art: 'lv', betrag: rund(lvMonat(r).aus.netto)}),
   arten: Object.entries(LV_ART), artPasst, artName: a => (a.anlage ? 'Klassisch oder mit Fonds' : LV_ART[a.art]) + (a.zweck ? ', zum ' + und(a.zweck.map(z => ZWECK[z])) : ''),
@@ -354,9 +414,9 @@ const lv = {
     ['Mit oder ohne Kapital?', P('<b>Ohne Kapital</b> heißt Risikolebensversicherung: Geld gibt es nur, wenn du stirbst. Sie kostet wenig.', '<b>Mit Kapital</b> wird ein Teil deines Beitrags gespart. Am Ende bekommst du das Geld selbst, klassisch mit Zinsen oder aus Fonds.') + quellen('lv', 'klv')],
     ['Warum raten Verbraucherschützer ab?', P('Finanztip hält nur eine der vielen Arten für sinnvoll: die Risikolebensversicherung.', 'Beim Sparen mit Versicherung gehen bis zu 2,5 % aller Beiträge für den Abschluss weg, verteilt auf die ersten fünf Jahre. 2019 brachten die Beiträge im Schnitt nur 0,14 % im Jahr.') + quellen('klv', 'lv')],
     ['Du hast schon einen alten Vertrag?', P('Nicht voreilig kündigen. Verträge von vor 2005 haben oft 3,5 bis 4 % Garantiezins und sind bei der Auszahlung meist steuerfrei.', 'Wird es dir zu teuer, kannst du den Beitrag senken oder aussetzen. Prüfe vorher, ob ein Schutz bei Berufsunfähigkeit daran hängt.') + quellen('klv', 'steuer')],
-    ['Lohnt sich das zum Vererben?', P('Im Todesfall kommt das Geld ohne Einkommensteuer an. Bei einem Depot zahlen die Erben beim Verkauf Steuern auf den Gewinn.', 'Dafür kostet die Versicherung jedes Jahr mehr. Der Rechner zeigt, ab welchen Kosten sich das nicht mehr lohnt.', 'Die Freibeträge gelten für beides: 500.000 € für Ehepartner, 400.000 € für jedes Kind, 200.000 € für Enkel.') + quellen('erben', 'steuer')],
+    ['Lohnt sich das zum Vererben?', P('Im Todesfall kommt das Geld ohne Einkommensteuer an. Bei einem Depot zahlen die Erben beim Verkauf Steuern auf den Gewinn.', 'Dafür kostet die Versicherung jedes Jahr mehr. Der Rechner zeigt, ab welchen Kosten sich das nicht mehr lohnt.', 'Die Freibeträge gelten für beides: 500.000 € für Ehepartner, 400.000 € für jedes Kind, 200.000 € für Enkel, aber nur 20.000 € für Partner ohne Trauschein.') + quellen('erben', 'steuer')],
     ['Wie hoch sind die Zinsen?', P('Neue klassische Verträge bringen 2026 im Schnitt 2,54 % laufende Verzinsung. Nach Kosten bleiben in einer Musterrechnung 2,35 % im Jahr.', 'Garantiert sind höchstens 1 %.') + quellen('zins', 'rv')],
-    ['Welche Steuern fallen an?', P('Lief der Vertrag mindestens zwölf Jahre und bist du mindestens 62, zählt nur der halbe Gewinn. Sonst fällt Abgeltungsteuer an. Bei Fonds bleiben vorher 15 % steuerfrei.', 'Stirbst du, zahlt deine Familie keine Einkommensteuer. Erbschaftsteuer kann anfallen.') + quellen('steuer')],
+    ['Welche Steuern fallen an?', P('Lief der Vertrag mindestens zwölf Jahre und bist du mindestens 62, zählt nur der halbe Gewinn. Sonst fällt Abgeltungsteuer an. Bei Fonds bleiben vorher 15 % steuerfrei.', 'Stirbst du, zahlt deine Familie keine Einkommensteuer. Erbschaftsteuer kann anfallen.', 'Was übrig bleibt, zeigt der Steuerrechner unter dem Rechner.') + quellen('steuer', 'erben')],
   ],
 };
 
@@ -365,9 +425,13 @@ const EXTRAS = [/Verlängerung/, /vorab/, /Kinder|Waisen/, /Bau/, /Pflege/, /sch
 const extras = a => { const t = [...(a.stufen || []).map(s => s[1]), ...(a.punkte || [])].join(' '); return EXTRAS.filter(x => x.test(t)).length; };
 const sterne = a => { const t = a.rating?.map(x => /^(\d) Sterne/.exec(x.note)).find(Boolean); return t ? +t[1] : 0; };
 const jeHundert = a => { const L = (a.preise || []).map(p => p.euro / p.summe * 1e5); return L.length ? Math.min(...L) : null; };
-const person = p => `${eur0(p.summe)} für ${p.jahre} Jahre, Alter ${p.alter}`;
+const person = p => `${eur0(p.summe)} über ${p.jahre} Jahre, Alter ${p.alter}`;
 const zumKredit = a => !!a.summe?.some(s => s !== 'gleich');
 const rlvWerte = r => { const fam = r.wofuer !== 'kredit', kr = r.wofuer !== 'familie'; return {fam, kr, ...VS.risiko({alter: r.alter, brutto: fam ? r.brutto : 0, faktor: r.faktor, schulden: kr ? r.schulden : 0, vorhanden: r.vorhanden, kind: fam && r.kind === 'ja' ? r.kindalter : null, kredit: kr ? r.kredit : 0})}; };
+// Das Preisbeispiel, das dem Bedarf v am nächsten kommt: vom gewählten Angebot, sonst von allen. Eigener Beitrag geht vor
+const rlvNah = (r, a, v = rlvWerte(r)) => v.summe ? VS.beispiele(a?.preise ? [a] : H.liste('rlv'), {alter: r.alter, summe: v.summe, jahre: v.jahre})[0] : undefined;
+const rlvBeitrag = (r, a) => r.beitrag || rlvNah(r, a)?.p.euro || 0;
+const paar = r => /^(ehe|partner)$/.test(r.wer);
 const rlv = {
   hash: 'risikoleben', name: 'Risikolebensversicherung', satz: 'Geld für deine Familie, wenn du stirbst', titel: 'Wie viel Schutz brauchst du?',
   lead: {rechner: 'So viel Geld braucht deine Familie, wenn du nicht mehr da bist.', angebote: 'Mit Preisbeispielen der Anbieter, jeweils für andere Personen.'},
@@ -398,7 +462,6 @@ const rlv = {
         return W;
       }};
   },
-  mehr: '<a href="#risikoleben-rechner">Wie viel Schutz? ›</a>',
   r: {
     wofuer: {typ: 'chips', name: 'Was willst du absichern?', wert: 'familie', wahl: [['familie', 'Meine Familie'], ['kredit', 'Einen Kredit'], ['beides', 'Beides']]},
     alter: {typ: 'regler', name: 'Dein Alter', min: 18, max: 70, step: 1, wert: 35, text: jahreAlt, marken: marken([18, 35, 50, 70])},
@@ -410,22 +473,43 @@ const rlv = {
     kredit: {typ: 'regler', name: 'Abbezahlt in', min: 1, max: 35, step: 1, wert: 20, text: v => v + (v === 1 ? ' Jahr' : ' Jahren'), marken: marken([1, 10, 20, 35])},
     vorhanden: {typ: 'geld', name: 'Schon vorhanden (Erspartes, andere Verträge)', max: 1e7, wert: 0, chips: [0, 2e4, 5e4, 1e5]},
     monat: {typ: 'regler', name: 'Bedarf der Familie im Monat', min: 500, max: 4000, step: 50, wert: 1500, text: eur0, marken: marken([500, 1500, 2500, 4000], euroM)},
+    beitrag: {typ: 'regler', name: 'Beitrag im Monat', min: 0, max: 150, step: .01, wert: 0, text: v => v ? eurG(v) : 'offen', marken: marken([0, 50, 100, 150], euroM), unten: true, frei: true},
+    wer: {typ: 'chips', name: 'Wer bekommt das Geld?', wert: 'ehe', wahl: Object.entries(VT.WER)},
+    kreuz: {typ: 'seg', name: 'Verträge über Kreuz?', wert: 'nein', wahl: [['nein', 'Nein'], ['ja', 'Ja']], unten: 'Dann versichert jeder das Leben des anderen.'},
   },
-  oben: ['wofuer'],
-  schritte: [['Wie viel und wie lange?', ['alter', 'brutto', 'faktor', 'kind', 'kindalter', 'schulden', 'kredit', 'vorhanden', 'monat']]],
-  danach: `<section class="card avs" id="rlv-s2" aria-labelledby="rlv-sh2"><h3 class="avh" id="rlv-sh2"><i aria-hidden="true">2</i>Was kostet das?</h3><p class="lead2" id="rlv-kosten"></p><ul class="rthebel" id="rlv-beispiele"></ul><p class="cnote">Beispiele der Anbieter für andere Personen, keine Angebote für dich. Rauchen, Krankheiten, Beruf und Hobbys verändern den Preis.</p></section>`,
-  stufen: () => [[true]],
-  sicht(r) { const fam = r.wofuer !== 'kredit', kr = r.wofuer !== 'familie'; return {brutto: fam, faktor: fam, kind: fam, kindalter: fam && r.kind === 'ja', schulden: kr, kredit: kr, monat: fam}; },
-  rechenbar: () => false,
-  rechnen(r) {
+  oben: ['wofuer'], steuerfelder: ['wer', 'kreuz'],
+  schritte: [['Wie viel und wie lange?', ['alter', 'brutto', 'faktor', 'kind', 'kindalter', 'schulden', 'kredit', 'vorhanden', 'monat']], ['Was kostet das?', ['beitrag'], '',
+    `<div class="vsbsp"><p class="bshint" id="rlv-kosten"></p><ul class="rthebel" id="rlv-beispiele"></ul></div>`]],
+  stufen: () => [[true], [true]],
+  sicht(r) { const fam = r.wofuer !== 'kredit', kr = r.wofuer !== 'familie'; return {brutto: fam, faktor: fam, kind: fam, kindalter: fam && r.kind === 'ja', schulden: kr, kredit: kr, monat: fam, kreuz: paar(r)}; },
+  wert: (name, r, a) => name === 'beitrag' ? rlvBeitrag(r, a) : r[name],  // solange niemand daran dreht, steht dort das nächste Beispiel
+  nimm(a, r, q = {}) {
+    if (q.wen === 'kredit') r.wofuer = 'kredit'; else if (q.wen && r.wofuer === 'kredit') r.wofuer = 'familie';
+    if (q.wen === 'partner') r.wer = 'partner';
+    r.beitrag = 0;
+  },
+  inListe(a) { const p = a.preise?.[0]; return p ? [`Beispiel im Monat, ${eur0(p.summe)} mit ${p.alter}`, eurG(p.euro)] : a.ab ? ['Kleinster Beitrag im Monat', 'ab' + NB + eurG(a.ab)] : ['Preis nur im Angebot', '']; },
+  wahltext: 'Mit dem nächstliegenden Beispiel rechnen',
+  angaben(a, r) {
+    const p = a.preise && rlvNah(r, a)?.p;
+    return {zahlen: rlv.zahlen(a), text: [p ? `Beispiel des Anbieters, das dir am nächsten kommt: ${eurG(p.euro)} im Monat für ${person(p)}.` : a.preise ? '' : `Ein Preisbeispiel nennt der Anbieter hier nicht.${r.beitrag ? '' : ' Gerechnet wird mit dem eines anderen, das dir am nächsten kommt.'}`,
+      r.beitrag ? 'Gerechnet wird mit deinem Beitrag.' : 'Deinen Preis gibt es erst im Angebot. Trag ihn bei „Was kostet das?“ ein.'].filter(Boolean)};
+  },
+  rechnen(r, a) {
     const v = rlvWerte(r), rest = Math.max(0, v.summe - (v.kr ? r.schulden : 0)), jahre = rest / r.monat / 12, L = H.liste('rlv');
     zeig('rlv', 1, 'So viel Schutz passt', eur0(v.summe), v.summe && v.jahre ? `Für ${v.jahre} ${v.jahre === 1 ? 'Jahr' : 'Jahre'}, bis du ${v.bis} bist` : v.summe ? 'Wie lange, entscheidest du' : 'Was da ist, reicht schon',
       reihe([v.fam ? [`${nf(1, 0).format(r.faktor)} Jahresgehälter`, eur0(r.brutto * r.faktor)] : null, v.kr ? ['Offener Kredit', eur0(r.schulden)] : null, r.vorhanden ? ['Schon vorhanden', '−' + eur0(r.vorhanden)] : null])
       + (v.fam && v.summe ? hin(`Mit ${eur0(r.monat)} im Monat reicht das ${jahre < 10 ? nf(1, 0).format(jahre) : nf(0).format(jahre)} Jahre, ohne Zinsen gerechnet.`) : '')
       + hin(v.fam && r.kind === 'ja' ? 'Gerechnet, bis das jüngste Kind 25 ist' + (v.kr ? ' und der Kredit abbezahlt.' : '.') : v.kr ? 'Der Schutz läuft, bis der Kredit abbezahlt ist.' : 'Ohne Kinder und Kredit zum Beispiel so lange, bis ihr beide in Rente seid.'));
     const B = v.summe ? VS.beispiele(L, {alter: r.alter, summe: v.summe, jahre: v.jahre}).slice(0, 3) : [], F = v.summe && v.kr ? VS.beispiele(L, {alter: r.alter, summe: v.summe, jahre: v.jahre, art: 'fallend'}).slice(0, 1) : [];
-    H.text('rlv-kosten', !v.summe ? 'Du brauchst nach deinen Angaben keinen Schutz.' : !B.length ? 'Preisbeispiele werden geladen …' : v.kr ? 'Veröffentlichte Beispiele, die dir am nächsten kommen. Für den Kredit reicht eine fallende Summe: Sie sinkt mit dem, was noch offen ist.' : 'Veröffentlichte Beispiele, die dir am nächsten kommen.');
+    H.text('rlv-kosten', !v.summe ? '' : !B.length ? 'Preisbeispiele werden geladen …' : 'Veröffentlichte Beispiele, die dir am nächsten kommen. Dein Preis hängt von Gesundheit, Rauchen, Beruf und Hobbys ab.' + (v.kr ? ' Für den Kredit reicht eine fallende Summe: Sie sinkt mit dem, was noch offen ist.' : ''));
     document.getElementById('rlv-beispiele').innerHTML = [...B, ...F].map(({a, p}) => `<li><b>${esc(a.anbieter)}${p.tarif && p.tarif !== a.name ? ' ' + esc(p.art ? 'mit fallender Summe' : p.tarif) : ''}</b><strong>${eurG(p.euro)}</strong><p>im Monat für ${person(p)}</p></li>`).join('');
+    const b = v.summe ? rlvBeitrag(r, a) : 0, nah = r.beitrag ? null : rlvNah(r, a, v);
+    H.hinweis('rlv', 'beitrag', !v.summe ? '' : r.beitrag ? 'Von dir eingestellt.' : nah ? `Beispiel von ${nah.a.anbieter} für ${person(nah.p)}. Stell hier den Beitrag aus deinem Angebot ein.` : '');
+    if (!b) zeig('rlv', 2, 'Zusammen kostet das', v.summe ? 'offen' : 'nichts', v.summe ? 'Noch ohne Beitrag' : 'Du brauchst nach deinen Angaben keinen Schutz', '');
+    else zeig('rlv', 2, v.jahre ? 'Zusammen kostet das etwa' : 'Im Jahr kostet das etwa', v.jahre ? eurR(b * 12 * v.jahre) : eur0(b * 12), v.jahre ? `Über ${v.jahre} ${v.jahre === 1 ? 'Jahr' : 'Jahre'}, wenn der Beitrag gleich bleibt` : 'Wie lange, entscheidest du',
+      reihe([['Im Monat', eurG(b)], ['Im Jahr', eur0(b * 12)], ['Schutz', eur0(v.summe)]]) + hin('Gespart wird dabei nichts: Lebst du am Ende noch, gibt es kein Geld zurück.'));
+    H.steuer('rlv', v.summe ? VT.erbe({betrag: v.summe, wer: r.wer, kreuz: paar(r) ? r.kreuz === 'ja' : undefined}) : null);
   },
   arten: [], artName: () => 'Risikoleben',
   sortieren: [['empf', 'Empfohlene zuerst'], ['preis', 'Günstigstes Beispiel'], ['name', 'Anbieter (A–Z)']],
@@ -451,6 +535,7 @@ const rlv = {
   wissen: [
     ['Wie hoch und wie lange?', P('Das Drei- bis Fünffache deines Bruttojahresgehalts, dazu offene Kredite.', 'Der Schutz sollte laufen, bis die Kinder auf eigenen Beinen stehen und der Kredit abbezahlt ist. Spätestens mit 75 endet er.') + quellen('rlv')],
     ['Gleichbleibend oder fallend?', P('Für die Familie bleibt die Summe am besten über die ganze Laufzeit gleich.', 'Für einen Kredit reicht eine Summe, die mit der Restschuld sinkt. Die Restschuldversicherung der Bank ist laut Finanztip verhältnismäßig teuer.') + quellen('rlv')],
+    ['Fallen Steuern an?', P('Einkommensteuer nicht. Erbschaftsteuer nur auf das, was über dem Freibetrag liegt: 500.000 € für Ehepartner, 400.000 € für jedes Kind, 200.000 € für Enkel.', 'Partner ohne Trauschein haben nur 20.000 € frei und zahlen auf den Rest 30 %. Wie viel ankommt, zeigt der Steuerrechner unter dem Rechner.') + quellen('erben', 'rlv')],
     ['Paare: Verträge über Kreuz', P('Jeder schließt einen Vertrag auf das Leben des anderen ab. Stirbt einer, bekommt der andere Geld aus dem eigenen Vertrag und erbt es nicht. Erbschaftsteuer fällt dann nicht an.', 'Wichtig ist das vor allem ohne Trauschein. Nach einer Trennung lassen sich die Verträge ändern, wenn beide zustimmen.') + quellen('rlv')],
     ['Rauchen und Krankheiten', P('Rauchen macht den Beitrag deutlich teurer. Manche Versicherer zählen dich nach zwölf Monaten ohne Zigarette als Nichtraucher, andere erst nach zehn Jahren.', 'Beantworte alle Fragen ehrlich und melde dich, wenn du wieder rauchst. Sonst kann die Versicherung im Todesfall kürzen. Mit Vorerkrankungen hilft eine anonyme Anfrage über einen Makler.') + quellen('rlv')],
     ['Brauchst du die teureren Stufen?', P('Meist nicht. Finanztip hält den Basistarif eines günstigen Anbieters für völlig ausreichend.', 'Achte auf den Bruttobeitrag: So viel darf der Versicherer höchstens verlangen. Der Nettobeitrag, den du heute zahlst, kann steigen.') + quellen('rlv')],
@@ -464,6 +549,8 @@ const praxis = a => a.rating?.find(x => /Leistungspraxis/.test(x.was))?.note || 
 const praxisRang = a => ({'FFF+': 0, FFF: 1})[praxis(a)] ?? null;
 const guteNote = a => a.test?.note ?? (a.test?.wort === 'sehr gut' ? 1.5 : null);
 const buTeile = r => { const kinder = r.kinder === 'ja' ? 1 : 0, netto = R.nettoHeute(r.brutto, {heute: heute(), kinder}); return {netto, st: VS.staat({heute: heute(), alter: r.alter, brutto: r.brutto, beginn: r.beginn, kinder}), rente: r.rente || Math.min(4000, Math.max(500, Math.floor(VS.buBedarf({netto, brutto: r.brutto}) / 50) * 50))}; };
+// Durchschnitt für Beruf, Alter und Rente, über 45 gibt es keinen (0). Der eigene Beitrag geht vor
+const buBeitrag = (r, rente = buTeile(r).rente) => r.beitrag || Math.round(VS.buBeitrag(r.beruf, r.alter, rente) || 0);
 const bu = {
   hash: 'berufsunfaehigkeit', name: 'Berufsunfähigkeit', satz: 'Eine Rente, wenn du nicht mehr arbeiten kannst', titel: 'Wie viel Rente brauchst du?',
   lead: {rechner: 'Was der Staat zahlt, was dir fehlt und was der Schutz etwa kostet.', angebote: 'Mit Testnoten und Bewertungen, wie zuverlässig der Versicherer zahlt.'},
@@ -492,7 +579,6 @@ const bu = {
         return W;
       }};
   },
-  mehr: '<a href="#berufsunfaehigkeit-rechner">Wie viel Rente? ›</a>',
   r: {
     beruf: {typ: 'wahl', name: 'Dein Beruf oder was ihm am nächsten kommt', wert: 'handel', wahl: VS.BERUFE.map(b => [b[0], b[1]])},
     brutto: {typ: 'geld', name: 'Bruttogehalt im Jahr', max: 1e7, wert: 45000, chips: [3e4, 45e3, 6e4, 9e4]},
@@ -500,22 +586,35 @@ const bu = {
     kinder: {typ: 'seg', name: 'Hast du Kinder?', wert: 'nein', wahl: [['nein', 'Nein'], ['ja', 'Ja']]},
     beginn: {typ: 'regler', name: 'Angefangen zu arbeiten mit', min: 14, max: 40, step: 1, wert: 20, text: jahreAlt, marken: marken([14, 20, 30, 40])},
     rente: {typ: 'regler', name: 'So viel BU-Rente im Monat', min: 500, max: 4000, step: 50, wert: 0, text: eur0, marken: marken([500, 1500, 2500, 4000], euroM), unten: true, frei: true},
+    beitrag: {typ: 'regler', name: 'Beitrag im Monat', min: 0, max: 1000, step: 1, wert: 0, text: v => v ? eur0(v) : 'offen', marken: marken([0, 250, 500, 1000], euroM), unten: true, frei: true},
+    fall: {typ: 'regler', name: 'Berufsunfähig mit', min: 15, max: 66, step: 1, wert: 45, text: jahreAlt, marken: marken([15, 30, 45, 66])},
+    mitstaat: {typ: 'seg', name: 'Bekommst du auch die volle Rente vom Staat?', wert: 'nein', wahl: [['nein', 'Nein'], ['ja', 'Ja']]},
   },
-  oben: ['beruf'],
-  schritte: [['Was fehlt dir ohne Arbeit?', ['brutto', 'alter', 'kinder', 'beginn']], ['Was kostet der Schutz?', ['rente']]],
+  oben: ['beruf'], steuerfelder: ['fall', 'mitstaat'],
+  schritte: [['Was fehlt dir ohne Arbeit?', ['brutto', 'alter', 'kinder', 'beginn']], ['Was kostet der Schutz?', ['rente', 'beitrag']]],
   stufen: () => [[true], [true]],
   sicht: () => ({}),
-  grenzen: r => { const max = Math.max(15, Math.min(40, r.alter)); return {beginn: {max, marken: marken([14, ...[20, 30, 40].filter(v => v < max - 2), max])}}; },
-  nach(name, r) { if (name === 'alter') r.beginn = Math.min(r.beginn, Math.max(15, Math.min(40, r.alter))); },
-  wert: (name, r) => name === 'rente' ? buTeile(r).rente : r[name],  // solange niemand daran dreht, rechnet der Regler selbst
-  rechenbar: () => false,
+  // Angefangen hat man spätestens heute, berufsunfähig wird man frühestens heute
+  grenzen: r => { const max = Math.max(15, Math.min(40, r.alter)), min = r.alter; return {beginn: {max, marken: marken([14, ...[20, 30, 40].filter(v => v < max - 2), max])}, fall: {min, marken: marken([min, ...[30, 45].filter(v => v > min + 5), 66])}}; },
+  wert: (name, r) => name === 'rente' ? buTeile(r).rente : name === 'beitrag' ? buBeitrag(r) : r[name],  // solange niemand daran dreht, rechnen die Regler selbst
+  nimm(a, r) { r.beitrag = 0; },
+  inListe: a => ok(a.test?.note) ? [`Testnote in ${a.test.heft}`, gerundet(a.test.note)] : praxis(a) ? ['Wie sie im Ernstfall zahlt', praxis(a)] : sterne(a) ? ['BU-Rating von Morgen & Morgen', sterne(a) + ' Sterne'] : a.test?.wort ? [`Im Test in ${a.test.heft}`, a.test.wort] : [wo(a), ''],
+  wahltext: 'Mit dem Durchschnitt rechnen',
+  angaben(a, r) {
+    const p = [...(a.preise || [])].sort((x, y) => Math.abs(x.alter - r.alter) - Math.abs(y.alter - r.alter))[0];
+    return {zahlen: bu.zahlen(a), text: [p ? `Beispiel des Anbieters: ${eurG(p.euro)} im Monat für ${eur0(p.rente)} Rente bis ${p.bis}, ${p.beruf}, ${p.alter} Jahre alt.` : a.ab ? `Der Anbieter nennt nur seinen kleinsten Preis${a.jung ? ' für Schüler' : ''}: ab ${eurG(a.ab)} im Monat.` : 'Einen Preis nennt der Anbieter hier nicht.',
+      r.beitrag ? 'Gerechnet wird mit deinem Beitrag.' : buBeitrag(r) ? 'Gerechnet wird mit dem Durchschnitt für deinen Beruf. Den Beitrag aus deinem Angebot stellst du bei „Was kostet der Schutz?“ ein.' : 'Über 45 gibt es keinen Durchschnitt. Stell den Beitrag aus deinem Angebot bei „Was kostet der Schutz?“ ein.']};
+  },
   rechnen(r) {
-    const {netto, st, rente} = buTeile(r), b = VS.buBeitrag(r.beruf, r.alter, rente), fehlt = Math.round(netto) - Math.round(st.netto), name = VS.BERUFE.find(x => x[0] === r.beruf)[1];
+    const {netto, st, rente} = buTeile(r), b = buBeitrag(r, rente), eigen = !!r.beitrag, jahre = 67 - r.alter, fehlt = Math.round(netto) - Math.round(st.netto), name = VS.BERUFE.find(x => x[0] === r.beruf)[1];
     zeig('bu', 1, 'Im Monat fehlen dir', eur0(fehlt), st.warte ? 'Vom Staat gibt es noch nichts' : 'Selbst mit der vollen Rente vom Staat', vergleich([['Dein Netto heute', netto, 's1'], ...(st.warte ? [] : [['Volle Rente vom Staat', st.netto, 's2'], ['Halbe Rente vom Staat', st.netto / 2, 's3']])])
       + hin(st.warte ? 'Die Erwerbsminderungsrente gibt es meist erst nach fünf Beitragsjahren.' : 'Die volle Rente gibt es nur, wenn du in keinem Beruf mehr drei Stunden am Tag arbeiten kannst. Schaffst du drei bis sechs Stunden, ist es die halbe.'));
     H.hinweis('bu', 'rente', r.rente ? 'Empfohlen sind rund 80 % vom Netto.' : 'Vorgeschlagen sind rund 80 % von deinem Netto.');
-    zeig('bu', 2, b === null ? 'Preis im Monat' : 'Kostet im Schnitt etwa', b === null ? 'offen' : eur0(b), b === null ? 'Über 45 gibt es keinen veröffentlichten Durchschnitt' : `Im Monat, für ${eur0(rente)} Rente bis 67`, reihe([['Rente im Jahr', eur0(rente * 12)], ['Bis 67 zusammen', eurR(rente * 12 * (67 - r.alter))]])
-      + hin(b === null ? 'Lass dir von einem Makler Angebote rechnen. Je älter, desto teurer.' : `Durchschnitt für ${esc(name)}, gesund und ohne Rauchen, auf dein Alter umgerechnet. Einzelne Anbieter liegen deutlich darunter oder darüber.`));
+    H.hinweis('bu', 'beitrag', eigen ? 'Von dir eingestellt.' : b ? 'Durchschnitt für deinen Beruf. Stell hier den Beitrag aus deinem Angebot ein.' : 'Stell hier den Beitrag aus deinem Angebot ein.');
+    zeig('bu', 2, eigen ? 'Kostet dich' : b ? 'Kostet im Schnitt etwa' : 'Preis im Monat', b ? eur0(b) : 'offen', b ? `Im Monat, für ${eur0(rente)} Rente bis 67` : 'Über 45 gibt es keinen veröffentlichten Durchschnitt',
+      reihe([['Rente im Jahr', eur0(rente * 12)], ['Rente bis 67, höchstens', eurR(rente * 12 * jahre)], b ? ['Beiträge bis 67', eurR(b * 12 * jahre)] : null])
+      + hin(eigen ? 'Frag auch nach dem Bruttobeitrag: So viel darf der Versicherer höchstens verlangen.' : b ? `Durchschnitt für ${esc(name)}, gesund und ohne Rauchen, auf dein Alter umgerechnet. Einzelne Anbieter liegen deutlich darunter oder darüber.` : 'Lass dir von einem Makler Angebote rechnen. Je älter, desto teurer.'));
+    H.steuer('bu', VT.bu({rente, jahre: 67 - r.fall, jahr: +heute().slice(0, 4) + r.fall - r.alter, ...(r.mitstaat === 'ja' && {staat: VS.staat({heute: heute(), alter: r.fall, beginn: r.beginn, brutto: r.brutto, kinder: r.kinder === 'ja' ? 1 : 0})})}, steuern().st));
   },
   arten: [], artName: () => 'Berufsunfähigkeit',
   sortieren: [['note', 'Beste Testnote'], ['zahlt', 'Zahlt zuverlässig'], ['name', 'Anbieter (A–Z)']],
@@ -545,7 +644,7 @@ const bu = {
     ['Zahlt sie im Ernstfall?', P('Meistens. Knapp 80 % der Anträge auf eine BU-Rente werden bewilligt. Rund 39 % der Ablehnungen gibt es, weil sich die Versicherten nach dem Antrag nicht mehr melden. Bleib also dran und hol dir Hilfe, zum Beispiel bei einem Makler.', 'Der häufigste Grund ist die Psyche: Sie steckt hinter mehr als jedem dritten Fall.') + quellen('bu')],
     ['Zu teuer oder abgelehnt?', P('Die beste Alternative ist laut Finanztip eine Erwerbsunfähigkeitsversicherung. Sie zahlt erst, wenn du in gar keinem Beruf mehr als drei Stunden am Tag arbeiten kannst.', 'Für Handwerker kommt auch eine Grundfähigkeitsversicherung infrage: Sie zahlt, wenn du zum Beispiel nicht mehr gehen oder tragen kannst. Dazu gibt es Versicherungen für schwere Krankheiten und Unfälle.', 'Einen vollen Ersatz für die BU bietet keine davon.') + quellen('bualt')],
     ['Schule, Ausbildung, Studium', P('Schon Schüler können sie abschließen, etwa ab zehn Jahren. Die Rente ist dann meist erst auf 1.000 € begrenzt.', 'Im Studium geht es ab etwa 25 € im Monat los, in der Ausbildung sind es je nach Beruf 40 bis 120 €.', 'Wer jung anfängt, bekommt sie leichter und günstiger.') + quellen('schueler', 'azubi', 'stud')],
-    ['Zahlst du Steuern auf die Rente?', P('Nur auf einen kleinen Teil, je nachdem, wie lange sie noch läuft. Beginnt sie mit 60 und endet mit 67, sind es 8 %.', 'Oft bleibt das unter dem Grundfreibetrag. Dann zahlst du nichts.') + quellen('busteuer')],
+    ['Zahlst du Steuern auf die Rente?', P('Nur auf einen kleinen Teil, je nachdem, wie lange sie noch läuft. Beginnt sie mit 60 und endet mit 67, sind es 8 %.', 'Oft bleibt das unter dem Grundfreibetrag. Dann zahlst du nichts. Was dir bleibt, zeigt der Steuerrechner unter dem Rechner.', 'Beiträge zur Krankenkasse fallen auf die private Rente nur an, wenn du freiwillig gesetzlich versichert bist.') + quellen('busteuer', 'bukasse')],
   ],
 };
 

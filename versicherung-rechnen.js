@@ -44,27 +44,62 @@ const guenstig = (L, p) => L.filter(a => hatKosten(a) && zahl(p.rate) >= (a.min 
 
 /* ---------- Auszahlen ---------- */
 const rente = (wert, faktor) => zahl(wert) / 10000 * zahl(faktor, 0, 200);            // faktor: € im Monat je 10.000 €
-const nachSteuern = (monat, alter, satz) => monat * (1 - zahl(satz, 0, 100) / 100 * R.ertragsanteil(Math.floor(alter)) / 100);
 const zurueck = (wert, monat, ab) => monat > 0 ? ab + wert / (12 * monat) : Infinity;  // in diesem Alter ist das Geld wieder da
-// Alles auf einmal: nach 12 Jahren und ab 62 zählt nur der halbe Gewinn, dafür mit dem eigenen Steuersatz. Sonst Abgeltungsteuer
-function auszahlung({wert, ein, jahre, alter, fonds, satz, abgelt}) {
-  const halb = jahre >= 12 && alter >= 62, gewinn = Math.max(0, wert - ein) * (fonds ? 1 - TEILFREI / 100 : 1);
-  const steuer = halb ? gewinn / 2 * zahl(satz, 0, 100) / 100 : gewinn * zahl(abgelt, 0, 100) / 100;
-  return {steuer, netto: wert - steuer, halb};
-}
 // So viele Jahre zahlt ein Vermögen jeden Monat denselben Betrag, der Rest bleibt mit zins % angelegt
 function reicht(wert, monat, zins) {
   const i = imMonat(zahl(zins, 0, 50));
   if (!(monat > 0) || wert * i >= monat) return Infinity;
   return Math.max(0, i ? -Math.log(1 - wert * i / monat) / Math.log(1 + i) : wert / monat) / 12;
 }
-/* Einmal anlegen und vererben. p: {einmal, jahre, rendite, kosten: der Versicherung im Jahr, tod: Leistung im Todesfall in % vom Wert, abgelt}
+/* Einmal anlegen und vererben. p: {einmal, jahre, rendite, kosten: der Versicherung im Jahr, tod: Leistung im Todesfall in % vom Wert, abgelt, frei: Freibetrag}
    Von der Versicherung kommt alles ohne Einkommensteuer an, vom Depot nach der Steuer auf den Gewinn.
-   grenze: Bei diesen Kosten im Jahr bekommt die Familie aus beiden gleich viel */
+   steuer: so viel geht beim Depot ab. grenze: Bei diesen Kosten im Jahr bekommt die Familie aus beiden gleich viel */
 function erben(p) {
   const n = zahl(p.jahre, 0, 100), b = zahl(p.einmal), tod = zahl(p.tod, 0, 300) / 100, wert = k => b * (1 + (p.rendite - k) / 100) ** n;
-  const w = wert(V.REGEL.depotKosten), depot = w - Math.max(0, w - b) * (1 - V.REGEL.teilfrei / 100) * zahl(p.abgelt, 0, 100) / 100;
-  return {police: wert(p.kosten) * tod, depot, grenze: n && b ? p.rendite - 100 * ((depot / tod / b) ** (1 / n) - 1) : 0};
+  const w = wert(V.REGEL.depotKosten), steuer = Math.max(0, Math.max(0, w - b) * (1 - V.REGEL.teilfrei / 100) - zahl(p.frei)) * zahl(p.abgelt, 0, 100) / 100, depot = w - steuer;
+  return {police: wert(p.kosten) * tod, depot, steuer, grenze: n && b ? p.rendite - 100 * ((depot / tod / b) ** (1 / n) - 1) : 0};
+}
+
+/* ---------- Steuern ----------
+   satz: der eigene Steuersatz mit Kirchensteuer, abgelt: Abgeltungsteuer mit Soli und Kirchensteuer. vorteil: so viel mehr wäre es ohne die Begünstigung */
+// Rente im Monat: Davon zählt nur ein Teil, bei der privaten Rente der Ertragsanteil, bei Rürup der Anteil des Jahres, in dem sie beginnt
+function rentensteuer(monat, anteil, satz) {
+  const m = zahl(monat), pflichtig = m * zahl(anteil, 0, 100) / 100, t = zahl(satz, 0, 100) / 100, steuer = pflichtig * t;
+  return {pflichtig, frei: m - pflichtig, steuer, netto: m - steuer, vorteil: m * t - steuer};
+}
+/* Alles auf einmal: Nach 12 Jahren und ab 62 zählt nur der halbe Gewinn, dafür mit dem eigenen Steuersatz. Sonst Abgeltungsteuer.
+   fonds: welcher Teil in Fonds steckt (0 bis 1), davon bleiben 15 % vom Gewinn steuerfrei. frei: Freibetrag */
+function auszahlung({wert, ein, jahre, alter, fonds = 0, satz, abgelt, frei = 0}) {
+  const halb = jahre >= 12 && alter >= 62, gewinn = Math.max(0, wert - ein), teilfrei = gewinn * zahl(fonds, 0, 1) * TEILFREI / 100;
+  const haelfte = halb ? (gewinn - teilfrei) / 2 : 0, rest = gewinn - teilfrei - haelfte, ab = Math.min(rest, zahl(frei)), basis = rest - ab, t = zahl(abgelt, 0, 100) / 100;
+  const steuer = halb ? basis * zahl(satz, 0, 100) / 100 : basis * t;
+  return {gewinn, teilfrei, haelfte, frei: ab, basis, steuer, netto: wert - steuer, halb, vorteil: halb ? Math.max(0, gewinn - teilfrei - zahl(frei)) * t - steuer : 0};
+}
+// Rürup: Der Beitrag geht vom zu versteuernden Einkommen ab, 2026 bis zu 30.826 € im Jahr. zurueck im Jahr, kostet im Monat
+const RUERUP = 30826;
+function absetzen(rate, satz) {
+  const jahr = Math.min(12 * zahl(rate), RUERUP), zurueck = jahr * zahl(satz, 0, 100) / 100;
+  return {jahr, zurueck, kostet: zahl(rate) - zurueck / 12};
+}
+// Erbschaftsteuer: Freibetrag und Steuerklasse je nachdem, wer erbt. Der Satz gilt für alles über dem Freibetrag
+const ERBEN = {ehe: ['I', 500000], kind: ['I', 400000], enkel: ['I', 200000], partner: ['III', 20000]};
+const STUFEN = [75000, 300000, 600000, 6e6, 13e6, 26e6, Infinity], SAETZE = {I: [7, 11, 15, 19, 23, 27, 30], III: [30, 30, 30, 30, 50, 50, 50]};
+function erbschaft(betrag, wer) {
+  const [klasse, freibetrag] = ERBEN[wer] || ERBEN.partner, S = SAETZE[klasse], b = zahl(betrag), frei = Math.min(b, freibetrag), basis = b - frei;
+  const n = STUFEN.findIndex(x => basis <= x), satz = S[n], voll = basis * satz / 100;
+  // Knapp über einer Stufe: höchstens die Steuer an der Stufe und die Hälfte von dem, was darüber geht (bei mehr als 30 % drei Viertel)
+  const mild = n ? STUFEN[n - 1] * S[n - 1] / 100 + (basis - STUFEN[n - 1]) * (satz > 30 ? .75 : .5) : Infinity, steuer = Math.min(voll, mild);
+  return {freibetrag, frei, basis, satz, steuer, netto: b - steuer, gemildert: mild < voll};
+}
+// So viel Prozent einer Rente zählen, die nur eine bestimmte Zeit läuft (§ 55 EStDV): Stelle = Jahre
+const ZEITANTEIL = [0, 0, 1, 2, 4, 5, 7, 8, 9, 10, 12, 13, 14, 15, 16, 16, 18, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 30, 31, 32, 33, 34, 35, 35, 36, 37, 38, 39, 39, 40, 41, 41, 42, 43, 43, 44, 45, 45, 46, 46, 47];
+const zeitanteil = jahre => ZEITANTEIL[Math.round(zahl(jahre, 0, ZEITANTEIL.length - 1))];
+/* Steuer im Monat, wenn nur noch die Rente aus der Versicherung kommt, dazu auf Wunsch die Rente vom Staat. vorteil: so viel mehr wäre es, zählte die ganze Rente.
+   p: {rente, jahre: so lange läuft sie, staat: Rente vom Staat, kv: eigener Beitrag zur Kranken- und Pflegeversicherung, jahr: Beginn, kirche: Prozent} */
+function buSteuer(p) {
+  const anteil = zeitanteil(p.jahre), pflichtig = 12 * zahl(p.rente) * anteil / 100, staat = 12 * zahl(p.staat) * R.anteil(p.jahr) / 100;
+  const zve = bu => Math.max(0, bu + staat - R.REGEL.pausch - 12 * zahl(p.kv)), monat = bu => V.steuer(zve(bu)) * (1 + zahl(p.kirche, 0, 100) / 100) / 12, steuer = monat(pflichtig);
+  return {anteil, pflichtig, staat, zve: zve(pflichtig), steuer, vorteil: monat(12 * zahl(p.rente)) - steuer};
 }
 
 /* ---------- Risikoleben ---------- */
@@ -104,5 +139,5 @@ function staat(p) {
   return {voll, halb: voll / 2, netto: voll - R.kvpv({w, kv: 'pflicht', kinder: zahl(p.kinder, 0, 20), rente: voll}), warte};
 }
 
-window.anlageVers = {TEILFREI, BERUFE, sparen, effektiv, hatKosten, guenstig, rente, nachSteuern, zurueck, auszahlung, reicht, erben, risiko, beispiele, buBeitrag, buBedarf, staat};
+window.anlageVers = {TEILFREI, RUERUP, BERUFE, sparen, effektiv, hatKosten, guenstig, rente, zurueck, reicht, erben, rentensteuer, auszahlung, absetzen, erbschaft, zeitanteil, buSteuer, risiko, beispiele, buBeitrag, buBedarf, staat};
 })();

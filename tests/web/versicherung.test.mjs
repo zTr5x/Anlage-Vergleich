@@ -71,15 +71,69 @@ test('Rentenfaktor: Beispiele von Finanztip', () => {
   nah(X.zurueck(100000, 300, 67), 94.8, .05); nah(X.zurueck(100000, 200, 67), 108.7, .05);
 });
 test('Von der lebenslangen Rente ist nur der Ertragsanteil steuerpflichtig', () => {
-  nah(X.nachSteuern(300, 67, 20), 300 - 300 * .17 * .2, 1e-9); nah(X.nachSteuern(300, 63, 30), 300 * (1 - .2 * .3), 1e-9); assert.equal(X.nachSteuern(300, 67, 0), 300);
+  // Mit 67 zählen 17 %: von 300 € sind das 51 €, bei 20 % Steuersatz 10,20 €. Zählte alles, wären es 60 €
+  const x = X.rentensteuer(300, R.ertragsanteil(67), 20);
+  nah(x.pflichtig, 51, 1e-9); nah(x.frei, 249, 1e-9); nah(x.steuer, 10.2, 1e-9); nah(x.netto, 289.8, 1e-9); nah(x.vorteil, 49.8, 1e-9);
+  nah(X.rentensteuer(300, R.ertragsanteil(63), 30).netto, 300 * (1 - .2 * .3), 1e-9); assert.equal(X.rentensteuer(300, 17, 0).netto, 300);
+  // Rürup-Rente: Beginnt sie 2028, zählen 85 %, ab 2058 alles
+  nah(X.rentensteuer(300, R.anteil(2028), 20).steuer, 300 * .85 * .2, 1e-9); nah(X.rentensteuer(300, R.anteil(2060), 20).steuer, 60, 1e-9);
 });
 test('Auf einmal: Steuer auf den halben Gewinn, sonst Abgeltungsteuer', () => {
-  const p = {wert: 200000, ein: 100000, jahre: 30, alter: 67, satz: 30, abgelt: 26.375};
-  assert.deepEqual({...X.auszahlung({...p, fonds: true})}, {steuer: 12750, netto: 187250, halb: true});   // Beispiel von Finanztip
-  assert.equal(X.auszahlung({...p, fonds: false}).steuer, 15000);
-  nah(X.auszahlung({...p, fonds: true, jahre: 11}).steuer, 85000 * .26375, .01); assert.equal(X.auszahlung({...p, fonds: true, jahre: 11}).halb, false);
-  nah(X.auszahlung({...p, fonds: false, alter: 61}).steuer, 26375, .01);
-  assert.equal(X.auszahlung({...p, wert: 90000, fonds: true}).steuer, 0);
+  const p = {wert: 200000, ein: 100000, jahre: 30, alter: 67, satz: 30, abgelt: 26.375}, w = x => [x.gewinn, x.teilfrei, x.haelfte, x.frei, x.basis, x.steuer, x.netto, x.halb];
+  // Beispiel von Finanztip: 15 % sind bei Fonds frei, vom Rest zählt die Hälfte
+  const f = X.auszahlung({...p, fonds: 1});
+  assert.deepEqual(w(f), [100000, 15000, 42500, 0, 42500, 12750, 187250, true]);
+  nah(f.vorteil, 85000 * .26375 - 12750, .01, 'gegen Abgeltungsteuer auf den ganzen Gewinn');
+  assert.deepEqual(w(X.auszahlung(p)), [100000, 0, 50000, 0, 50000, 15000, 185000, true]);
+  // Nur die Hälfte vom Gewinn kommt aus Fonds
+  assert.deepEqual(w(X.auszahlung({...p, fonds: .5})), [100000, 7500, 46250, 0, 46250, 13875, 186125, true]);
+  // Vor zwölf Jahren oder vor 62
+  const kurz = X.auszahlung({...p, fonds: 1, jahre: 11}); nah(kurz.steuer, 85000 * .26375, .01); assert.deepEqual([kurz.halb, kurz.haelfte, kurz.vorteil], [false, 0, 0]);
+  nah(X.auszahlung({...p, alter: 61}).steuer, 26375, .01);
+  assert.deepEqual(w(X.auszahlung({...p, wert: 90000, fonds: 1})), [0, 0, 0, 0, 0, 0, 90000, true]);
+});
+test('Auf einmal: Der Freibetrag geht vom halben Gewinn ab', () => {
+  const p = {wert: 200000, ein: 100000, jahre: 30, alter: 67, satz: 30, abgelt: 26.375, fonds: 1, frei: 1000};
+  const x = X.auszahlung(p); assert.deepEqual([x.frei, x.basis, x.steuer], [1000, 41500, 12450]); nah(x.vorteil, 84000 * .26375 - 12450, .01);
+  nah(X.auszahlung({...p, jahre: 5}).steuer, 84000 * .26375, .01);
+  // Ist der halbe Gewinn kleiner, bleibt vom Freibetrag etwas übrig
+  const y = X.auszahlung({...p, wert: 101000}); assert.deepEqual([y.frei, y.basis, y.steuer, y.netto], [425, 0, 0, 101000]);
+});
+test('Rürup: Das Finanzamt gibt einen Teil vom Beitrag zurück', () => {
+  const x = X.absetzen(150, 30); assert.deepEqual([x.jahr, x.zurueck, x.kostet], [1800, 540, 105]);
+  // 2026 höchstens 30.826 € im Jahr
+  const y = X.absetzen(3000, 42); nah(y.zurueck, 30826 * .42, .01); nah(y.kostet, 3000 - 30826 * .42 / 12, .01);
+  assert.deepEqual({...X.absetzen(0, 30)}, {jahr: 0, zurueck: 0, kostet: 0});
+});
+test('Erbschaftsteuer auf die Auszahlung', () => {
+  const w = (b, wer) => { const x = X.erbschaft(b, wer); return [x.freibetrag, x.frei, x.basis, x.satz, x.steuer, x.netto]; };
+  // Finanztip: Von 300.000 € bleiben nach 20.000 € Freibetrag und 15.000 € Pauschale 265.000 €. Ohne Trauschein sind das 79.500 €
+  assert.equal(X.erbschaft(285000, 'partner').steuer, 79500);
+  assert.deepEqual(w(180000, 'partner'), [20000, 20000, 160000, 30, 48000, 132000]);
+  assert.deepEqual(w(180000, 'ehe'), [500000, 180000, 0, 7, 0, 180000]);
+  assert.deepEqual(w(600000, 'ehe'), [500000, 500000, 100000, 11, 11000, 589000]);
+  assert.deepEqual(w(460000, 'kind'), [400000, 400000, 60000, 7, 4200, 455800]);
+  assert.deepEqual(w(1e6, 'enkel'), [200000, 200000, 800000, 19, 152000, 848000]);
+  assert.equal(X.erbschaft(6.02e6, 'partner').steuer, 1.8e6); assert.equal(X.erbschaft(30.02e6, 'partner').steuer, 15e6);
+});
+test('Erbschaftsteuer: Knapp über einer Stufe kostet der höhere Satz nur einen Teil von dem, was darüber geht', () => {
+  // 76.000 € zu versteuern: 7 % auf 75.000 € und höchstens die Hälfte der 1.000 € darüber, statt 11 % auf alles (8.360 €)
+  const x = X.erbschaft(476000, 'kind'); assert.deepEqual([x.steuer, x.satz, x.gemildert], [5750, 11, true]);
+  // Bis 82.600 € greift das (Tabelle der Finanzverwaltung für die Steuerklasse I), danach gilt der Satz voll
+  assert.equal(X.erbschaft(482600, 'kind').gemildert, true); assert.equal(X.erbschaft(482700, 'kind').gemildert, false); nah(X.erbschaft(482700, 'kind').steuer, 82700 * .11, .01);
+});
+test('Berufsunfähigkeit: Wie viel von der Rente zählt, hängt davon ab, wie lange sie läuft', () => {
+  // § 55 EStDV. Mit 60 bis 67 sind es 8 %, mit 45 bis 67 schon 23 %
+  assert.deepEqual([1, 2, 5, 7, 10, 14, 15, 17, 22, 30, 37, 52].map(X.zeitanteil), [0, 1, 5, 8, 12, 16, 16, 18, 23, 30, 36, 46]);
+  // Finanztip: 1.500 € im Monat, noch sieben Jahre: 1.440 € im Jahr sind steuerpflichtig, das liegt unter dem Grundfreibetrag
+  const x = X.buSteuer({rente: 1500, jahre: 7, staat: 0, kv: 0, jahr: 2026}); nah(x.pflichtig, 1440, 1e-9); nah(x.zve, 1440 - 138, 1e-9); assert.deepEqual([x.anteil, x.steuer], [8, 0]);
+  // Mit der Rente vom Staat zusammen fällt Steuer an: 84 % davon zählen 2026, der eigene Beitrag zur Krankenkasse geht ab
+  const y = X.buSteuer({rente: 2000, jahre: 37, staat: 1100, kv: 135, jahr: 2026}), zve = 24000 * .36 + 13200 * .84 - 138 - 1620;
+  nah(y.zve, zve, 1e-6); nah(y.steuer, V.steuer(zve) / 12, 1e-9); assert.ok(y.steuer > 50, y.steuer);
+  nah(X.buSteuer({rente: 2000, jahre: 37, staat: 1100, kv: 135, jahr: 2026, kirche: 9}).steuer, y.steuer * 1.09, 1e-9);
+  // Was es ausmacht, dass nur ein Teil zählt: Zählte die ganze BU-Rente, wäre so viel mehr Steuer fällig
+  nah(y.vorteil, V.steuer(24000 + 13200 * .84 - 138 - 1620) / 12 - y.steuer, 1e-9); assert.ok(y.vorteil > 200, y.vorteil);
+  nah(x.vorteil, V.steuer(18000 - 138) / 12, 1e-9);
 });
 test('Wie lange ein Depot dieselbe Rente zahlen kann', () => {
   nah(X.reicht(100000, 500, 0), 200 / 12, 1e-9);
@@ -94,6 +148,8 @@ test('Vermögen weitergeben: Versicherung gegen Depot', () => {
   // Bei diesen Kosten bekommt die Familie gleich viel
   const y = X.erben({...p, kosten: x.grenze}); nah(y.police, y.depot, 1); assert.ok(x.grenze > .8 && x.grenze < 1.3, x.grenze);
   assert.equal(X.erben({...p, jahre: 0}).police, 51000);
+  nah(X.erben({...p, frei: 1000}).depot, x.depot + 280, .01, 'mit Freibetrag');
+  nah(x.steuer, (w - 50000) * .7 * .28, .01, 'so viel zahlen die Erben beim Depot'); assert.equal(X.erben({...p, rendite: 0}).steuer, 0);
 });
 test('Risikoleben: Summe und Laufzeit', () => {
   const S = x => { const {summe, jahre, bis} = X.risiko({alter: 35, brutto: 50000, faktor: 4, schulden: 0, vorhanden: 0, kind: null, kredit: 0, ...x}); return [summe, jahre, bis]; };

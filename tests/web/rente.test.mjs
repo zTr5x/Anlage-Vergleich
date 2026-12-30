@@ -247,6 +247,8 @@ test('Erspartes wächst bis zur Rente, danach gehen Steuern auf den Gewinn ab', 
   assert.equal(R.vermoegen({heute: 10000, rate: 100, jahre: 0, rendite: 6, abgelt: 26.375}), 10000);
   nah(R.vermoegen({heute: 10000, rate: 100, jahre: 5, rendite: -3, abgelt: 26.375}), 14044.24, .01);  // ohne Gewinn keine Steuern
   assert.equal(R.vermoegen({}), 0);
+  // Freibetrag: Er geht vom steuerpflichtigen Teil des Gewinns ab (70 %), nie darunter
+  const p = {heute: 10000, rate: 100, jahre: 30, rendite: 6, abgelt: 26.375}; nah(R.vermoegen({...p, frei: 1000}), 129394.23 + 263.75, .01); nah(R.vermoegen({...p, frei: 1e6}), 148277.15, .01);
   // dasselbe rückwärts: Mit der Sparrate kommt genau das Kapital heraus
   nah(R.vermoegen({heute: 0, rate: R.sparrate(100000, 30, 6, 26.375), jahre: 30, rendite: 6, abgelt: 26.375}), 100000, .01);
 });

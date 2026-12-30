@@ -106,6 +106,16 @@ test('Bausparen: Die Abschlussgebühr mindert die Steuer nicht, versteuert werde
   }
 });
 
+test('Versicherungen: Die Steuer ist schon ausgerechnet und gilt genau so', () => {
+  const st = {rechne: o => ({summe: Math.max(0, o.ertrag - 1000) * .25})}, w = {rate: 2, spar: .5, jahre: 5, netto: true};
+  const r = laden(st).rechne({...einmal(50000, 5, 5), steuer: () => ({summe: 1200})}, w);
+  nah(r.anlage.konto, 50000 * 1.05 ** 5 - 1200, 'fertige Steuer');
+  nah(r.pts[r.pts.length - 1][1], r.anlage.real, 'der Verlauf endet beim selben Wert');
+  nah(r.pts[0][1], 50000, 'am Anfang ist noch keine Steuer fällig');
+  nah(laden(st).rechne({...einmal(50000, 5, 5), steuer: () => ({summe: 0})}, w).anlage.konto, 50000 * 1.05 ** 5, 'keine Steuer bleibt keine Steuer');
+  nah(laden(st).rechne({...einmal(50000, 5, 5), steuer: () => ({summe: 1200})}, {...w, netto: false}).anlage.konto, 50000 * 1.05 ** 5, 'nur bei offenem Steuerrechner');
+});
+
 test('Rückblick mit dem Verbraucherpreisindex: so viel Kaufkraft ging wirklich verloren', () => {
   const r = I.rueckblick(10, 10000);
   assert.deepEqual([r.von, r.bis], [2015, 2025]);

@@ -1,6 +1,7 @@
 // Versicherungen (#versicherungen, #rentenversicherung, #lebensversicherung, #risikoleben, #berufsunfaehigkeit): die Übersicht mit „Welche Versicherung passt zu dir?“
 // und vier Bereiche mit demselben Aufbau: Dein Angebot, Rechner, Angebote, Gut zu wissen.
-// Das Rechenwerk (versicherung-rechnen.js) prüft tests/web/versicherung.test.mjs an den Beispielen aus den Quellen. Hier geht es darum, dass die Seite die Angaben
+// Das Rechenwerk (versicherung-rechnen.js) prüft tests/web/versicherung.test.mjs an den Beispielen aus den Quellen, die Aufstellungen im Steuerrechner
+// (versicherung-steuer.js) tests/web/versicherung-steuer.test.mjs. Hier geht es darum, dass die Seite die Angaben
 // richtig hineingibt und die Ergebnisse richtig zeigt. Die Angebote kommen aus den Rohdaten und werden hier unabhängig vom Code der Seite ausgewertet.
 // NUR=uebersicht,vorschlag_rv,… führt einzelne Durchgänge aus.
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -9,8 +10,8 @@ const EXP = '/tmp/claude-0/s/621507983099/scratchpad/' + process.env.EXPORT + '/
 const roh = n => fs.readFileSync(EXP + n + '.jsonl', 'utf8').split('\n').filter(l => l.trim()).map(l => JSON.parse(l));
 const DOC = roh('versicherung').find(x => x.id === 'liste').data, ALLE = DOC.angebote, A = Object.fromEntries(ALLE.map(a => [a.id, a]));
 const W = {};
-for (const f of ['vorsorge-rechnen.js', 'rente-rechnen.js', 'versicherung-rechnen.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8'), {window: W});
-const R = W.anlageRente, VS = W.anlageVers;
+for (const f of ['vorsorge-rechnen.js', 'rente-rechnen.js', 'versicherung-rechnen.js', 'versicherung-steuer.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8'), {window: W});
+const R = W.anlageRente, VS = W.anlageVers, VT = W.anlageVersSteuer;
 const BEREICHE = {rv: ['rentenversicherung', 'Rentenversicherung'], lv: ['lebensversicherung', 'Lebensversicherung'], rlv: ['risikoleben', 'Risikolebensversicherung'], bu: ['berufsunfaehigkeit', 'Berufsunfähigkeit']};
 const RUHIG = {lokal: {v: 2, modus: 'dunkel', bewegung: false, t: 5}};
 const kurz = x => String(JSON.stringify(x)).slice(0, 1100);
@@ -18,7 +19,7 @@ const nf = (v, d = 0, min = d) => new Intl.NumberFormat('de-DE', {minimumFractio
 const eur = v => nf(Math.round(v) || 0).replace('-', '−') + ' €';
 const rund = v => Math.abs(v) < 1e4 ? Math.round(v / 10) * 10 : Math.round(v / 100) * 100;  // so rundet die Seite Beträge, die erst in vielen Jahren da sind
 const eurR = v => eur(rund(v));
-const HEUTE = new Date().toLocaleDateString('sv-SE'), ABGELT = 100 * (1.055 + .09) / 4.09, INFL = 1.02;
+const HEUTE = new Date().toLocaleDateString('sv-SE'), JAHR = +HEUTE.slice(0, 4), ABGELT = 100 * (1.055 + .09) / 4.09, INFL = 1.02, ST = {kirche: true, satz: 9, frei: 1000};
 const n = (b, art) => ALLE.filter(a => a.b === b && (!art || a.art === art));
 
 /* ---------- Seite bedienen und lesen ---------- */
@@ -48,6 +49,30 @@ const lies = (p, k) => p.evaluate(k => {
   return aus;
 }, k);
 const hat = (e, r) => [...(e?.hin || []), e?.unter || ''].some(t => r.test(t));
+// Der Steuerrechner eines Bereichs, wie er dasteht. null: ist nicht zu sehen
+const kasten = (p, k) => p.evaluate(k => {
+  const $ = s => document.getElementById(`stx-${k}${s}`), g = s => String(s ?? '').replace(/\u00ad/g, '').replace(/[\u00a0\s]+/g, ' ').trim(), el = $('');
+  if (!el?.offsetParent) return null;
+  return {auf: !$('-b').hidden, frage: g($('-k').querySelector('small').textContent), kopf: g($('-hl').textContent), zahl: g($('-n').textContent), text: g($('-hs').textContent),
+    tab: [...$('-tab').children].map(z => [g(z.querySelector('dt').firstChild.textContent), g(z.querySelector('dd').textContent), z.className, g(z.querySelector('small')?.textContent)]),
+    leiste: [...$('-leg').children].map(l => g(l.textContent)), balken: [...$('-bar').children].filter(i => !i.hidden).length, vor: $('-vor').hidden ? '' : g($('-vor').textContent), hin: $('-hin').hidden ? '' : g($('-hin').textContent),
+    schalter: ['ki', 'satz', 'fbw', 'estw'].filter(s => $('-' + s).offsetParent).join(), felder: [...el.querySelectorAll('.stxwahl .vsf')].filter(e => e.offsetParent).map(e => e.id.slice(k.length + 1, -4)).join()};
+}, k);
+// Steht im Steuerrechner genau das, was die Aufstellung (versicherung-steuer.js) für diese Angaben ergibt? Gibt zurück, was abweicht
+const klar = x => typeof x === 'string' ? x.replace(/[\u00a0\s]+/g, ' ').trim() : Array.isArray(x) ? x.map(klar) : x;
+const abweichung = (x, soll, st = ST) => {
+  if (!x) return 'fehlt';
+  const S = {kopf: klar(soll.kopf), zahl: klar(soll.format(soll.zahl)), text: klar(soll.text), tab: soll.tab.map(z => klar([z[0], z[1], z[2] || '', z[3] || ''])), leiste: soll.teile.filter(t => t[2] > 0).map(t => klar(`${t[1]} ${soll.format(t[2])}`)), balken: soll.teile.filter(t => t[2] > 0).length,
+    vor: soll.vorteil ? klar(soll.vorteil.kopf + ' ' + soll.vorteil.text) : '', hin: klar(soll.hin || ''), schalter: [soll.kirche ? st.kirche ? 'ki,satz' : 'ki' : '', soll.frei ? 'fbw' : ''].filter(Boolean).join()};
+  const nein = Object.keys(S).filter(k => JSON.stringify(S[k]) !== JSON.stringify(x[k]));
+  return nein.length ? JSON.stringify(Object.fromEntries(nein.map(k => [k, {ist: x[k], soll: S[k]}]))) : SCHLIMM.test(JSON.stringify(x)) ? 'Text: ' + JSON.stringify(x) : '';
+};
+const klick = async (p, sel, ms = 200) => { await p.evaluate(s => document.querySelector(s).click(), sel); await p.waitForTimeout(ms); };
+// Auswahlfeld „Angebot“ über dem Rechner
+const feld = (p, k) => p.evaluate(k => { const g = x => String(x ?? '').replace(/\u00ad/g, '').replace(/[\u00a0\s]+/g, ' ').trim(), $ = i => document.getElementById(`${k}-ang${i}`), L = $('list');
+  return {text: g($('q').value), wert: $('').value, offen: !L.hidden, logo: !!$('Logo').querySelector('.logo'), zeilen: L.hidden ? [] : [...L.querySelectorAll('li[data-i]')].map(l => ({v: l.dataset.v, t: g(l.querySelector('.ot').firstChild.textContent), sub: g(l.querySelector('.ot small')?.textContent), r: g(l.querySelector(':scope > b')?.textContent)})), fakten: $('f').hidden ? '' : g($('f').innerText)}; }, k);
+const oeffne = async (p, k) => { await p.click(`#${k}-angq`); await p.waitForTimeout(100); const f = await feld(p, k); await p.keyboard.press('Escape'); return f; };
+const nimm = async (p, k, t) => { await p.click(`#${k}-angq`); await p.keyboard.type(t); await p.waitForTimeout(100); await p.click(`#${k}-anglist li[data-i="0"]`); await p.waitForTimeout(250); };
 const da = (p, k, ...F) => p.evaluate(([k, F]) => F.map(f => !!document.getElementById(`${k}-${f}-box`)?.offsetParent), [k, F]);
 const geh = async (p, h, ms = 900) => { await p.evaluate(h => { location.hash = h; }, h); await p.waitForTimeout(ms); };
 const auf = async (k, opts = {}, zusatz) => {
@@ -86,13 +111,14 @@ const details = async (p, id) => {
 };
 
 /* ---------- Unabhängig nachgerechnet ---------- */
-const START = {rate: 150, einmal: 25000, kapital: 100000, alter: 35, ab: 67, rendite: 6, kosten: 1.9, zins: 2.6, kostenk: 1.1, faktor: 27, satz: 20, zinsr: 3, etf: 6};
-// Rentenversicherung: Sparen mit einer Fondspolice oder sicher verzinst, dann Rente oder alles auf einmal, daneben ein ETF-Sparplan
+const START = {rate: 150, einmal: 25000, kapital: 100000, alter: 35, ab: 67, rendite: 6, kosten: 1.9, zins: 2.6, kostenk: 1.1, faktor: 27, satz: 20, zinsr: 3, etf: 6, anteil: 50, heute: 30, ki: .09, frei: 1000};
+// Rentenversicherung: Sparen mit Fonds, sicher verzinst oder gemischt, dann Rente oder alles auf einmal, daneben ein ETF-Sparplan. ki: Kirchensteuer, sie kommt auf den eigenen Steuersatz drauf
 function rv(o = {}) {
-  const x = {...START, geld: 'fonds', ...o}, t = x.ab - x.alter, fonds = x.geld === 'fonds', ein = x.wie === 'einmal' ? {einmal: x.einmal} : {rate: x.rate}, abgelt = x.abgelt || ABGELT;
-  const s = VS.sparen({...ein, jahre: t, rendite: fonds ? x.rendite : x.zins, k: x.k || {eff: fonds ? x.kosten : x.kostenk}}), brutto = VS.rente(s.wert, x.faktor), netto = VS.nachSteuern(brutto, x.ab, x.satz);
-  const aus = VS.auszahlung({wert: s.wert, ein: s.ein, jahre: t, alter: x.ab, fonds, satz: x.satz, abgelt}), depot = R.vermoegen({heute: ein.einmal || 0, rate: ein.rate || 0, jahre: t, rendite: fonds ? x.rendite : x.etf, abgelt});
-  return {...s, t, brutto, netto, aus, depot, bis: x.ab + VS.reicht(depot, netto, x.zinsr), zurueck: VS.zurueck(s.wert, brutto, x.ab), real: v => v / INFL ** t};
+  const x = {...START, geld: 'fonds', ...o}, t = x.ab - x.alter, q = {fonds: 1, misch: x.anteil / 100, klassisch: 0}[x.geld], ru = x.vertrag === 'ruerup', mit = s => s * (1 + x.ki), abgelt = 100 * (1.055 + x.ki) / (4 + x.ki);
+  const ein = x.wie === 'einmal' ? {einmal: x.einmal} : {rate: x.rate}, rendite = q * x.rendite + (1 - q) * x.zins, fonds = rendite ? q * x.rendite / rendite : 0, zurueck = ru ? Math.min(12 * x.rate, 30826) * mit(x.heute) / 100 : 0;
+  const s = VS.sparen({...ein, jahre: t, rendite, k: x.k || {eff: q ? x.kosten : x.kostenk}}), brutto = VS.rente(s.wert, x.faktor), jahr = JAHR + t, anteil = ru ? R.anteil(jahr) : R.ertragsanteil(x.ab), netto = brutto * (1 - anteil / 100 * mit(x.satz) / 100);
+  const aus = VS.auszahlung({wert: s.wert, ein: s.ein, jahre: t, alter: x.ab, fonds, satz: mit(x.satz), abgelt, frei: x.frei}), depot = R.vermoegen({heute: ein.einmal || 0, rate: ein.rate ? ein.rate - zurueck / 12 : 0, jahre: t, rendite: q ? x.rendite : x.etf, abgelt, frei: x.frei});
+  return {...s, x, t, jahr, anteil, fonds, brutto, netto, zurueck, aus, depot, bis: x.ab + VS.reicht(depot, netto, x.zinsr), wieder: VS.zurueck(s.wert, brutto, x.ab), real: v => v / INFL ** t};
 }
 
 const LAEUFE = {
@@ -264,9 +290,11 @@ const LAEUFE = {
     ok('damit_rechnen_springt_zum_rechner', N.y >= 0 && N.y < 160 && /^Continentale/.test(N.wahl) && N.wahlY < N.h && N.fokus === 'rv-e10', kurz(N));
     await p.evaluate(() => document.querySelector('#rv-ferg button[data-zeige]').click()); await p.waitForTimeout(700);
     ok('einzelheiten_klappt_auf', await p.evaluate(() => { const b = document.querySelector('#vsr-rv-e10 .bsk'), r = b.getBoundingClientRect(); return b.getAttribute('aria-expanded') === 'true' && r.top >= 0 && r.top < innerHeight * .5; }), '');
-    // Ohne Zahlen zum Rechnen gibt es den Knopf nicht
+    // Nennt der Anbieter keine Kosten, lässt sich trotzdem damit rechnen: mit dem Schnitt, und das steht dabei
     e = await frag(p, 'rv', {was: 'monat', geld: 'fonds', wo: 'vb', prio: 'kosten'});
-    ok('ohne_zahlen_kein_rechnen', e.knoepfe.join() === 'Alle Einzelheiten', kurz(e.knoepfe));
+    await klick(p, '#rv-ferg button[data-rechne]', 500);
+    const F = await feld(p, 'rv');
+    ok('ohne_kosten_mit_dem_schnitt', e.knoepfe.join() === 'Damit rechnen,Alle Einzelheiten' && F.wert === 'rv-ruv-vorsorgekonzept' && F.logo && /Schnitt|üblich/.test(F.fakten) && (await lies(p, 'rv'))[1].zahl === eurR(rv().wert), kurz([e.knoepfe, F]));
     // Sofortrente: Der Rechner stellt sich um, der Betrag aus dem Test steht drin
     await frag(p, 'rv', {was: 'sofort', wo: 'egal', prio: 'rente'});
     await p.evaluate(() => document.querySelector('#rv-ferg button[data-rechne]').click()); await p.waitForTimeout(500);
@@ -284,7 +312,7 @@ const LAEUFE = {
       if (!hat(a, new RegExp(eurR(x.real(x.wert)).replace('.', '\\.')))) nein.push(['heutiges Geld', a, eurR(x.real(x.wert))]);
       if (!hat(a, new RegExp(eurR(x.kosten).replace('.', '\\.')))) nein.push(['Kosten', a?.hin, eurR(x.kosten)]);
       soll('Rente', b?.zahl, eur(x.netto)); soll('vor Steuern', b?.zeilen['Vor Steuern'], eur(x.brutto));
-      if (!hat(b, new RegExp(`(mit|bis) ${Math.ceil(x.zurueck - 1e-6)}\\b`, 'i'))) nein.push(['zurück', b?.hin, x.zurueck]);
+      if (!hat(b, new RegExp(`(mit|bis) ${Math.ceil(x.wieder - 1e-6)}\\b`, 'i'))) nein.push(['zurück', b?.hin, x.wieder]);
       if (!hat(b, new RegExp(eurR(x.aus.netto).replace('.', '\\.')))) nein.push(['auf einmal', b?.hin, eurR(x.aus.netto)]);
       const V = Object.values(c?.vgl || {}); soll('Versicherung', V[0], eurR(x.aus.netto)); soll('Sparplan', V[1], eurR(x.depot));
       soll('Unterschied', c?.zahl, eurR(Math.abs(rund(x.depot) - rund(x.aus.netto))) + (x.depot >= x.aus.netto ? ' mehr' : ' weniger'));
@@ -307,78 +335,100 @@ const LAEUFE = {
     // Kirchensteuer aus: Der Rechner rechnet mit
     await stell(p, 'rv', {wie: 'monat', geld: 'fonds', alter: 58, ab: 67, rate: 150, rendite: 6, kosten: 1.9, faktor: 27, satz: 20, zinsr: 3});
     await p.evaluate(() => window.anlageSteuer.setzen({kirche: false})); await p.waitForTimeout(250);
-    await pruef('ohne_kirchensteuer', {alter: 58, abgelt: 100 * 1.055 / 4});
-    await p.evaluate(() => { window.anlageSteuer.setzen({kirche: true}); window.anlageInflation.setzen({rate: 0}); }); await p.waitForTimeout(250);
+    await pruef('ohne_kirchensteuer', {alter: 58, ki: 0});
+    // Freibetrag: gilt auf beiden Seiten, bei der Versicherung und beim Sparplan
+    await p.evaluate(() => window.anlageSteuer.setzen({kirche: true, frei: 2000})); await p.waitForTimeout(250);
+    await pruef('freibetrag', {alter: 58, frei: 2000});
+    await p.evaluate(() => { window.anlageSteuer.setzen({frei: 1000}); window.anlageInflation.setzen({rate: 0}); }); await p.waitForTimeout(250);
     ok('inflation_wirkt', hat((await lies(p, 'rv'))[1], new RegExp(eurR(rv({alter: 58}).wert).replace('.', '\\.'))), kurz((await lies(p, 'rv'))[1]));
     ok('inflationsrechner_da', await p.evaluate(() => { const e = document.getElementById('inf-rv'); return !e.hidden && !!e.querySelector('button[aria-expanded="false"]'); }), '');
     // Sofortrente: kein Ansparen, Vergleich mit einem Auszahlplan
     await p.evaluate(() => window.anlageInflation.setzen({rate: 2}));
     await stell(p, 'rv', {wie: 'sofort', kapital: 100000, alters: 66, faktors: 32, satz: 20, zinsr: 3});
-    const r = await lies(p, 'rv'), brutto = 320, netto = VS.nachSteuern(brutto, 66, 20), bis = Math.floor(66 + VS.reicht(100000, netto, 3));
+    const r = await lies(p, 'rv'), brutto = 320, netto = brutto * (1 - R.ertragsanteil(66) / 100 * .2 * 1.09), bis = Math.floor(66 + VS.reicht(100000, netto, 3));
     ok('sofort', !r[1] && r[2].nr === '1' && r[3].nr === '2' && r[2].zahl === eur(netto) && r[2].zeilen['Vor Steuern'] === '320 €' && r[3].zahl === String(bis) && hat(r[2], new RegExp('mit ' + Math.ceil(VS.zurueck(100000, 320, 66)), 'i')) && !SCHLIMM.test(kurz(r)), kurz([r, netto, bis]));
     ok('sofort_ohne_inflationskasten', await p.evaluate(() => document.getElementById('inf-rv').hidden), '');
     await s.zu('rechner_rv');
   },
   async auswahl() {
     const s = await auf('rv', {w: 1280, h: 900}), p = s.page;
-    const feld = () => p.evaluate(() => { const g = x => String(x ?? '').replace(/\u00ad/g, '').replace(/[\u00a0\s]+/g, ' ').trim(), $ = i => document.getElementById(i), L = $('rv-anglist');
-      return {text: g($('rv-angq').value), wert: $('rv-ang').value, offen: !L.hidden, zeilen: L.hidden ? [] : [...L.querySelectorAll('li[data-i]')].map(l => ({t: g(l.querySelector('.ot').firstChild.textContent), r: g(l.querySelector(':scope > b')?.textContent)})), fakten: $('rv-angf').hidden ? '' : g($('rv-angf').innerText)}; });
-    const oeffne = async () => { await p.click('#rv-angq'); await p.waitForTimeout(100); const f = await feld(); await p.keyboard.press('Escape'); return f; };
-    const nimm = async t => { await p.click('#rv-angq'); await p.keyboard.type(t); await p.waitForTimeout(100); await p.click('#rv-anglist li[data-i="0"]'); await p.waitForTimeout(250); };
-    // Zur Wahl steht nur, womit sich rechnen lässt
-    const zinsen = a => a.zins && (a.zins.l ?? a.zins.g);
-    let f = await oeffne(), Z = f.zeilen.slice(1);
-    ok('liste_monat', f.zeilen[0].t === 'Kein bestimmtes Angebot' && Z.length === n('rv', 'etf').length + n('rv', 'klassisch').filter(a => /monat|beides/.test(a.zahlung) && zinsen(a)).length && Z.every(z => /%/.test(z.r)), kurz([Z.length, Z.slice(0, 4)]));
-    await nimm('alte leipziger');
-    f = await feld();
+    // Zur Wahl steht jedes Angebot, das zur Art des Einzahlens passt. Rechts steht die wichtigste Zahl, wenn es eine gibt
+    const rechenbar = a => a.art !== 'etf' || VS.hatKosten(a), sparen = wie => n('rv').filter(a => !['sofort', 'ruerup'].includes(a.art) && rechenbar(a) && [wie, 'beides'].includes(a.zahlung));
+    const alle = (f, L) => f.zeilen[0].t === 'Kein bestimmtes Angebot' && f.zeilen.slice(1).map(z => z.v).sort().join() === L.map(a => a.id).sort().join();
+    let f = await oeffne(p, 'rv');
+    const zins = f.zeilen.find(z => z.v === 'rv-europa-klassik'), note = f.zeilen.find(z => z.v === 'rv-europa-fonds'), nix = f.zeilen.find(z => z.v === 'rv-debeka-chance');
+    ok('liste_monat', alle(f, sparen('monat')) && f.zeilen.length > 25 && f.zeilen.filter(z => A[z.v]?.art === 'etf').every(z => / %$/.test(z.r)) && zins.r === '2,9 %' && note.r === '1,7' && /Testnote/.test(note.sub) && nix.r === '' && /Gemischt/.test(nix.sub), kurz([f.zeilen.length, zins, note, nix]));
+    await nimm(p, 'rv', 'alte leipziger');
+    f = await feld(p, 'rv');
     const G = VS.guenstig(n('rv', 'etf'), {rate: 150, jahre: 32, rendite: 6}).find(x => x.a.id === 'rv-e1'), x = rv({k: A['rv-e1'], faktor: 27.5}); let r = await lies(p, 'rv');
     ok('police_uebernommen', f.wert === 'rv-e1' && r[1].zahl === eurR(x.wert) && r[2].zahl === eur(x.netto) && (await da(p, 'rv', 'kosten'))[0] === false && f.fakten.includes(nf(G.eff, 2) + ' %') && /27,50 €/.test(f.fakten) && /28,94 €/.test(f.fakten), kurz([f, r[1], r[2], G.eff]));
     // Kleiner Beitrag: Manche Policen gibt es erst ab einem höheren
-    await nimm('mylife invest');
+    await nimm(p, 'rv', 'mylife invest');
     await stell(p, 'rv', {rate: 100});
-    f = await feld();
+    f = await feld(p, 'rv');
     ok('mindestbeitrag', f.wert === 'rv-e6' && /erst ab 150 €/.test(f.fakten), kurz(f));
-    await nimm('europa');
-    f = await feld(); r = await lies(p, 'rv');
-    ok('klassisch_uebernommen', f.wert === 'rv-europa-klassik' && r[1].zahl === eurR(rv({rate: 100, geld: 'klassisch', zins: 2.9}).wert) && /2,9 %/.test(f.fakten) && /nicht garantiert/.test(f.fakten), kurz([f, r[1]]));
+    // Danach ein Angebot ohne eigenen Rentenfaktor: Der von der Police davor bleibt nicht stehen
+    await nimm(p, 'rv', 'europa klassische');
+    f = await feld(p, 'rv'); r = await lies(p, 'rv');
+    ok('klassisch_uebernommen', f.wert === 'rv-europa-klassik' && r[1].zahl === eurR(rv({rate: 100, geld: 'klassisch', zins: 2.9}).wert) && r[2].zeilen['Vor Steuern'] === eur(rv({rate: 100, geld: 'klassisch', zins: 2.9}).brutto) && /2,9 %/.test(f.fakten) && /nicht garantiert/.test(f.fakten), kurz([f, r[1], r[2]]));
     // Andere Zinsen eingestellt: Dann ist es nicht mehr dieses Angebot
     await stell(p, 'rv', {zins: 1});
-    ok('eigene_zinsen_loesen', (await feld()).wert === '', kurz(await feld()));
-    await stell(p, 'rv', {wie: 'einmal'}); f = await oeffne();
-    ok('liste_einmal', f.zeilen.length - 1 === n('rv', 'klassisch').filter(a => /einmal|beides/.test(a.zahlung) && zinsen(a)).length, kurz(f.zeilen));
-    await stell(p, 'rv', {wie: 'sofort'}); f = await oeffne();
-    ok('liste_sofort', f.zeilen.length - 1 === n('rv', 'sofort').filter(a => a.rente100).length && f.zeilen.slice(1).every(z => /€/.test(z.r)), kurz(f.zeilen));
-    await nimm('württ');
-    f = await feld(); r = await lies(p, 'rv');
+    ok('eigene_zinsen_loesen', (await feld(p, 'rv')).wert === '', kurz(await feld(p, 'rv')));
+    // Gemischt: die Zinsen gelten für den sicheren Teil. Wer die Kosten aus seinem Angebot einträgt, rechnet weiter mit demselben Angebot
+    await nimm(p, 'rv', 'ansparkombi'); await stell(p, 'rv', {kosten: 1.4});
+    f = await feld(p, 'rv'); r = await lies(p, 'rv');
+    ok('gemischt_uebernommen', f.wert === 'rv-ruv-ansparkombi' && r[1].zahl === eurR(rv({rate: 100, geld: 'misch', zins: 3.15, kosten: 1.4}).wert) && /3,15 %/.test(f.fakten), kurz([f, r[1]]));
+    // Eine andere Anlage passt nicht mehr dazu
+    await stell(p, 'rv', {geld: 'fonds'});
+    ok('andere_anlage_loest', (await feld(p, 'rv')).wert === '', '');
+    // Lässt der Anbieter die Wahl, bleibt das Angebot dabei
+    await nimm(p, 'rv', 'indexinvest'); const iv = await feld(p, 'rv'), g1 = await p.evaluate(() => document.querySelector('input[name="rv-geld"]:checked').value); await stell(p, 'rv', {geld: 'klassisch'});
+    ok('zwei_anlagen', iv.wert === 'rv-ruv-indexinvest' && g1 === 'misch' && (await feld(p, 'rv')).wert === 'rv-ruv-indexinvest', kurz([iv, g1]));
+    await stell(p, 'rv', {wie: 'einmal'}); f = await oeffne(p, 'rv');
+    ok('liste_einmal', alle(f, sparen('einmal')) && f.wert === 'rv-ruv-indexinvest', kurz(f));
+    await stell(p, 'rv', {wie: 'sofort'}); f = await oeffne(p, 'rv');
+    ok('liste_sofort', alle(f, n('rv', 'sofort')) && f.zeilen.slice(1).every(z => A[z.v].rente100 ? z.r === eur(A[z.v].rente100) : !/€/.test(z.r)), kurz(f.zeilen));
+    await nimm(p, 'rv', 'württ');
+    f = await feld(p, 'rv'); r = await lies(p, 'rv');
     ok('sofort_uebernommen', r[2].zeilen['Vor Steuern'] === '321 €' && /66/.test(f.fakten), kurz([f, r[2]]));
+    // Nennt der Anbieter seine Rente nicht, ist es wieder ein üblicher Wert, nicht der vom Angebot davor
+    await nimm(p, 'rv', 'inter sofort'); f = await feld(p, 'rv'); r = await lies(p, 'rv');
+    ok('sofort_ohne_wert', f.wert === 'rv-sofort-inter' && r[2].zeilen['Vor Steuern'] === '320 €' && /nennt/.test(f.fakten), kurz([f, r[2]]));
     // Zurück zum Sparen passt die Sofortrente nicht mehr
     await stell(p, 'rv', {wie: 'monat'});
-    ok('andere_art_loest', (await feld()).wert === '', kurz(await feld()));
+    ok('andere_art_loest', (await feld(p, 'rv')).wert === '', kurz(await feld(p, 'rv')));
+    // Rürup hat eine eigene Liste
+    await stell(p, 'rv', {vertrag: 'ruerup'}); f = await oeffne(p, 'rv');
+    ok('liste_ruerup', alle(f, n('rv', 'ruerup')), kurz(f.zeilen));
+    await nimm(p, 'rv', 'europa fonds'); f = await feld(p, 'rv');
+    ok('ruerup_uebernommen', f.wert === 'rv-ruerup-europa-fonds' && /kündbar/.test(f.fakten) && (await p.evaluate(() => document.querySelector('input[name="rv-vertrag"]:checked').value)) === 'ruerup', kurz(f));
+    await stell(p, 'rv', {vertrag: 'privat'});
+    ok('privat_loest_ruerup', (await feld(p, 'rv')).wert === '', '');
     // Auf einem langsamen Rechner wird schon getippt, bevor die Seite das nächste Bild zeichnet: Kein Buchstabe geht verloren
     await p.evaluate(() => { const bild = window.requestAnimationFrame; window.requestAnimationFrame = f => setTimeout(() => bild(f), 200); });
     for (const wo of ['von_woanders', 'schon_im_feld']) {
       await p.click('#rv-angq'); await p.keyboard.type('al'); await p.waitForTimeout(450); await p.keyboard.type('te');
-      f = await feld();
+      f = await feld(p, 'rv');
       ok('getipptes_bleibt_' + wo, f.text === 'alte' && /^Alte Leipziger/.test(f.zeilen[0]?.t), kurz([f.text, f.zeilen.slice(0, 3)]));
       await p.keyboard.press('Escape');
     }
     // Ein zweiter Klick ins offene Feld setzt nur die Schreibmarke: Der Text bleibt zum Verbessern stehen
     await p.click('#rv-angq'); await p.waitForTimeout(450); await p.keyboard.type('alte leipzig'); await p.waitForTimeout(100);
     await p.click('#rv-angq'); await p.waitForTimeout(450); await p.keyboard.press('End'); await p.keyboard.type('er');
-    ok('zweiter_klick_behaelt_text', (await feld()).text === 'alte leipziger', kurz(await feld()));
+    ok('zweiter_klick_behaelt_text', (await feld(p, 'rv')).text === 'alte leipziger', kurz(await feld(p, 'rv')));
     await s.zu('auswahl');
   },
   async rechner_lv() {
     const s = await auf('lv'), p = s.page;
     const L0 = {rate: 100, alter: 35, ab: 67, rendk: 2.35, rendite: 6, kosten: 1.9, satz: 30, risiko: 8, etf: 6, einmal: 50000, jahre: 20, tod: 102};
     const monat = async (name, o) => {
-      const x = {...L0, ...o}, t = x.ab - x.alter, fonds = x.geld === 'fonds', v = VS.sparen({rate: x.rate, jahre: t, rendite: fonds ? x.rendite : x.rendk, k: fonds ? {eff: x.kosten} : {}}), aus = VS.auszahlung({wert: v.wert, ein: v.ein, jahre: t, alter: x.ab, fonds, satz: x.satz, abgelt: ABGELT});
-      const depot = R.vermoegen({heute: 0, rate: Math.max(0, x.rate - x.risiko), jahre: t, rendite: fonds ? x.rendite : x.etf, abgelt: ABGELT}), r = await lies(p, 'lv'), V = Object.values(r[2]?.vgl || {});
+      const x = {...L0, ...o}, t = x.ab - x.alter, fonds = x.geld === 'fonds', v = VS.sparen({rate: x.rate, jahre: t, rendite: fonds ? x.rendite : x.rendk, k: fonds ? {eff: x.kosten} : {}}), aus = VS.auszahlung({wert: v.wert, ein: v.ein, jahre: t, alter: x.ab, fonds: fonds ? 1 : 0, satz: x.satz * 1.09, abgelt: ABGELT, frei: 1000});
+      const depot = R.vermoegen({heute: 0, rate: Math.max(0, x.rate - x.risiko), jahre: t, rendite: fonds ? x.rendite : x.etf, abgelt: ABGELT, frei: 1000}), r = await lies(p, 'lv'), V = Object.values(r[2]?.vgl || {});
       ok('lv_' + name, r[1].zahl === eurR(aus.netto) && r[1].zeilen['Selbst eingezahlt'] === eur(v.ein) && hat(r[1], new RegExp(eurR(aus.netto / INFL ** t).replace('.', '\\.'))) && V[0] === eurR(aus.netto) && V[1] === eurR(depot)
         && r[2].zahl === eurR(Math.abs(rund(depot) - rund(aus.netto))) + (depot >= aus.netto ? ' mehr' : ' weniger') && !SCHLIMM.test(kurz(r)), kurz([r, eurR(aus.netto), eurR(depot)]));
     };
     const einmal = async (name, o) => {
-      const x = {...L0, ...o}, fonds = x.geld === 'fonds', v = VS.erben(fonds ? {einmal: x.einmal, jahre: x.jahre, rendite: x.rendite, kosten: x.kosten, tod: x.tod, abgelt: ABGELT} : {einmal: x.einmal, jahre: x.jahre, rendite: x.etf, kosten: x.etf - x.rendk, tod: x.tod, abgelt: ABGELT}), r = await lies(p, 'lv'), V = Object.values(r[1].vgl);
+      const x = {...L0, ...o}, fonds = x.geld === 'fonds', v = VS.erben(fonds ? {einmal: x.einmal, jahre: x.jahre, rendite: x.rendite, kosten: x.kosten, tod: x.tod, abgelt: ABGELT, frei: 1000} : {einmal: x.einmal, jahre: x.jahre, rendite: x.etf, kosten: x.etf - x.rendk, tod: x.tod, abgelt: ABGELT, frei: 1000}), r = await lies(p, 'lv'), V = Object.values(r[1].vgl);
       const g = fonds ? v.grenze : x.etf - v.grenze;
       ok('lv_' + name, !r[2] && r[1].zahl === eurR(v.police) && V[0] === eurR(v.police) && V[1] === eurR(v.depot) && hat(r[1], new RegExp(nf(g, 1).replace('.', '\\.') + ' %')) && !SCHLIMM.test(kurz(r)), kurz([r, eurR(v.police), eurR(v.depot), g]));
     };
@@ -414,6 +464,13 @@ const LAEUFE = {
     await stell(p, 'rlv', {wofuer: 'kredit'}); await pruef('kredit', {wofuer: 'kredit', alter: 42, vorhanden: 30000, schulden: 180000, kredit: 25});
     ok('rlv_kredit_felder', (await da(p, 'rlv', 'brutto', 'faktor', 'kind', 'schulden', 'kredit')).join() === 'false,false,false,true,true', '');
     ok('rlv_kredit_fallend', /fallend|sinkt/.test(await p.evaluate(() => document.getElementById('rlv-s2').innerText)) && await p.evaluate(() => /6,84/.test(document.getElementById('rlv-beispiele').innerText)), '');
+    // Was kostet das? Solange niemand am Beitrag dreht, steht dort das Beispiel, das am nächsten kommt
+    await stell(p, 'rlv', {wofuer: 'familie', alter: 35, brutto: 45000, faktor: 4, kindalter: 3, vorhanden: 0});
+    const w = VS.risiko({alter: 35, brutto: 45000, faktor: 4, schulden: 0, vorhanden: 0, kind: 3, kredit: 0}), nah = VS.beispiele(PREISE, {alter: 35, summe: w.summe, jahre: w.jahre})[0].p, zwei = async b => { const r = (await lies(p, 'rlv'))[2], g = b * 12 * w.jahre; return r.nr === '2' && r.titel === 'Was kostet das?' && r.zahl === eurR(g) && r.unter.includes(`${w.jahre} Jahre`) && r.zeilen['Im Jahr'] === eur(b * 12) && !SCHLIMM.test(kurz(r)) ? '' : kurz([r, eurR(g), b]); };
+    ok('rlv_beitrag_beispiel', !(await zwei(nah.euro)) && await p.evaluate(() => +document.getElementById('rlv-beitrag').value) === nah.euro && /Beispiel/.test(await p.evaluate(() => document.getElementById('rlv-beitrag-h').textContent)), await zwei(nah.euro));
+    await stell(p, 'rlv', {beitrag: 21.5}); ok('rlv_beitrag_eigener', !(await zwei(21.5)) && !/Beispiel/.test(await p.evaluate(() => document.getElementById('rlv-beitrag-h').textContent)), await zwei(21.5));
+    await stell(p, 'rlv', {vorhanden: 900000}); const leer = (await lies(p, 'rlv'))[2]; ok('rlv_kein_bedarf', !/\d/.test(leer.zahl) && !SCHLIMM.test(kurz(leer)), kurz(leer));
+    await stell(p, 'rlv', {vorhanden: 0});
     // Ohne Kinder und ohne Kredit hängt niemand an der Laufzeit: Das sagt der Rechner
     await stell(p, 'rlv', {wofuer: 'familie', kind: 'nein'});
     ok('rlv_ohne_kinder', !SCHLIMM.test(kurz(await lies(p, 'rlv'))) && hat((await lies(p, 'rlv'))[1], /Partner|Rente/), kurz((await lies(p, 'rlv'))[1]));
@@ -423,11 +480,11 @@ const LAEUFE = {
     const s = await auf('bu'), p = s.page;
     const pruef = async (name, o) => {
       const x = {beruf: 'handel', brutto: 45000, alter: 30, kinder: 'nein', beginn: 20, rente: 0, ...o}, k = x.kinder === 'ja' ? 1 : 0, netto = R.nettoHeute(x.brutto, {heute: HEUTE, kinder: k}), st = VS.staat({heute: HEUTE, alter: x.alter, brutto: x.brutto, beginn: x.beginn, kinder: k});
-      const rente = x.rente || Math.min(4000, Math.max(500, VS.buBedarf({netto, brutto: x.brutto}))), b = VS.buBeitrag(x.beruf, x.alter, Math.round(rente / 50) * 50 === rente ? rente : rente), r = await lies(p, 'bu'), V = r[1].vgl;
+      const rente = x.rente || Math.min(4000, Math.max(500, VS.buBedarf({netto, brutto: x.brutto}))), r = await lies(p, 'bu'), V = r[1].vgl;
       const da = await p.evaluate(() => +document.getElementById('bu-rente').value);
       ok('bu_' + name, r[1].zahl === eur(Math.round(netto) - Math.round(st.netto)) && Object.values(V)[0] === eur(netto) && (st.warte ? hat(r[1], /fünf|noch nichts/) : Object.values(V)[1] === eur(st.netto) && Object.values(V)[2] === eur(st.netto / 2)) && !SCHLIMM.test(kurz(r)), kurz([r[1], netto, st]));
       const beitrag = VS.buBeitrag(x.beruf, x.alter, da);
-      ok('bu_' + name + '_beitrag', Math.abs(da - rente) <= 50 && (beitrag === null ? /kein/i.test(kurz(r[2])) : r[2].zahl === eur(beitrag)) && hat(r[2], /Durchschnitt|kein/i) && (void b, true), kurz([r[2], da, rente, beitrag]));
+      ok('bu_' + name + '_beitrag', Math.abs(da - rente) <= 50 && (beitrag === null ? /kein/i.test(kurz(r[2])) : r[2].zahl === eur(beitrag)) && hat(r[2], /Durchschnitt|kein/i), kurz([r[2], da, rente, beitrag]));
     };
     await pruef('anfang', {});
     await stell(p, 'bu', {brutto: 70000, alter: 41, kinder: 'ja', beginn: 25, beruf: 'it'}); await pruef('geaendert', {brutto: 70000, alter: 41, kinder: 'ja', beginn: 25, beruf: 'it'});
@@ -435,8 +492,207 @@ const LAEUFE = {
     await stell(p, 'bu', {brutto: 30000}); await pruef('eigene_rente_bleibt', {brutto: 30000, alter: 41, kinder: 'ja', beginn: 25, beruf: 'it', rente: 1500});
     await stell(p, 'bu', {alter: 22, beginn: 20}); await pruef('noch_keine_fuenf_jahre', {brutto: 30000, alter: 22, kinder: 'ja', beginn: 20, beruf: 'it', rente: 1500});
     await stell(p, 'bu', {alter: 52}); await pruef('ueber_45', {brutto: 30000, alter: 52, kinder: 'ja', beginn: 20, beruf: 'it', rente: 1500});
-    ok('bu_summe_bis_67', (await lies(p, 'bu'))[2].zeilen['Bis 67 zusammen'] === eurR(1500 * 12 * 15), kurz((await lies(p, 'bu'))[2]));
+    ok('bu_rente_bis_67', (await lies(p, 'bu'))[2].zeilen['Rente bis 67, höchstens'] === eurR(1500 * 12 * 15) && !('Beiträge bis 67' in (await lies(p, 'bu'))[2].zeilen), kurz((await lies(p, 'bu'))[2]));
+    // Der eigene Beitrag aus einem Angebot geht vor, auch wo es keinen Durchschnitt gibt
+    await stell(p, 'bu', {beitrag: 140}); let b = (await lies(p, 'bu'))[2];
+    ok('bu_eigener_beitrag', b.zahl === '140 €' && b.zeilen['Beiträge bis 67'] === eurR(140 * 12 * 15) && !SCHLIMM.test(kurz(b)), kurz(b));
+    // Sonst ist es der Durchschnitt, und er geht mit der Rente mit
+    await p.click('#bu-reset'); await p.waitForTimeout(400); await stell(p, 'bu', {rente: 2000}); b = (await lies(p, 'bu'))[2];
+    const schnitt = Math.round(VS.buBeitrag('handel', 30, 2000));
+    ok('bu_durchschnitt', b.zahl === eur(schnitt) && await p.evaluate(() => +document.getElementById('bu-beitrag').value) === schnitt && b.zeilen['Beiträge bis 67'] === eurR(schnitt * 12 * 37), kurz([b, schnitt]));
     await s.zu('rechner_bu');
+  },
+  // Gemischt angelegt, Rürup-Rente: eigene Felder, eigene Rechnung
+  async rechner_arten() {
+    const s = await auf('rv'), p = s.page, F = ['vertrag', 'geld', 'anteil', 'rendite', 'kosten', 'zins', 'kostenk', 'heute', 'etf'], sicht = async () => (await da(p, 'rv', ...F)).map((x, i) => x && F[i]).filter(Boolean).join();
+    ok('felder_fonds', await sicht() === 'vertrag,geld,rendite,kosten', await sicht());
+    const pruef = async (name, o) => {
+      const x = rv(o), r = await lies(p, 'rv');
+      ok('rv_' + name, r[1].zahl === eurR(x.wert) && r[2].zahl === eur(x.netto) && r[2].zeilen['Vor Steuern'] === eur(x.brutto) && Object.values(r[3].vgl).join() === [eurR(x.aus.netto), eurR(x.depot)].join() && !SCHLIMM.test(kurz(r)), kurz([r, eurR(x.wert), eur(x.netto), eurR(x.aus.netto), eurR(x.depot)]));
+    };
+    await stell(p, 'rv', {geld: 'misch'}); await pruef('gemischt', {geld: 'misch'});
+    ok('felder_gemischt', await sicht() === 'vertrag,geld,anteil,rendite,kosten,zins', await sicht());
+    await stell(p, 'rv', {anteil: 80, zins: 3.15, rendite: 5, kosten: 1.2, alter: 49, ab: 65}); await pruef('gemischt_geaendert', {geld: 'misch', anteil: 80, zins: 3.15, rendite: 5, kosten: 1.2, alter: 49, ab: 65});
+    await stell(p, 'rv', {wie: 'einmal'}); await pruef('gemischt_einmal', {geld: 'misch', wie: 'einmal', anteil: 80, zins: 3.15, rendite: 5, kosten: 1.2, alter: 49, ab: 65});
+    ok('ruerup_nur_monatlich', !/vertrag/.test(await sicht()), await sicht());
+    await s.zu('gemischt');
+
+    const q = await auf('rv'), u = q.page;
+    const ru = async (name, o) => {
+      const x = rv({vertrag: 'ruerup', ...o}), r = await lies(u, 'rv'), bis = x.bis > 130 ? 'immer' : String(Math.floor(x.bis + 1e-6));
+      ok('ruerup_' + name, r[1].zahl === eurR(x.wert) && hat(r[1], new RegExp(eur(x.zurueck).replace('.', '\\.'))) && r[2].zahl === eur(x.netto) && r[2].zeilen['Vor Steuern'] === eur(x.brutto) && hat(r[2], /auf einmal/i) && r[3].zahl === bis && r[3].kopf.endsWith(bis === 'immer' ? ' für' : ' bis') && Object.values(r[3].zeilen).includes(eurR(x.depot)) && !Object.keys(r[3].vgl).length && !SCHLIMM.test(kurz(r)),
+        kurz([r, eurR(x.wert), eur(x.netto), eur(x.brutto), x.zurueck, eurR(x.depot), bis]));
+      const t = await u.evaluate(() => document.getElementById('rv-satz-h').textContent.replace(/\u00a0/g, ' '));
+      ok('ruerup_' + name + '_anteil', t.includes(nf(x.anteil, 1, 0) + ' %') && t.includes(String(x.jahr)), t);
+    };
+    await stell(u, 'rv', {vertrag: 'ruerup'}); await ru('anfang', {});
+    ok('ruerup_felder', (await da(u, 'rv', 'vertrag', 'heute', 'satz', 'faktor')).join() === 'true,true,true,true', '');
+    await stell(u, 'rv', {heute: 42, rate: 800, alter: 52, ab: 66, satz: 30}); await ru('geaendert', {heute: 42, rate: 800, alter: 52, ab: 66, satz: 30});
+    await stell(u, 'rv', {geld: 'klassisch'}); await ru('klassisch', {geld: 'klassisch', heute: 42, rate: 800, alter: 52, ab: 66, satz: 30});
+    // Eine Rürup-Rente beginnt frühestens mit 62, eine private auch schon mit 60
+    await stell(u, 'rv', {ab: 60});
+    const ab = () => u.evaluate(() => { const e = document.getElementById('rv-ab'); return e.value + '/' + e.min; });
+    const a62 = await ab(); await stell(u, 'rv', {vertrag: 'privat'}); await stell(u, 'rv', {ab: 60}); const a60 = await ab(); await stell(u, 'rv', {vertrag: 'ruerup'});
+    ok('ruerup_ab_62', a62 === '62/62' && a60 === '60/60' && await ab() === '62/62', kurz([a62, a60, await ab()]));
+    // In den Rentenrechner geht sie als Rürup-Rente
+    await stell(u, 'rv', {ab: 67, geld: 'fonds'});
+    await u.click('#rv-dazu'); await u.waitForTimeout(900);
+    const L = await u.evaluate(() => [...document.querySelectorAll('#rtteile > li')].map(l => [l.querySelector('.rttk b').textContent, l.querySelector('.unit input').value]));
+    ok('ruerup_im_rentenrechner', L.length === 1 && /Rürup/.test(L[0][0]) && L[0][1] === nf(Math.round(rv({vertrag: 'ruerup', heute: 42, rate: 800, alter: 52, satz: 30}).brutto)), kurz(L));
+    await q.zu('ruerup');
+  },
+
+  /* ---------- Steuerrechner: was nach Steuern bleibt, in jedem Bereich ---------- */
+  async steuer_rv() {
+    const s = await auf('rv', {w: 1280, h: 900}), p = s.page;
+    const pruef = async (name, soll, felder, st) => { const x = await kasten(p, 'rv'), d = abweichung(x, soll, st); ok('stx_rv_' + name, !d && x.auf && x.felder === felder, d || kurz([x.auf, x.felder])); return x; };
+    const monat = (o = {}, st = ST) => { const x = rv({...o, ki: st.kirche ? st.satz / 100 : 0, frei: st.frei}); return VT.rente({brutto: x.brutto, anteil: x.anteil, satz: x.x.satz, ab: x.x.ab}, st); };
+    const einmal = (o = {}, st = ST) => { const x = rv({...o, ki: st.kirche ? st.satz / 100 : 0, frei: st.frei}); return VT.einmal({wert: x.wert, ein: x.ein, jahre: x.t, alter: x.x.ab, fonds: x.fonds, satz: x.x.satz}, st); };
+    let k = await kasten(p, 'rv');
+    ok('stx_rv_zu', !!k && !k.auf && k.frage === 'Was bleibt dir nach Steuern?', kurz(k));
+    ok('stx_rv_vor_inflation', await p.evaluate(() => { const a = document.getElementById('stx-rv'), b = document.getElementById('inf-rv'), f = document.getElementById('rv-form'); return a.previousElementSibling === f && a.nextElementSibling === b; }), '');
+    await klick(p, '#stx-rv-k');
+    await pruef('monat', monat(), 'nehmen');
+    // Alle Zeilen der Aufstellung stehen bündig untereinander, und die Schalter heben sich vom Kasten ab
+    const bund = await p.evaluate(() => { const Z = [...document.querySelectorAll('#stx-rv .stxtab>div')].map(e => { const r = e.getBoundingClientRect(); return Math.round(r.left) + '–' + Math.round(r.right); }), f = e => getComputedStyle(e).backgroundColor; return {zeilen: new Set(Z).size, n: Z.length, seg: f(document.querySelector('#stx-rv .stxwahl .seg')) !== f(document.getElementById('stx-rv-b'))}; });
+    ok('stx_rv_buendig', bund.zeilen === 1 && bund.n > 4 && bund.seg, kurz(bund));
+    // Dieselbe Zahl wie in Schritt 2
+    k = await kasten(p, 'rv');
+    ok('stx_rv_gleiche_zahl', (await lies(p, 'rv'))[2].zahl === eur(+k.zahl.replace(/[^\d,]/g, '').replace(',', '.')), kurz([k.zahl, (await lies(p, 'rv'))[2].zahl]));
+    await stell(p, 'rv', {rate: 300, alter: 45, ab: 65, satz: 35, faktor: 30}); const o = {rate: 300, alter: 45, ab: 65, satz: 35, faktor: 30};
+    await pruef('monat_geaendert', monat(o), 'nehmen');
+    await stell(p, 'rv', {nehmen: 'einmal'}); await pruef('einmal', einmal(o), 'nehmen');
+    // Zählt er schon ohne Steuern? Der Inflationsrechner rechnet mit, solange der Steuerrechner offen ist
+    await klick(p, '#inf-rv-k'); const infl = () => p.evaluate(() => document.getElementById('inf-rv').innerText.replace(/[\u00a0\s]+/g, ' '));
+    ok('inflation_nach_steuern', /nach Steuern, wie im Steuerrechner/.test(await infl()), (await infl()).slice(0, 600));
+    await klick(p, '#stx-rv-k'); ok('inflation_vor_steuern', /vor Steuern/i.test(await infl()), (await infl()).slice(0, 600));
+    await klick(p, '#stx-rv-k');
+    // Schalter im Kasten: Kirchensteuer und Freibetrag gelten auch im Rechner darüber
+    await klick(p, '#stx-rv-ki', 300); let st = {kirche: false, satz: 9, frei: 1000};
+    await pruef('ohne_kirche', einmal(o, st), 'nehmen', st);
+    ok('stx_rv_rechner_folgt', (await lies(p, 'rv'))[2].zahl === eur(rv({...o, ki: 0}).netto), kurz((await lies(p, 'rv'))[2]));
+    await p.selectOption('#stx-rv-fb', '2000'); await p.waitForTimeout(250); st = {kirche: false, satz: 9, frei: 2000};
+    await pruef('freibetrag', einmal(o, st), 'nehmen', st);
+    await p.evaluate(() => window.anlageSteuer.setzen({kirche: true, frei: 1000})); await p.waitForTimeout(250);
+    // Nur der Teil in Fonds ist begünstigt; vor 62 fällt Abgeltungsteuer an; sicher verzinst ist gar nichts steuerfrei
+    await stell(p, 'rv', {geld: 'misch', anteil: 70}); await pruef('gemischt', einmal({...o, geld: 'misch', anteil: 70}), 'nehmen');
+    await stell(p, 'rv', {ab: 61}); await pruef('vor_62', einmal({...o, geld: 'misch', anteil: 70, ab: 61}), 'nehmen');
+    await stell(p, 'rv', {geld: 'klassisch', ab: 65}); await pruef('klassisch', einmal({...o, geld: 'klassisch'}), 'nehmen');
+    // Rürup: nur als Rente, dafür gibt es vorher etwas vom Finanzamt
+    await stell(p, 'rv', {geld: 'fonds', vertrag: 'ruerup', heute: 42}); const x = rv({...o, vertrag: 'ruerup', heute: 42});
+    k = await pruef('ruerup', VT.rente({brutto: x.brutto, anteil: x.anteil, satz: 35, jahr: x.jahr, foerder: VS.absetzen(300, 42 * 1.09), rate: 300, jahre: x.t}, ST), '');
+    ok('stx_rv_ruerup_foerderung', /vom Finanzamt zurück/.test(k.vor) && await p.evaluate(() => !document.querySelector('#stx-rv .stxwahl').offsetParent), k.vor);
+    // Sofortrente
+    await stell(p, 'rv', {wie: 'sofort'}); await pruef('sofort', VT.rente({brutto: VS.rente(1e5, 32), anteil: R.ertragsanteil(66), satz: 35, ab: 66}, ST), '');
+    // Alles zurücksetzen: wieder die Rente im Monat
+    await p.click('#rv-reset'); await p.waitForTimeout(400); k = await kasten(p, 'rv');
+    ok('stx_rv_zurueckgesetzt', !abweichung({...k, schalter: 'ki,satz'}, monat()), abweichung({...k, schalter: 'ki,satz'}, monat()));
+    await s.zu('steuer_rv');
+  },
+  async steuer_lv() {
+    const s = await auf('lv', {w: 1280, h: 900}), p = s.page;
+    const pruef = async (name, soll, felder) => { const x = await kasten(p, 'lv'), d = abweichung(x, soll); ok('stx_lv_' + name, !d && x.auf && x.felder === felder, d || kurz([x.auf, x.felder])); };
+    const zu = await kasten(p, 'lv'); ok('stx_lv_zu', !!zu && !zu.auf, kurz(zu));
+    await klick(p, '#stx-lv-k');
+    let v = VS.sparen({rate: 100, jahre: 32, rendite: 2.35, k: {}});
+    await pruef('klassisch', VT.einmal({wert: v.wert, ein: v.ein, jahre: 32, alter: 67, fonds: 0, satz: 30}, ST), '');
+    await stell(p, 'lv', {geld: 'fonds', rate: 250, satz: 42}); v = VS.sparen({rate: 250, jahre: 32, rendite: 6, k: {eff: 1.9}});
+    await pruef('fonds', VT.einmal({wert: v.wert, ein: v.ein, jahre: 32, alter: 67, fonds: 1, satz: 42}, ST), '');
+    // Vererben: Es zählt, wer das Geld bekommt
+    await stell(p, 'lv', {wie: 'einmal', einmal: 150000}); const e = VS.erben({einmal: 150000, jahre: 20, rendite: 6, kosten: 1.9, tod: 102, abgelt: ABGELT, frei: 1000});
+    await pruef('ehe', VT.erbe({betrag: e.police, wer: 'ehe', depot: e.steuer}), 'wer');
+    for (const wer of ['kind', 'enkel', 'partner']) { await stell(p, 'lv', {wer}); await pruef(wer, VT.erbe({betrag: e.police, wer, depot: e.steuer}), 'wer'); }
+    // Ohne Kapital gibt es hier nichts zu versteuern
+    await stell(p, 'lv', {geld: 'ohne'}); ok('stx_lv_ohne', await kasten(p, 'lv') === null, '');
+    await s.zu('steuer_lv');
+  },
+  async steuer_rlv() {
+    const s = await auf('rlv', {w: 1280, h: 900}), p = s.page;
+    const pruef = async (name, soll, felder) => { const x = await kasten(p, 'rlv'), d = abweichung(x, soll); ok('stx_rlv_' + name, !d && x.auf && x.felder === felder, d || kurz([x.auf, x.felder])); };
+    const zu = await kasten(p, 'rlv'); ok('stx_rlv_zu', !!zu && !zu.auf, kurz(zu));
+    await klick(p, '#stx-rlv-k'); await pruef('ehe', VT.erbe({betrag: 180000, wer: 'ehe', kreuz: false}), 'wer,kreuz');
+    await stell(p, 'rlv', {brutto: 100000, wer: 'partner'}); await pruef('partner', VT.erbe({betrag: 400000, wer: 'partner', kreuz: false}), 'wer,kreuz');
+    await stell(p, 'rlv', {kreuz: 'ja'}); await pruef('ueber_kreuz', VT.erbe({betrag: 400000, wer: 'partner', kreuz: true}), 'wer,kreuz');
+    // Über Kreuz geht nur unter Partnern
+    await stell(p, 'rlv', {wer: 'kind'}); await pruef('kind', VT.erbe({betrag: 400000, wer: 'kind'}), 'wer');
+    // Braucht es keinen Schutz, gibt es nichts zu versteuern
+    await stell(p, 'rlv', {vorhanden: 900000}); ok('stx_rlv_ohne_summe', await kasten(p, 'rlv') === null, '');
+    await s.zu('steuer_rlv');
+  },
+  async steuer_bu() {
+    const s = await auf('bu', {w: 1280, h: 900}), p = s.page;
+    const pruef = async (name, o, felder = 'fall,mitstaat', st = ST) => {
+      const w = {alter: 30, brutto: 45000, beginn: 20, kinder: 0, fall: 45, staat: false, ...o}, rente = await p.evaluate(() => +document.getElementById('bu-rente').value);
+      const x = await kasten(p, 'bu'), soll = VT.bu({rente, jahre: 67 - w.fall, jahr: JAHR + w.fall - w.alter, fall: w.fall, ...(w.staat ? {staat: VS.staat({heute: HEUTE, alter: w.fall, beginn: w.beginn, brutto: w.brutto, kinder: w.kinder})} : {})}, st), d = abweichung(x, soll, st);
+      ok('stx_bu_' + name, !d && x.auf && x.felder === felder, d || kurz([x.auf, x.felder]));
+    };
+    const zu = await kasten(p, 'bu'); ok('stx_bu_zu', !!zu && !zu.auf, kurz(zu));
+    await klick(p, '#stx-bu-k'); await pruef('anfang', {});
+    await stell(p, 'bu', {mitstaat: 'ja', brutto: 70000, rente: 3000}); await pruef('mit_staat', {staat: true, brutto: 70000});
+    await stell(p, 'bu', {fall: 60, kinder: 'ja'}); await pruef('spaeter', {staat: true, brutto: 70000, fall: 60, kinder: 1});
+    // Berufsunfähig wird man nicht in der Vergangenheit
+    await stell(p, 'bu', {fall: 45, alter: 52}); await pruef('nicht_vor_heute', {staat: true, brutto: 70000, alter: 52, fall: 52, kinder: 1});
+    ok('stx_bu_grenze', await p.evaluate(() => document.getElementById('bu-fall').min) === '52', '');
+    await stell(p, 'bu', {alter: 22, fall: 23, beginn: 20}); await pruef('noch_keine_rente_vom_staat', {staat: true, brutto: 70000, alter: 22, fall: 23, kinder: 1});
+    await klick(p, '#stx-bu-ki', 300); await pruef('ohne_kirche', {staat: true, brutto: 70000, alter: 22, fall: 23, kinder: 1}, undefined, {kirche: false, satz: 9, frei: 1000});
+    await s.zu('steuer_bu');
+  },
+
+  /* ---------- „Damit rechnen“ beim Vorschlag oben, in jedem Bereich, und das Auswahlfeld darunter ---------- */
+  async damit_rechnen() {
+    const an = (p, k, ...F) => p.evaluate(([k, F]) => F.map(f => document.querySelector(`input[name="${k}-${f}"]:checked`)?.value ?? document.getElementById(`${k}-${f}`).value).join(), [k, F]);
+    // Oben die Antworten, dann der Knopf: Der Rechner steht im Bild, das Angebot ist mit Logo ausgewählt, und die Antworten sind übernommen
+    const los = async (p, k, q, id) => {
+      const e = await frag(p, k, q); await p.evaluate(k => { const b = document.querySelector(`#${k}-ferg button[data-rechne]`); b?.focus(); b?.click(); }, k); await p.waitForTimeout(500);
+      const F = await feld(p, k), y = await p.evaluate(k => Math.round(document.getElementById(k + '-rechner').getBoundingClientRect().top), k);
+      ok(`${k}_damit_rechnen_${id}`, e.id === id && e.knoepfe.join() === 'Damit rechnen,Alle Einzelheiten' && F.wert === id && F.logo && F.text === `${A[id].anbieter} – ${A[id].name}` && F.fakten.length > 40 && !SCHLIMM.test(F.fakten) && y > -40 && y < 140, kurz([e.id, e.knoepfe, F, y]));
+      return F;
+    };
+    const liste = async (p, k) => { const f = await oeffne(p, k), Z = f.zeilen.slice(1); ok(k + '_liste', f.zeilen[0].t === 'Kein bestimmtes Angebot' && f.zeilen[0].sub && Z.map(z => z.v).sort().join() === n(k).map(a => a.id).sort().join() && Z.every(z => z.sub && !SCHLIMM.test(z.sub + z.r)), kurz([Z.length, f.zeilen.slice(0, 4)])); return f; };
+
+    let s = await auf('rv', {w: 1280, h: 900}), p = s.page;
+    await los(p, 'rv', {was: 'monat', ruerup: true, geld: 'fonds', wo: 'egal', prio: 'kosten'}, 'rv-ruerup-europa-fonds');
+    ok('rv_ruerup_eingestellt', await an(p, 'rv', 'wie', 'vertrag', 'geld') === 'monat,ruerup,fonds', await an(p, 'rv', 'wie', 'vertrag', 'geld'));
+    await los(p, 'rv', {ruerup: false, geld: 'misch', wo: 'vb', prio: 'test'}, 'rv-ruv-ansparkombi');
+    ok('rv_gemischt_eingestellt', await an(p, 'rv', 'wie', 'vertrag', 'geld', 'zins') === 'monat,privat,misch,3.15' && (await lies(p, 'rv'))[1].zahl === eurR(rv({geld: 'misch', zins: 3.15}).wert), await an(p, 'rv', 'wie', 'vertrag', 'geld', 'zins'));
+    // Ein Angebot für beides: Es zählt, was oben angekreuzt ist
+    await los(p, 'rv', {was: 'einmal', geld: 'klassisch', wo: 'vb', prio: 'test'}, 'rv-ruv-indexinvest');
+    ok('rv_antworten_uebernommen', await an(p, 'rv', 'wie', 'geld') === 'einmal,klassisch', await an(p, 'rv', 'wie', 'geld'));
+    await los(p, 'rv', {was: 'sofort', wo: 'online', prio: 'test'}, 'rv-sofort-hannoversche');
+    await s.zu('rv');
+
+    s = await auf('lv', {w: 1280, h: 900}); p = s.page; await liste(p, 'lv');
+    let F = await los(p, 'lv', {ziel: 'sparen', geld: 'klassisch', wo: 'egal'}, 'lv-ergo-kapital');
+    ok('lv_sparen', await an(p, 'lv', 'geld', 'wie') === 'klassisch,monat' && /nennt/.test(F.fakten), kurz(F));
+    F = await los(p, 'lv', {ziel: 'erben', geld: 'fonds', wo: 'egal'}, 'lv-standardlife-weitblick');
+    ok('lv_erben', await an(p, 'lv', 'geld', 'wie', 'tod') === 'fonds,einmal,110', await an(p, 'lv', 'geld', 'wie', 'tod'));
+    // Andere Leistung im Todesfall eingestellt: nicht mehr dieses Angebot
+    await stell(p, 'lv', {tod: 104}); ok('lv_eigene_leistung_loest', (await feld(p, 'lv')).wert === '', '');
+    // Nennt der Anbieter sie nicht, gibt es nur den Vertragswert
+    F = await los(p, 'lv', {geld: 'klassisch'}, 'lv-allianz-vermoegenspolice');
+    ok('lv_ohne_angabe', await an(p, 'lv', 'geld', 'wie', 'tod') === 'klassisch,einmal,100' && /Todesfall/.test(F.fakten), kurz([F, await an(p, 'lv', 'geld', 'wie', 'tod')]));
+    await stell(p, 'lv', {geld: 'fonds'}); ok('lv_beides_bleibt', (await feld(p, 'lv')).wert === 'lv-allianz-vermoegenspolice', '');
+    await stell(p, 'lv', {wie: 'monat'}); ok('lv_anderes_ziel_loest', (await feld(p, 'lv')).wert === '', '');
+    await s.zu('lv');
+
+    s = await auf('rlv', {w: 1280, h: 900}); p = s.page; await liste(p, 'rlv');
+    F = await los(p, 'rlv', {wen: 'familie', rauch: 'nein', wo: 'egal', prio: 'preis'}, 'rlv-wgv');
+    ok('rlv_wgv', await an(p, 'rlv', 'wofuer', 'beitrag') === 'familie,4.34' && /150\.000 €/.test(F.fakten), kurz([F, await an(p, 'rlv', 'wofuer', 'beitrag')]));
+    F = await los(p, 'rlv', {wen: 'kredit'}, 'rlv-huk24');
+    ok('rlv_kredit', await an(p, 'rlv', 'wofuer', 'beitrag') === 'kredit,7.28', await an(p, 'rlv', 'wofuer', 'beitrag'));
+    await los(p, 'rlv', {wen: 'partner', wo: 'vb', prio: 'extras'}, 'rlv-ruv');
+    await klick(p, '#stx-rlv-k'); ok('rlv_partner', await an(p, 'rlv', 'wer') === 'partner', await an(p, 'rlv', 'wer'));
+    // Eigener Beitrag bleibt, bis ein anderes Angebot gewählt wird. Nennt der Anbieter keinen Preis, steht das da
+    await stell(p, 'rlv', {beitrag: 12.5}); ok('rlv_eigener_beitrag', await an(p, 'rlv', 'beitrag') === '12.5' && (await feld(p, 'rlv')).wert === 'rlv-ruv', '');
+    await nimm(p, 'rlv', 'dela'); F = await feld(p, 'rlv'); ok('rlv_ohne_preis', F.wert === 'rlv-dela' && /nennt/.test(F.fakten) && await an(p, 'rlv', 'beitrag') !== '12.5', kurz([F, await an(p, 'rlv', 'beitrag')]));
+    await klick(p, '#rlv-angf button[data-weg]'); ok('rlv_auswahl_entfernt', (await feld(p, 'rlv')).wert === '' && await p.evaluate(() => document.activeElement.id) === 'rlv-angq', '');
+    await s.zu('rlv');
+
+    s = await auf('bu', {w: 1280, h: 900}); p = s.page; await liste(p, 'bu');
+    F = await los(p, 'bu', {beruf: 'buero', krank: 'nein', wo: 'egal', prio: 'note'}, 'bu-hdi');
+    ok('bu_ohne_preis', /nennt/.test(F.fakten) && /Durchschnitt/.test(F.fakten), kurz(F));
+    F = await los(p, 'bu', {wo: 'online'}, 'bu-hannoversche'); ok('bu_mit_beispiel', /85,52 €/.test(F.fakten) && /1\.500 €/.test(F.fakten), kurz(F));
+    await s.zu('bu');
   },
   // Die Rente aus der Versicherung wandert auf Knopfdruck in den Rentenrechner
   async rentenrechner() {
@@ -454,7 +710,7 @@ const LAEUFE = {
     // Bei der Lebensversicherung ist es ein Betrag auf einmal
     await geh(p, '#lebensversicherung', 700); await p.click('#lv-dazu'); await p.waitForTimeout(900);
     r = await lese();
-    const v = VS.sparen({rate: 100, jahre: 32, rendite: 2.35, k: {}}), aus = VS.auszahlung({wert: v.wert, ein: v.ein, jahre: 32, alter: 67, fonds: false, satz: 30, abgelt: ABGELT});
+    const v = VS.sparen({rate: 100, jahre: 32, rendite: 2.35, k: {}}), aus = VS.auszahlung({wert: v.wert, ein: v.ein, jahre: 32, alter: 67, fonds: 0, satz: 30 * 1.09, abgelt: ABGELT, frei: 1000});
     ok('auszahlung_uebernommen', r.L.length === 2 && r.L[1][0] === 'Lebensversicherung' && r.L[1][1] === nf(rund(aus.netto)), kurz(r));
     await s.zu('rentenrechner');
   },
@@ -473,7 +729,7 @@ const LAEUFE = {
       // jede Zeile lässt sich aufklappen, nennt Quellen, und nichts Unfertiges steht darin
       const D = await p.evaluate(k => [...document.querySelectorAll(`#${k}-liste .bsk`)].map(b => { b.click(); const d = document.getElementById(b.getAttribute('aria-controls')), g = s => s.replace(/[\u00a0\s]+/g, ' ').trim();
         return {id: b.dataset.id, text: g(d.textContent), links: [...d.querySelectorAll('a[href]')].map(a => [a.getAttribute('href'), a.rel, a.target]), rechne: !!d.querySelector('button[data-rechne]'), vgl: d.querySelector('button[data-vgl]')?.dataset.vgl}; }), k);
-      const rechenbar = a => k === 'rv' ? a.art === 'etf' || a.rente100 > 0 || (a.art === 'klassisch' && !!a.zins) : k === 'lv' ? !!a.todBis : false;
+      const rechenbar = a => a.art !== 'etf' || VS.hatKosten(a);
       const falsch = D.filter(d => { const a = A[d.id]; return SCHLIMM.test(d.text) || d.vgl !== 'vs:' + d.id || d.rechne !== rechenbar(a) || !d.links.some(l => l[0] === a.url) || a.quellen.some(q => !d.links.some(l => l[0] === q.url)) || d.links.some(l => !/^https:/.test(l[0]) || l[1] !== 'noopener' || l[2] !== '_blank')
         || (a.punkte || []).some(x => !d.text.includes(x.replace(/\u00a0/g, ' '))) || (a.text && !d.text.includes(a.text)) || (a.preise || []).some(x => !d.text.includes(nf(x.euro, 2) + ' €')) || (a.stufen || []).some(x => !d.text.includes(x[0])) || (a.test?.note && !d.text.includes(nf(a.test.note, 1))) || (a.rating || []).some(x => !d.text.includes(x.note)); });
       ok(k + '_einzelheiten', D.length === B.length && !falsch.length, falsch.length + ': ' + kurz(falsch.slice(0, 2)));
@@ -562,10 +818,10 @@ const LAEUFE = {
       text: [...document.querySelectorAll(`#v-${k} .avsec`)].map(e => e.innerText).join('\n').replace(document.getElementById(k + '-stat')?.innerText || '\u0000', '').replace(/\s+/g, ' '), auf: document.querySelectorAll(`#v-${k} .avsec [aria-expanded=true], #v-${k} details[open]`).length}), k);
     const anders = (a, b) => [...Object.keys({...a.felder, ...b.felder}).filter(k => a.felder[k] !== b.felder[k]).map(k => `${k}: ${a.felder[k]} → ${b.felder[k]}`), ...(a.text === b.text ? [] : ['Text']), ...(a.auf === b.auf ? [] : ['aufgeklappt ' + a.auf + ' → ' + b.auf])];
     const verstellen = {
-      async rv() { await frag(p, 'rv', {was: 'monat', geld: 'klassisch', ruerup: true, wo: 'online', prio: 'test'}); await stell(p, 'rv', {rate: 400, alter: 50, rendite: 3, kosten: 1, faktor: 33, satz: 11, zinsr: 5}); await stell(p, 'rv', {geld: 'klassisch', zins: 1.4, kostenk: 2, etf: 4}); await filter(p, 'rv-art-klassisch'); await filter(p, 'rv-sort', 'name'); await filter(p, 'rv-ort', true); },
-      async lv() { await frag(p, 'lv', {ziel: 'erben', geld: 'fonds', wo: 'vb'}); await stell(p, 'lv', {geld: 'fonds', wie: 'einmal', einmal: 12000, jahre: 5, rendite: 4, kosten: 1, tod: 105}); await filter(p, 'lv-sort', 'name'); await filter(p, 'lv-anb', 'Allianz'); },
-      async rlv() { await frag(p, 'rlv', {wen: 'kredit', rauch: 'ja', wo: 'vb', prio: 'extras'}); await stell(p, 'rlv', {wofuer: 'beides', alter: 50, brutto: 90000, faktor: 5, kind: 'nein', schulden: 70000, kredit: 10, vorhanden: 5000, monat: 3000}); await filter(p, 'rlv-online', true); },
-      async bu() { await frag(p, 'bu', {beruf: 'pflege', krank: 'ja', wo: 'ort', prio: 'zahlt'}); await stell(p, 'bu', {beruf: 'arzt', brutto: 90000, alter: 44, kinder: 'ja', beginn: 30, rente: 3000}); await filter(p, 'bu-sort', 'name'); },
+      async rv() { await frag(p, 'rv', {was: 'monat', geld: 'klassisch', ruerup: true, wo: 'online', prio: 'test'}); await stell(p, 'rv', {rate: 400, alter: 50, rendite: 3, kosten: 1, faktor: 33, satz: 11, zinsr: 5}); await stell(p, 'rv', {geld: 'klassisch', zins: 1.4, kostenk: 2, etf: 4}); await stell(p, 'rv', {geld: 'misch', anteil: 80}); await stell(p, 'rv', {vertrag: 'ruerup', heute: 42}); await stell(p, 'rv', {vertrag: 'privat', nehmen: 'einmal'}); await filter(p, 'rv-art-klassisch'); await filter(p, 'rv-sort', 'name'); await filter(p, 'rv-ort', true); },
+      async lv() { await frag(p, 'lv', {ziel: 'erben', geld: 'fonds', wo: 'vb'}); await stell(p, 'lv', {geld: 'fonds', wie: 'einmal', einmal: 12000, jahre: 5, rendite: 4, kosten: 1, tod: 105, wer: 'enkel'}); await filter(p, 'lv-sort', 'name'); await filter(p, 'lv-anb', 'Allianz'); },
+      async rlv() { await frag(p, 'rlv', {wen: 'kredit', rauch: 'ja', wo: 'vb', prio: 'extras'}); await stell(p, 'rlv', {wofuer: 'beides', alter: 50, brutto: 90000, faktor: 5, kind: 'nein', schulden: 70000, kredit: 10, vorhanden: 5000, monat: 3000, beitrag: 21.5, kreuz: 'ja', wer: 'partner'}); await filter(p, 'rlv-online', true); },
+      async bu() { await frag(p, 'bu', {beruf: 'pflege', krank: 'ja', wo: 'ort', prio: 'zahlt'}); await stell(p, 'bu', {beruf: 'arzt', brutto: 90000, alter: 44, kinder: 'ja', beginn: 30, rente: 3000, beitrag: 88, fall: 59, mitstaat: 'ja'}); await filter(p, 'bu-sort', 'name'); },
     };
     const NEU = {};
     for (const k of Object.keys(BEREICHE)) {
@@ -594,16 +850,18 @@ const LAEUFE = {
   },
   async merken() {
     const s = await auf('rv'), p = s.page;
-    await frag(p, 'rv', {was: 'monat', geld: 'fonds', wo: 'egal', prio: 'rente'}); await stell(p, 'rv', {rate: 200, alter: 41, faktor: 29});
-    const vor = [await lies(p, 'rv'), await erg(p, 'rv')];
-    await geh(p, '#berufsunfaehigkeit', 600); await stell(p, 'bu', {brutto: 80000, beruf: 'arzt'}); const buvor = await lies(p, 'bu');
+    await frag(p, 'rv', {was: 'monat', geld: 'fonds', wo: 'egal', prio: 'rente'}); await stell(p, 'rv', {rate: 200, alter: 41, faktor: 29, geld: 'misch', anteil: 70, nehmen: 'einmal'}); await nimm(p, 'rv', 'komfortdynamik');
+    const vor = [await lies(p, 'rv'), await erg(p, 'rv'), (await feld(p, 'rv')).wert, await p.evaluate(() => document.querySelector('input[name="rv-nehmen"]:checked').value)];
+    await geh(p, '#berufsunfaehigkeit', 600); await stell(p, 'bu', {brutto: 80000, beruf: 'arzt', beitrag: 77, fall: 50}); await nimm(p, 'bu', 'hdi'); await stell(p, 'bu', {beitrag: 77}); const buvor = [await lies(p, 'bu'), (await feld(p, 'bu')).wert, await p.evaluate(() => document.getElementById('bu-fall').value)];
     await p.reload(); await p.waitForTimeout(1500);
-    ok('bu_bleibt', kurz(buvor) === kurz(await lies(p, 'bu')), kurz([buvor, await lies(p, 'bu')]));
+    const bunach = [await lies(p, 'bu'), (await feld(p, 'bu')).wert, await p.evaluate(() => document.getElementById('bu-fall').value)];
+    ok('bu_bleibt', kurz(buvor) === kurz(bunach) && buvor[1] === 'bu-hdi' && buvor[2] === '50', kurz([buvor, bunach]));
     await geh(p, '#rentenversicherung', 700);
-    ok('rv_bleibt', kurz(vor) === kurz([await lies(p, 'rv'), await erg(p, 'rv')]), kurz([vor, await lies(p, 'rv')]));
+    const nach = [await lies(p, 'rv'), await erg(p, 'rv'), (await feld(p, 'rv')).wert, await p.evaluate(() => document.querySelector('input[name="rv-nehmen"]:checked').value)];
+    ok('rv_bleibt', JSON.stringify(vor) === JSON.stringify(nach) && vor[2] === 'rv-allianz-komfortdynamik' && vor[3] === 'einmal', kurz([vor.slice(2), nach.slice(2), vor[0], nach[0]]));
     ok('ein_eintrag', await p.evaluate(() => Object.keys(localStorage).filter(k => /versicherung/i.test(k)).join()) === 'versicherungen', '');
     // Unsinn im Speicher: Es gilt der Anfang
-    for (const [name, x] of [['falsche_werte', JSON.stringify({rv: {q: {was: 'x', wo: 7}, r: {rate: 1e9, alter: 'alt', ab: -3, wie: '<b>', geld: null, faktor: {}, einmal: 'viel', ang: 'gibtsnicht'}, f: 5}, lv: null, rlv: [1], bu: {r: {beruf: 'pirat', rente: NaN, brutto: -5}}})], ['kaputt', '{"rv":'], ['liste', '[1,2]'], ['zahl', '7']]) {
+    for (const [name, x] of [['falsche_werte', JSON.stringify({rv: {q: {was: 'x', wo: 7}, r: {rate: 1e9, alter: 'alt', ab: -3, wie: '<b>', geld: null, faktor: {}, einmal: 'viel', ang: 'gibtsnicht', vertrag: 'x', anteil: 1e3, heute: 'viel', nehmen: 7}, f: 5}, lv: null, rlv: [1], bu: {r: {beruf: 'pirat', rente: NaN, brutto: -5, beitrag: -3, fall: 12, mitstaat: 5, ang: {}}}})], ['kaputt', '{"rv":'], ['liste', '[1,2]'], ['zahl', '7']]) {
       await p.evaluate(x => localStorage.setItem('versicherungen', x), x);
       let r;
       for (const k of ['rv', 'bu']) { await geh(p, '#' + BEREICHE[k][0], 200); await p.reload(); await p.waitForTimeout(1300); r = await lies(p, k); const t = await p.evaluate(k => document.getElementById('v-' + k).innerText, k); ok(`${name}_${k}`, !SCHLIMM.test(t) && /\d/.test(r[1].zahl) && (k !== 'rv' || name === 'falsche_werte' || r[1].zahl === eurR(rv().wert)), kurz(r)); await p.evaluate(x => localStorage.setItem('versicherungen', x), x); }
@@ -668,7 +926,8 @@ const LAEUFE = {
       await frag(p, k, Q);
       if (k === 'rlv') await stell(p, k, {wofuer: 'beides', brutto: 180000, faktor: 5, schulden: 600000, kredit: 30});
       if (k === 'lv') await stell(p, k, {rate: 500, alter: 16});
-      if (k === 'rv') await stell(p, k, {rate: 1000, alter: 16, ang: 'rv-e2'}).catch(() => {});
+      if (k === 'rv') await stell(p, k, {rate: 1000, alter: 16, geld: 'misch', nehmen: 'einmal'});
+      if (k !== 'vs') { await klick(p, `#stx-${k}-k`); await klick(p, `#${k}-liste button[data-id]`); await klick(p, `#${k}-liste button[data-rechne]`); }
       if (k !== 'vs') await alleZeigen(p, k);
       await p.evaluate(k => { const v = document.getElementById(k === 'vs' ? 'v-versicherungen' : 'v-' + k); for (const b of [...v.querySelectorAll('.bsk')].slice(0, 4)) b.click(); for (const d of v.querySelectorAll('details')) d.open = true; }, k);
       await p.waitForTimeout(200);
@@ -786,6 +1045,6 @@ const LAEUFE = {
 
 (async () => {
   const L = (process.env.NUR || Object.keys(LAEUFE).join()).split(',');
-  for (const x of L) await LAEUFE[x]();
+  for (const x of L) await LAEUFE[x]().catch(e => ok(x + '_abbruch', false, String(e).slice(0, 400)));
   ende();
 })();

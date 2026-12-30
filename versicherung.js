@@ -1,6 +1,7 @@
 /* Versicherungen: die Übersicht (#versicherungen) mit „Welche Versicherung passt zu dir?“ und vier Bereiche, alle gleich aufgebaut:
    Dein Angebot (immer genau eines), Rechner, alle Angebote, Gut zu wissen.
-   Was die Bereiche unterscheidet (Fragen, Felder, Texte), steht in versicherung-teile.js, gerechnet wird in versicherung-rechnen.js.
+   Was die Bereiche unterscheidet (Fragen, Felder, Texte), steht in versicherung-teile.js, gerechnet wird in versicherung-rechnen.js,
+   was der Steuerrechner zeigt, macht versicherung-steuer.js.
    Die Angebote kommen aus versicherung/liste (update_versicherung.py).
 
    k ist überall der Bereich und die Vorsilbe seiner ids: rv Rentenversicherung, lv Lebensversicherung, rlv Risikoleben, bu Berufsunfähigkeit; vs ist die Übersicht. */
@@ -53,7 +54,11 @@ const setze = (el, html) => { if (steht.get(el) !== html) { steht.set(el, html);
 /* ---------- Angaben ----------
    je Bereich q: Antworten aus „Dein Angebot“, r: Rechner (ang: gewähltes Angebot), f: Filter der Liste. A: alle Angebote */
 const S = {uebersicht: {}, offen: new Set(), n: Object.fromEntries(K.map(k => [k, ZEIGE])), A: new Map(), da: false, fehler: '', stand: ''};
-const abgelt = () => { const s = window.anlageSteuer?.zustand?.() || {kirche: true, satz: 9}, k = s.kirche ? s.satz / 100 : 0; return 100 * (1.055 + k) / (4 + k); };
+// Stand des Steuerrechners (st), Kirchensteuer als Teil der Einkommensteuer (k), Freibetrag und Abgeltungsteuer mit Soli und Kirchensteuer in Prozent
+function steuern() {
+  const st = window.anlageSteuer?.zustand?.() || {kirche: true, satz: 9, frei: 1000}, k = st.kirche ? st.satz / 100 : 0;
+  return {st, k, frei: st.frei, abgelt: 100 * (1.055 + k) / (4 + k)};
+}
 const real = (v, t) => window.anlageInflation?.real(v, t) ?? v / 1.02 ** t;
 const liste = k => [...S.A.values()].filter(a => a.b === k);
 // ETF-Policen, die es für den Beitrag im Rechner gibt, die günstigste zuerst. Ändern sich die Angaben nicht, ist es dieselbe Liste
@@ -71,8 +76,9 @@ function eff(a) {
   return P.eff.get(a.id);
 }
 const text = (id, t) => { const e = $(id); if (e && e.textContent !== t) e.textContent = t; };
-const H = {esc, ok, NB, nf, eur0, eurG, eur2, eurR, rund, pz, pz0, und, link, hin, reihe, balken, vergleich, zeig, S, VS, R, real, abgelt, heute, liste, policen, eff, text,
+const H = {esc, ok, NB, nf, eur0, eurG, eur2, eurR, rund, pz, pz0, und, link, hin, reihe, balken, vergleich, zeig, S, VS, R, real, steuern, heute, liste, policen, eff, text,
   hinweis: (k, f, t) => text(`${k}-${f}-h`, fest(t)),
+  steuer: (k, e) => window.anlageSteuer?.zeige('stx-' + k, e ? {eigen: e} : null),
   inflation: (k, o) => window.anlageInflation?.zeige('inf-' + k, o && o.jahre > 0 ? {ihr: false, ende: true, rund: 100, ...o} : null)};
 const {TEILE, uebersicht, wissen: WISSEN, wo, testWort, nachName} = window.anlageVersTeile(H);
 for (const k of K) {
@@ -99,7 +105,7 @@ try {
     const {q, r} = x?.[k] || {};
     S[k].q = antworten(TEILE[k].fragen, q);
     for (const [f, o] of Object.entries(TEILE[k].r)) if (erlaubt(o, r?.[f])) S[k].r[f] = r[f];
-    if (TEILE[k].auswahl && typeof r?.ang === 'string') S[k].r.ang = r.ang.slice(0, 60);
+    if (typeof r?.ang === 'string') S[k].r.ang = r.ang.slice(0, 60);
     begrenzen(k);
   }
 } catch {}
@@ -109,7 +115,9 @@ function speichern() {
   try { localStorage.setItem(KEY, JSON.stringify({uebersicht: S.uebersicht, ...Object.fromEntries(K.map(k => [k, {q: ohne(k), r: S[k].r}]))})); } catch {}
 }
 const gewaehlt = k => S.A.get(S[k].r.ang);
-const wert = (k, f) => TEILE[k].wert ? TEILE[k].wert(f, S[k].r) : S[k].r[f];
+const wert = (k, f) => TEILE[k].wert ? TEILE[k].wert(f, S[k].r, gewaehlt(k)) : S[k].r[f];
+// Gerechnet wird mit jedem Angebot; was der Anbieter nicht nennt, kommt aus dem Schnitt. Nur eine ETF-Police ganz ohne Kosten im Vergleich fällt weg
+const rechenbar = a => a.art !== 'etf' || VS.hatKosten(a);
 
 /* ---------- Angebote aus der Datenbank: Was nicht stimmt, bleibt weg ---------- */
 const ARTEN = {rv: ['etf', 'fonds', 'misch', 'klassisch', 'sofort', 'ruerup'], lv: ['klassisch', 'fonds'], rlv: ['risiko'], bu: ['bu']};
@@ -164,14 +172,15 @@ function eingabefeld(k, f) {
       : o.typ === 'wahl' ? `<div class="ctl"><label for="${id}">${esc(name)}</label><select id="${id}">${o.wahl.map(([w, t]) => `<option value="${w}"${w === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${unten}</div>`
         : feld(name, wahl(o.typ, id, o.wahl, v) + unten)}</div>`;
 }
-const schritt = (k, n, [titel, felder, weg]) => `<section class="card avs" id="${k}-s${n}" aria-labelledby="${k}-sh${n}"><h3 class="avh" id="${k}-sh${n}"><i aria-hidden="true">${n}</i><span>${titel}</span></h3><div class="avgrid"><div class="avin">${felder.map(f => eingabefeld(k, f)).join('')}</div>
+// mehr: noch etwas unter den Feldern, weg: unter dem Ergebnis
+const schritt = (k, n, [titel, felder, weg, mehr]) => `<section class="card avs" id="${k}-s${n}" aria-labelledby="${k}-sh${n}"><h3 class="avh" id="${k}-sh${n}"><i aria-hidden="true">${n}</i><span>${titel}</span></h3><div class="avgrid"><div class="avin">${felder.map(f => eingabefeld(k, f)).join('')}${mehr || ''}</div>
   <div class="averg" id="${k}-erg${n}"><div class="avgross" aria-live="polite"><p class="avg1"></p><p class="avg2"></p></div><div class="avteile"><p class="avg3"></p><div class="avr"></div></div>${weg || ''}</div></div></section>`;
 function rechner(k) {
-  const T = TEILE[k], [erst, ...rest] = T.oben.map(f => eingabefeld(k, f)), n = `${k}-ang`;
+  const T = TEILE[k], n = `${k}-ang`, felder = F => F.map(f => eingabefeld(k, f)).join('');
   const reset = `<button type="button" class="pill ghost avreset" id="${k}-reset"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M3.2 2.8v3.4h3.4"/></svg>Alles zurücksetzen</button>`;
-  const angebot = !T.auswahl ? '' : `<div class="ctl"><label id="${n}l" for="${n}q">Angebot</label><div class="combo" id="${n}box"><span class="cbl" id="${n}Logo"></span><input type="text" id="${n}q" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${n}list" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><input type="hidden" id="${n}" value=""><ul class="lb" id="${n}list" role="listbox" aria-labelledby="${n}l" hidden></ul></div></div>`;
-  const oben = angebot ? `${erst}${rest.join('')}<div class="avwo">${angebot}${reset}</div>` : `<div class="avwo">${erst}${reset}</div>${rest.join('')}`;
-  return `<form id="${k}-form" autocomplete="off" novalidate><div class="card avwahl">${oben}<p class="avstat" id="${k}-stat" role="status"></p>${angebot ? `<div class="avangf" id="${n}f" hidden></div>` : ''}</div>${T.davor || ''}${T.schritte.map((s, i) => schritt(k, i + 1, s)).join('')}${T.danach || ''}</form>`
+  const angebot = `<div class="ctl"><label id="${n}l" for="${n}q">Angebot</label><div class="combo" id="${n}box"><span class="cbl" id="${n}Logo"></span><input type="text" id="${n}q" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${n}list" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><input type="hidden" id="${n}" value=""><ul class="lb" id="${n}list" role="listbox" aria-labelledby="${n}l" hidden></ul></div></div>`;
+  return `<form id="${k}-form" autocomplete="off" novalidate><div class="card avwahl">${felder(T.oben)}<div class="avwo">${angebot}${reset}</div><p class="avstat" id="${k}-stat" role="status"></p><div class="avangf" id="${n}f" hidden></div></div>${T.davor || ''}${T.schritte.map((s, i) => schritt(k, i + 1, s)).join('')}</form>`
+    + `<div class="stx" id="stx-${k}" hidden><div class="stxwahl">${felder(T.steuerfelder)}</div></div>`
     + (T.dazu ? `<div class="inf" id="inf-${k}" hidden></div>` : '') + '<p class="cnote">Eine Rechnung mit Annahmen, kein Angebot und keine Beratung.</p>';
 }
 function angeboteHtml(k) {
@@ -192,7 +201,8 @@ function bauen(k) {
       + abschnitt(k, 'alle', 'Alle vier im Vergleich', '', `<ul class="vsarten" id="vs-arten">${K.map(x => `<li><a href="#${TEILE[x].hash}"><span class="vsi">${bild(x)}</span><span class="vsm"><b>${weich(TEILE[x].name)}</b><small>${TEILE[x].satz}</small></span><span class="vsz" id="vs-n-${x}"></span></a></li>`).join('')}</ul>`) + wissen(k, WISSEN);
   } else {
     el.innerHTML = leiste(k) + abschnitt(k, 'finder', 'Was passt am besten zu dir?', '', finder(k, T.fragen, S[k].q)) + abschnitt(k, 'rechner', T.titel, T.lead.rechner, rechner(k)) + abschnitt(k, 'angebote', 'Welche Angebote gibt es?', T.lead.angebote, angeboteHtml(k)) + wissen(k, T.wissen);
-    if (T.auswahl) WAHL[k] = window.anlageAuswahl(`${k}-ang`, () => [{v: '', t: 'Kein bestimmtes Angebot', immer: true, sub: T.wahltext}, ...T.wahlliste(S[k].r).map(x => ({...x, v: x.a.id, t: `${x.a.anbieter} – ${x.a.name}`}))], {chip: (x, cls) => x.a ? logo(x.a, cls) : '', leer: 'Kein Angebot gefunden'});
+    const zurWahl = () => liste(k).filter(a => rechenbar(a) && (!T.zurWahl || T.zurWahl(a, S[k].r))).sort(nachName).map(a => { const [sub, r] = T.inListe(a); return {a, v: a.id, t: `${a.anbieter} – ${a.name}`, sub, r}; });
+    WAHL[k] = window.anlageAuswahl(`${k}-ang`, () => [{v: '', t: 'Kein bestimmtes Angebot', immer: true, sub: T.wahltext}, ...zurWahl()], {chip: (x, cls) => x.a ? logo(x.a, cls) : '', leer: 'Kein Angebot gefunden'});
   }
   zeichnen(k);
 }
@@ -214,6 +224,7 @@ function felder(k) {
     else if (o.typ === 'wahl') $(id).value = v;
     else $(`${id}-${v}`).checked = true;
   }
+  $('stx-' + k).querySelector('.stxwahl').hidden = T.steuerfelder.every(f => V[f] === false);
   let nr = 0;
   T.stufen(r).forEach(([sichtbar, titel], i) => {
     const s = $(`${k}-s${i + 1}`), h = s.querySelector('.avh');
@@ -222,12 +233,11 @@ function felder(k) {
     if (titel) h.lastChild.textContent = titel;
   });
   T.umbau?.(r);
-  WAHL[k]?.set(gewaehlt(k) ? r.ang : '');
+  WAHL[k].set(gewaehlt(k) ? r.ang : '');
 }
 function rechnen(k) {
   const T = TEILE[k], r = S[k].r, a = gewaehlt(k), el = $(`${k}-angf`);
   T.rechnen(r, a);
-  if (!el) return;
   el.hidden = !a;
   if (!a) return;
   const x = T.angaben(a, r);
@@ -236,6 +246,7 @@ function rechnen(k) {
 function eingabe(k, f, v, el) {
   const T = TEILE[k], r = S[k].r;
   r[f] = v;
+  begrenzen(k);
   T.nach?.(f, r, gewaehlt(k));
   window.anlageSteuer.halten(el, () => { felder(k); rechnen(k); });
   speichern(); spaeter(k);
@@ -250,16 +261,17 @@ function spaeter(k) {
     window.anlageSteuer.halten($(`${k}-rechner`), () => fragen(k, true));
   }, 120);
 }
-function waehle(k, id) {
-  const T = TEILE[k], a = S.A.get(id), r = S[k].r, geht = !!a && T.rechenbar(a);
-  if (T.auswahl) r.ang = geht ? id : '';
-  if (geht) { T.nimm(a, r); begrenzen(k); }
+// q: die Antworten aus „Dein Angebot“, wenn die Wahl von dort kommt
+function waehle(k, id, q = {}) {
+  const T = TEILE[k], a = S.A.get(id), r = S[k].r, geht = !!a && rechenbar(a);
+  r.ang = geht ? id : '';
+  if (geht) { T.nimm(a, r, q); begrenzen(k); }
   felder(k); rechnen(k); speichern(); spaeter(k);
 }
-function damitRechnen(id) {
+function damitRechnen(id, q) {
   const k = S.A.get(id)?.b;
   if (!k) return;
-  waehle(k, id);
+  waehle(k, id, q);
   springe(k, 'rechner');
 }
 
@@ -342,7 +354,7 @@ function details(a) {
   ].join('');
   const N = `${a.anbieter} ${a.name}`, Q = a.quellen.map(q => link(q.name, q.url)).join(' · ');
   return `${a.text ? `<p class="vstext">${esc(a.text)}</p>` : ''}<div class="bsg">${B}</div>${a.punkte ? `<ul class="bsn">${a.punkte.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}`
-    + `<p class="fglinks">${window.anlageVergleich.knopf({key: 'vs:' + a.id, name: N})}${T.rechenbar(a) ? `<button type="button" class="linkbtn" data-rechne="${a.id}">Damit rechnen</button>` : ''}${zumAnbieter(a)}${a.pib ? link('Produktblatt (PDF) ›', a.pib) : ''}</p>`
+    + `<p class="fglinks">${window.anlageVergleich.knopf({key: 'vs:' + a.id, name: N})}${rechenbar(a) ? `<button type="button" class="linkbtn" data-rechne="${a.id}">Damit rechnen</button>` : ''}${zumAnbieter(a)}${a.pib ? link('Produktblatt (PDF) ›', a.pib) : ''}</p>`
     + `<p class="avq">Stand ${tag(a.stand || S.stand)}${Q ? ` · Quelle${a.quellen.length > 1 ? 'n' : ''}: ${Q}` : ''}</p>`;
 }
 // Ein Angebot aufgeklappt zeigen, auch wenn ein Filter es verdeckt
@@ -382,11 +394,11 @@ const nochNichts = t => `<p class="avfleer">${esc(t)}</p>`;
 function karte(k, q) {
   const T = TEILE[k], v = vorschlag(k, q);
   if (!v) return nochNichts('Dafür steht hier gerade kein Angebot.');
-  const a = v.a, art = t => v.weg.filter(b => b[2] === t).map(b => typeof b[0] === 'function' ? b[0](a) : b[0]), fehlt = art(undefined), rechne = T.rechenbar(a);
+  const a = v.a, art = t => v.weg.filter(b => b[2] === t).map(b => typeof b[0] === 'function' ? b[0](a) : b[0]), fehlt = art(undefined), rechne = rechenbar(a);
   const nicht = [fehlt.length ? `Es passt nicht bei: ${und(fehlt)}.` : '', ...art('wert').map(t => `Für ${t} gibt es hier keinen veröffentlichten Wert.`), ...art('satz')].filter(Boolean).join(' ');
   return `<div class="avfk" data-angebot="${a.id}"><p class="avfh">${fehlt.length ? 'Am nächsten kommt' : 'Das passt zu dir'}</p><div class="avfz">${logo(a, 'lg-row')}<div><b>${weich(a.anbieter)}</b><span>${weich(a.name)}</span></div></div>${nicht ? `<p class="avfn">${esc(fest(nicht))}</p>` : ''}`
     + `<div class="avangz">${T.zahlen(a).filter(Boolean).slice(0, 4).map(fk).join('')}</div><ul class="avfw">${v.gruende(a, v.zahl).filter(Boolean).map(t => `<li>${esc(fest(t))}</li>`).join('')}</ul>`
-    + `<div class="avfb">${rechne ? `<button type="button" class="pill" data-rechne="${a.id}">Damit rechnen</button>` : ''}<button type="button" class="${rechne ? 'linkbtn' : 'pill'}" data-zeige="${a.id}">Alle Einzelheiten</button>${T.mehr || ''}${zumAnbieter(a)}</div><p class="cnote">${esc(T.hinweis)}</p></div>`;
+    + `<div class="avfb">${rechne ? `<button type="button" class="pill" data-rechne="${a.id}">Damit rechnen</button>` : ''}<button type="button" class="${rechne ? 'linkbtn' : 'pill'}" data-zeige="${a.id}">Alle Einzelheiten</button>${zumAnbieter(a)}</div><p class="cnote">${esc(T.hinweis)}</p></div>`;
 }
 // still: Die Änderung kommt aus dem Rechner, dann liest ein Vorleseprogramm sie nicht vor
 function fragen(k, still) {
@@ -435,7 +447,7 @@ function verdrahten(k) {
       if (b.getAttribute('href') === location.hash && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); springe(k, location.hash.slice(hash(k).length + 2)); }
     } else if (b.id === `${k}-reset`) zuruecksetzen(k);
     else if (b.closest(`#${k}-stat`)) { const x = davor[k]; davor[k] = ''; aufbauen(k, x); }
-    else if (d.rechne) damitRechnen(d.rechne);
+    else if (d.rechne) damitRechnen(d.rechne, b.closest(`#${k}-ferg`) ? antwort(T.fragen, S[k].q) || {} : {});
     else if (d.zeige) zeige(d.zeige);
     else if ('weg' in d) { waehle(k, ''); $(`${k}-angq`).focus({preventScroll: true}); }
     else if ('frei' in d) { alleArten(k); angebote(k); }
@@ -497,7 +509,7 @@ function neueDaten() {
   for (const k of K) {
     const a = gewaehlt(k), T = TEILE[k], r = S[k].r;
     // Zinsen und Renten des gewählten Angebots können sich seit dem letzten Besuch geändert haben
-    if (a ? !T.rechenbar(a) || !T.passt(a, r) : S.da) r.ang = ''; else if (a) T.frisch(a, r);
+    if (a ? !rechenbar(a) || (T.passt && !T.passt(a, r)) : S.da) r.ang = ''; else if (a) T.frisch?.(a, r);
   }
   stand();
   for (const k of gebaut) zeichnen(k);

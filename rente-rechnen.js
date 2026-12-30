@@ -160,11 +160,11 @@ function phasen(r, bedarf, bis) {
 const monatszins = rendite => (1 + satz(rendite - V.REGEL.depotKosten)) ** (1 / 12) - 1;
 const endwert = (i, n) => Math.abs(i) < 1e-12 ? n : ((1 + i) ** n - 1) / i;
 const gewinnsteuer = abgelt => zahl(abgelt, 0, 100) / 100 * (1 - V.REGEL.teilfrei / 100);  // Teil vom Gewinn, der ans Finanzamt geht
-// Was aus Erspartem wird: heute schon da und jeden Monat dazu, nach Kosten und Steuern
+// Was aus Erspartem wird: heute schon da und jeden Monat dazu, nach Kosten und Steuern. frei: Freibetrag, der noch übrig ist
 function vermoegen(p) {
   const n = Math.round(zahl(p.jahre, 0, 100) * 12), i = monatszins(zahl(p.rendite, -20, 20)), h = zahl(p.heute), m = zahl(p.rate);
   const wert = h * (1 + i) ** n + m * endwert(i, n);
-  return wert - gewinnsteuer(p.abgelt) * Math.max(0, wert - h - m * n);
+  return wert - zahl(p.abgelt, 0, 100) / 100 * Math.max(0, Math.max(0, wert - h - m * n) * (1 - V.REGEL.teilfrei / 100) - zahl(p.frei));
 }
 // So viel muss jeden Monat ins ETF-Depot, damit nach Kosten und Steuern das Kapital da ist. abgelt: Abgeltungsteuer mit Soli und Kirchensteuer
 function sparrate(kapital, jahre, rendite, abgelt) {

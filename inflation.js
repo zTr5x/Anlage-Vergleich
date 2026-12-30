@@ -84,11 +84,13 @@ function rechne(o, w = {}) {
     e = neu; vt = t;
     P.push([t, wert(t), s, e, er]);
   }
-  // Steuern fallen am Ende an. Auf dem Weg dorthin zählt der Teil, der zum Gewinn bis dahin gehört, bei eigenem Ertrag der Teil der Zeit
+  // Steuern fallen am Ende an. Auf dem Weg dorthin zählt der Teil, der zum Gewinn bis dahin gehört, bei eigenem Ertrag der Teil der Zeit.
+  // steuer(T) liefert die Angaben für den Steuerrechner oder {summe}: So viel Steuer ist es, anderswo ausgerechnet
   const st = typeof window.anlageSteuer?.rechne === 'function' ? window.anlageSteuer : null, netto = !!(o.steuer && w.netto && st);
   const nach = (k, opt) => {
-    const eigen = zahl(opt?.ertrag), g = P[n][k] - e, ertrag = eigen || g, x = netto && ertrag > 0 ? zahl(st.rechne({...opt, ertrag}).summe) : 0;
-    return p => p[k] - (x ? x * (eigen ? p[0] / T : Math.min(1, Math.max(0, (p[k] - p[3]) / g))) : 0);
+    const eigen = zahl(opt?.ertrag), g = P[n][k] - e, ertrag = eigen || g, fertig = typeof opt?.summe === 'number';
+    const x = !netto ? 0 : fertig ? zahl(opt.summe) : ertrag > 0 ? zahl(st.rechne({...opt, ertrag}).summe) : 0;
+    return p => p[k] - (x ? x * (eigen || !(g > 0) ? p[0] / T : Math.min(1, Math.max(0, (p[k] - p[3]) / g))) : 0);
   };
   const A = nach(1, netto ? o.steuer(T) : null), B = nach(2, {freiJahre: T});
   const seite = f => { const konto = f(P[n]), r = konto / i ** T; return {konto, real: r, diff: r - er}; };

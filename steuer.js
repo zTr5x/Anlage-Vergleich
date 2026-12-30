@@ -12,6 +12,8 @@
    persönlichen Steuersatz und der Freigrenze von 1.000 € im Jahr statt mit der Abgeltungsteuer.
    oder als HTML-Text, der erst aufgebaut wird, wenn er sichtbar ist:
      anlageSteuer.markup(id, {...})
+   Rechnet der Bereich selbst (Versicherungen), gibt er die fertige Aufstellung hinein: zeige(id, {eigen: {…}}), beschrieben in versicherung-steuer.js.
+   Eigene Felder dazu stehen vorher als <div class="stxwahl"> im Element, sie kommen oben in den Kasten.
    offen(id): Ist dieser Rechner aufgeklappt? Dann zeigt der Bereich sein Ergebnis nach Steuern.
    Ändert sich ein Wert oder geht ein Rechner auf oder zu, kommt das Ereignis „anlage-steuer“ (beim Klappen steht seine id in detail.kasten). */
 (() => {
@@ -177,7 +179,7 @@ function steuerung(p, o) {
 function bauen(el) {
   if (el.classList.contains('gebaut')) return;
   if (!el.id) el.id = 'stx' + (++nr);
-  const p = el.id, o = OPT.get(el) || {};
+  const p = el.id, o = OPT.get(el) || {}, felder = el.querySelector(':scope > .stxwahl');
   el.classList.add('stx', 'gebaut');
   el.innerHTML = `<button type="button" class="stxk" id="${p}-k" aria-expanded="false" aria-controls="${p}-b">
       <span class="stxi" aria-hidden="true">${ICON}</span>
@@ -190,12 +192,14 @@ function bauen(el) {
           <p class="stxh"><span id="${p}-hl">Nach Steuern bleiben dir</span><b id="${p}-n">–</b><span class="stxhs" id="${p}-hs"></span></p>
           <div class="stxbar" id="${p}-bar" role="img"><i class="sn"></i><i class="sa"></i><i class="ss"></i><i class="sk"></i></div>
           <ul class="stxleg" id="${p}-leg"></ul>
+          <p class="stxvor" id="${p}-vor" hidden></p>
         </div>
         <dl class="stxtab" id="${p}-tab"></dl>
       </div>
       ${steuerung(p, o)}
       <p class="stxhin" id="${p}-hin"></p>
     </div>`;
+  if (felder) document.getElementById(p + '-b').prepend(felder);
 }
 const zeile = (k, v, cls = '', sub = '') => `<div${cls ? ` class="${cls}"` : ''}><dt>${esc(k)}${sub ? `<small>${esc(sub)}</small>` : ''}</dt><dd>${esc(v)}</dd></div>`;
 function tfSatz(o) {
@@ -208,6 +212,7 @@ function fuellen(el, anim) {
   const p = el.id, q = s => document.getElementById(p + s);
   const btn = q('-k'), body = q('-b');
   if (!btn || !body) return;
+  if (o.eigen) { eigenes(q, o.eigen, anim); oeffnen(el, AUF.hat(p), anim); return; }
   const r = rechne({...o, teilfrei: tfSatz(o)});
   const was = o.was || 'Ertrag', wann = o.wann ? ' ' + o.wann : '';
   // Kopfzahl
@@ -268,17 +273,7 @@ function fuellen(el, anim) {
   }
   tab += zeile('Nach Steuern', eur2(r.netto), 'end');
   q('-tab').innerHTML = tab;
-  // Schalter
-  const ki = q('-ki'), satz = q('-satz');
-  ki.checked = S.kirche;
-  satz.hidden = !S.kirche;
-  for (const i of satz.querySelectorAll('input')) i.checked = +i.value === S.satz;
-  const fb = q('-fb');
-  if (document.activeElement !== fb) fb.innerHTML = freiOptionen();
-  q('-fbw').hidden = !!o.privat;
-  q('-estw').hidden = !o.privat;
-  const es = q('-est');
-  if (es && document.activeElement !== es) es.value = String(S.est);
+  schalter(q, !o.privat, !!o.privat);
   const tf = q('-tf');
   if (tf) tf.value = String(Math.round(tfSatz(o) * 100));
   const hin = [];
@@ -288,6 +283,35 @@ function fuellen(el, anim) {
   q('-hin').textContent = hin.join(' ');
   q('-hin').hidden = !hin.length;
   oeffnen(el, AUF.hat(p), anim);
+}
+// Kirchensteuer, dazu je nach Rechnung der Freibetrag (frei) oder der eigene Steuersatz (est)
+function schalter(q, frei, est) {
+  const satz = q('-satz'), fb = q('-fb'), es = q('-est');
+  q('-ki').checked = S.kirche;
+  satz.hidden = !S.kirche;
+  for (const i of satz.querySelectorAll('input')) i.checked = +i.value === S.satz;
+  if (document.activeElement !== fb) fb.innerHTML = freiOptionen();
+  q('-fbw').hidden = !frei;
+  q('-estw').hidden = !est;
+  if (document.activeElement !== es) es.value = String(S.est);
+}
+// Fertige Aufstellung aus einem Bereich, der selbst rechnet. Nur was sich geändert hat, wird neu geschrieben: So läuft die Bewegung beim Öffnen zu Ende
+function eigenes(q, e, anim) {
+  const f = e.format || eur2, bar = q('-bar'), T = e.teile.filter(t => t[2] > 0), vor = q('-vor'), hin = q('-hin'), setze = (n, html) => { if (n._html !== html) n.innerHTML = n._html = html; };
+  q('-hl').textContent = e.kopf;
+  zahl(q('-n'), e.zahl, anim, f);
+  q('-hs').textContent = e.text;
+  for (const i of bar.children) { const t = T.find(t => i.classList.contains(t[0])); i.style.flexGrow = String(t ? t[2] : 0); i.hidden = !t; }
+  bar.setAttribute('aria-label', T.map(([, n, v]) => `${n} ${f(v)}`).join(', ') + '.');
+  setze(q('-leg'), T.map(([c, n, v]) => `<li><i class="${c}" aria-hidden="true"></i>${esc(n)} <b>${esc(f(v))}</b></li>`).join(''));
+  bar.hidden = q('-leg').hidden = !T.length;
+  vor.hidden = !e.vorteil;
+  setze(vor, e.vorteil ? `<b>${esc(e.vorteil.kopf)}</b> ${esc(e.vorteil.text)}` : '');
+  setze(q('-tab'), e.tab.map(z => zeile(...z)).join(''));
+  schalter(q, e.frei, false);
+  q('-ki').closest('.stxctl').hidden = !e.kirche && !e.frei;
+  hin.textContent = e.hin || '';
+  hin.hidden = !e.hin;
 }
 // Kopfzahl zählt sanft zum neuen Wert
 function zahl(n, v, anim, text = eur2) {
@@ -307,7 +331,7 @@ function oeffnen(el, auf, anim) {
     body.querySelectorAll('.stxtab > div').forEach((z, i) => z.animate([{opacity: 0, transform: 'translate3d(0,8px,0)'}, {opacity: 1, transform: 'none'}], {duration: 380, delay: 140 + i * 40, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards'}));
     body.querySelector('.stxbar')?.animate([{transform: 'scaleX(0)'}, {transform: 'scaleX(1)'}], {duration: 700, delay: 120, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards'});
     const n = document.getElementById(el.id + '-n'), v = Number(n.dataset.v);
-    if (isFinite(v) && v > 0) { n.dataset.v = 0; zahl(n, v, true); }
+    if (isFinite(v) && v > 0) { n.dataset.v = 0; zahl(n, v, true, OPT.get(el)?.eigen?.format); }
   }});
 }
 // Kasten auf- und zuklappen, auch beim Inflationsrechner (inflation.js). inhalt() füllt beim Öffnen, was die Breite braucht; dabei() bewegt den Inhalt mit

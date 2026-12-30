@@ -80,22 +80,23 @@ const gruppe = a => a.vermittler ? 'vermittler' : BAYERN.test(a.bank) ? 'bayern'
 const GRUPPE = {bayern: 'Bank aus Bayern', vermittler: 'Vermittler', bund: 'Bundesweit'};
 
 /* ---------- Zustand ---------- */
-const S = {doc: null, da: false, fehler: '', tab: 'rk', gebaut: false, offen: new Set(), fiZu: false,
+const S = {doc: null, da: false, fehler: '', tab: 'rk', gebaut: false, offen: new Set(),
   rk: {betrag: 10000, lz: 36, bon: 'mitte', sort: 'zins', pause: false, sonder: false, fest: false},
   bf: {preis: 400000, ek: 100000, makler: false, bind: 10, tilg: 2, ort: '80331', sort: 'zins', ohnev: false, bayern: false, sonder: false},
   fi: {zweck: '', betrag: 10000, rate: 300, preis: 400000, ek: 100000, budget: 1600, bind: 10, w: []}};
-window.anlageAnfang(S, ['tab', 'fiZu', 'offen', 'rk', 'bf', 'fi'], wieder => {
+window.anlageAnfang(S, ['tab', 'offen', 'rk', 'bf', 'fi'], wieder => {
   const hier = {'#ratenkredit': 'rk', '#baufinanzierung': 'bf'}[location.hash];
   if (!wieder && hier) S.tab = hier;  // man bleibt, wo man ist
   speichern(); S.gebaut = false;  // baut sich beim nächsten Zeigen neu auf
   if (window.anlageZiel?.v === 'darlehen') zeigen();
 });
+const karte = window.anlageKlappe({name: 'Darlehensfinder', box: 'dfbox', inhalt: 'dfinhalt', knopf: 'dfzu', zeile: 'dfzus', neu: 'dfreset',
+  text: () => finderSumme() ? 'Deine Angaben: ' + finderSumme() : 'Drei Fragen, und du siehst die drei besten Kredite für dich.'});
 const zahlIn = (v, lo, hi) => ok(v) && v >= lo && v <= hi;
 try {
   const x = JSON.parse(localStorage.getItem(SKEY) || 'null');
   if (x && typeof x === 'object') {
     if (x.tab === 'rk' || x.tab === 'bf') S.tab = x.tab;
-    S.fiZu = x.fiZu === true;
     const r = x.rk || {}, b = x.bf || {}, f = x.fi || {};
     if (zahlIn(r.betrag, 1, 1e7)) S.rk.betrag = r.betrag;
     if (RK_LZ.some(l => l[0] === r.lz)) S.rk.lz = r.lz;
@@ -116,7 +117,7 @@ try {
     if (Array.isArray(f.w)) S.fi.w = f.w.filter(w => typeof w === 'string' && w.length < 12).slice(0, 6);
   }
 } catch {}
-const speichern = () => { try { localStorage.setItem(SKEY, JSON.stringify({tab: S.tab, fiZu: S.fiZu, rk: S.rk, bf: S.bf, fi: S.fi})); } catch {} };
+const speichern = () => { try { localStorage.setItem(SKEY, JSON.stringify({tab: S.tab, rk: S.rk, bf: S.bf, fi: S.fi})); } catch {} };
 Object.assign(window.anlageGeld ||= {}, {
   rkbetrag: {min: 1000, max: 100000, chips: [3000, 5000, 10000, 20000, 50000]},
   bfpreis: {min: 50000, max: 2e6, chips: [250000, 400000, 600000, 800000]},
@@ -247,6 +248,14 @@ const CHEV = '<svg class="bsch" viewBox="0 0 20 20" aria-hidden="true"><path d="
 const HAKEN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>';
 const STRICH = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8"/></svg>';
 const check = (ja, t) => `<li class="${ja ? 'ja' : 'nein'}">${ja ? HAKEN : STRICH}<span>${esc(t)}</span></li>`;
+const wunsch = (art, liste) => liste.map(([k, t]) => `<input type="checkbox" id="${art}${k}"${S[art][k] ? ' checked' : ''}><label for="${art}${k}">${esc(t)}</label>`).join('');
+// Was der Kredit kann, mit Haken oder Strich davor
+const rkKann = r => { const a = r.a; return [check(a.ratenpause, a.ratenpause ? 'Ratenpause ' + pauseText(a) : 'Ratenpause: ' + (a.pause ? 'nein' : 'keine Angabe')),
+  check(sonderFrei(a), sonderFrei(a) ? 'Kostenlos sondertilgen' : a.sondertilgung ? 'Sondertilgung möglich, nicht immer kostenlos' : 'Sondertilgung: keine Angabe'),
+  check(!a.bonitaet, a.bonitaet ? (r.von != null && r.bis != null ? `Zins je nach Bonität ${nf(2).format(r.von)} bis ${pz(r.bis)}` : 'Zins hängt von der Bonität ab') : 'Zins für alle gleich')].join(''); };
+const bfKann = r => { const a = r.a; return [check(bfSonderFrei(a), bfSonderFrei(a) ? (kurzSonder(a.sonder) || 'Kostenlos sondertilgen') : a.sonder ? 'Sondertilgung gegen Aufpreis' : 'Sondertilgung: keine Angabe'),
+  check(bfWechselFrei(a), bfWechselFrei(a) ? 'Tilgung kostenlos änderbar' : a.wechsel ? 'Tilgung ändern: ' + a.wechsel : 'Tilgung ändern: keine Angabe'),
+  check(!a.vermittler, a.vermittler ? 'Vermittler, sucht die Bank aus' : GRUPPE[gruppe(a)])].join(''); };
 const seg = (name, liste, wert) => liste.map(([v, t, k]) => `<input type="radio" name="${name}" id="${name}-${String(v).replace('.', '_')}" value="${v}"${v === wert ? ' checked' : ''}><label for="${name}-${String(v).replace('.', '_')}">${k ? `<span class="fgl">${esc(t)}</span><span class="fgk" aria-hidden="true">${esc(k)}</span>` : esc(t)}</label>`).join('');
 
 // Zahl zählt sanft zum neuen Wert
@@ -259,6 +268,13 @@ function zaehle(n, v, f) {
   const t0 = performance.now();
   const schritt = t => { const k = Math.min(1, (t - t0) / 520), e = 1 - Math.pow(1 - k, 3); n.textContent = f(alt + (v - alt) * e); if (k < 1) n._r = requestAnimationFrame(schritt); };
   n._r = requestAnimationFrame(schritt);
+}
+// Vorn der Zins, dahinter kleiner in Klammern die Monatsrate
+const mtl = v => `(${nf(0).format(Math.round(v))}${NB}€ mtl.)`;
+function zinsZahl(n, r) {
+  if (!n.querySelector('.dlv')) n.innerHTML = `<span class="sr">Effektiver Jahreszins: </span><span class="dle"><span class="dlv"></span><small>${NB}%</small></span> <span class="dlm"></span>`;
+  zaehle(n.querySelector('.dlv'), r2(r.eff), v => nf(2).format(v));
+  zaehle(n.querySelector('.dlm'), r.rate, mtl);
 }
 function stats(box, liste) {
   if (box.children.length !== liste.length) box.innerHTML = liste.map(() => '<div class="stat"><b></b><span></span></div>').join('');
@@ -273,17 +289,17 @@ function bauen() {
   const f = S.fi;
   el.innerHTML = `
   <section class="wrap fisec dfsec" aria-labelledby="dfh">
-    <div class="fibox dfbox" id="dfbox">
+    <div class="fiplatz"><div class="fibox dfbox zu" id="dfbox">
       <div class="fikopf">
         <div><p class="fikick">Darlehensfinder</p><h2 id="dfh">Welcher Kredit passt zu dir?</h2></div>
         <div class="fiknopf">
-          <button type="button" class="rnd" id="dfreset" aria-label="Darlehensfinder zurücksetzen" title="Zurücksetzen"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M3.2 2.8v3.4h3.4"/></svg></button>
-          <button type="button" class="rnd dfzu" id="dfzu" aria-expanded="true" aria-controls="dfinhalt" aria-label="Darlehensfinder einklappen" title="Einklappen"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 11.5 9 7l4.5 4.5"/></svg></button>
+          <button type="button" class="rnd" id="dfreset" aria-label="Darlehensfinder zurücksetzen" title="Zurücksetzen" hidden><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M3.2 2.8v3.4h3.4"/></svg></button>
+          <button type="button" class="fibtn" id="dfzu" data-art="auf" aria-expanded="false" aria-controls="dfinhalt" aria-label="Darlehensfinder öffnen" title="Öffnen"><svg class="i-auf" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 7 9 11.5 13.5 7"/></svg><svg class="i-fix" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.3 2.8h5.4M7 2.8v4.4L4.9 10v1.2h8.2V10L11 7.2V2.8M9 11.2v4.3"/></svg><svg class="i-zu" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 11.5 9 7l4.5 4.5"/></svg><span>Öffnen</span></button>
         </div>
       </div>
-      <p class="fizus" id="dfzus" hidden></p>
-      <div id="dfinhalt">
-        <p class="filead">Drei Fragen, und du siehst die drei besten Kredite für dich nebeneinander, mit Monatsrate, Kosten und allem, was flexibel ist.</p>
+      <p class="fizus" id="dfzus"></p>
+      <div id="dfinhalt" hidden>
+        <p class="filead">Drei Fragen, und du siehst die drei besten Kredite für dich nebeneinander, mit Zins, Rate und allem, was flexibel ist.</p>
         <form class="fiform" id="dfform" novalidate>
           <fieldset class="fiq"><legend><span class="fin" aria-hidden="true">1</span>Wofür brauchst du das Geld?</legend>
             <div class="zk">${ZWECK.map(([v, t, s, svg]) => `<input type="radio" name="dfzweck" id="dfz-${v}" value="${v}"${v === f.zweck ? ' checked' : ''}><label for="dfz-${v}"><svg viewBox="0 0 28 28" aria-hidden="true">${svg}</svg><b>${esc(t)}</b><span>${esc(s)}</span></label>`).join('')}</div>
@@ -312,7 +328,7 @@ function bauen() {
         <div class="fierg dferg" id="dferg"></div>
       </div>
       <p class="sr" id="dfstatus" aria-live="polite"></p>
-    </div>
+    </div></div>
   </section>
   <section class="wrap dlwahl" aria-labelledby="dlvh">
     <h2 id="dlvh">Alle Angebote im Vergleich</h2>
@@ -328,6 +344,7 @@ function bauen() {
           <div class="ctl"><label for="rkbetrag">Kreditbetrag</label><div class="unit"><input type="text" id="rkbetrag" inputmode="numeric" autocomplete="off" value="${fmt(S.rk.betrag)}"><span>€</span></div></div>
           <div class="ctl"><label for="rkbon">Deine Bonität</label><select id="rkbon">${BON.map(([v, t]) => `<option value="${v}"${v === S.rk.bon ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
           <fieldset class="ctl fglzctl"><legend>Laufzeit</legend><div class="seg fglz">${seg('rklz', RK_LZ, S.rk.lz)}</div></fieldset>
+          <fieldset class="ctl fglzctl"><legend>Was soll der Kredit können?</legend><div class="chips">${wunsch('rk', [['pause', 'Ratenpause möglich'], ['sonder', 'Kostenlos sondertilgen'], ['fest', 'Zins nicht von der Bonität abhängig']])}</div></fieldset>
         </form>
         <div class="result" id="rkres" aria-live="polite">
           <div class="rlogo" id="rklogo"></div>
@@ -335,6 +352,7 @@ function bauen() {
           <h2 id="rkbank" tabindex="-1">Kredite werden geladen …</h2>
           <p class="num dlnum" id="rknum">–</p>
           <p class="sub" id="rksub"></p>
+          <ul class="dfcheck dlkann" id="rkkann"></ul>
           <div class="stats" id="rkstats"></div>
         </div>
         <div class="info" id="rkinfo"></div>
@@ -349,11 +367,6 @@ function bauen() {
       <div class="lhead"><h2 id="rklh">Alle Ratenkredite</h2></div>
       <div class="filter">
         <div class="fgrid"><div class="ctl"><label for="rksort">Sortieren nach</label><select id="rksort">${RK_SORT.map(([v, t]) => `<option value="${v}"${v === S.rk.sort ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div></div>
-        <div class="checks">
-          <label><input type="checkbox" id="rkpause"${S.rk.pause ? ' checked' : ''}> Ratenpause möglich</label>
-          <label><input type="checkbox" id="rksonder"${S.rk.sonder ? ' checked' : ''}> Kostenlos sondertilgen</label>
-          <label><input type="checkbox" id="rkfest"${S.rk.fest ? ' checked' : ''}> Zins nicht von der Bonität abhängig</label>
-        </div>
       </div>
       <p class="fcount" id="rkcount" aria-live="polite"></p>
       <ol class="bsl dll" id="rkl"><li class="leer">Kredite werden geladen …</li></ol>
@@ -370,6 +383,7 @@ function bauen() {
           <div class="ctl"><label for="bftilg">Tilgung am Anfang</label><select id="bftilg">${TILG.map(t => `<option value="${t}"${t === S.bf.tilg ? ' selected' : ''}>${esc(pzk(t))} im Jahr</option>`).join('')}</select></div>
           <div class="ctl"><label for="bfort">Wo liegt die Immobilie?</label><select id="bfort"></select></div>
           <div class="checks fglzctl"><label><input type="checkbox" id="bfmakler"${S.bf.makler ? ' checked' : ''}> Mit Makler (3,57 % Provision)</label></div>
+          <fieldset class="ctl fglzctl"><legend>Was soll die Finanzierung können?</legend><div class="chips">${wunsch('bf', [['sonder', 'Kostenlos sondertilgen'], ['bayern', 'Nur Banken aus Bayern'], ['ohnev', 'Ohne Vermittler']])}</div></fieldset>
         </form>
         <p class="bshint" id="bfhint"></p>
         <div class="result" id="bfres" aria-live="polite">
@@ -378,6 +392,7 @@ function bauen() {
           <h2 id="bfbank" tabindex="-1">Baufinanzierungen werden geladen …</h2>
           <p class="num dlnum" id="bfnum">–</p>
           <p class="sub" id="bfsub"></p>
+          <ul class="dfcheck dlkann" id="bfkann"></ul>
           <div class="stats" id="bfstats"></div>
         </div>
         <div class="info" id="bfinfo"></div>
@@ -392,11 +407,6 @@ function bauen() {
       <div class="lhead"><h2 id="bflh">Alle Baufinanzierungen</h2></div>
       <div class="filter">
         <div class="fgrid"><div class="ctl"><label for="bfsort">Sortieren nach</label><select id="bfsort">${BF_SORT.map(([v, t]) => `<option value="${v}"${v === S.bf.sort ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div></div>
-        <div class="checks">
-          <label><input type="checkbox" id="bfsonder"${S.bf.sonder ? ' checked' : ''}> Kostenlos sondertilgen</label>
-          <label><input type="checkbox" id="bfbayern"${S.bf.bayern ? ' checked' : ''}> Nur Banken aus Bayern</label>
-          <label><input type="checkbox" id="bfohnev"${S.bf.ohnev ? ' checked' : ''}> Ohne Vermittler</label>
-        </div>
       </div>
       <p class="fcount" id="bfcount" aria-live="polite"></p>
       <ol class="bsl dll" id="bfl"><li class="leer">Baufinanzierungen werden geladen …</li></ol>
@@ -415,7 +425,7 @@ function bauen() {
   ortOptionen();
   einrichten();
   wichtigChips();
-  finderZustand(false);
+  karte.binde();
 }
 
 function ortOptionen() {
@@ -454,17 +464,14 @@ function einrichten() {
     const m = e.target.closest('[data-dlalle]');
     if (m) { e.preventDefault(); uebernehmen(); }
   });
-  $('dfzu').addEventListener('click', () => { S.fiZu = !S.fiZu; speichern(); finderZustand(true); });
   $('dfreset').addEventListener('click', () => {
     Object.assign(S.fi, {zweck: '', betrag: 10000, rate: 300, preis: 400000, ek: 100000, budget: 1600, bind: 10, w: []});
     for (const r of ff.querySelectorAll('input[name=dfzweck]')) r.checked = false;
     for (const id of ['betrag', 'rate', 'preis', 'ek', 'budget']) $('df' + id).value = fmt(S.fi[id]);
     const b = $('dfbind-10'); if (b) b.checked = true;
     wichtigChips();
-    if (S.fiZu) { S.fiZu = false; finderZustand(true); }
     speichern(); finder();
     $('dfstatus').textContent = 'Der Darlehensfinder ist zurückgesetzt.';
-    $('dfz-auto')?.focus({preventScroll: true});
     const r = $('dfbox').getBoundingClientRect();
     if (r.top < 0) $('dfbox').scrollIntoView({block: 'start', behavior: bewegt() ? 'smooth' : 'instant'});
   });
@@ -556,7 +563,7 @@ let letzte = {rk: [], bf: []};
 function rkHeld(r, n) {
   if (!r) {
     $('rkbank').textContent = !(S.rk.betrag > 0) ? 'Bitte gib einen Kreditbetrag ein.' : S.doc ? 'Kein Kredit passt zu deiner Auswahl.' : (S.fehler || 'Kredite werden geladen …');
-    for (const id of ['rklogo', 'rkstats', 'rkinfo']) $(id).innerHTML = '';
+    for (const id of ['rklogo', 'rkkann', 'rkstats', 'rkinfo']) $(id).innerHTML = '';
     $('rkbadge').hidden = true; $('rknum').textContent = '–'; $('rksub').textContent = '';
     return;
   }
@@ -566,15 +573,12 @@ function rkHeld(r, n) {
   const b = $('rkbadge');
   b.textContent = n > 1 ? `Günstigster von ${nf(0).format(n)} Krediten` : 'Einziger passender Kredit';
   b.hidden = false;
-  const num = $('rknum');
-  if (!num.querySelector('.dlv')) num.innerHTML = '<span class="sr">Monatsrate: </span><span class="dlv"></span><small>€</small>';
-  zaehle(num.querySelector('.dlv'), r.rate, v => nf(0).format(Math.round(v)));
+  zinsZahl($('rknum'), r);
+  $('rkkann').innerHTML = rkKann(r);
   const bonT = r.bon === 'gut' ? ' bei sehr guter Bonität' : r.bon === 'schwach' ? ' bei schwacher Bonität' : '';
-  const sp = a.bonitaet && r.von != null && r.bis != null && r.bon === 'mitte' ? ` Je nach Bonität ${nf(2).format(r.von)} bis ${pz(r.bis)}.` : !a.bonitaet ? ' Der Zins ist für alle gleich.' : '';
-  $('rksub').textContent = `im Monat, ${r.n} Raten. ${pz(r.eff)} effektiver Jahreszins${bonT}.${sp}`;
+  $('rksub').textContent = `effektiver Jahreszins${bonT}, ${r.n} Raten.`;
   stats($('rkstats'), [[r.kosten, 'Zinsen insgesamt', eur0], [r.gesamt, 'Zahlst du zurück', eur0], [r2(r.soll), 'Sollzins, fest', v => pz(v)]]);
-  const fakten = [a.ratenpause ? 'Ratenpause ' + pauseText(a) : '', sonderFrei(a) ? 'kostenlos sondertilgen' : a.sondertilgung ? 'Sondertilgung möglich' : '',
-    ok(a.min) && ok(a.max) ? `${eur0(a.min)} bis ${eur0(a.max)}` : '', ok(a.lzMin) && ok(a.lzMax) ? `${a.lzMin} bis ${a.lzMax} Monate` : ''].filter(Boolean);
+  const fakten = [ok(a.min) && ok(a.max) ? `${eur0(a.min)} bis ${eur0(a.max)}` : '', ok(a.lzMin) && ok(a.lzMax) ? `${a.lzMin} bis ${a.lzMax} Monate` : ''].filter(Boolean);
   const w = web(a), t = testLink(a);
   $('rkinfo').innerHTML = `<p>${esc(gross(fakten.join(' · ')))}</p>${a.voraus ? `<p>Voraussetzungen: ${esc(a.voraus)}</p>` : ''}<div class="links">${bankLink(a, w)}`
     + `<button type="button" class="linkbtn" data-zeige="${esc(a.id)}">Alle Bedingungen ›</button>${t ? `<a href="${esc(t)}" target="_blank" rel="noopener">Test bei biallo.de ›</a>` : ''}</div>`;
@@ -590,7 +594,7 @@ function rkVergleich(gut) {
   let html = `<ul class="dlsp" role="list">${L.map(r => {
     const spanne = r.kVon < r.kBis - 0.5;
     const klein = spanne ? `${nf(0).format(Math.round(r.kVon))} bis ${eur0(r.kBis)}` : r.a.bonitaet && r.bis == null ? 'Höchstzins nicht angegeben' : r.a.bonitaet ? '' : 'für alle gleich';
-    return `<li class="${r.kosten === bestK && !r.unklar ? 'best' : ''}"><span class="n"><b>${esc(r.a.bank)}</b><small>${esc(pz(r.eff))} · ${esc(eur0(r.rate))} im Monat</small></span>`
+    return `<li class="${r.kosten === bestK && !r.unklar ? 'best' : ''}"><span class="n"><b>${esc(r.a.bank)}</b><small>${esc(pz(r.eff))} ${esc(mtl(r.rate))}</small></span>`
       + `<span class="dlbahn" aria-hidden="true">${spanne ? `<i class="sp" style="left:${p(r.kVon)}%;width:${(p(r.kBis) - p(r.kVon)).toFixed(2)}%"></i>` : ''}<i class="pt" style="left:${p(r.kosten)}%"></i></span>`
       + `<span class="w">${esc(eur0(r.kosten))}${klein ? `<small>${esc(klein)}</small>` : ''}</span></li>`;
   }).join('')}</ul>`;
@@ -609,7 +613,7 @@ function rkZeile(r) {
   const spanne = a.bonitaet ? (r.von != null && r.bis != null ? `${nf(2).format(r.von)}–${pz(r.bis)}` : r.von != null && r.von < r.eff23 ? 'ab ' + pz(r.von) : 'k. A.') : 'fest';
   return `<li class="bsr${auf ? ' auf' : ''}${r.weg ? ' fgweg' : ''}" id="dlr-${esc(id)}"><button type="button" class="bsk" data-id="${esc(a.id)}" aria-expanded="${auf}" aria-controls="dld-${esc(id)}">${logo(a, 'lg-row')}`
     + `<span class="bsm"><b>${esc(a.bank)}</b><small>${esc(sub)}</small></span><span class="bsz dlz">`
-    + fk('k1', esc(pz(r.eff)), 'eff. Zins im Jahr') + fk('k2', esc(r.weg ? wegText(r) : eur2(r.rate)), r.weg ? (/lz/.test(r.weg) ? 'Laufzeit' : 'Kreditbetrag') : 'im Monat')
+    + fk('k1', esc(pz(r.eff)), 'eff. Zins im Jahr') + fk('k2', esc(r.weg ? wegText(r) : eur2(r.rate)), r.weg ? (/lz/.test(r.weg) ? 'Laufzeit' : 'Kreditbetrag') : 'mtl. Rate')
     + fk('k3', esc(r.weg ? '–' : eur0(r.kosten)), 'Zinsen gesamt') + fk('k4', esc(spanne), a.bonitaet ? 'je nach Bonität' : 'für alle')
     + `</span>${CHEV}</button><div class="bsd" id="dld-${esc(id)}"${auf ? '' : ' hidden'}>${auf ? rkDetails(r) : ''}</div></li>`;
 }
@@ -674,7 +678,7 @@ function bfHeld(r, n, x) {
   if (!r) {
     $('bfbank').textContent = !S.doc ? (S.fehler || 'Baufinanzierungen werden geladen …') : !(x.d > 0) ? 'Kein Darlehen nötig.'
       : !x.stufe ? 'Mehr als 100 % des Kaufpreises finanziert hier keine Bank.' : 'Kein Angebot passt zu deiner Auswahl.';
-    for (const id of ['bflogo', 'bfstats', 'bfinfo']) $(id).innerHTML = '';
+    for (const id of ['bflogo', 'bfkann', 'bfstats', 'bfinfo']) $(id).innerHTML = '';
     $('bfbadge').hidden = true; $('bfnum').textContent = '–';
     $('bfsub').textContent = x.d > 0 && !x.stufe ? 'Mit mehr Eigenkapital oder einem günstigeren Kauf sinkt der Anteil.' : '';
     return;
@@ -685,15 +689,13 @@ function bfHeld(r, n, x) {
   const b = $('bfbadge');
   b.textContent = n > 1 ? `Günstigste von ${nf(0).format(n)} Baufinanzierungen` : 'Einzige passende Baufinanzierung';
   b.hidden = false;
-  const num = $('bfnum');
-  if (!num.querySelector('.dlv')) num.innerHTML = '<span class="sr">Monatsrate: </span><span class="dlv"></span><small>€</small>';
-  zaehle(num.querySelector('.dlv'), r.rate, v => nf(0).format(Math.round(v)));
-  $('bfsub').textContent = `im Monat. ${pz(r.eff)} effektiver Jahreszins, ${pz(r.soll)} Sollzins, fest für ${jahre(r.j)}.`;
+  zinsZahl($('bfnum'), r);
+  $('bfsub').textContent = `effektiver Jahreszins, fest für ${jahre(r.j)}. Sollzins ${pz(r.soll)}.`;
+  $('bfkann').innerHTML = bfKann(r);
   const frei = isFinite(r.voll) ? jahre(Math.ceil(r.voll / 12 * 2) / 2) : '–';
   stats($('bfstats'), [[r.rest, `Restschuld nach ${jahre(r.j, true)}`, eur0], [r.zinsen, `Zinsen in ${jahre(r.j, true)}`, eur0], [frei, 'bis schuldenfrei, wenn der Zins bleibt']]);
-  const fakten = [GRUPPE[gruppe(a)], kurzSonder(a.sonder) || (bfSonderFrei(a) ? 'kostenlos sondertilgen' : ''), bfWechselFrei(a) ? 'Tilgung kostenlos änderbar' : '', kurzBereit(a.bereit)].filter(Boolean);
-  const w = web(a), t = testLink(a);
-  $('bfinfo').innerHTML = `<p>${esc(fakten.join(' · '))}</p><div class="links">${bankLink(a, w)}`
+  const w = web(a), t = testLink(a), bereit = kurzBereit(a.bereit);
+  $('bfinfo').innerHTML = `${bereit ? `<p>${esc(bereit)}</p>` : ''}<div class="links">${bankLink(a, w)}`
     + `<button type="button" class="linkbtn" data-zeige="${esc(a.id)}">Alle Bedingungen ›</button>${t ? `<a href="${esc(t)}" target="_blank" rel="noopener">Test bei biallo.de ›</a>` : ''}</div>`;
 }
 function bfVergleich(alle, x) {
@@ -721,7 +723,7 @@ function bfZeile(r) {
   const sub = [a.produkt, GRUPPE[gruppe(a)], kurzSonder(a.sonder) || (bfSonderFrei(a) ? 'kostenlos sondertilgen' : ''), kurzBereit(a.bereit)].filter(Boolean).join(' · ');
   return `<li class="bsr${auf ? ' auf' : ''}" id="dlr-${esc(id)}"><button type="button" class="bsk" data-id="${esc(a.id)}" aria-expanded="${auf}" aria-controls="dld-${esc(id)}">${logo(a, 'lg-row')}`
     + `<span class="bsm"><b>${esc(a.bank)}</b><small>${esc(sub)}</small></span><span class="bsz dlz">`
-    + fk('k1', esc(pz(r.eff)), 'eff. Zins im Jahr') + fk('k2', esc(eur0(r.rate)), 'im Monat')
+    + fk('k1', esc(pz(r.eff)), 'eff. Zins im Jahr') + fk('k2', esc(eur0(r.rate)), 'mtl. Rate')
     + fk('k3', esc(eur0(r.rest)), `Rest nach ${r.j}${NB}J.`) + fk('k4', esc(eur0(r.zinsen)), `Zinsen in ${r.j}${NB}J.`)
     + `</span>${CHEV}</button><div class="bsd" id="dld-${esc(id)}"${auf ? '' : ' hidden'}>${auf ? bfDetails(r) : ''}</div></li>`;
 }
@@ -779,25 +781,6 @@ function finderSumme() {
   return (f.zweck === 'immobilie' ? [ZWECK_NAME[f.zweck], eur0(f.preis) + ' Kaufpreis', eur0(f.ek) + ' Eigenkapital', 'höchstens ' + eur0(f.budget) + ' im Monat', f.bind + ' Jahre fest']
     : [ZWECK_NAME[f.zweck], eur0(f.betrag), 'höchstens ' + eur0(f.rate) + ' im Monat']).join(' · ');
 }
-function finderZustand(anim) {
-  const box = $('dfbox');
-  if (!box) return;
-  const z = S.fiZu, s = finderSumme();
-  $('dfzus').textContent = z ? (s ? 'Deine Angaben: ' + s : 'Noch keine Angaben.') : '';
-  const h0 = anim && bewegt() ? box.offsetHeight : 0;
-  $('dfinhalt').hidden = z;
-  $('dfzus').hidden = !z;
-  const b = $('dfzu');
-  b.setAttribute('aria-expanded', String(!z));
-  b.setAttribute('aria-label', z ? 'Darlehensfinder aufklappen' : 'Darlehensfinder einklappen');
-  b.title = z ? 'Aufklappen' : 'Einklappen';
-  box.classList.toggle('zu', z);
-  if (!h0) return;
-  const h1 = box.offsetHeight;
-  box.style.overflow = 'clip';
-  const a = box.animate([{height: h0 + 'px'}, {height: h1 + 'px'}], {duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)'});
-  a.onfinish = a.oncancel = () => { box.style.overflow = ''; };
-}
 let finderT = 0;
 const finderBald = () => { cancelAnimationFrame(finderT); finderT = requestAnimationFrame(finder); };
 let fiLetzt = null, fiHtml = '';
@@ -846,14 +829,11 @@ function finderRk() {
   fiLetzt = {art: 'rk', r: top[0]};
   let html = kopf + `<ol class="dftop">${top.map((r, i) => {
     const a = r.a;
-    const ch = [check(sonderFrei(a), sonderFrei(a) ? 'Kostenlos sondertilgen' : a.sondertilgung ? 'Sondertilgung möglich, nicht immer kostenlos' : 'Sondertilgung: keine Angabe'),
-      check(a.ratenpause, a.ratenpause ? 'Ratenpause ' + pauseText(a) : 'Ratenpause: ' + (a.pause ? 'nein' : 'keine Angabe')),
-      check(!a.bonitaet, a.bonitaet ? (r.von != null && r.bis != null ? `Zins je nach Bonität ${nf(2).format(r.von)} bis ${pz(r.bis)}` : 'Zins hängt von der Bonität ab') : 'Zins für alle gleich')];
     return `<li class="dfk${i ? '' : ' p1'}"><span class="dfpl">${i ? 'Platz ' + (i + 1) : 'Am günstigsten'}</span>`
       + `<div class="dfkopf">${logo(a, 'lg-opt')}<span><b>${esc(a.bank)}</b><small>${esc(a.produkt)}</small></span></div>`
-      + `<p class="dfrate">${esc(eur0(r.rate))}<small>im Monat</small></p>`
-      + `<dl>${dl([['Laufzeit', dauer(r.n)], ['Effektiver Zins', pz(r.eff)], ['Zinsen insgesamt', eur0(r.kosten)], ['Zahlst du zurück', eur0(r.gesamt)]])}</dl>`
-      + `<ul class="dfcheck">${ch.join('')}</ul>`
+      + `<p class="dfrate"><span class="sr">Effektiver Jahreszins: </span>${esc(pz(r.eff))} <small>${esc(mtl(r.rate))}</small></p>`
+      + `<dl>${dl([['Laufzeit', dauer(r.n)], ['Zinsen insgesamt', eur0(r.kosten)], ['Zahlst du zurück', eur0(r.gesamt)]])}</dl>`
+      + `<ul class="dfcheck">${rkKann(r)}</ul>`
       + `<p class="dfkl"><a href="#ratenkredit" data-dlz="rk|${esc(a.id)}" data-dlp="${esc(JSON.stringify({betrag: B, lz: r.n}))}">Details ›</a>${zurBank(a)}</p></li>`;
   }).join('')}</ol>`;
   const teuer = ausw[ausw.length - 1];
@@ -894,14 +874,11 @@ function finderBf() {
   html += `<ol class="dftop">${top.map((r, i) => {
     const a = r.a;
     const frei = isFinite(r.voll) ? 'nach ' + jahre(Math.ceil(r.voll / 12 * 2) / 2, true) : '–';
-    const ch = [check(bfSonderFrei(a), bfSonderFrei(a) ? (kurzSonder(a.sonder) || 'Kostenlos sondertilgen') : a.sonder ? 'Sondertilgung gegen Aufpreis' : 'Sondertilgung: keine Angabe'),
-      check(bfWechselFrei(a), bfWechselFrei(a) ? 'Tilgung kostenlos änderbar' : a.wechsel ? 'Tilgung ändern: ' + a.wechsel : 'Tilgung ändern: keine Angabe'),
-      check(!a.vermittler, a.vermittler ? 'Vermittler, sucht die Bank aus' : GRUPPE[gruppe(a)])];
     return `<li class="dfk${i ? '' : ' p1'}"><span class="dfpl">${i ? 'Platz ' + (i + 1) : 'Am günstigsten'}</span>`
       + `<div class="dfkopf">${logo(a, 'lg-opt')}<span><b>${esc(a.bank)}</b><small>${esc(a.produkt)}</small></span></div>`
-      + `<p class="dfrate">${esc(eur0(r.rate))}<small>im Monat</small></p>`
-      + `<dl>${dl([['Effektiver Zins', pz(r.eff)], ['Tilgung', pzk(r.tilg) + ' im Jahr'], [`Rest nach ${r.j} Jahren`, eur0(r.rest)], [`Zinsen in ${r.j} Jahren`, eur0(r.zinsen)], ['Schuldenfrei', frei]])}</dl>`
-      + `<ul class="dfcheck">${ch.join('')}</ul>`
+      + `<p class="dfrate"><span class="sr">Effektiver Jahreszins: </span>${esc(pz(r.eff))} <small>${esc(mtl(r.rate))}</small></p>`
+      + `<dl>${dl([['Tilgung', pzk(r.tilg) + ' im Jahr'], [`Rest nach ${r.j} Jahren`, eur0(r.rest)], [`Zinsen in ${r.j} Jahren`, eur0(r.zinsen)], ['Schuldenfrei', frei]])}</dl>`
+      + `<ul class="dfcheck">${bfKann(r)}</ul>`
       + `<p class="dfkl"><a href="#baufinanzierung" data-dlz="bf|${esc(a.id)}" data-dlp="${esc(JSON.stringify({preis: f.preis, ek: f.ek, bind: f.bind, tilg: TILG.reduce((p, q) => Math.abs(q - r.tilg) < Math.abs(p - r.tilg) ? q : p, 2)}))}">Details ›</a>${zurBank(a)}</p></li>`;
   }).join('')}</ol>`;
   const teuer = ausw[ausw.length - 1];

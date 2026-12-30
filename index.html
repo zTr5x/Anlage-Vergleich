@@ -1148,6 +1148,13 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .dltab{width:min(100%,440px)}
 .dltab label{min-height:48px;font-size:16px}
 .dlpanel{padding-top:clamp(22px,3vw,32px)}
+/* vorn der Zins, dahinter kleiner die Monatsrate */
+.dlnum{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px .16em}
+.dlnum .dle{white-space:nowrap}
+.dlnum small{margin-left:-.12em}
+.dlnum .dlm{font-size:clamp(22px,.24em,34px);font-weight:600;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;color:var(--ink)}
+.dfcheck.dlkann{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 24px;margin-top:20px;font-size:15px;text-align:left}
+@media(max-width:600px){.dfcheck.dlkann{display:grid;justify-content:center;gap:8px}}
 .dll .bsz{grid-template-columns:6.4em 8em 7.6em 8.6em}
 @media(max-width:900px){.dll .bsz{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:560px){.dll .bsz{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1179,8 +1186,6 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 @media(max-width:760px){.dfbetr3{grid-template-columns:minmax(0,1fr)}}
 .dfbindctl{margin-top:18px;max-width:560px}
 .dfl{font-size:14px;font-weight:600;color:var(--mut);margin-bottom:8px}
-@media(prefers-reduced-motion:no-preference){.dfzu svg{transition:transform .35s cubic-bezier(.2,.8,.2,1)}}
-.dfzu[aria-expanded=false] svg{transform:rotate(180deg)}
 .dfinfo{font-size:15px;color:var(--mut);margin-top:4px}
 .dftop{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:900px){.dftop{grid-template-columns:minmax(0,1fr)}}
@@ -1191,8 +1196,8 @@ body[data-view=start] .foot [data-fuer~=start],body[data-view=tagesgeld] .foot [
 .dfkopf{display:flex;align-items:center;gap:12px}
 .dfkopf b{display:block;font-size:17px;font-weight:600;line-height:1.25}
 .dfkopf small{display:block;font-size:13px;color:var(--mut)}
-.dfrate{font-size:clamp(36px,4.4vw,46px);font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
-.dfrate small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--mut);margin-left:6px}
+.dfrate{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:clamp(34px,3vw,40px);font-weight:700;letter-spacing:-.03em;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dfrate small{font-size:15px;font-weight:600;letter-spacing:0;color:var(--ink)}
 .dfk dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:0;font-size:14px}
 .dfk dt{color:var(--mut)}
 .dfk dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
@@ -1984,10 +1989,15 @@ a.eila:hover #eilkopf{text-decoration:underline}
 .fikopf{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
 .fiknopf{display:flex;gap:8px;flex:none;margin-top:2px}
 .fiknopf svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media(prefers-reduced-motion:no-preference){#fizu svg{transition:transform .35s cubic-bezier(.2,.8,.2,1)}}
-#fizu[aria-expanded=false] svg{transform:rotate(180deg)}
+.fibtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;border:0;border-radius:980px;background:var(--seg);color:var(--ink);font:inherit;font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap}
+.fibtn[data-art=fix]{background:var(--blue);color:light-dark(#fff,#00131f)}
+.fibtn svg{display:none;flex:none}
+.fibtn[data-art=auf] .i-auf,.fibtn[data-art=fix] .i-fix,.fibtn[data-art=zu] .i-zu{display:block}
 .fizus{font-size:17px;line-height:1.4;color:var(--mut);margin-top:8px}
-.fibox.zu{padding-bottom:clamp(20px,3vw,30px)}
+/* klein; nur darüber gefahren (frei): liegt über dem, was darunter steht, .fiplatz behält so lange die kleine Höhe */
+.fibox.zu{padding-bottom:clamp(20px,3vw,30px);cursor:pointer}
+.fibox.frei{position:relative;z-index:5;box-shadow:0 0 0 1px var(--line),0 24px 70px 8px rgba(0,0,0,.42)}
+@media(max-width:560px){.fibtn{width:44px;padding:0;justify-content:center}.fibtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .fiende{margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}
 .fiende p{font-size:19px;font-weight:600;line-height:1.3}
 .filinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
@@ -2226,15 +2236,15 @@ a.eila:hover #eilkopf{text-decoration:underline}
     </div>
   </header>
   <section class="wrap fisec" id="finder" aria-labelledby="fih">
-    <div class="fibox zu" id="fibox">
+    <div class="fiplatz"><div class="fibox zu" id="fibox">
       <div class="fikopf">
         <div><p class="fikick">Anlage-Finder</p><h2 id="fih">Welche Anlage passt zu dir?</h2></div>
         <div class="fiknopf">
-          <button type="button" class="rnd" id="fireset" aria-label="Anlage-Finder zurücksetzen" title="Zurücksetzen"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M3.2 2.8v3.4h3.4"/></svg></button>
-          <button type="button" class="rnd" id="fizu" aria-expanded="false" aria-controls="fiinhalt" aria-label="Anlage-Finder aufklappen" title="Aufklappen"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 11.5 9 7l4.5 4.5"/></svg></button>
+          <button type="button" class="rnd" id="fireset" aria-label="Anlage-Finder zurücksetzen" title="Zurücksetzen" hidden><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M3.2 2.8v3.4h3.4"/></svg></button>
+          <button type="button" class="fibtn" id="fizu" data-art="auf" aria-expanded="false" aria-controls="fiinhalt" aria-label="Anlage-Finder öffnen" title="Öffnen"><svg class="i-auf" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 7 9 11.5 13.5 7"/></svg><svg class="i-fix" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.3 2.8h5.4M7 2.8v4.4L4.9 10v1.2h8.2V10L11 7.2V2.8M9 11.2v4.3"/></svg><svg class="i-zu" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 11.5 9 7l4.5 4.5"/></svg><span>Öffnen</span></button>
         </div>
       </div>
-      <p class="fizus" id="fizus" hidden></p>
+      <p class="fizus" id="fizus"></p>
       <div id="fiinhalt" hidden>
       <p class="filead">Vier kurze Fragen, und du bekommst genau eine Empfehlung, die zu deinem Sparziel passt.</p>
       <form class="fiform" id="fiform" novalidate>
@@ -2296,7 +2306,7 @@ a.eila:hover #eilkopf{text-decoration:underline}
       </div>
       </div>
       <p class="sr" id="fistatus" aria-live="polite"></p>
-    </div>
+    </div></div>
   </section>
   <section class="wrap tsec" aria-labelledby="tsh">
     <h2 class="tsh" id="tsh">Alle Vergleiche</h2>
@@ -3134,6 +3144,84 @@ window.anlageAnfang = (S, felder, neu) => {
 };
 // Wo man in jedem Bereich war: Danach fängt jeder wieder oben an
 window.anlageStaende.push({stand: () => 0, setzen() { for (const k in pos) delete pos[k]; }});
+
+/* Karte, die immer klein anfängt (Anlage-Finder, Darlehensfinder). Bleibt die Maus darauf stehen, geht sie auf wie die Seitenleiste: Sie legt sich über
+   das, was darunter steht, nichts springt, und beim Weggehen wird sie wieder klein. „Fixieren“, Antippen oder etwas auszuwählen hält sie offen, dann rückt
+   der Rest nach unten. o: {name, box, inhalt, knopf, zeile, neu: ids der Teile, text: () => Zeile unter der Überschrift, solange sie klein ist}.
+   Aufrufen beim Laden, binde() sobald die Karte auf der Seite steht. zu() klappt sie ein */
+{
+  const maus = e => e.pointerType === 'mouse' || e.pointerType === 'pen';
+  // Nach dem Rollen kann der Browser eine Bewegung melden, obwohl die Maus stillsteht. Dann soll nichts aufgehen
+  let mx, my, echt = false;
+  document.addEventListener('pointermove', e => { echt = mx !== undefined && (e.screenX !== mx || e.screenY !== my); mx = e.screenX; my = e.screenY; }, {capture: true, passive: true});
+  window.anlageKlappe = o => {
+    const $ = k => document.getElementById(o[k]), bewegt = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.bewegung !== 'aus';
+    let auf = false, fest = false, drin = false, gesperrt = false, zuT = 0, aufT = 0, lauf = null, px = 0, py = 0;
+    const halt = () => { clearInterval(aufT); clearTimeout(zuT); aufT = zuT = 0; };
+    function zeige(weich) {
+      const box = $('box');
+      if (!box) return;
+      const platz = box.parentElement, k = $('knopf'), h0 = box.offsetHeight, warFrei = box.classList.contains('frei'), warAuf = !$('inhalt').hidden, frei = auf && !fest;
+      if (lauf) { lauf.cancel(); lauf = null; }
+      const [art, wort] = !auf ? ['auf', 'Öffnen'] : fest ? ['zu', 'Einklappen'] : ['fix', 'Fixieren'];
+      platz.style.height = frei ? platz.style.height || h0 + 'px' : '';
+      $('inhalt').hidden = $('neu').hidden = !auf;
+      $('zeile').hidden = auf;
+      if (!auf) $('zeile').textContent = o.text();
+      box.classList.toggle('zu', !auf);
+      k.dataset.art = art;
+      k.title = k.querySelector('span').textContent = wort;
+      k.setAttribute('aria-expanded', String(auf));
+      k.setAttribute('aria-label', o.name + ' ' + wort.toLowerCase());
+      const h1 = box.offsetHeight, fertig = () => { lauf = null; box.style.overflow = ''; box.classList.toggle('frei', auf && !fest); if (!auf || fest) platz.style.height = ''; };
+      if (!weich || auf === warAuf || h0 === h1 || !bewegt()) { fertig(); return; }
+      if (warFrei && !auf) platz.style.height = h1 + 'px';  // sie lag nur darüber: Darunter bewegt sich nichts
+      box.classList.toggle('frei', frei || warFrei);
+      box.style.overflow = 'clip';
+      lauf = box.animate([{height: h0 + 'px'}, {height: h1 + 'px'}], {duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)'});
+      lauf.onfinish = fertig;
+    }
+    const oeffne = f => { halt(); auf = true; fest = f; zeige(true); };
+    const halte = () => { if (!auf || fest) return; halt(); fest = true; zeige(false); };
+    function zu() {
+      halt();
+      const war = fest, box = $('box');
+      auf = fest = false; gesperrt = drin;
+      zeige(true);
+      if (war && box.getBoundingClientRect().top < 0) box.scrollIntoView({block: 'start', behavior: bewegt() ? 'smooth' : 'instant'});
+    }
+    window.anlageStaende.push({stand: () => fest, setzen(x) { halt(); auf = fest = x === true; zeige(false); }});
+    addEventListener('ansicht', () => { halt(); drin = gesperrt = false; if (auf && !fest) { auf = false; zeige(false); } });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && auf && !fest && !e.defaultPrevented) zu(); });
+    return {zu, binde() {
+      const box = $('box');
+      box.addEventListener('pointerenter', e => { if (maus(e) && auf) { clearTimeout(zuT); drin = true; } });
+      box.addEventListener('pointermove', e => {
+        if (!maus(e) || !(echt || drin)) return;
+        drin = true; px = e.clientX; py = e.clientY;
+        if (auf || gesperrt || aufT || e.buttons) return;
+        // Wer nur vorbeifährt, öffnet nichts: erst wenn die Maus langsam wird oder eine Weile auf der Karte bleibt
+        let x = px, y = py, n = 0;
+        aufT = setInterval(() => { if (Math.hypot(px - x, py - y) > 8 && ++n < 5) { x = px; y = py; } else oeffne(false); }, 80);
+      });
+      box.addEventListener('pointerleave', e => {
+        if (!maus(e)) return;
+        halt(); drin = gesperrt = false;
+        if (auf && !fest) zuT = setTimeout(zu, 320);
+      });
+      // Klein: Antippen irgendwo öffnet sie. Offen: Klick auf die Überschrift fixiert sie, ebenso alles, was man darin anwählt
+      box.addEventListener('click', e => {
+        const t = e.target, k = t.closest('button');
+        if (k === $('knopf')) { if (fest) zu(); else if (auf) halte(); else oeffne(true); }
+        else if (k === $('neu')) return;
+        else if (!auf) { if (!k) oeffne(true); }
+        else if (t.closest('.fikopf') || $('inhalt').contains(t) && t.closest('a, button, label, input, select, summary')) halte();
+      });
+      for (const n of ['focusin', 'input', 'change']) $('inhalt').addEventListener(n, halte);
+      zeige(false);
+    }};
+  };
+}
 
 /* Regler für eine Zahl. html(o) liefert Feld mit Beschriftung, Wert, Regler und Marken; o: {id, name, min, max, step, wert, text: v => 'Text zum Wert',
    marken: [[Wert, Text], …], null: ab hier wird gefärbt, darüber grün und darunter rot (sonst vom Anfang an), cls, unten: HTML darunter}.

@@ -25,7 +25,6 @@ const GRUND = {modus: 'dunkel', thema: 'blau', leiste: 'schmal', bewegung: true,
 const GRUND0 = {...GRUND};
 const E = {...GRUND};
 let Et = 0;
-let finderZu = true; // Anlage-Finder: bei jedem Öffnen der Seite zu, wird nicht gespeichert
 const bewegung = () => E.bewegung && !reduce.matches && !!Element.prototype.animate;
 
 /* ---------- Einstellungen ---------- */
@@ -108,7 +107,7 @@ async function konto() {
   try {
     const s = await udb.doc('data/users/' + uid + '/einstellungen').get();
     const x = s.exists ? s.data() : null;
-    if (x && typeof x.t === 'number' && x.t > Et) { uebernimm(x); window.anlageSteuer?.setzen(x.steuer, {quelle: 'konto'}); window.anlageInflation?.setzen(x.infl, {quelle: 'konto'}); anwenden(); lokal(); eilZeigen(); finderZustand(false); }
+    if (x && typeof x.t === 'number' && x.t > Et) { uebernimm(x); window.anlageSteuer?.setzen(x.steuer, {quelle: 'konto'}); window.anlageInflation?.setzen(x.infl, {quelle: 'konto'}); anwenden(); lokal(); eilZeigen(); }
     geladen = true;
   } catch {}
   diagSenden();
@@ -215,7 +214,6 @@ window.anlageLeiste = {oeffnen: () => weit(true), zu: () => weit(false)};
    Jeder Bereich meldet in anlageStaende an, was man bei ihm einstellen kann (siehe anlageAnfang in index.html). Das Rädchen stellt alle auf den
    Anfang, „Rückgängig“ in der Meldung unten bringt den Stand von vorher wieder. Man bleibt, wo man ist; Aussehen und Leiste (Einstellungen) bleiben auch. */
 const ALLE = window.anlageStaende, radBtn = $('sbzr');
-ALLE.push({stand: () => ({zu: finderZu}), setzen(x) { finderZu = x ? x.zu : true; finderZustand(false); }});
 const staende = () => ALLE.map(a => JSON.stringify(a.stand()));
 let davor = null, danach = '';
 function setzeAlle(L) {
@@ -280,7 +278,6 @@ $('ereset').addEventListener('click', () => {
   speichern();
   sanft(anwenden);
   eilZeigen();
-  finderZustand(false);
   $('estatus').textContent = 'Alle Einstellungen sind zurückgesetzt.';
   setTimeout(() => { $('estatus').textContent = ''; }, 4000);
 });
@@ -586,53 +583,32 @@ const labelText = n => {
   const l = r && document.querySelector(`label[for="${CSS.escape(r.id)}"]`);
   return l ? (l.querySelector('b') || l).textContent.replace(/\u00ad/g, '').trim() : '';
 };
+// Klein steht unter der Überschrift, was man schon beantwortet hat (der vorbelegte Betrag allein zählt nicht)
 function finderSumme() {
-  if (!$('fiform')) return '';
   const teile = [labelText('fziel'), labelText('fdauer'), labelText('frisiko')].filter(Boolean);
+  if (!teile.length) return 'Vier kurze Fragen, und du bekommst genau eine Empfehlung.';
   const b = wert($('fbetrag').value), r = wert($('frate').value);
   if (b > 0) teile.push(nf0.format(b) + NB + '€');
   if (r > 0) teile.push(nf0.format(r) + NB + '€ im Monat');
-  return teile.join(' · ');
-}
-function finderZustand(anim) {
-  const box = $('fibox');
-  if (!box) return;
-  const z = finderZu, s = finderSumme();
-  $('fizus').textContent = z ? (s ? 'Deine Angaben: ' + s : 'Noch keine Angaben.') : '';
-  const h0 = anim && bewegung() ? box.offsetHeight : 0;
-  $('fiinhalt').hidden = z;
-  $('fizus').hidden = !z;
-  const b = $('fizu');
-  b.setAttribute('aria-expanded', String(!z));
-  b.setAttribute('aria-label', z ? 'Anlage-Finder aufklappen' : 'Anlage-Finder einklappen');
-  b.title = z ? 'Aufklappen' : 'Einklappen';
-  box.classList.toggle('zu', z);
-  if (!h0) return;
-  const h1 = box.offsetHeight;
-  box.style.overflow = 'clip';
-  const a = box.animate([{height: h0 + 'px'}, {height: h1 + 'px'}], {duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)'});
-  a.onfinish = a.oncancel = () => { box.style.overflow = ''; };
-  if (z) { const r = box.getBoundingClientRect(); if (r.top < 0) box.scrollIntoView({block: 'start', behavior: 'smooth'}); }
+  return 'Deine Angaben: ' + teile.join(' · ');
 }
 function finderEinrichten() {
   if (!$('fibox')) return;
-  $('fizu').addEventListener('click', () => { finderZu = !finderZu; finderZustand(true); });
-  $('fifertig').addEventListener('click', () => { finderZu = true; finderZustand(true); $('fizu').focus({preventScroll: true}); });
+  const karte = window.anlageKlappe({name: 'Anlage-Finder', box: 'fibox', inhalt: 'fiinhalt', knopf: 'fizu', zeile: 'fizus', neu: 'fireset', text: finderSumme});
+  karte.binde();
+  $('fifertig').addEventListener('click', () => { karte.zu(); $('fizu').focus({preventScroll: true}); });
   $('fireset').addEventListener('click', () => {
     for (const r of $('fiform').querySelectorAll('input[type=radio]')) r.checked = false;
     $('fbetrag').value = '10.000';
     $('frate').value = '0';
-    feuer($('fiform'), 'change');
-    if (finderZu) { finderZu = false; finderZustand(true); }
+    $('fiform').dispatchEvent(new Event('change'));  // bleibt am Formular: Zurücksetzen allein hält die Karte nicht offen
     $('fistatus').textContent = 'Der Anlage-Finder ist zurückgesetzt.';
-    $('fz-notgroschen')?.focus({preventScroll: true});
     const r = $('fibox').getBoundingClientRect();
     if (r.top < 0) $('fibox').scrollIntoView({block: 'start', behavior: bewegung() ? 'smooth' : 'instant'});
   });
   const ende = () => { $('fiende').hidden = !$('fierg').querySelector('.fib'); };
   new MutationObserver(ende).observe($('fierg'), {childList: true});
   ende();
-  finderZustand(false);
 }
 
 /* ---------- Start ---------- */

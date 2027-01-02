@@ -1,0 +1,8 @@
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-VOitUJkgdI1+b5gG+wxSu/X0D9yRpkjbkxkoCyRAX4k=' 'sha256-GYQ2d6cCGJvBNowDD2Ty0jTGqt9cmJbFeC7BndLtZBY=' 'sha256-PZG+MqhLpvxSs/yMt1jQwhqhnMHgU8AY9CSQAXk7Baw=' 'sha256-0IWF3L5BWiOjc2mmCaqakl9SPwju0PrV+C8Eds8mjGY=' 'sha256-eLtv1QEVFGbjikB3n7UucB2Xunw4dj17F5ETWwVQBuM='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Robots-Tag: noindex, nofollow
+/admin/*
+  Cache-Control: no-store

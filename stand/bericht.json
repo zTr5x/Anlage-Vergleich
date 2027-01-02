@@ -1,0 +1,215 @@
+{
+ "lauf": "2027-01-02T11:16:47+01:00",
+ "teile": {
+  "tagesgeld": {
+   "ok": true,
+   "start": "2027-01-02T11:16:47+01:00",
+   "dauer": 8.0,
+   "ops": 1,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2027-01-02T11:16:47+01:00",
+   "merk": {
+    "produktseiten": "2027-01-02"
+   }
+  },
+  "festgeld_darlehen": {
+   "ok": true,
+   "start": "2027-01-02T11:16:55+01:00",
+   "dauer": 37.6,
+   "ops": 2,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2027-01-02T11:16:55+01:00"
+  },
+  "maerkte": {
+   "ok": true,
+   "start": "2027-01-02T11:17:32+01:00",
+   "dauer": 6.3,
+   "ops": 0,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2027-01-02T11:17:32+01:00"
+  },
+  "edelmetalle": {
+   "ok": true,
+   "start": "2027-01-02T11:17:39+01:00",
+   "dauer": 10.1,
+   "ops": 1,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2027-01-02T11:17:39+01:00"
+  },
+  "krypto": {
+   "ok": true,
+   "start": "2027-01-02T11:17:49+01:00",
+   "dauer": 0.9,
+   "ops": 1,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2027-01-02T11:17:49+01:00"
+  },
+  "aktienanleihen": {
+   "ok": true,
+   "start": "2027-01-01T23:20:39+01:00",
+   "dauer": 26.3,
+   "ops": 1,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2027-01-01T23:20:39+01:00"
+  },
+  "fonds": {
+   "ok": true,
+   "start": "2027-01-02T11:17:50+01:00",
+   "dauer": 90.3,
+   "ops": 38,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2027-01-02T11:17:50+01:00"
+  },
+  "bauspar": {
+   "ok": true,
+   "start": "2026-12-27T01:12:32+01:00",
+   "dauer": 117.0,
+   "ops": 1,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2026-12-27T01:12:32+01:00",
+   "merk": {
+    "versuch": "2026-12-27",
+    "tarifdatei": "ba85062e8f33cf1f"
+   }
+  },
+  "vorsorge": {
+   "ok": true,
+   "start": "2027-01-02T01:20:22+01:00",
+   "dauer": 0.6,
+   "ops": 1,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2027-01-02T01:20:22+01:00",
+   "merk": {
+    "geholt": "2027-01-02",
+    "festdatei": "8ecac18db8bd47e7"
+   }
+  },
+  "versicherung": {
+   "ok": true,
+   "start": "2027-01-02T01:20:23+01:00",
+   "dauer": 0.3,
+   "ops": 1,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2027-01-02T01:20:23+01:00",
+   "merk": {
+    "geholt": "2027-01-02",
+    "festdatei": "0495f7e834e82362"
+   }
+  },
+  "inflation": {
+   "ok": true,
+   "start": "2027-01-02T01:20:23+01:00",
+   "dauer": 2.9,
+   "ops": 0,
+   "warnungen": [],
+   "fehler": "",
+   "letzterErfolg": "2027-01-02T01:20:23+01:00",
+   "merk": {
+    "geholt": "2027-01-02"
+   }
+  }
+ },
+ "hinweise": {
+  "tagesgeld": [],
+  "bauspar": [],
+  "vorsorge": [
+   {
+    "name": "Sunrise Standarddepot Basis (s9)",
+    "grund": "Bedingungen haben sich geändert",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   },
+   {
+    "name": "quirion Altersvorsorgedepot Standard (s16)",
+    "grund": "Bedingungen haben sich geändert",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   },
+   {
+    "name": "justTRADE AVD Standard Depot (s46)",
+    "grund": "Bedingungen haben sich geändert",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   },
+   {
+    "name": "xtb",
+    "grund": "nicht geprüft, ob eine Versicherung dahintersteckt",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   },
+   {
+    "name": "xtb Standarddepot Altersvorsorge (s72)",
+    "grund": "Erstattung noch nicht beschrieben",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   },
+   {
+    "name": "OLB Standarddepot (s70)",
+    "grund": "Erstattung noch nicht beschrieben",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   },
+   {
+    "name": "TARGOBANK Standard-Depot (s69)",
+    "grund": "Erstattung noch nicht beschrieben",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   },
+   {
+    "name": "Tomorrow",
+    "grund": "nicht geprüft, ob eine Versicherung dahintersteckt",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   },
+   {
+    "name": "Tomorrow Pension (s73)",
+    "grund": "Erstattung noch nicht beschrieben",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   },
+   {
+    "name": "Tomorrow World Index Pension (s74)",
+    "grund": "Erstattung noch nicht beschrieben",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   },
+   {
+    "name": "Accountable",
+    "grund": "nicht geprüft, ob eine Versicherung dahintersteckt",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   },
+   {
+    "name": "VZ VermögensZentrum",
+    "grund": "nicht geprüft, ob eine Versicherung dahintersteckt",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   },
+   {
+    "name": "NAO",
+    "grund": "nicht geprüft, ob eine Versicherung dahintersteckt",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   },
+   {
+    "name": "Deutsche Förderrente",
+    "grund": "nicht geprüft, ob eine Versicherung dahintersteckt",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   },
+   {
+    "name": "ÖKOWORLD",
+    "grund": "nicht geprüft, ob eine Versicherung dahintersteckt",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   },
+   {
+    "name": "Dyno",
+    "grund": "nicht geprüft, ob eine Versicherung dahintersteckt",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   },
+   {
+    "name": "Ergo",
+    "grund": "nicht geprüft, ob eine Versicherung dahintersteckt",
+    "quelle": "https://www.finanzfluss.de/vergleich/altersvorsorgedepot/"
+   }
+  ],
+  "versicherung": [],
+  "inflation": []
+ }
+}

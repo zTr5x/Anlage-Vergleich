@@ -1,0 +1,85 @@
+/* Admin: gleiche Formensprache wie die Seite (Inter, Karten, Hell und Dunkel nach dem Gerät) */
+:root{color-scheme:light dark;--bg:#fff;--ink:#1d1d1f;--mut:#6e6e73;--card:#f5f5f7;--field:#fff;--line:#d2d2d7;--blue:#0066cc;
+  --seg:#e3e3e8;--segon:#fff;--gut:#1d7f37;--schlecht:#c4001a;--nav:rgba(255,255,255,.82)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--ink:#f5f5f7;--mut:#a1a1a6;--card:#161617;--field:#2c2c2e;--line:#38383a;--blue:#2997ff;
+  --seg:#2c2c2e;--segon:#636366;--gut:#32d74b;--schlecht:#ff453a;--nav:rgba(22,22,23,.82)}}
+*{box-sizing:border-box}
+html{scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+a{color:var(--blue)}
+.kopf,main{max-width:54rem;margin:0 auto;padding:0 1.25rem}
+.kopf{display:flex;align-items:center;gap:.6rem;padding-top:1.1rem}
+.marke{color:var(--ink);font-weight:600;text-decoration:none;letter-spacing:-.01em}
+.marke:hover{color:var(--blue)}
+.pille{font-size:.78rem;font-weight:600;color:var(--mut);background:var(--card);border-radius:980px;padding:.15rem .6rem}
+main{padding-bottom:7rem}
+h1{font-size:2.4rem;line-height:1.1;letter-spacing:-.025em;margin:1.6rem 0 .3rem}
+h2{font-size:1.3rem;letter-spacing:-.015em;margin:0 0 .3rem}
+h3{font-size:1rem;margin:1.2rem 0 .4rem}
+p{margin:0 0 .7rem}
+.leise{color:var(--mut);font-size:.94rem}
+.karte{background:var(--card);border-radius:18px;padding:1.3rem 1.4rem;margin:0 0 1.1rem}
+.warnung{border:1px solid var(--schlecht)}
+.warnung p:first-child{font-weight:600}
+.sprung{display:flex;flex-wrap:wrap;gap:.3rem 1rem;margin:1.1rem 0 1.2rem;font-size:.94rem}
+.sprung a{text-decoration:none}
+.sprung a:hover{text-decoration:underline}
+
+/* Felder */
+label{display:grid;gap:.3rem;font-size:.88rem;color:var(--mut);font-weight:500}
+input,textarea,select{font:inherit;font-size:1rem;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:.55rem .7rem;width:100%;min-width:0}
+textarea{resize:vertical;line-height:1.45}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:1px}
+input::placeholder,textarea::placeholder{color:var(--mut);opacity:.75}
+input[type=checkbox]{width:1.15rem;height:1.15rem;padding:0;accent-color:var(--blue);margin:0}
+.schalter{display:flex;align-items:center;gap:.5rem;font-size:1rem;color:var(--ink);font-weight:400;cursor:pointer;width:max-content}
+.felder{display:grid;gap:.8rem;margin-top:.9rem}
+.reihe{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.8rem}
+.reihe.drei{grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))}
+.reihe.suche{align-items:end;margin:.9rem 0 .6rem}
+.fuss{margin-top:1rem}
+
+/* Reiter wie die Umschalter der Seite */
+.reiter{display:inline-flex;background:var(--seg);border-radius:9px;padding:2px;gap:2px;margin-top:.4rem}
+.reiter button{font:inherit;font-size:.94rem;color:var(--ink);background:none;border:0;border-radius:7px;padding:.35rem .9rem;cursor:pointer}
+.reiter button[aria-selected=true]{background:var(--segon);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.zahl{display:inline-block;min-width:1.2rem;font-size:.78rem;color:#fff;background:var(--blue);border-radius:980px;padding:0 .35rem;margin-left:.2rem}
+.zahl:empty{display:none}
+
+/* Tabellen */
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th{font-size:.8rem;font-weight:600;color:var(--mut);text-align:left;padding:.4rem .5rem;border-bottom:1px solid var(--line)}
+td{padding:.5rem;border-bottom:1px solid var(--line);vertical-align:middle}
+#st-tabelle th:not(:first-child),.mitte{text-align:center;width:6.5rem}
+td .name{display:block}
+td .zusatz{display:block;font-size:.82rem;color:var(--mut)}
+.stand-tabelle{margin:.4rem 0 .6rem}
+.stand-tabelle .gut{color:var(--gut)}
+.stand-tabelle .schlecht{color:var(--schlecht);font-weight:600}
+.stand-tabelle .notiz td{font-size:.85rem;color:var(--mut);padding-top:0}
+.hinweise{margin:0;padding-left:1.1rem}
+.hinweise li{margin:.25rem 0}
+
+/* Texte je Bereich */
+#texte{margin-top:.8rem;border-top:1px solid var(--line)}
+#texte details{border-bottom:1px solid var(--line)}
+#texte summary{cursor:pointer;padding:.65rem .1rem;display:flex;align-items:center;gap:.5rem;font-weight:500}
+#texte .felder{margin:0 0 1rem}
+.abzeichen{font-size:.75rem;font-weight:600;color:var(--blue);background:color-mix(in srgb,var(--blue) 14%,transparent);border-radius:980px;padding:.05rem .5rem}
+
+/* Leiste mit „Speichern“ */
+.leiste{position:fixed;left:0;right:0;bottom:0;background:var(--nav);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:1px solid var(--line)}
+.leiste-innen{max-width:54rem;margin:0 auto;padding:.75rem 1.25rem;display:flex;align-items:flex-start;gap:.9rem;flex-wrap:wrap}
+#speichern{font:inherit;font-weight:600;color:#fff;background:var(--blue);border:0;border-radius:980px;padding:.6rem 1.4rem;cursor:pointer}
+#speichern:disabled{opacity:.55;cursor:default}
+#offen{align-self:center}
+#status{flex:1 1 16rem;font-size:.94rem;align-self:center}
+#status p,#status ul{margin:0}
+#status ul{padding-left:1.1rem;margin-top:.2rem}
+#status[data-art=ok]{color:var(--gut)}
+#status[data-art=fehler]{color:var(--schlecht)}
+.leise-knopf{font:inherit;font-size:.9rem;color:var(--blue);background:none;border:1px solid var(--line);border-radius:980px;padding:.25rem .8rem;margin-top:.35rem;cursor:pointer}
+#st-tabelle{overflow-x:auto}
+@media (max-width:600px){h1{font-size:2rem}.kopf,main{padding-left:.9rem;padding-right:.9rem}.karte{padding:1.1rem .9rem}
+  #st-tabelle th:not(:first-child),.mitte{width:3.6rem;padding-left:.2rem;padding-right:.2rem}#st-tabelle th{font-size:.68rem;hyphens:auto;overflow-wrap:anywhere}}
